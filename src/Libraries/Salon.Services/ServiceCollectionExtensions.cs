@@ -90,6 +90,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Products.Import.IProductImportService, Products.Import.ProductImportService>();
         services.AddScoped<Catalog.Import.IServiceImportService, Catalog.Import.ServiceImportService>();
         services.AddScoped<Appointments.Import.IAppointmentImportService, Appointments.Import.AppointmentImportService>();
+        // The demo pictures are files embedded in this assembly by name (ADR 0100); none is required.
+        services.AddSingleton<IDemoPhotoSource, EmbeddedDemoPhotoSource>();
         services.AddScoped<DemoSeeder>();
 
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName);

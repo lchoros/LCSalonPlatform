@@ -13,16 +13,19 @@ using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Appointments;
 using Salon.Services.Availability;
+using Salon.Services.Catalog;
 using Salon.Services.Clients;
 using Salon.Services.Identity;
 using Salon.Services.Products;
+using Salon.Services.Staff;
 using Salon.Services.Tenancy;
 
 namespace Salon.Services.Seeding;
 
 /// <summary>
 /// Creates the demo salon "studio-20" (Studio 20, Europe/London, en-GB, GBP) with six services in three categories and
-/// realistic buffers and processing time (ADR 0013), three staff members with their weekly hours (ADR 0010), twelve clients
+/// realistic buffers and processing time (ADR 0013), six staff members with their weekly hours (ADR 0010, ADR 0100) and
+/// a picture for each person or service whose file is embedded under <c>Seeding/Photos</c> (none is required), twelve clients
 /// (ADR 0011, health notes encrypted through the client service), a handful of appointments over the coming working days
 /// (ADR 0012, booked through the booking service so the engine and the state machine apply) and, when
 /// <c>Demo:OwnerPassword</c> is set, an Owner and a Receptionist login, so a fresh local database has something to show at
@@ -36,6 +39,7 @@ public sealed class DemoSeeder(
     ITenantScopeRunner tenantScopes,
     IClock clock,
     IOptions<DemoOptions> demoOptions,
+    IDemoPhotoSource photoSource,
     ILogger<DemoSeeder> logger)
 {
     public const string Slug = "studio-20";
@@ -52,7 +56,11 @@ public sealed class DemoSeeder(
 
     private static readonly IReadOnlyList<DemoService> Services = Studio20Catalogue.Services;
 
-    /// <summary>A colourist, a barber with a lunch break (two ranges) and a nail technician on alternate days: the shapes the rota screens must show.</summary>
+    /// <summary>
+    /// Six people with the shapes the rota screens must show (ADR 0010, ADR 0100): a colourist, a barber with a lunch
+    /// break (two ranges), a nail technician on alternate days, a junior stylist at weekends only, a second barber on
+    /// late shifts and a brow-and-lash technician three days a week.
+    /// </summary>
     private static readonly DemoStaff[] Staff =
     [
         new("Anna Kowalska", "#BE185D",
@@ -64,13 +72,48 @@ public sealed class DemoSeeder(
         new("Priya Shah", "#047857",
             [IsoDayOfWeek.Monday, IsoDayOfWeek.Wednesday, IsoDayOfWeek.Friday],
             [new TimeRange(new LocalTime(9, 0), new LocalTime(15, 0))]),
+        new(JuniorStylist, "#B45309",
+            [IsoDayOfWeek.Saturday, IsoDayOfWeek.Sunday],
+            [new TimeRange(new LocalTime(9, 0), new LocalTime(17, 0))]),
+        new(LateBarber, "#0E7490",
+            [IsoDayOfWeek.Wednesday, IsoDayOfWeek.Thursday, IsoDayOfWeek.Friday, IsoDayOfWeek.Saturday],
+            [new TimeRange(new LocalTime(12, 0), new LocalTime(20, 0))]),
+        new(BrowAndLashTechnician, "#7C3AED",
+            [IsoDayOfWeek.Tuesday, IsoDayOfWeek.Thursday, IsoDayOfWeek.Saturday],
+            [new TimeRange(new LocalTime(9, 30), new LocalTime(16, 30))]),
     ];
 
-    /// <summary>Anna, the senior stylist, takes longer and charges more for a scissor cut; Priya, the beautician, does not cut hair (ADR 0018).</summary>
+    /// <summary>The junior stylist: cuts, blow-dries and children, no colour or chemical work.</summary>
+    private const string JuniorStylist = "Ella Morgan";
+
+    /// <summary>The second barber: men's hair and the boy's cut, afternoons and evenings.</summary>
+    private const string LateBarber = "Marek Nowicki";
+
+    /// <summary>The brow-and-lash technician: brows, eyelashes and waxing, nothing else.</summary>
+    private const string BrowAndLashTechnician = "Grace Okafor";
+
+    /// <summary>What the junior stylist does, by the start of the service's name (its number on the price list).</summary>
+    private static readonly string[] JuniorStylistServices =
+        ["HAIR KIDS", "HAIR MEN 17:", "HAIR MEN 18:", "HAIR MEN 19:", "HAIR WOMEN 06:", "HAIR WOMEN 07:", "HAIR WOMEN 08:", "HAIR WOMEN 10:", "HAIR WOMEN 11:", "HAIR WOMEN 12:"];
+
+    /// <summary>What the second barber does.</summary>
+    private static readonly string[] LateBarberServices = ["HAIR KIDS 21:", "HAIR MEN"];
+
+    /// <summary>What the brow-and-lash technician does, by category.</summary>
+    private static readonly string[] BrowAndLashCategories = ["Brows", "Eyelashes", "Waxing"];
+
+    /// <summary>
+    /// Anna, the senior stylist, takes longer and charges more for a scissor cut; Priya, the beautician, does not cut
+    /// hair (ADR 0018). The three who joined later (ADR 0100) each do a part of the list and are marked as not offering
+    /// the rest, so the "who with" picker shows different people for different services.
+    /// </summary>
     private static readonly DemoOverride[] Overrides =
     [
         new("Anna Kowalska", "HAIR MEN 17: Haircut Scissors", 45, 18m, Offers: true),
         new("Priya Shah", "HAIR MEN 17: Haircut Scissors", null, null, Offers: false),
+        .. NotOffered(JuniorStylist, s => JuniorStylistServices.Any(p => s.Name.StartsWith(p, StringComparison.Ordinal))),
+        .. NotOffered(LateBarber, s => LateBarberServices.Any(p => s.Name.StartsWith(p, StringComparison.Ordinal))),
+        .. NotOffered(BrowAndLashTechnician, s => BrowAndLashCategories.Contains(s.Category, StringComparer.Ordinal)),
     ];
 
     /// <summary>Twelve regulars: UK numbers in E.164, a few with health notes and patch-test dates, two Polish names, eight with marketing consent.</summary>
@@ -137,6 +180,8 @@ public sealed class DemoSeeder(
                     if (await SeedStaffAsync(tenantDb, ct).ConfigureAwait(false))
                     {
                         logger.LogInformation("Seeded {Count} demo staff into the existing tenant {Slug}", Staff.Length, Slug);
+                        // Faces only for the people this call has just added: a salon's own team is never given one.
+                        await SeedStaffPhotosAsync(provider, ct).ConfigureAwait(false);
                     }
 
                     if (await SeedLocationAsync(tenantDb, ct).ConfigureAwait(false))
@@ -211,6 +256,8 @@ public sealed class DemoSeeder(
             await SeedCategoriesAsync(db, ct).ConfigureAwait(false);
             await SeedLocationAsync(db, ct).ConfigureAwait(false);
             await SeedStaffAsync(db, ct).ConfigureAwait(false);
+            await SeedStaffPhotosAsync(provider, ct).ConfigureAwait(false);
+            await SeedServicePhotosAsync(provider, ct).ConfigureAwait(false);
             await SeedStaffOverridesAsync(db, ct).ConfigureAwait(false);
             await SeedUsersAsync(provider.GetRequiredService<IUserService>(), ct).ConfigureAwait(false);
             await SeedClientsAsync(provider, ct).ConfigureAwait(false);
@@ -313,7 +360,7 @@ public sealed class DemoSeeder(
         return true;
     }
 
-    /// <summary>Adds the three demo staff with their rota when the salon in scope has no staff at all; returns false otherwise.</summary>
+    /// <summary>Adds the six demo staff with their rota when the salon in scope has no staff at all; returns false otherwise.</summary>
     private async Task<bool> SeedStaffAsync(SalonDbContext db, CancellationToken cancellationToken)
     {
         if (await db.StaffMembers.AnyAsync(cancellationToken).ConfigureAwait(false))
@@ -343,8 +390,97 @@ public sealed class DemoSeeder(
     }
 
     /// <summary>
-    /// Adds the two demo overrides (matched by staff and service name) when the salon in scope has no override at all and
-    /// both people and the service exist; returns false otherwise, so a salon that has set its own prices is never touched.
+    /// Gives each demo person whose face is embedded (<see cref="DemoPhotoNames.ForStaff"/>) that picture, through the
+    /// staff photo service so the same rules apply as to an upload (ADR 0088); returns how many. Call it only right
+    /// after <see cref="SeedStaffAsync"/> added the team.
+    /// </summary>
+    private async Task<int> SeedStaffPhotosAsync(IServiceProvider provider, CancellationToken cancellationToken)
+    {
+        var names = Staff.Select(s => s.Name).ToList();
+        var people = await provider.GetRequiredService<SalonDbContext>().StaffMembers.AsNoTracking()
+            .Where(s => names.Contains(s.DisplayName))
+            .Select(s => new { s.Id, s.DisplayName })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var photos = provider.GetRequiredService<IStaffPhotoService>();
+        var added = 0;
+        foreach (var person in people)
+        {
+            var file = DemoPhotoNames.ForStaff(person.DisplayName);
+            if (photoSource.Find(file) is not { } content)
+            {
+                continue;
+            }
+
+            var outcome = await photos.SetAsync(person.Id, content, cancellationToken).ConfigureAwait(false);
+            if (outcome == StaffPhotoOutcome.Saved)
+            {
+                added++;
+            }
+            else
+            {
+                logger.LogWarning("Demo picture {File} was not used: {Outcome}", file, outcome);
+            }
+        }
+
+        if (added > 0)
+        {
+            logger.LogInformation("Seeded {Count} demo staff photos", added);
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Gives each demo service whose picture is embedded that picture (ADR 0100): the file named after the service
+    /// (<see cref="DemoPhotoNames.ForService"/>), or for an option of a service the file named after the title the
+    /// options share, so one picture can serve them all. Returns how many. Only for a salon this call created: the
+    /// services of an existing salon are its own.
+    /// </summary>
+    private async Task<int> SeedServicePhotosAsync(IServiceProvider provider, CancellationToken cancellationToken)
+    {
+        var services = await provider.GetRequiredService<SalonDbContext>().Services.AsNoTracking()
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new { s.Id, s.Name, s.VariantGroup })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var photos = provider.GetRequiredService<IServicePhotoService>();
+        var added = 0;
+        foreach (var service in services)
+        {
+            var file = DemoPhotoNames.ForService(service.Name);
+            var content = photoSource.Find(file);
+            if (content is null && service.VariantGroup is { } group)
+            {
+                file = DemoPhotoNames.ForService(group);
+                content = photoSource.Find(file);
+            }
+
+            if (content is null)
+            {
+                continue;
+            }
+
+            var outcome = await photos.SetAsync(service.Id, content, cancellationToken).ConfigureAwait(false);
+            if (outcome == ServicePhotoOutcome.Saved)
+            {
+                added++;
+            }
+            else
+            {
+                logger.LogWarning("Demo picture {File} was not used: {Outcome}", file, outcome);
+            }
+        }
+
+        if (added > 0)
+        {
+            logger.LogInformation("Seeded {Count} demo service photos", added);
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Adds the demo overrides (matched by staff and service name) when the salon in scope has no override at all and
+    /// the person and the service exist; returns false otherwise, so a salon that has set its own prices is never touched.
     /// </summary>
     private static async Task<bool> SeedStaffOverridesAsync(SalonDbContext db, CancellationToken cancellationToken)
     {
@@ -555,6 +691,10 @@ public sealed class DemoSeeder(
         await users.CreateAsync(ReceptionistEmail, "Studio 20 Front Desk", password, Role.Receptionist, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Seeded {Count} demo logins for tenant {Slug} (roles: Owner, Receptionist)", 2, Slug);
     }
+
+    /// <summary>"Does not offer" for every demo service outside what <paramref name="does"/> says the person does (ADR 0018).</summary>
+    private static IEnumerable<DemoOverride> NotOffered(string staff, Func<DemoService, bool> does)
+        => Services.Where(s => !does(s)).Select(s => s.Name).Distinct(StringComparer.Ordinal).Select(name => new DemoOverride(staff, name, null, null, Offers: false));
 
     /// <param name="Buffer">Clean-up minutes after the service (ADR 0013).</param>
     /// <param name="Processing">Minutes the client waits while the stylist is free; 0 for none.</param>
