@@ -12,13 +12,20 @@ public sealed record CatalogueEntry(ServiceCategory? Category, string Title, IRe
     public decimal MinPrice => Services.Min(s => s.Price);
 
     public decimal MaxPrice => Services.Max(s => s.Price);
+
+    /// <summary>The top-level category when <see cref="Category"/> is a subcategory (ADR 0101); null otherwise.</summary>
+    public ServiceCategory? Parent { get; init; }
+
+    /// <summary>The top-level category the entry belongs to: the parent, or the category itself.</summary>
+    public ServiceCategory? Top => Parent ?? Category;
 }
 
 /// <summary>
 /// Turns a salon's services into the entries of a list (ADR 0032). Pure. Order is the catalogue's own
 /// (<see cref="ServiceGrouping"/>): categories by sort order, services by sort order then name, uncategorised last.
 /// Services that share a <see cref="Service.VariantGroup"/> inside one category become one entry at the place of the
-/// first of them. A search keeps the services in which every word occurs, whatever the case.
+/// first of them. A search keeps the services in which every word occurs, whatever the case. Narrowed to a top-level
+/// category, the list keeps its subcategories too (ADR 0101); narrowed to a subcategory, only that one.
 /// </summary>
 public static class ServiceCatalogue
 {
@@ -31,7 +38,7 @@ public static class ServiceCatalogue
         var entries = new List<CatalogueEntry>();
         foreach (var group in ServiceGrouping.Group(services, categories))
         {
-            if (categoryId is { } wanted && group.Category?.Id != wanted)
+            if (categoryId is { } wanted && group.Category?.Id != wanted && group.Parent?.Id != wanted)
             {
                 continue;
             }
@@ -41,7 +48,7 @@ public static class ServiceCatalogue
             {
                 if (service.VariantGroup is not { Length: > 0 } title)
                 {
-                    entries.Add(new CatalogueEntry(group.Category, service.Name, [service], false));
+                    entries.Add(new CatalogueEntry(group.Category, service.Name, [service], false) { Parent = group.Parent });
                 }
                 else if (variantEntries.TryGetValue(title, out var index))
                 {
@@ -50,7 +57,7 @@ public static class ServiceCatalogue
                 else
                 {
                     variantEntries[title] = entries.Count;
-                    entries.Add(new CatalogueEntry(group.Category, title, [service], true));
+                    entries.Add(new CatalogueEntry(group.Category, title, [service], true) { Parent = group.Parent });
                 }
             }
         }
