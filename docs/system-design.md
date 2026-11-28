@@ -70,9 +70,11 @@ settlement, deposit and visit-payment lines, partial unique indexes for one fee,
 one settlement per fee and one return per deposit; `appointments.deposit_amount`, `services.deposit_percent` and `clients.deposit_percent` carry the
 deposit rules), `cash_ups` (RLS, ADR 0024; one end-of-day count per salon and day), `locations` (RLS, ADR 0027; the first active
 row is the salon's main location), `outbox_messages` (no RLS,
-see §3). The demo salon also gets three
-staff with weekly hours (Anna Kowalska, Tom Reed, Priya Shah), twelve clients and a few appointments over the coming
-working days.
+see §3), `service_photos` (RLS, ADR 0100; one picture per service, cascade from the service). The demo salon
+also gets six staff with weekly hours (Anna Kowalska, Tom Reed, Priya Shah, Ella Morgan, Marek Nowicki, Grace Okafor;
+the last three each do a part of the catalogue), twelve clients and a few appointments over the coming working days, and
+a picture for each person or service whose file is embedded under `Salon.Services/Seeding/Photos` (ADR 0100; none is
+required, none is committed yet).
 Migrations are additive; rollback notes live in each PR. Local: `salon_dev` (app, migrates and seeds `studio-20` on
 start in Development) and `salon_test` (tests, reset by Respawn). The demo salon also gets two logins once ADR 0009 lands:
 `owner@studio-20.local` (Owner) and `desk@studio-20.local` (Receptionist), password from `Demo:OwnerPassword` in
@@ -82,6 +84,13 @@ start in Development) and `salon_test` (tests, reset by Respawn). The demo salon
 - `Catalog/ListServices`, `Catalog/CreateService`, `Catalog/EditService`, `Catalog/ManageCategories` — `/admin/services`,
   `/admin/services/new`, `/admin/services/{id}`, `/admin/services/categories`, behind `Catalog.Manage` (ADR 0009,
   0013); `CreateService` publishes `ServiceCreated`.
+- `Catalog/SetServicePhoto` — `POST /admin/services/{id}/photo` and `…/photo/remove` (ADR 0100, `Catalog.Manage`): a
+  service's picture under the rules of a staff photo (`PictureRules`), kept in `service_photos` through
+  `IServicePhotoService`; its form sits on the service edit page as the `ServicePhotoForm` view component.
+  `Catalog/ShowServicePhoto` — `GET /service-photo/{serviceId}?v={version}`, tenant only and without a sign-in: active
+  services for visitors, `nosniff`, immutable caching under the current version (`ServicePhotoAddress`,
+  `PictureCaching`). Shown as the round thumbnail of a row of `Booking/ChooseService` (a row of options takes the first
+  option's picture), larger in its "More" sheet, and beside the name on `Catalog/ListServices`.
 - `Booking/ListServices` — `/services`, the public price list grouped by category; one tap from the salon home page.
 - `Booking/ChooseService`, `Booking/ChooseSlot`, `Booking/EnterDetails`, `Booking/VerifyCode`, `Booking/Confirmation`,
   `Booking/CancelBooking` — the public flow under `/book` (ADR 0014): service → staff or any → day and slot → name and
