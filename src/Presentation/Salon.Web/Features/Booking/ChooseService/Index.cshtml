@@ -71,7 +71,7 @@
                                     @if (service.Photo is { } photo)
                                     {
                                         @* The picture of the service (ADR 0100) where the letter stands otherwise; the name is beside it. *@
-                                        <img src="@photo" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-photo" />
+                                        <img src="@photo" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-row-photo" />
                                     }
                                     else
                                     {
@@ -117,7 +117,7 @@
                                         <span class="flex items-center gap-3">
                                             @if (entry.Photo is { } groupPhoto)
                                             {
-                                                <img src="@groupPhoto" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-photo" />
+                                                <img src="@groupPhoto" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-row-photo" />
                                             }
                                             else
                                             {
