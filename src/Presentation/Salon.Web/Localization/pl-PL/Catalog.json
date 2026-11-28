@@ -211,5 +211,17 @@
   "Catalog.Import.Result.Categories.Many": "Razem z nimi dodano kategorie: {0}.",
   "Catalog.Import.Result.Rest": "Bez zmian zostało: {0}, pominięte wiersze: {1}.",
   "Catalog.Import.Result.ToServices": "Przejdź do usług",
-  "Catalog.Import.Result.Again": "Wczytaj inny plik"
+  "Catalog.Import.Result.Again": "Wczytaj inny plik",
+  "Catalog.Photo.Title": "Zdjęcie",
+  "Catalog.Photo.Lead": "Klienci widzą to zdjęcie obok usługi na stronie rezerwacji.",
+  "Catalog.Photo.None": "Nie ma jeszcze zdjęcia. Dopóki go nie dodasz, klienci widzą pierwszą literę nazwy.",
+  "Catalog.Photo.File": "Wybierz zdjęcie",
+  "Catalog.Photo.FileHint": "Zdjęcie JPEG, PNG lub WebP, najwyżej {0} KB. Jest pokazywane w kółku, więc najlepiej sprawdza się kwadratowe zdjęcie.",
+  "Catalog.Photo.Upload": "Prześlij zdjęcie",
+  "Catalog.Photo.Remove": "Usuń zdjęcie",
+  "Catalog.Photo.Saved": "Zdjęcie zapisane.",
+  "Catalog.Photo.Removed": "Zdjęcie usunięte.",
+  "Catalog.Photo.Problem.Empty": "Najpierw wybierz zdjęcie.",
+  "Catalog.Photo.Problem.TooLarge": "To zdjęcie ma więcej niż {0} KB. Wybierz mniejsze: przycięta kopia albo zrzut ekranu zwykle wystarcza.",
+  "Catalog.Photo.Problem.NotAPicture": "Ten plik nie jest zdjęciem JPEG, PNG ani WebP."
 }

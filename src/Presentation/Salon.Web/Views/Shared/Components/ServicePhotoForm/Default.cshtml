@@ -1,0 +1,33 @@
+@model Salon.Web.Components.ServicePhotoFormModel
+@* The two addresses belong to the SetServicePhoto slice; a shared view may only post to them (ADR 0100). *@
+<section class="panel space-y-4" aria-labelledby="service-photo-title" data-testid="service-photo">
+    <div class="flex items-center gap-4">
+        <avatar name="@Model.Name" photo="@Model.PhotoPath" size="Large" />
+        <div class="min-w-0 space-y-1">
+            <h2 id="service-photo-title" class="text-lg font-semibold">@T["Catalog.Photo.Title"]</h2>
+            <p class="text-sm text-stone-600">@(Model.HasPhoto ? T["Catalog.Photo.Lead"] : T["Catalog.Photo.None"])</p>
+        </div>
+    </div>
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" data-testid="service-photo-problem" class="notice notice-error">@problem</p>
+    }
+    <form method="post" action="@Model.UploadPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3" data-testid="service-photo-form">
+        <div class="space-y-1">
+            <label for="service-photo-file" class="field-label">@T["Catalog.Photo.File"]</label>
+            <input id="service-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="service-photo-hint" class="photo-file" data-testid="service-photo-file" />
+            <p id="service-photo-hint" class="text-sm text-stone-500">@T.Format("Catalog.Photo.FileHint", Model.MaxKilobytes)</p>
+        </div>
+        <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="service-photo-upload">@T["Catalog.Photo.Upload"]</button>
+    </form>
+    @if (Model.HasPhoto)
+    {
+        <form method="post" action="@Model.RemovePath" asp-antiforgery="true">
+            <button type="submit" class="btn btn-compact btn-danger w-full sm:w-auto" data-testid="service-photo-remove">@T["Catalog.Photo.Remove"]</button>
+        </form>
+    }
+</section>

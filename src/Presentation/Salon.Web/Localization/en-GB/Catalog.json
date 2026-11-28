@@ -211,5 +211,17 @@
   "Catalog.Import.Result.Categories.Many": "{0} categories were added with them.",
   "Catalog.Import.Result.Rest": "Stayed as they were: {0}. Rows left out: {1}.",
   "Catalog.Import.Result.ToServices": "Go to the services",
-  "Catalog.Import.Result.Again": "Read in another file"
+  "Catalog.Import.Result.Again": "Read in another file",
+  "Catalog.Photo.Title": "Picture",
+  "Catalog.Photo.Lead": "Clients see this picture beside the service on the booking page.",
+  "Catalog.Photo.None": "No picture yet. Clients see the first letter of the name until you add one.",
+  "Catalog.Photo.File": "Choose a picture",
+  "Catalog.Photo.FileHint": "A JPEG, PNG or WebP picture of at most {0} KB. It is shown in a circle, so a square picture works best.",
+  "Catalog.Photo.Upload": "Upload picture",
+  "Catalog.Photo.Remove": "Remove picture",
+  "Catalog.Photo.Saved": "Picture saved.",
+  "Catalog.Photo.Removed": "Picture removed.",
+  "Catalog.Photo.Problem.Empty": "Choose a picture first.",
+  "Catalog.Photo.Problem.TooLarge": "That picture is larger than {0} KB. Choose a smaller one: a cropped copy or a screenshot of it is usually small enough.",
+  "Catalog.Photo.Problem.NotAPicture": "That file is not a JPEG, PNG or WebP picture."
 }

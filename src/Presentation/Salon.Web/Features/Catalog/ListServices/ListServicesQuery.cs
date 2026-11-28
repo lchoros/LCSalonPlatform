@@ -38,6 +38,7 @@ public sealed record ServiceGroupItem(string? CategoryName, bool CategoryIsActiv
 
 /// <summary>One row of the admin list; the price carries its currency so the view can format it for the reader.</summary>
 /// <param name="VariantGroup">The title this service shares with its sibling variants, when it is a variant.</param>
+/// <param name="Photo">The address of its picture (ADR 0100); null when it has none.</param>
 public sealed record ServiceListItem(
     Guid Id,
     string Name,
@@ -48,7 +49,8 @@ public sealed record ServiceListItem(
     bool IsActive,
     string? CategoryName = null,
     bool CategoryIsActive = true,
-    string? VariantGroup = null);
+    string? VariantGroup = null,
+    string? Photo = null);
 
 /// <param name="Groups">The services of the page under their category, in display order.</param>
 /// <param name="Flash">Confirmation left by the previous request (post-redirect-get), if any.</param>
