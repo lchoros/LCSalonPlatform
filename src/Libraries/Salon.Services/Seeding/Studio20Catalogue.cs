@@ -13,39 +13,49 @@ internal static class Studio20Catalogue
     /// <summary>In display order; the sort order of each category is its position here.</summary>
     public static readonly string[] Categories = ["Hair", "Brows", "Eyelashes", "Waxing", "Beauty"];
 
+    /// <summary>
+    /// The subcategories the service names already suggest (ADR 0101), as "Parent &gt; Subcategory"
+    /// (<see cref="CategoryPath"/>), in display order under their parent.
+    /// </summary>
+    public static readonly string[] Subcategories = [Kids, Men, Women];
+
+    private const string Kids = "Hair > Kids";
+    private const string Men = "Hair > Men";
+    private const string Women = "Hair > Women";
+
     public static readonly IReadOnlyList<DemoService> Services =
     [
-        .. Range("HAIR KIDS 21: Boy's Haircut", "Hair", 20, 9m, 11m),
-        One("HAIR KIDS 22: Girl's Haircut", "Hair", 30, 17m),
-        One("HAIR KIDS 23: Girl's Wash, Cut & Finish", "Hair", 45, 25m),
-        One("HAIR MEN 17: Haircut Scissors", "Hair", 30, 16m),
-        One("HAIR MEN 18: Haircut Scissors + Clipper", "Hair", 30, 14m),
-        One("HAIR MEN 19: Haircut Clipper", "Hair", 15, 8m),
-        .. Range("HAIR MEN 20: Colour", "Hair", 60, 35m, 50m),
-        .. Range("HAIR WOMEN 01: Full Colour", "Hair", 120, 65m, 85m),
-        .. Range("HAIR WOMEN 02: Roots Only (one colour, not longer then 1 inch)", "Hair", 90, 50m, 55m),
-        .. Range("HAIR WOMEN 03: Foils Highlights", "Hair", 150, 65m, 115m),
-        .. Range("HAIR WOMEN 04: Ombre", "Hair", 180, 80m, 130m),
-        One("HAIR WOMEN 05: Remove Colour", "Hair", 60, 35m, buffer: 10, processing: 20, processingStartsAfter: 15),
-        .. Range("HAIR WOMEN 06: Dry Cut", "Hair", 30, 19m, 25m),
-        .. Range("HAIR WOMEN 07: Cut, Wash & Blow Dry", "Hair", 60, 28m, 38m),
-        .. Range("HAIR WOMEN 08: Blow Dry", "Hair", 30, 15m, 20m),
-        .. Range("HAIR WOMEN 09: Toner", "Hair", 60, 38m, 55m),
-        .. Range("HAIR WOMEN 10: Hair Up", "Hair", 60, 35m, 45m),
-        One("HAIR WOMEN 11: Fringe", "Hair", 10, 5m),
-        One("HAIR WOMEN 12: Treatment + Souna", "Hair", 30, 12m),
-        One("HAIR WOMEN 13: Olaplex", "Hair", 30, 20m),
-        Variant("HAIR WOMEN 14: Keratin", "Amazon - Grape, Apple, Botox - Medium hair", "Hair", 150, 75m),
-        Variant("HAIR WOMEN 14: Keratin", "Amazon - Grape, Apple, Botox - Long hair", "Hair", 180, 85m),
-        Variant("HAIR WOMEN 14: Keratin", "Amazon - AntiFrizz - Medium hair", "Hair", 150, 75m),
-        Variant("HAIR WOMEN 14: Keratin", "Amazon - AntiFrizz - Long hair", "Hair", 180, 85m),
-        Variant("HAIR WOMEN 14: Keratin", "CocoChoco - Long hair", "Hair", 180, 75m),
-        Variant("HAIR WOMEN 14: Keratin", "CocoChoco - Medium hair", "Hair", 150, 70m),
-        One("HAIR WOMEN 15: Extensions", "Hair", 180, 80m),
-        One("HAIR WOMEN 16: Extensions Remove", "Hair", 60, 30m),
-        .. Range("HAIR WOMEN 25: Roots + Toner", "Hair", 120, 70m, 75m),
-        .. Range("HAIR WOMEN 26: Botox", "Hair", 90, 45m, 80m),
-        .. Range("HAIR WOMEN 27: Lamination", "Hair", 45, 10m, 35m),
+        .. Range("HAIR KIDS 21: Boy's Haircut", Kids, 20, 9m, 11m),
+        One("HAIR KIDS 22: Girl's Haircut", Kids, 30, 17m),
+        One("HAIR KIDS 23: Girl's Wash, Cut & Finish", Kids, 45, 25m),
+        One("HAIR MEN 17: Haircut Scissors", Men, 30, 16m),
+        One("HAIR MEN 18: Haircut Scissors + Clipper", Men, 30, 14m),
+        One("HAIR MEN 19: Haircut Clipper", Men, 15, 8m),
+        .. Range("HAIR MEN 20: Colour", Men, 60, 35m, 50m),
+        .. Range("HAIR WOMEN 01: Full Colour", Women, 120, 65m, 85m),
+        .. Range("HAIR WOMEN 02: Roots Only (one colour, not longer then 1 inch)", Women, 90, 50m, 55m),
+        .. Range("HAIR WOMEN 03: Foils Highlights", Women, 150, 65m, 115m),
+        .. Range("HAIR WOMEN 04: Ombre", Women, 180, 80m, 130m),
+        One("HAIR WOMEN 05: Remove Colour", Women, 60, 35m, buffer: 10, processing: 20, processingStartsAfter: 15),
+        .. Range("HAIR WOMEN 06: Dry Cut", Women, 30, 19m, 25m),
+        .. Range("HAIR WOMEN 07: Cut, Wash & Blow Dry", Women, 60, 28m, 38m),
+        .. Range("HAIR WOMEN 08: Blow Dry", Women, 30, 15m, 20m),
+        .. Range("HAIR WOMEN 09: Toner", Women, 60, 38m, 55m),
+        .. Range("HAIR WOMEN 10: Hair Up", Women, 60, 35m, 45m),
+        One("HAIR WOMEN 11: Fringe", Women, 10, 5m),
+        One("HAIR WOMEN 12: Treatment + Souna", Women, 30, 12m),
+        One("HAIR WOMEN 13: Olaplex", Women, 30, 20m),
+        Variant("HAIR WOMEN 14: Keratin", "Amazon - Grape, Apple, Botox - Medium hair", Women, 150, 75m),
+        Variant("HAIR WOMEN 14: Keratin", "Amazon - Grape, Apple, Botox - Long hair", Women, 180, 85m),
+        Variant("HAIR WOMEN 14: Keratin", "Amazon - AntiFrizz - Medium hair", Women, 150, 75m),
+        Variant("HAIR WOMEN 14: Keratin", "Amazon - AntiFrizz - Long hair", Women, 180, 85m),
+        Variant("HAIR WOMEN 14: Keratin", "CocoChoco - Long hair", Women, 180, 75m),
+        Variant("HAIR WOMEN 14: Keratin", "CocoChoco - Medium hair", Women, 150, 70m),
+        One("HAIR WOMEN 15: Extensions", Women, 180, 80m),
+        One("HAIR WOMEN 16: Extensions Remove", Women, 60, 30m),
+        .. Range("HAIR WOMEN 25: Roots + Toner", Women, 120, 70m, 75m),
+        .. Range("HAIR WOMEN 26: Botox", Women, 90, 45m, 80m),
+        .. Range("HAIR WOMEN 27: Lamination", Women, 45, 10m, 35m),
         One("BROWS01: Eyebrows Powder Henna & Shape", "Brows", 30, 22m),
         One("BROWS02: Eyebrows Regulation (Wax or Twizzers)", "Brows", 15, 10m),
         One("BROWS03: Eyebrows Regulation & Reshape (Wax or Twizzers)", "Brows", 20, 13m),
@@ -86,6 +96,7 @@ internal static class Studio20Catalogue
 }
 
 /// <param name="Description">Shown under the name on the public list; the price list has none.</param>
+/// <param name="Category">A top-level category, or "Parent &gt; Subcategory" (<see cref="CategoryPath"/>).</param>
 /// <param name="VariantGroup">The title shared with sibling variants, or null for a service on its own.</param>
 internal sealed record DemoService(
     string Name,
