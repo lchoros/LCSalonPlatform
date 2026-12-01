@@ -15,7 +15,7 @@
         <a href="/admin/clients/new" data-testid="add-client" class="btn btn-compact btn-primary">@T["Clients.Search.Add"]</a>
     </header>
 
-    <form method="get" asp-action="Index" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="client-search-form">
+    <form method="get" asp-action="Index" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="client-search-form" data-swap>
         <div class="flex-1 space-y-1">
             <label for="q" class="field-label">@T["Clients.Search.Query"]</label>
             <input id="q" name="q" type="search" value="@Model.Query" maxlength="100" autocomplete="off" enterkeyhint="search" class="@inputClass" />
