@@ -10,14 +10,14 @@ namespace Salon.Web.Features.Booking.ChooseService;
 /// its own or a group of variants, filtered by category and search and cut into pages. A query: tenant required, no
 /// transaction.
 /// </summary>
-/// <param name="CategoryId">Only this category; an id the salon does not have is ignored.</param>
+/// <param name="CategoryId">Only this category (with its subcategories) or only this subcategory (ADR 0101); an id the salon does not have is ignored.</param>
 /// <param name="Search">Words that must all occur in a service.</param>
 /// <param name="Page">1-based; out of range moves to the nearest page.</param>
 public sealed record ChooseServiceQuery(Guid? CategoryId = null, string? Search = null, int? Page = null, bool Popular = false) : IQuery<ServiceChoice>;
 
 /// <param name="Entries">The page of entries, in the catalogue's order.</param>
-/// <param name="Categories">Categories that have at least one active service, in display order, for the filter.</param>
-/// <param name="CategoryId">The category the list is narrowed to, when it is one the salon has.</param>
+/// <param name="Categories">Top-level categories that have at least one active service (directly or in a subcategory), in display order, for the filter.</param>
+/// <param name="CategoryId">The top-level category chosen, when it is one the salon has; see <see cref="ServiceChoice.SubcategoryId"/> for the second row.</param>
 /// <param name="Search">The search as it was applied, trimmed; null without one.</param>
 /// <param name="TotalServices">Active services before any filter: a short list needs no search or filter.</param>
 public sealed record ServiceChoice(
@@ -39,6 +39,27 @@ public sealed record ServiceChoice(
 
     /// <summary>The list is narrowed to the services the salon ticked as popular.</summary>
     public bool PopularOnly { get; init; }
+
+    /// <summary>
+    /// The second row of tiles (ADR 0101): the subcategories of the chosen category that hold an active service, in
+    /// display order; empty when no category is chosen or the chosen one has none to offer.
+    /// </summary>
+    public IReadOnlyList<BookableCategory> Subcategories { get; init; } = [];
+
+    /// <summary>The subcategory the list is narrowed to; <see cref="CategoryId"/> is then its parent.</summary>
+    public Guid? SubcategoryId { get; init; }
+
+    /// <summary>Some category in use has subcategories to offer, so the first row is worth showing even for one category.</summary>
+    public bool HasSubcategories { get; init; }
+
+    /// <summary>The first row of tiles is shown: there is more than one category, or "Popular", or subcategories to reach.</summary>
+    public bool ShowCategoryTiles => Categories.Count > 1 || HasPopular || HasSubcategories;
+
+    /// <summary>The second row is shown under the chosen category.</summary>
+    public bool ShowSubcategoryTiles => Subcategories.Count > 0;
+
+    /// <summary>The category the address carries: the subcategory when one is chosen, else the category.</summary>
+    public Guid? ChosenCategoryId => SubcategoryId ?? CategoryId;
 
     public bool IsFiltered => CategoryId is not null || Search is not null || PopularOnly;
 }

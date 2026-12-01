@@ -95,6 +95,8 @@
   "Booking.Contact.Map": "Open in maps",
   "Booking.Contact.Call": "Call {0}",
   "Booking.Public.AllCategories": "All",
+  "Booking.Public.AllInCategory": "All {0}",
+  "Booking.Public.Subcategories": "Subcategories of {0}",
   "Booking.Public.Categories": "Categories",
   "Booking.Public.SearchServices": "Search services",
   "Booking.Public.NoMatch": "No services match.",

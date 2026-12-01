@@ -43,14 +43,14 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
                 Kept = [(VisitBasket.StaffParameter, Short(with, 160)), ("date", Short(date)), ("from", Short(from)), ("start", Short(start))],
             }
             : null;
-        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, adding), Search(choice, adding), Pager(choice, adding)) { Adding = adding });
+        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, adding), Search(choice, adding), Pager(choice, adding)) { Adding = adding, Subfilter = Subfilter(choice, adding) });
     }
 
     /// <summary>A day or a time passed through to the time page, which reads it and drops what it cannot read.</summary>
     private static string? Short(string? value, int most = 40) => value is { Length: > 0 } && value.Length <= most ? value : null;
 
-    /// <summary>The filter as the address says it: a category, "popular", or nothing.</summary>
-    private static string? Current(ServiceChoice choice) => choice.PopularOnly ? PopularCategory : choice.CategoryId?.ToString();
+    /// <summary>The filter as the address says it: a category or a subcategory (ADR 0101), "popular", or nothing.</summary>
+    private static string? Current(ServiceChoice choice) => choice.PopularOnly ? PopularCategory : choice.ChosenCategoryId?.ToString();
 
     private static string ListAddress(string? category, string? search, AddingTo? adding, int page = 1)
         => ListUrl.Build(
@@ -69,6 +69,22 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
         // Calm over carnival (ADR 0080): the public page stopped wearing the five category accents.
         tiles.AddRange(choice.Categories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, adding), c.Id == choice.CategoryId)));
         return new FilterTilesModel(localizer["Booking.Public.Categories"], tiles);
+    }
+
+    /// <summary>
+    /// The second row under a chosen category (ADR 0101): "All {category}" and one pill per subcategory on offer; null
+    /// when the chosen category has none. Like the first row, a choice keeps the search and starts at page one.
+    /// </summary>
+    private FilterTilesModel? Subfilter(ServiceChoice choice, AddingTo? adding)
+    {
+        if (!choice.ShowSubcategoryTiles || choice.Categories.FirstOrDefault(c => c.Id == choice.CategoryId) is not { } parent)
+        {
+            return null;
+        }
+
+        var tiles = new List<FilterTile> { new("all", localizer.Format("Booking.Public.AllInCategory", parent.Name), ListAddress(parent.Id.ToString(), choice.Search, adding), choice.SubcategoryId is null) };
+        tiles.AddRange(choice.Subcategories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, adding), c.Id == choice.SubcategoryId)));
+        return new FilterTilesModel(localizer.Format("Booking.Public.Subcategories", parent.Name), tiles) { IsSecondRow = true };
     }
 
     private SearchBoxModel Search(ServiceChoice choice, AddingTo? adding)
@@ -91,6 +107,9 @@ public sealed record ChooseServiceViewModel(string SalonName, ServiceChoice Choi
 
     /// <summary>Set while the list is adding a service to a booking already begun (ADR 0095); null on the ordinary first step.</summary>
     public AddingTo? Adding { get; init; }
+
+    /// <summary>The second, smaller row of tiles under a chosen category with subcategories (ADR 0101); null otherwise.</summary>
+    public FilterTilesModel? Subfilter { get; init; }
 
     /// <summary>Where a tap on a service leads: its own time page, or the begun booking with this service added.</summary>
     public string ServicePath(Guid serviceId) => Adding?.With(serviceId) ?? $"{PublicBookingDefaults.BookPath}/{serviceId}";

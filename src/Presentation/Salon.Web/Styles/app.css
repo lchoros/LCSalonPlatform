@@ -175,6 +175,21 @@
     box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
+  /* The second row under a chosen category (ADR 0101): its subcategories as small pills, visibly below the tiles. The
+     chosen one is outlined in the brand, not filled. */
+  .filter-pills {
+    @apply -mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0;
+  }
+
+  .filter-pill {
+    @apply inline-flex min-h-9 shrink-0 snap-start items-center justify-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-brand-line hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+  }
+
+  .filter-pill.is-on {
+    @apply border-brand font-semibold text-brand;
+    box-shadow: inset 0 0 0 1px var(--color-brand);
+  }
+
   /* Subcategories on the admin categories page (ADR 0101): indented under their parent behind a brand line. */
   .subcategory-list {
     @apply ml-2 space-y-3 border-l-2 border-brand-edge pl-3 sm:ml-4 sm:pl-4;

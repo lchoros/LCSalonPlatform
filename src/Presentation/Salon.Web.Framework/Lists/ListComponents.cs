@@ -54,7 +54,14 @@ public sealed record SearchBoxModel(string Action, string? Value, string Label, 
 
 /// <summary>What the shared filter partial (<c>_FilterTiles</c>) shows: one tile per choice, the chosen one marked.</summary>
 /// <param name="Label">The group's accessible name, already localized.</param>
-public sealed record FilterTilesModel(string Label, IReadOnlyList<FilterTile> Tiles);
+public sealed record FilterTilesModel(string Label, IReadOnlyList<FilterTile> Tiles)
+{
+    /// <summary>
+    /// A second, smaller row that narrows the choice of the first (ADR 0101: the subcategories of a chosen category).
+    /// Shown as pills with test ids of their own (<c>subfilter-tiles</c>, <c>subfilter-tile</c>).
+    /// </summary>
+    public bool IsSecondRow { get; init; }
+}
 
 /// <param name="Key">A stable value for tests and styling hooks; not shown.</param>
 /// <param name="Accent">Which of the five accent colours the tile carries; 0 for the neutral "all" tile.</param>
