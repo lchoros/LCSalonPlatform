@@ -8,6 +8,7 @@
     const string linkClass = "btn btn-compact btn-secondary";
     var addErrors = ViewData.ModelState.ErrorsFor(ManageCategoriesController.AddErrorKey);
     var renameErrors = ViewData.ModelState.ErrorsFor(ManageCategoriesController.RenameErrorKey);
+    var subcategoryErrors = ViewData.ModelState.ErrorsFor(ManageCategoriesController.SubcategoryErrorKey);
 }
 <section class="mx-auto max-w-2xl space-y-6">
     <partial name="_SectionTabs" model="@AdminSections.Services("categories")" />
@@ -70,6 +71,65 @@
                             <button type="submit" class="@linkClass" data-testid="activate-category">@T["Catalog.Categories.Restore"]</button>
                         </form>
                     }
+                    @* Subcategories (ADR 0101): indented under their parent, in their order, with the same forms; two levels only,
+                       so a subcategory row has no form of its own for adding. *@
+                    @if (category.Subcategories.Count > 0)
+                    {
+                        if (!category.IsActive)
+                        {
+                            <p class="text-sm text-stone-600" data-testid="subcategories-hidden">@T["Catalog.Categories.SubcategoriesHidden"]</p>
+                        }
+                        <ul class="subcategory-list" data-testid="subcategory-list" aria-label="@T.Format("Catalog.Categories.SubcategoriesOf", category.Name)">
+                            @foreach (var subcategory in category.Subcategories)
+                            {
+                                var renamingSub = Model.RenamingId == subcategory.Id;
+                                var subErrorId = $"rename-error-{subcategory.Id}";
+                                <li class="subcategory-row @(subcategory.IsActive ? "" : "opacity-60")" data-testid="subcategory-row" data-active="@subcategory.IsActive.ToString().ToLowerInvariant()">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-stone-500">
+                                        <span data-testid="subcategory-service-count">@T.Plural("Catalog.Categories.ServiceCount", subcategory.ServiceCount)</span>
+                                        @if (!subcategory.IsActive)
+                                        {
+                                            <span class="rounded bg-stone-100 px-2 py-0.5" data-testid="subcategory-badge-inactive">@T["Catalog.Categories.Inactive"]</span>
+                                        }
+                                    </div>
+                                    <form method="post" asp-action="Rename" asp-route-id="@subcategory.Id" class="flex flex-col gap-2 sm:flex-row" novalidate data-testid="rename-subcategory-form">
+                                        <label for="rename-@subcategory.Id" class="sr-only">@T["Catalog.Categories.Rename"]: @category.Name, @subcategory.Name</label>
+                                        <input id="rename-@subcategory.Id" name="Name" type="text" value="@(renamingSub ? Model.RenamingName : subcategory.Name)" maxlength="@ServiceRules.CategoryNameMaxLength" autocomplete="off"
+                                               aria-describedby="@subErrorId" aria-invalid="@(renamingSub && renameErrors.Count > 0 ? "true" : "false")"
+                                               class="@inputClass @(renamingSub && renameErrors.Count > 0 ? "input-validation-error" : "")" data-testid="subcategory-name" />
+                                        <button type="submit" class="@linkClass" data-testid="rename-subcategory">@T["Catalog.Categories.Rename"]</button>
+                                    </form>
+                                    <span id="@subErrorId" class="field-error" data-testid="rename-subcategory-error">@(renamingSub ? string.Join(" ", renameErrors) : string.Empty)</span>
+                                    @if (subcategory.IsActive)
+                                    {
+                                        <form method="post" asp-action="Deactivate" asp-route-id="@subcategory.Id">
+                                            <button type="submit" class="@linkClass" data-testid="deactivate-subcategory">@T["Catalog.Categories.Deactivate"]<span class="sr-only">: @subcategory.Name</span></button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-action="Activate" asp-route-id="@subcategory.Id">
+                                            <button type="submit" class="@linkClass" data-testid="activate-subcategory">@T["Catalog.Categories.Restore"]<span class="sr-only">: @subcategory.Name</span></button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @{
+                        var addingHere = Model.AddingUnderId == category.Id;
+                        var subAddErrorId = $"new-subcategory-error-{category.Id}";
+                    }
+                    <form method="post" asp-action="AddSubcategory" asp-route-id="@category.Id" class="add-subcategory" novalidate data-testid="add-subcategory-form">
+                        <label for="new-subcategory-@category.Id" class="field-label">@T.Format("Catalog.Categories.NewSubcategory", category.Name)</label>
+                        <div class="flex flex-col gap-2 sm:flex-row">
+                            <input id="new-subcategory-@category.Id" name="Name" type="text" value="@(addingHere ? Model.SubcategoryName : string.Empty)" maxlength="@ServiceRules.CategoryNameMaxLength" autocomplete="off"
+                                   aria-describedby="@subAddErrorId" aria-invalid="@(addingHere && subcategoryErrors.Count > 0 ? "true" : "false")"
+                                   class="@inputClass @(addingHere && subcategoryErrors.Count > 0 ? "input-validation-error" : "")" data-testid="new-subcategory-name" />
+                            <button type="submit" class="@linkClass" data-testid="add-subcategory">@T["Catalog.Categories.AddSubcategory"]</button>
+                        </div>
+                        <span id="@subAddErrorId" class="field-error" data-testid="add-subcategory-error">@(addingHere ? string.Join(" ", subcategoryErrors) : string.Empty)</span>
+                    </form>
                 </li>
             }
         </ul>

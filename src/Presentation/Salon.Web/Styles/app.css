@@ -175,6 +175,19 @@
     box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
+  /* Subcategories on the admin categories page (ADR 0101): indented under their parent behind a brand line. */
+  .subcategory-list {
+    @apply ml-2 space-y-3 border-l-2 border-brand-edge pl-3 sm:ml-4 sm:pl-4;
+  }
+
+  .subcategory-row {
+    @apply space-y-2;
+  }
+
+  .add-subcategory {
+    @apply space-y-2 border-t border-stone-200 pt-3;
+  }
+
   /* A module's pages as one row of tabs (ADR 0089): underlined in the brand, scrolling sideways inside its own box on a
      phone instead of wrapping into a wall. */
   .section-tabs {
