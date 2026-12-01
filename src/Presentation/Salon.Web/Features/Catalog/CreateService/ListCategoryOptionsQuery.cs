@@ -5,17 +5,16 @@ using Salon.Data;
 
 namespace Salon.Web.Features.Catalog.CreateService;
 
-/// <summary>The active categories a new service may be filed under, in display order. A query: no transaction, tenant required.</summary>
-public sealed record ListCategoryOptionsQuery : IQuery<IReadOnlyList<ServiceCategory>>;
+/// <summary>
+/// The categories a new service may be filed under, in display order: each active top-level category followed by its
+/// active subcategories, labelled "Hair › Women" (ADR 0101). A subcategory of a category switched off is not offered.
+/// A query: no transaction, tenant required.
+/// </summary>
+public sealed record ListCategoryOptionsQuery : IQuery<IReadOnlyList<CategoryOption>>;
 
 /// <summary>Reads through the tenant filter only.</summary>
-public sealed class ListCategoryOptionsHandler(SalonDbContext db) : IRequestHandler<ListCategoryOptionsQuery, IReadOnlyList<ServiceCategory>>
+public sealed class ListCategoryOptionsHandler(SalonDbContext db) : IRequestHandler<ListCategoryOptionsQuery, IReadOnlyList<CategoryOption>>
 {
-    public async Task<IReadOnlyList<ServiceCategory>> HandleAsync(ListCategoryOptionsQuery request, CancellationToken cancellationToken)
-        => await db.ServiceCategories
-            .AsNoTracking()
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<CategoryOption>> HandleAsync(ListCategoryOptionsQuery request, CancellationToken cancellationToken)
+        => new CategoryTree(await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken)).Options();
 }
