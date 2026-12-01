@@ -731,6 +731,106 @@
   .add-service {
     @apply inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
   }
+
+  /* The wide screen (ADR 0094, 2026-11-26), after the owner's picture of a booking on a desk: the thing being chosen
+     at the left, the booking in a card at the right that stays in view. Below lg nothing changes. The card is one
+     element round the cards, the total and Continue; on a phone and a tablet it is no box at all, so they sit in the
+     page exactly as they did, and the foot still sticks to the bottom of the screen rather than of the card. */
+  .book-side-title {
+    @apply hidden text-lg font-semibold text-slate-800;
+  }
+
+  /* A service already in the booking, in the card beside the list: the grey of the time page's cards. */
+  .book-side-line {
+    @apply space-y-3 rounded-xl bg-slate-100 p-4;
+  }
+
+  /* The card beside the list before anything is chosen. */
+  .book-side-empty {
+    @apply rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600;
+  }
+
+  @media (width < 64rem) {
+    .book-side {
+      display: contents;
+    }
+
+    /* The room the page puts between its parts (its space-y-6, which wins over the smaller phone rule), kept for the
+       two that now sit inside the card. */
+    .book-side > * {
+      @apply mb-6;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .book-layout {
+      @apply grid items-start gap-x-12;
+      grid-template-columns: minmax(0, 1fr) 23rem;
+    }
+
+    .book-layout > * {
+      grid-column: 1;
+    }
+
+    /* The card stays in view under the top of the window. A booking longer than the window scrolls its services
+       inside the card, so the total and Continue are always there. */
+    .book-layout > .book-side {
+      @apply sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .book-side-title {
+      @apply block;
+    }
+
+    /* Room inside the scrolling part for the cross at a card's corner, which stands out of the card. */
+    .book-side .book-scroll {
+      @apply -m-3 min-h-0 space-y-3 overflow-y-auto p-3;
+    }
+
+    /* The foot is the bottom of the card here, under a rule: the total with its length, and Continue. */
+    .book-side .book-bottom {
+      @apply static z-auto m-0 space-y-4 bg-transparent px-0 pt-4 pb-0;
+    }
+
+    .book-side .book-bottom .book-total {
+      @apply justify-between;
+    }
+
+    /* The time page: the step bars, the top, the days and the times down the left; the card from the top line down,
+       beside them; the way out at the top right of the whole page, where a window keeps its cross. The last row
+       takes up whatever the card needs beyond the times, so nothing at the left is pulled apart. */
+    [data-booking].book-layout {
+      @apply relative;
+      grid-template-rows: auto auto auto 1fr;
+    }
+
+    [data-booking] > .book-side {
+      grid-row: 2 / 5;
+    }
+
+    [data-booking] .book-top-close {
+      @apply absolute top-0 right-0;
+    }
+
+    /* The list beside the card has the card's button for the way back; the link over the list would say it twice. */
+    .book-layout .book-list-head .back-link {
+      @apply hidden;
+    }
+
+    /* A sheet on a desk is a dialog in the middle of a dimmed page, not the whole screen in white; the text stays on
+       solid white, so it reads as well as on a phone. */
+    /* No margin: the room the page puts under its parts (a utility, so it needs the "!") would lift the dialog off the
+       middle. */
+    .sheet {
+      @apply m-0! flex items-center justify-center bg-slate-900/40 p-6;
+    }
+
+    .sheet-body {
+      @apply max-h-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl;
+    }
+  }
   .day-month {
     @apply text-center text-lg font-semibold text-slate-800;
   }

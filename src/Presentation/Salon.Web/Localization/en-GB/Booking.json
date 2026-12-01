@@ -103,6 +103,7 @@
   "Booking.Public.Variants": "Options: {0}",
   "Booking.Public.BookRow": "Book",
   "Booking.Public.Summary": "Your booking",
+  "Booking.Public.SummaryEmpty": "Nothing chosen yet. Choose a service from the list to start.",
   "Booking.Public.SummaryStaff": "Staff:",
   "Booking.Public.NoPreference": "No preference",
   "Booking.Public.StaffNotChosen": "Not chosen yet",

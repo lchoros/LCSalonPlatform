@@ -18,7 +18,10 @@
     var hasAnySlot = r.Days.Any(d => d.HasSlots);
     var windowStart = (r.Days.Count > 0 ? r.Days[0].Date : r.SelectedDate).ToIso();
 }
-<section class="mx-auto max-w-2xl space-y-6" data-booking>
+@* On a phone one column; from lg two (ADR 0094, "The wide screen"): the choosing at the left, the booking in a card
+   at the right that stays in view. The same elements serve both — the grid places them — so nothing is in the page
+   twice, and the days and times stay children of this element for booking-slots.js. *@
+<section class="book-layout mx-auto max-w-2xl space-y-6 lg:max-w-none" data-booking>
     @* The three step bars are for a desk. On a phone they took too much room (the owner, 2026-11-26): there the step
        is a few small words beside the total, where they cost no space — and counted from here, "Step 1 of 2": choosing
        the service is behind the client already (the owner, 2026-11-26). *@
@@ -180,6 +183,11 @@
        tapped, who with, the total, and the one button that goes on. *@
     @* The services scroll in a space of their own on a phone (the owner, 2026-11-25): the days and times stay above,
        the total and Continue below, and nothing slides under the button. *@
+    @* The booking, in one element (ADR 0094, "The wide screen"): below lg it is no box at all, so the cards, the total
+       and Continue sit in the page as before; from lg it is the card at the right that stays in view while the times
+       scroll. Its heading is for the wide screen; on a phone the cards speak for themselves. *@
+    <div class="book-side" data-testid="booking-side">
+    <h2 class="book-side-title">@T["Booking.Public.Summary"]</h2>
     <div class="book-scroll">
     <section class="book-cards" data-testid="booking-summary" aria-label="@T["Booking.Public.Summary"]">
         @* A grey card for each service (the owner, 2026-11-25): its name, its price and its own time once one is
@@ -280,6 +288,7 @@
         {
             <a href="/book/@r.ServiceId/details?start=@Uri.EscapeDataString(going.Start.ToIso())@personQuery" class="btn btn-primary w-full shadow-lg" data-testid="continue">@T["Booking.Public.Continue"]</a>
         }
+    </div>
     </div>
     </div>
     @* What is still missing, said over the top of the page when Continue or "Add another service" is tapped too
