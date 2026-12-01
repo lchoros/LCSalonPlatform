@@ -163,7 +163,8 @@
                 </div>
             </header>
             }
-            <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+            @* A booking on a wide screen has two columns (ADR 0094, "The wide screen"), so it may use more of the width. *@
+            <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 @(focused ? "lg:max-w-6xl" : null)">
                 @RenderBody()
             </main>
             @if (ViewData["NoFooter"] is not true)
