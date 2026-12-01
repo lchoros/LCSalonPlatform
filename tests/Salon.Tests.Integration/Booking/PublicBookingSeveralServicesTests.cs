@@ -120,6 +120,54 @@ public partial class PublicBookingTests
     }
 
     [Fact]
+    public async Task The_list_that_adds_a_service_carries_a_card_of_what_the_booking_holds_so_far()
+    {
+        var colour = await AddTimedServiceAsync("Colour", 45, 30m);
+        var beard = await AddTimedServiceAsync("Beard", 15, 10m);
+        using var host = SeveralServicesOn();
+        using var client = ClientOn(host);
+        var address = $"/book?add={_serviceId}&also={colour}&staff={_annaId}&with={_annaId}";
+
+        var list = await GetAsync(client, address);
+
+        // Each service of the booking in its order, with who does it, its price and its length; no time, which is
+        // chosen again on the time page (ADR 0096).
+        VisitSoFar(list, "name").ShouldBe(["Cut", "Colour"]);
+        VisitSoFarStaff(list).ShouldBe(["Anna", "Anna"]);
+        VisitSoFar(list, "price").ShouldBe(["£20.00", "£30.00"]);
+        VisitSoFar(list, "duration").ShouldBe(["30 min", "45 min"]);
+        list.ShouldContain("data-testid=\"visit-so-far-total\">£50.00</p>");
+        list.ShouldContain("data-testid=\"visit-so-far-length\">75 min</p>");
+        list.ShouldNotContain("data-testid=\"visit-so-far-empty\"");
+        // The way back is the card's button, to the booking as it is.
+        list.ShouldContain($"href=\"/book/{_serviceId}?also={colour}&staff={_annaId}&with={_annaId}\" class=\"btn btn-primary w-full\" data-testid=\"back-to-booking-side\"");
+        list.ShouldContain($"{beard}&staff={_annaId}&with={_annaId}\" data-testid=\"book-service\"", Case.Sensitive, "the list still offers what is not in the booking");
+
+        // Where people charge differently for a service (ADR 0018): the chosen person's own price, as the time page
+        // shows it; "anyone available" says "from", as the list does.
+        await AddOverridesAsync(_studio.Id, tomPrice: 25m, tomMinutes: null, priyaOffers: false);
+        var withTom = await GetAsync(client, $"/book?add={_serviceId}&also={colour}&staff={_tomId}&with={_annaId}");
+        VisitSoFarStaff(withTom).ShouldBe(["Tom", "Anna"]);
+        VisitSoFar(withTom, "price").ShouldBe(["£25.00", "£30.00"]);
+        withTom.ShouldContain("data-testid=\"visit-so-far-total\">£55.00</p>");
+        var anyone = await GetAsync(client, $"/book?add={_serviceId}&also={colour}&staff=any&with=any");
+        VisitSoFarStaff(anyone).ShouldBe(["No preference", "No preference"]);
+        VisitSoFar(anyone, "price").ShouldBe(["from £20.00", "£30.00"]);
+        anyone.ShouldContain("data-testid=\"visit-so-far-total\">from £50.00</p>");
+
+        // The ordinary first step has the card too, saying nothing is chosen yet.
+        var first = await GetAsync(client, "/book");
+        first.ShouldContain("data-testid=\"visit-so-far-empty\">Nothing chosen yet. Choose a service from the list to start.</p>");
+        first.ShouldNotContain("data-testid=\"visit-so-far-line\"");
+    }
+
+    private static List<string> VisitSoFar(string page, string what)
+        => System.Text.RegularExpressions.Regex.Matches(page, $"data-testid=\"visit-so-far-{what}\">([^<]+)</p>").Select(m => m.Groups[1].Value).ToList();
+
+    private static List<string> VisitSoFarStaff(string page)
+        => System.Text.RegularExpressions.Regex.Matches(page, "data-testid=\"visit-so-far-staff\">([^<]+)</span>").Select(m => m.Groups[1].Value).ToList();
+
+    [Fact]
     public async Task Each_service_of_a_visit_has_its_own_person_and_the_visit_changes_hands_only_where_it_has_to()
     {
         var colour = await AddTimedServiceAsync("Colour", 45, 30m);

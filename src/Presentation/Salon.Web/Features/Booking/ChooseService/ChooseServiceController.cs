@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Salon.Core.Cqrs;
+using Salon.Core.Domain;
 using Salon.Core.Tenancy;
 using Salon.Services.Localization;
 using Salon.Services.Tenancy;
@@ -31,7 +32,6 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
     {
         // [RequireTenant] has already turned a tenant-less request into a 404.
         var tenant = await tenantLookup.FindByIdAsync(tenantContext.TenantId!.Value, cancellationToken);
-        var choice = await dispatcher.SendAsync(new ChooseServiceQuery(Guid.TryParse(category, out var id) ? id : null, q, page, category == PopularCategory), cancellationToken);
 
         // "Add another service" (ADR 0095): the same list, but a tap adds to the booking that add, also and staff
         // describe. The day and the time already chosen ride along, so the client comes back to them.
@@ -43,6 +43,14 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
                 Kept = [(VisitBasket.StaffParameter, Short(with, 160)), ("date", Short(date)), ("from", Short(from)), ("start", Short(start))],
             }
             : null;
+        // A wide screen shows what the booking holds so far, and who does each service, beside the list (ADR 0094, "The
+        // wide screen").
+        var visit = adding is null
+            ? null
+            : adding.Extras.Zip(basket.ReadStaff(with, adding.Extras.Count), (service, who) => new VisitPick(service, who)).Prepend(new VisitPick(adding.First, adding.Staff)).ToList();
+        var choice = await dispatcher.SendAsync(
+            new ChooseServiceQuery(Guid.TryParse(category, out var id) ? id : null, q, page, category == PopularCategory, visit),
+            cancellationToken);
         return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, adding), Search(choice, adding), Pager(choice, adding)) { Adding = adding });
     }
 
@@ -97,6 +105,21 @@ public sealed record ChooseServiceViewModel(string SalonName, ServiceChoice Choi
 
     /// <summary>A service already in the begun booking is not offered a second time.</summary>
     public bool Offers(Guid serviceId) => Adding is null || !Adding.Has(serviceId);
+
+    /// <summary>
+    /// The card beside the list on a wide screen (ADR 0094, "The wide screen") holds the booking so far: while a service
+    /// is added to it and something of it is still bookable. Otherwise the card says nothing is chosen yet.
+    /// </summary>
+    public bool ShowsVisit => Adding is not null && Choice.Visit.Count > 0;
+
+    /// <summary>What the booking so far costs: the sum of its services' prices (the cheapest where a price is "from").</summary>
+    public Money VisitPrice => Choice.Visit.Count == 0 ? default : new Money(Choice.Visit.Sum(p => p.Service.Price.Amount), Choice.Visit[0].Service.Price.Currency);
+
+    /// <summary>Some service of the booking so far costs more with some people than others (ADR 0018): the total says "from".</summary>
+    public bool VisitPriceIsFrom => Choice.Visit.Any(p => p.Service.PriceIsFrom);
+
+    /// <summary>How long the booking so far takes, its services one after another.</summary>
+    public int VisitMinutes => (int)Choice.Visit.Sum(p => p.Service.Duration.TotalMinutes);
 }
 
 /// <summary>
