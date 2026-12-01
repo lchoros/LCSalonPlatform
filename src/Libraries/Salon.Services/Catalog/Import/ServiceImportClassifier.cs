@@ -45,7 +45,7 @@ internal static class ServiceImportClassifier
             Check(!ServiceRules.HasName(row.Name), ServiceImportProblem.MissingName);
             Check(row.Variant is not null && !(ServiceRules.VariantLabelFits(row.Variant) && ServiceRules.VariantGroupFits(row.Name)), ServiceImportProblem.VariantTooLong);
             Check(!problems.Contains(ServiceImportProblem.VariantTooLong) && !ServiceRules.NameFits(row.FullName), ServiceImportProblem.NameTooLong);
-            Check(!ServiceRules.CategoryNameFits(row.Category), ServiceImportProblem.CategoryTooLong);
+            Check(!CategoryPath.Fits(row.Category), ServiceImportProblem.CategoryTooLong);
             Check(row.Minutes is { } minutes && !(ServiceRules.IsDurationInRange(minutes) && ServiceRules.IsOnStep(minutes)), ServiceImportProblem.InvalidMinutes);
 
             // A service with time for the colour to develop cannot be made shorter than that time needs.

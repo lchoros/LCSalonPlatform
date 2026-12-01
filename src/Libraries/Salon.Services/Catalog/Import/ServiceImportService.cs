@@ -53,39 +53,60 @@ internal sealed class ServiceImportService(
         var now = ServiceImportClassifier.Classify(rows, await ExistingAsync(cancellationToken).ConfigureAwait(false));
 
         var categories = await db.ServiceCategories.ToListAsync(cancellationToken).ConfigureAwait(false);
-        // The unique index on headings is case-sensitive; should a salon have "Hair" and "hair", the first in its order is used.
+        // The unique index on headings is case-sensitive; should a salon have "Hair" and "hair", the first in its order is
+        // used. Subcategories (ADR 0101) are looked up under their parent: "Women" under Hair is not the top-level "Women".
         var categoryIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var category in categories.OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
         {
-            categoryIds.TryAdd(CategoryKey(category.Name), category.Id);
+            categoryIds.TryAdd(CategoryKey(category.ParentId, category.Name), category.Id);
         }
 
-        var nextCategoryOrder = categories.Count == 0 ? 1 : categories.Max(c => c.SortOrder) + 1;
+        var nextCategoryOrder = categories
+            .GroupBy(c => c.ParentId ?? Guid.Empty)
+            .ToDictionary(g => g.Key, g => g.Max(c => c.SortOrder) + 1);
+        var newCategories = 0;
+
+        // "Hair" is a top-level heading and "Hair > Women" a subcategory of it; what is missing is added, the parent
+        // first. A salon that already has a top-level heading with a ">" in its name keeps getting it.
+        Guid CategoryFor(string heading)
+        {
+            if (categoryIds.TryGetValue(CategoryKey(null, heading), out var whole))
+            {
+                return whole;
+            }
+
+            var (parentName, subcategoryName) = CategoryPath.Parse(heading)!.Value;
+            var parentId = Find(null, parentName);
+            return subcategoryName is null ? parentId : Find(parentId, subcategoryName);
+        }
+
+        Guid Find(Guid? parentId, string name)
+        {
+            if (categoryIds.TryGetValue(CategoryKey(parentId, name), out var found))
+            {
+                return found;
+            }
+
+            var order = nextCategoryOrder.GetValueOrDefault(parentId ?? Guid.Empty, 1);
+            nextCategoryOrder[parentId ?? Guid.Empty] = order + 1;
+            var category = new ServiceCategory { TenantId = tenantId, Name = name.Trim(), SortOrder = order, ParentId = parentId };
+            db.ServiceCategories.Add(category);
+            categoryIds[CategoryKey(parentId, name)] = category.Id;
+            newCategories++;
+            return category.Id;
+        }
+
         var nextOrder = (await db.Services.MaxAsync(s => (int?)s.SortOrder, cancellationToken).ConfigureAwait(false) ?? 0) + 1;
         var changedIds = now.Where(r => r.Status == ServiceImportStatus.Changed).Select(r => r.Change!.ServiceId).ToArray();
         var toChange = await db.Services.Where(s => changedIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken).ConfigureAwait(false);
 
         var added = new List<Service>();
         var updated = new List<Service>();
-        var newCategories = 0;
         foreach (var row in now)
         {
             if (row.Status == ServiceImportStatus.New)
             {
-                Guid? categoryId = null;
-                if (row.Row.Category is { } heading)
-                {
-                    if (!categoryIds.TryGetValue(CategoryKey(heading), out var found))
-                    {
-                        var category = new ServiceCategory { TenantId = tenantId, Name = heading.Trim(), SortOrder = nextCategoryOrder++ };
-                        db.ServiceCategories.Add(category);
-                        found = category.Id;
-                        categoryIds[CategoryKey(heading)] = found;
-                        newCategories++;
-                    }
-
-                    categoryId = found;
-                }
+                Guid? categoryId = row.Row.Category is { } heading && CategoryPath.Parse(heading) is not null ? CategoryFor(heading) : null;
 
                 var service = new Service
                 {
@@ -136,8 +157,8 @@ internal sealed class ServiceImportService(
         return new ServiceImportResult(preview.FileName, added.Count, updated.Count, unchanged, preview.InvalidCount + left, preview.RepeatedCount, newCategories);
     }
 
-    /// <summary>A heading as it is compared: trimmed and without case.</summary>
-    private static string CategoryKey(string name) => name.Trim().ToUpperInvariant();
+    /// <summary>A heading as it is compared: trimmed and without case, under its parent (none for a top-level heading).</summary>
+    private static string CategoryKey(Guid? parentId, string name) => $"{parentId:N}/{name.Trim().ToUpperInvariant()}";
 
     /// <summary>Every service of the salon by its name, in use or not: a service not in use still owns its name.</summary>
     private async Task<Dictionary<string, ExistingService>> ExistingAsync(CancellationToken cancellationToken)
