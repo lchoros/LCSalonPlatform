@@ -236,12 +236,19 @@ internal sealed class ClientService(
             throw new DuplicateClientException(nameof(Client.Email), normalisedEmail);
         }
 
+        var now = clock.GetCurrentInstant();
+        if (client.Phone != normalisedPhone)
+        {
+            // The number is what a client's own sign-in proved (ADR 0102): with another number those sign-ins are over.
+            client.SessionsValidFrom = now;
+        }
+
         client.FirstName = first!;
         client.LastName = last!;
         client.Phone = normalisedPhone;
         client.Email = normalisedEmail;
         client.Notes = plainNotes;
-        client.UpdatedAt = clock.GetCurrentInstant();
+        client.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

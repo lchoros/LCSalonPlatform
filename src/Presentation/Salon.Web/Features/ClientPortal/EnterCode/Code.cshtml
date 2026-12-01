@@ -11,13 +11,26 @@
 
     <form method="post" asp-action="Code" class="space-y-5" novalidate data-testid="portal-code-form">
         <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
+        @if (Model.ReturnPath is not null)
+        {
+            <input type="hidden" name="return" value="@Model.ReturnPath" />
+        }
         <div class="space-y-1.5">
             <label for="Code" class="field-label">@T["ClientPortal.Code.Label"]</label>
             <input id="Code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" aria-describedby="code-error" class="field min-h-16 text-center text-3xl font-semibold tracking-[0.4em] tabular-nums" data-testid="portal-code" autofocus />
             <span data-valmsg-for="Code" id="code-error" class="field-error" data-testid="portal-code-error">@string.Join(" ", ViewData.ModelState.ErrorsFor("Code"))</span>
         </div>
-        <button type="submit" data-testid="portal-submit-code" class="btn btn-primary w-full">@T["ClientPortal.Code.Submit"]</button>
+        @* Staying signed in is the client's choice, said with what it means on a device somebody else uses (ADR 0102). *@
+        <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
+            <input id="StaySignedIn" name="StaySignedIn" type="checkbox" value="true" checked="@Model.StaySignedIn" aria-describedby="stay-hint" data-testid="portal-stay-signed-in" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
+            <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T["ClientPortal.Stay.Hint"]</span></span>
+        </label>
+        <button type="submit" data-testid="portal-submit-code" class="btn btn-primary w-full">@(Model.ReturnPath is null ? T["ClientPortal.Code.Submit"] : T["ClientPortal.Code.SubmitBooking"])</button>
     </form>
 
     <a href="@Model.SignInPath" data-testid="portal-new-code" class="back-link">@T["ClientPortal.Code.NewCode"]</a>
+    @if (Model.ReturnPath is not null)
+    {
+        <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NewHere"] <a href="@Model.ReturnPath" data-testid="portal-back-to-booking" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.BackToBooking"]</a></p>
+    }
 </section>

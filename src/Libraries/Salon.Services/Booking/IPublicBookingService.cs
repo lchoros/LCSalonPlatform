@@ -22,6 +22,14 @@ public interface IPublicBookingService
     /// </summary>
     Task<PublicBookingStart> StartAsync(PublicBookingRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Books at once for a client who has signed in with a code (ADR 0102): the number was proven then, so no code is
+    /// sent now and the name and number come from the card. The answer is the appointment, or null when the sign-in
+    /// no longer stands (signed out, number changed, card erased or merged). Throws
+    /// <see cref="Appointments.SlotNoLongerAvailableException"/> when the time has gone.
+    /// </summary>
+    Task<Guid?> BookForClientAsync(PublicBookingForClientRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>What the verify page shows: the masked phone and whether the row is still usable. Null when the id is not this salon's.</summary>
     Task<PendingVerification?> GetVerificationAsync(Guid verificationId, CancellationToken cancellationToken = default);
 
@@ -72,6 +80,25 @@ public sealed record PublicBookingRequest(
     public override string ToString() => $"{nameof(PublicBookingRequest)} {{ ServiceId = {ServiceId}, Start = {Start} }}";
 }
 
+/// <summary>The slot chosen one step earlier, for the client a session hangs on (ADR 0102). Nothing is typed, so nothing personal is here.</summary>
+/// <param name="ClientId">The card, from the client's own cookie.</param>
+/// <param name="SignedInAt">When the code was entered; a sign-in taken back since then books nothing.</param>
+/// <param name="ConsentWording">The exact consent text shown; required when <paramref name="MarketingConsent"/> is true.</param>
+public sealed record PublicBookingForClientRequest(
+    Guid ClientId,
+    Instant SignedInAt,
+    Guid ServiceId,
+    Guid? StaffMemberId,
+    Instant Start,
+    bool MarketingConsent,
+    string? ConsentWording,
+    IReadOnlyList<Guid>? ExtraServiceIds = null,
+    IReadOnlyList<Guid?>? ExtraStaffIds = null)
+{
+    /// <summary>Every service of the visit in order: <see cref="ServiceId"/> first, then the further ones (ADR 0095).</summary>
+    public IReadOnlyList<Guid> AllServiceIds => [ServiceId, .. ExtraServiceIds ?? []];
+}
+
 /// <summary>Either a verification to complete (<see cref="VerificationId"/>) or, with SMS verification off, the booking itself.</summary>
 public sealed record PublicBookingStart(Guid? VerificationId, Guid? AppointmentId)
 {
@@ -93,7 +120,12 @@ public enum PublicBookingVerificationOutcome
 }
 
 /// <param name="ServiceId">For the "pick another time" link when the slot is gone or the row is dead.</param>
-public sealed record PublicBookingVerification(PublicBookingVerificationOutcome Outcome, Guid? AppointmentId = null, int AttemptsLeft = 0, Guid? ServiceId = null);
+/// <param name="ClientId">
+/// The client the booking was made for, set only by the call in which the code was found right (ADR 0102). A repeated
+/// post of a row that already booked answers <see cref="PublicBookingVerificationOutcome.Booked"/> without it: the
+/// address alone must never sign anybody in.
+/// </param>
+public sealed record PublicBookingVerification(PublicBookingVerificationOutcome Outcome, Guid? AppointmentId = null, int AttemptsLeft = 0, Guid? ServiceId = null, Guid? ClientId = null);
 
 /// <summary>What a client may see about their own booking: no names of other people, no price breakdown, no notes.</summary>
 /// <param name="Deposit">The deposit the booking asks for (ADR 0023); null when none.</param>

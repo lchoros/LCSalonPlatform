@@ -8,17 +8,21 @@ using Salon.Core.Payments;
 using Salon.Core.Tenancy;
 using Salon.Services.Appointments;
 using Salon.Services.Booking;
+using Salon.Services.Clients;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
 namespace Salon.Web.Features.Booking.EnterDetails;
 
 /// <summary>
-/// Step 3 of the public flow (ADR 0014): name, phone, optional email, consent. A device that has booked here before gets
-/// the form prefilled from its own protected cookie (<see cref="IReturningClientCookie"/>); nothing is looked up before
-/// the phone is verified, and "Not you?" clears it.
+/// Step 3 of the public flow (ADR 0014): name, phone, optional email, consent. A client who is signed in (ADR 0102)
+/// is not asked any of it: the page says who the booking is for and one button books, without a code. Anybody else
+/// is offered the sign-in next to the form. A device that has booked here before gets the form prefilled from its own
+/// protected cookie (<see cref="IReturningClientCookie"/>); nothing is looked up before the phone is verified, and
+/// "Not you?" clears it.
 /// </summary>
 [RequireTenant]
 [Route("book")]
@@ -28,7 +32,8 @@ public sealed class EnterDetailsController(
     ITenantContext tenantContext,
     IReturningClientCookie returning,
     IOnlineDepositCheckout deposits,
-    IVisitBasket basket) : SalonControllerBase
+    IVisitBasket basket,
+    IClientSignIn signIn) : SalonControllerBase
 {
     [HttpGet("{serviceId:guid}/details")]
     public async Task<IActionResult> Details(Guid serviceId, string? start, Guid? staff, string? also, string? with, bool forget, CancellationToken cancellationToken)
@@ -49,20 +54,30 @@ public sealed class EnterDetailsController(
         }
 
         var form = new StartBookingCommand(serviceId, InstantPattern.ExtendedIso.Format(instant.Value), staff, null, null, null, null, false, VisitBasket.Write(extras), VisitBasket.WriteStaff(answers));
+        var here = DetailsPath(form);
+
+        // Signed in: no form at all. The page shows somebody's name, so it is never kept by a cache.
+        if (await SignedInAsync(cancellationToken) is { } client)
+        {
+            Response.Headers.CacheControl = "no-store";
+            return View(new EnterDetailsViewModel(summary, form) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
+        }
+
+        var signInPath = SignInPath(here);
         if (forget)
         {
             returning.Forget(Response);
-            return View(new EnterDetailsViewModel(summary, form));
+            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath });
         }
 
         var remembered = tenantContext.TenantId is { } tenantId ? returning.Read(Request, tenantId) : null;
         if (remembered is null)
         {
-            return View(new EnterDetailsViewModel(summary, form));
+            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath });
         }
 
         form = form with { FirstName = remembered.FirstName, LastName = remembered.LastName, Phone = remembered.Phone, Email = remembered.Email };
-        return View(new EnterDetailsViewModel(summary, form, PrefilledFor: remembered.FirstName));
+        return View(new EnterDetailsViewModel(summary, form, PrefilledFor: remembered.FirstName) { SignInPath = signInPath });
     }
 
     [HttpPost("{serviceId:guid}/details")]
@@ -87,10 +102,12 @@ public sealed class EnterDetailsController(
             return NotFound();
         }
 
+        var signInPath = SignInPath(DetailsPath(command));
+
         // A value that did not even bind is reported by MVC; the rules themselves run in the pipeline.
         if (!ModelState.IsValid)
         {
-            return View(new EnterDetailsViewModel(summary, command));
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
 
         PublicBookingStart result;
@@ -101,16 +118,16 @@ public sealed class EnterDetailsController(
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return View(new EnterDetailsViewModel(summary, command));
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
         catch (PhoneVerificationRateLimitedException)
         {
             ModelState.AddModelError(nameof(StartBookingCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
-            return View(new EnterDetailsViewModel(summary, command));
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
         catch (SlotNoLongerAvailableException)
         {
-            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true));
+            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath });
         }
 
         // Valid details: remember them on this device only (what the client just typed, nothing from the salon's records).
@@ -128,6 +145,107 @@ public sealed class EnterDetailsController(
         return Redirect(result.AppointmentId is { } booked && deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(booked) : $"/book/done/{result.AppointmentId}");
     }
 
+    /// <summary>
+    /// The one button of a signed-in client (ADR 0102). Who is booking comes from their own cookie and never from the
+    /// form; without a sign-in that stands the client is sent back to the step, which then asks as it asks anybody.
+    /// </summary>
+    [HttpPost("{serviceId:guid}/confirm")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Confirm(Guid serviceId, BookSignedInForm posted, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(posted);
+        var instant = ParseStart(posted.Start);
+        if (instant is null)
+        {
+            return Redirect($"/book/{serviceId}");
+        }
+
+        var extras = basket.Read(posted.Also, serviceId);
+        var answers = basket.ReadStaff(posted.With, extras.Count);
+        var form = new StartBookingCommand(serviceId, InstantPattern.ExtendedIso.Format(instant.Value), posted.StaffMemberId, null, null, null, null, posted.MarketingConsent, VisitBasket.Write(extras), VisitBasket.WriteStaff(answers));
+        var here = DetailsPath(form);
+
+        var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, posted.StaffMemberId, instant.Value, extras, People(answers)), cancellationToken);
+        if (summary is null)
+        {
+            return NotFound();
+        }
+
+        var session = signIn.Current(Request);
+        if (session is null || await SignedInAsync(cancellationToken) is not { } client)
+        {
+            return Redirect(here);
+        }
+
+        Guid? booked;
+        try
+        {
+            booked = await dispatcher.SendAsync(new BookSignedInCommand(session.ClientId, session.IssuedAt, serviceId, form.Start, posted.StaffMemberId, posted.MarketingConsent, form.Also, form.With), cancellationToken);
+        }
+        catch (SlotNoLongerAvailableException)
+        {
+            Response.Headers.CacheControl = "no-store";
+            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
+        }
+
+        if (booked is not { } appointmentId)
+        {
+            // Taken back between the page and the button (signed out elsewhere, the number changed): ask as anybody is asked.
+            signIn.Clear(Request, Response);
+            return Redirect(here);
+        }
+
+        return Redirect(deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(appointmentId) : $"/book/done/{appointmentId}");
+    }
+
+    /// <summary>
+    /// The client this browser is signed in as, or null. A cookie whose card no longer stands behind it is removed, so
+    /// the next page does not ask the database again.
+    /// </summary>
+    private async Task<SignedInAs?> SignedInAsync(CancellationToken cancellationToken)
+    {
+        if (signIn.Current(Request) is not { } session)
+        {
+            return null;
+        }
+
+        var client = await dispatcher.SendAsync(new SignedInClientQuery(session.ClientId, session.IssuedAt), cancellationToken);
+        if (client is null)
+        {
+            signIn.Clear(Request, Response);
+            return null;
+        }
+
+        signIn.Slide(Response, session);
+        return new SignedInAs($"{client.FirstName} {client.LastName}".Trim(), PhoneNumber.Mask(client.PhoneE164), client.MarketingConsent);
+    }
+
+    /// <summary>Where "sign in" leads, with the way back to this step; null while the salon's clients cannot sign in.</summary>
+    private string? SignInPath(string here) => signIn.IsOffered ? ClientPortalDefaults.WithReturn(ClientPortalDefaults.SignInPath, here) : null;
+
+    /// <summary>This step's own address for what was chosen: where a sign-in, a sign-out or a lapsed session comes back to.</summary>
+    private static string DetailsPath(StartBookingCommand form)
+    {
+        var path = $"/book/{form.ServiceId}/details?start={Uri.EscapeDataString(form.Start ?? string.Empty)}";
+        if (form.StaffMemberId is { } person)
+        {
+            path += $"&staff={person}";
+        }
+
+        if (!string.IsNullOrEmpty(form.Also))
+        {
+            path += $"&also={Uri.EscapeDataString(form.Also)}";
+        }
+
+        if (!string.IsNullOrEmpty(form.With))
+        {
+            path += $"&with={Uri.EscapeDataString(form.With)}";
+        }
+
+        return path;
+    }
+
     /// <summary>The answers as people: an id is a person, anything else is "anyone" (ADR 0096).</summary>
     private static List<Guid?> People(IReadOnlyList<string?> answers) => [.. answers.Select(a => Guid.TryParse(a, out var person) ? person : (Guid?)null)];
 
@@ -143,5 +261,25 @@ public sealed class EnterDetailsController(
     }
 }
 
+/// <summary>What the signed-in client's button posts: the slot and the tick. Nobody's name or number is in it.</summary>
+public sealed record BookSignedInForm(string? Start, Guid? StaffMemberId, bool MarketingConsent, string? Also = null, string? With = null);
+
+/// <summary>Who the page says the booking is for (ADR 0102): the card's name and the number with its middle hidden.</summary>
+/// <param name="HasMarketingConsent">The card already carries the consent, so the tick is not shown again.</param>
+public sealed record SignedInAs(string Name, string MaskedPhone, bool HasMarketingConsent);
+
 /// <param name="PrefilledFor">The remembered first name when the form came from the device's cookie; null otherwise.</param>
-public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingCommand Form, bool SlotTaken = false, string? PrefilledFor = null);
+public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingCommand Form, bool SlotTaken = false, string? PrefilledFor = null)
+{
+    /// <summary>The signed-in client; null shows the form.</summary>
+    public SignedInAs? Client { get; init; }
+
+    /// <summary>Where "sign in" leads, with the way back to this step; null when the salon's clients cannot sign in.</summary>
+    public string? SignInPath { get; init; }
+
+    /// <summary>Where "not you?" posts.</summary>
+    public string? SignOutPath { get; init; }
+
+    /// <summary>This step's own address, for the sign-out to come back to.</summary>
+    public string? ReturnPath { get; init; }
+}

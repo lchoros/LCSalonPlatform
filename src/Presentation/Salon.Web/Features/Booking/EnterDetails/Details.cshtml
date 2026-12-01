@@ -74,7 +74,56 @@
         </p>
     }
 
-    @if (Model.PrefilledFor is { } who)
+    @if (Model.Client is { } me)
+    {
+        @* Signed in (ADR 0102): who the booking is for, and one button. Nothing to type, no code. *@
+        <div class="summary-bar flex-wrap items-center" data-testid="signed-in">
+            <div class="min-w-0 flex-1 basis-56 text-sm">
+                <p class="text-stone-600">@T["Booking.Public.SignedIn.As"]</p>
+                <p class="text-base font-semibold" data-testid="signed-in-name">@me.Name</p>
+                <p class="text-stone-600" data-testid="signed-in-phone">@T.Format("Booking.Public.SignedIn.TextTo", me.MaskedPhone)</p>
+            </div>
+            <form method="post" action="@Model.SignOutPath" asp-antiforgery="true" class="ml-auto shrink-0">
+                <input type="hidden" name="return" value="@Model.ReturnPath" />
+                <button type="submit" class="btn btn-compact btn-secondary" data-testid="signed-in-not-you">@T["Booking.Public.SignedIn.NotYou"]</button>
+            </form>
+        </div>
+
+        <form method="post" action="/book/@Model.Form.ServiceId/confirm" asp-antiforgery="true" class="space-y-5" data-testid="confirm-form">
+            <input type="hidden" name="Start" value="@Model.Form.Start" />
+            <input type="hidden" name="StaffMemberId" value="@Model.Form.StaffMemberId" />
+            <input type="hidden" name="Also" value="@Model.Form.Also" />
+            <input type="hidden" name="With" value="@Model.Form.With" />
+
+            @if (!me.HasMarketingConsent)
+            {
+                <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
+                    <input id="MarketingConsent" name="MarketingConsent" type="checkbox" value="true" checked="@Model.Form.MarketingConsent" data-testid="marketing-consent" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
+                    <span class="text-sm text-stone-700" data-testid="consent-wording">@s.ConsentWording</span>
+                </label>
+            }
+
+            <p class="text-sm text-stone-600" data-testid="details-privacy">@T["Booking.Privacy.AtForm"] <a href="/privacy" class="font-medium underline underline-offset-2" data-testid="details-privacy-link">@T["Booking.Privacy.Link"]</a></p>
+
+            <button type="submit" data-testid="submit-confirm" class="btn btn-primary w-full">@T["Booking.Public.SignedIn.Book"]</button>
+        </form>
+    }
+    else
+    {
+    @* Not signed in: the form, with the sign-in offered beside it where the salon's clients can sign in (ADR 0102). *@
+    if (Model.SignInPath is { } signInPath)
+    {
+        <div class="notice flex flex-wrap items-center justify-between gap-3 border-stone-200 bg-white text-stone-700" data-testid="sign-in-offer">
+            <div class="min-w-0 flex-1 basis-56">
+                <p class="font-medium text-stone-900">@T["Booking.Public.SignIn.Title"]</p>
+                <p>@T["Booking.Public.SignIn.Lead"]</p>
+            </div>
+            <a href="@signInPath" class="btn btn-compact btn-secondary shrink-0" data-testid="sign-in-link">@T["Booking.Public.SignIn.Link"]</a>
+        </div>
+        <p class="text-sm text-stone-600" data-testid="new-here">@T["Booking.Public.SignIn.NewHere"]</p>
+    }
+
+    if (Model.PrefilledFor is { } who)
     {
         <p data-testid="prefilled" class="notice notice-ok flex flex-wrap items-center justify-between gap-2">
             <span>@T.Format("Booking.Public.Prefilled", who)</span>
@@ -131,4 +180,5 @@
             @(s.RequireSmsVerification ? T["Booking.Public.SendCode"] : T["Booking.Public.Book"])
         </button>
     </form>
+    }
 </section>

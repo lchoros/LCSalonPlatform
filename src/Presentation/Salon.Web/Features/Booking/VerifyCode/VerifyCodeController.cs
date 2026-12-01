@@ -7,6 +7,7 @@ using Salon.Services.Booking;
 using Salon.Services.Clients;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -16,10 +17,12 @@ namespace Salon.Web.Features.Booking.VerifyCode;
 /// Step 4 at <c>/book/verify/{id}</c> (ADR 0014): the six-digit code. The id in the URL is the only state; the row it
 /// names belongs to this salon or does not exist. A right code books and lands on the confirmation; a wrong one says how
 /// many attempts remain; a dead or expired row offers to start again. The POST is anti-forgery protected and rate-limited per address.
+/// The right code has also proven the number, so it signs the client in where the salon's clients can sign in
+/// (ADR 0102): a first booking is all the registering there is.
 /// </summary>
 [RequireTenant]
 [Route("book/verify")]
-public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits) : SalonControllerBase
+public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn) : SalonControllerBase
 {
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Verify(Guid id, CancellationToken cancellationToken)
@@ -58,17 +61,23 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return View(ViewModelFor(pending, VerifyState.Open));
+            return View(ViewModelFor(pending, VerifyState.Open, staySignedIn: form.StaySignedIn));
         }
 
         switch (result.Outcome)
         {
             case PublicBookingVerificationOutcome.Booked:
+                // Only the call that found the code right names the client; a repeated post of the address signs nobody in.
+                if (result.ClientId is { } clientId)
+                {
+                    signIn.Start(Response, clientId, form.StaySignedIn);
+                }
+
                 // With a payment gateway on (ADR 0082) the pay step comes first; it passes straight on when no deposit is due.
                 return Redirect(result.AppointmentId is { } booked && deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(booked) : $"/book/done/{result.AppointmentId}");
             case PublicBookingVerificationOutcome.WrongCode:
                 ModelState.AddModelError(nameof(VerifyCodeForm.Code), localizer.Plural("Booking.Public.Verify.Wrong", result.AttemptsLeft));
-                return View(ViewModelFor(pending, VerifyState.Open));
+                return View(ViewModelFor(pending, VerifyState.Open, staySignedIn: form.StaySignedIn));
             case PublicBookingVerificationOutcome.Expired:
                 return View(ViewModelFor(pending, VerifyState.StartAgain, localizer["Booking.Public.Verify.Expired"]));
             case PublicBookingVerificationOutcome.TooManyAttempts:
@@ -82,12 +91,17 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
         }
     }
 
-    private VerifyCodeViewModel ViewModelFor(PendingVerification pending, VerifyState state, string? message = null)
-        => new(pending.Id, PhoneNumber.Mask(pending.PhoneE164), pending.ServiceId, state, message ?? (state == VerifyState.StartAgain ? localizer["Booking.Public.Verify.Expired"] : null));
+    private VerifyCodeViewModel ViewModelFor(PendingVerification pending, VerifyState state, string? message = null, bool staySignedIn = true)
+        => new(pending.Id, PhoneNumber.Mask(pending.PhoneE164), pending.ServiceId, state, message ?? (state == VerifyState.StartAgain ? localizer["Booking.Public.Verify.Expired"] : null))
+        {
+            OffersStaySignedIn = signIn.IsOffered,
+            StaySignedIn = staySignedIn,
+        };
 }
 
 /// <summary>The code as posted. Bound by MVC; the rule lives in <see cref="VerifyCodeValidator"/>.</summary>
-public sealed record VerifyCodeForm(string? Code);
+/// <param name="StaySignedIn">The tick "keep me signed in on this device" (ADR 0102); a form without it means no.</param>
+public sealed record VerifyCodeForm(string? Code, bool StaySignedIn = false);
 
 public enum VerifyState
 {
@@ -103,4 +117,11 @@ public enum VerifyState
 
 /// <param name="MaskedPhone">Where the code went, with the middle hidden.</param>
 /// <param name="Message">A localized explanation shown when <paramref name="State"/> is not <see cref="VerifyState.Open"/>.</param>
-public sealed record VerifyCodeViewModel(Guid VerificationId, string MaskedPhone, Guid ServiceId, VerifyState State, string? Message);
+public sealed record VerifyCodeViewModel(Guid VerificationId, string MaskedPhone, Guid ServiceId, VerifyState State, string? Message)
+{
+    /// <summary>Whether the tick is shown at all: only where the salon's clients can sign in.</summary>
+    public bool OffersStaySignedIn { get; init; }
+
+    /// <summary>The tick as the page shows it: on at first, then as the client left it.</summary>
+    public bool StaySignedIn { get; init; } = true;
+}
