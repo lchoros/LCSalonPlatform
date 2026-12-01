@@ -188,6 +188,11 @@
     @apply space-y-2 border-t border-stone-200 pt-3;
   }
 
+  /* A subcategory heading inside a category's group on the admin services list (ADR 0101): smaller than the group's. */
+  .subgroup-heading {
+    @apply flex flex-wrap items-center gap-2 pt-1 text-sm font-semibold uppercase tracking-wide text-stone-600;
+  }
+
   /* A module's pages as one row of tabs (ADR 0089): underlined in the brand, scrolling sideways inside its own box on a
      phone instead of wrapping into a wall. */
   .section-tabs {

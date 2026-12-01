@@ -34,7 +34,8 @@ public sealed class ListServicesController(IDispatcher dispatcher, ILocalization
     {
         var list = await dispatcher.SendAsync(new ListServicesQuery(Guid.TryParse(category, out var id) ? id : null, q, page), cancellationToken);
 
-        // A category split by a page break gets its heading again on the next page.
+        // A category split by a page break gets its heading again on the next page; a service in a subcategory stays in its
+        // parent's group, which names the subcategory before the first of its services (ADR 0101).
         var groups = list.Services.Items
             .GroupBy(s => (s.CategoryName, s.CategoryIsActive))
             .Select(g => new ServiceGroupItem(g.Key.CategoryName, g.Key.CategoryIsActive, g.ToList()))

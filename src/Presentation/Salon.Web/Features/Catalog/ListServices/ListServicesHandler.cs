@@ -9,7 +9,9 @@ namespace Salon.Web.Features.Catalog.ListServices;
 
 /// <summary>
 /// Reads through the tenant filter only. Two queries (services, categories), then filtering, ordering and paging in
-/// memory with <see cref="ServiceCatalogue"/>: a salon has tens of services, not thousands.
+/// memory with <see cref="ServiceCatalogue"/>: a salon has tens of services, not thousands. The tiles are the top-level
+/// categories; choosing one (or naming one of its subcategories in the address) lists all of it, subcategories too,
+/// each named under its parent (ADR 0101).
 /// </summary>
 public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<ListServicesQuery, ServiceListPage>
 {
@@ -19,15 +21,12 @@ public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<Lis
         var services = await db.Services.AsNoTracking().ToListAsync(cancellationToken);
         var categories = await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken);
 
-        var inUse = ServiceGrouping.Group(services, categories)
-            .Where(g => g.Category is not null)
-            .Select(g => new ServiceCategoryOption(g.Category!.Id, g.Category.Name))
-            .ToList();
-        var categoryId = request.CategoryId is { } wanted && inUse.Any(c => c.Id == wanted) ? wanted : (Guid?)null;
+        var filter = CategoryFilter.For(ServiceGrouping.Group(services, categories), categories, request.CategoryId);
+        var inUse = filter.Tops.Select(c => new ServiceCategoryOption(c.Id, c.Name)).ToList();
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
 
         // Variants stay next to each other, in the place of the first of them, exactly as clients see them.
-        var rows = ServiceCatalogue.Entries(services, categories, categoryId, search)
+        var rows = ServiceCatalogue.Entries(services, categories, filter.Top?.Id, search)
             .SelectMany(e => e.Services.Select(s => new ServiceListItem(
                 s.Id,
                 s.Name,
@@ -36,11 +35,15 @@ public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<Lis
                 s.ProcessingMinutes,
                 new Money(s.Price, s.Currency),
                 s.IsActive,
-                e.Category?.Name,
-                e.Category?.IsActive ?? true,
-                s.VariantGroup)))
+                e.Top?.Name,
+                e.Top?.IsActive ?? true,
+                s.VariantGroup)
+            {
+                SubcategoryName = e.Parent is null ? null : e.Category!.Name,
+                SubcategoryIsActive = e.Category?.IsActive ?? true,
+            }))
             .ToList();
 
-        return new ServiceListPage(Pages.Cut(rows, request.Page, ServiceListPage.PageSize), inUse, categoryId, search, services.Count);
+        return new ServiceListPage(Pages.Cut(rows, request.Page, ServiceListPage.PageSize), inUse, filter.Top?.Id, search, services.Count);
     }
 }
