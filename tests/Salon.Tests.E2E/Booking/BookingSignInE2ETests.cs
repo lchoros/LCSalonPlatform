@@ -102,6 +102,8 @@ public class BookingSignInE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
     /// <summary>Full-page screenshot, no sideways scroll (when the stylesheet is present), axe clean.</summary>
     private static async Task CaptureAsync(IPage page, string fileName)
     {
+        // A page that is still fading in from the one before it is not what the client reads.
+        await page.SettleBookingAsync();
         if (await page.EvaluateAsync<bool>("() => Array.from(document.styleSheets).some(s => s.href && s.cssRules.length > 0)"))
         {
             (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(Width, fileName);

@@ -34,7 +34,7 @@ public static class PageNavigationExtensions
     public static Task SettleBookingAsync(this IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.WaitForFunctionAsync("() => !document.querySelector('[data-booking][aria-busy]') && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.closest?.('[data-booking]'))");
+        return page.WaitForFunctionAsync("() => !document.querySelector('[data-booking][aria-busy]') && !document.getAnimations().some(a => a.playState === 'running' && (a.effect?.target?.closest?.('[data-booking]') || (a.effect?.pseudoElement ?? '').startsWith('::view-transition')))");
     }
 
 
