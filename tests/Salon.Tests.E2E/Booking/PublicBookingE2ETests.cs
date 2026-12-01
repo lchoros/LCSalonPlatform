@@ -192,7 +192,8 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         (await linkPage.GetByTestId("confirm-cancel").IsVisibleAsync()).ShouldBeTrue();
         await linkPage.CloseAsync();
 
-        // The same phone comes back: the details are already filled in from the device's own cookie, and can be cleared.
+        // The same phone comes back: the code it entered signed it in (ADR 0102), so nothing is asked a second time,
+        // and "not you?" leaves an empty form: neither the card's name nor what the device remembered (ADR 0014).
         await page.GetByTestId("book-another").TapAsync();
         await page.ReachAsync("**/book");
         await page.GetByTestId("book-service").First.TapAsync();
@@ -201,14 +202,18 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await page.GetByTestId("slot").First.TapAsync();
         await page.GetByTestId("continue").TapAsync();
         await page.ReachAsync("**/details?*");
-        (await page.GetByTestId("prefilled").TextContentAsync()).ShouldNotBeNull().ShouldContain("Welcome back, Olivia");
-        (await page.GetByLabel("First name", new PageGetByLabelOptions { Exact = true }).InputValueAsync()).ShouldBe("Olivia");
-        (await page.GetByLabel("Mobile number", new PageGetByLabelOptions { Exact = true }).InputValueAsync()).ShouldBe("07700 " + suffix);
-        await CaptureAsync(page, "book-prefilled-mobile-390.png");
-        await page.GetByTestId("not-you").TapAsync();
-        await page.ReachAsync("**/details?*forget=true");
+        (await page.GetByTestId("signed-in-name").TextContentAsync()).ShouldBe("Olivia Brown");
+        (await page.GetByTestId("signed-in-phone").TextContentAsync()).ShouldNotBeNull().ShouldContain("+44•••••••" + suffix[^3..]);
+        (await page.GetByLabel("First name", new PageGetByLabelOptions { Exact = true }).CountAsync()).ShouldBe(0, "a signed-in client types nothing");
+        (await page.GetByTestId("submit-confirm").IsVisibleAsync()).ShouldBeTrue();
+        await CaptureAsync(page, "book-signed-in-mobile-390.png");
+        await page.GetByTestId("signed-in-not-you").TapAsync();
+        await Assertions.Expect(page.GetByTestId("sign-in-offer")).ToBeVisibleAsync();
+        (await page.GetByTestId("signed-in").CountAsync()).ShouldBe(0);
         (await page.GetByTestId("prefilled").CountAsync()).ShouldBe(0);
         (await page.GetByLabel("First name", new PageGetByLabelOptions { Exact = true }).InputValueAsync()).ShouldBe(string.Empty);
+        (await page.GetByLabel("Mobile number", new PageGetByLabelOptions { Exact = true }).InputValueAsync()).ShouldBe(string.Empty);
+        await CaptureAsync(page, "book-sign-in-offer-mobile-390.png");
 
         interaction.Elapsed.ShouldBeLessThan(Gate, $"the client's taps and typing took {interaction.Elapsed.TotalSeconds:F1} s (whole test {total.Elapsed.TotalSeconds:F1} s including screenshots and axe)");
         await File.WriteAllTextAsync(
