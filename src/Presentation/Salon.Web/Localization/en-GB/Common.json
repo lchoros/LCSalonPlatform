@@ -19,5 +19,6 @@
   "Common.Pager.Status": "Page {0} of {1}",
   "Common.Pager.Summary": "{0} to {1} of {2}",
   "Common.Search.Submit": "Search",
-  "Common.Search.Clear": "Clear"
+  "Common.Search.Clear": "Clear",
+  "Common.Swap.Updated": "Updated."
 }

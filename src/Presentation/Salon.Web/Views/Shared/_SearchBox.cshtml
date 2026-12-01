@@ -1,7 +1,8 @@
 @using Salon.Web.Framework.Lists
 @model SearchBoxModel
-@* Shared search (ADR 0032): a GET form, so a search is an address. Other filters ride along as hidden fields. *@
-<form method="get" action="@Model.Action" role="search" class="search-box" data-testid="search-form">
+@* Shared search (ADR 0032): a GET form, so a search is an address. Other filters ride along as hidden fields. With
+   script only the part of the page that changed is swapped (data-swap, ADR 0103). *@
+<form method="get" action="@Model.Action" role="search" class="search-box" data-testid="search-form" data-swap>
     @foreach (var (name, value) in Model.Keep)
     {
         if (!string.IsNullOrWhiteSpace(value))

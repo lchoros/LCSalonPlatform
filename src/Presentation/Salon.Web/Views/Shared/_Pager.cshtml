@@ -1,9 +1,10 @@
 @using Salon.Web.Framework.Lists
 @model PagerModel
-@* Shared pager (ADR 0032): previous, "page n of m", next, and how many items the list holds. Links, no script. *@
+@* Shared pager (ADR 0032): previous, "page n of m", next, and how many items the list holds. Links; with script only
+   the part of the page that changed is swapped (data-swap, ADR 0103). *@
 @if (Model.IsNeeded)
 {
-    <nav aria-label="@T["Common.Pager.Label"]" class="pager" data-testid="pager" data-page="@Model.Page" data-pages="@Model.TotalPages">
+    <nav aria-label="@T["Common.Pager.Label"]" class="pager" data-testid="pager" data-page="@Model.Page" data-pages="@Model.TotalPages" data-swap>
         @if (Model.Page > 1)
         {
             <a href="@Model.PageUrl(Model.Page - 1)" rel="prev" class="pager-link" data-testid="pager-previous">&larr; @T["Common.Pager.Previous"]</a>

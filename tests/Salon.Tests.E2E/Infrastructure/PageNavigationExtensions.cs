@@ -100,8 +100,9 @@ public static class PageNavigationExtensions
         // The page also has to have finished arriving: where the browser cross-fades between pages (ADR 0092) a
         // screenshot or an axe pass taken during the fade sees two pages at once.
         // The booking's time page also changes in place (ADR 0094, stage 6): wait until what was fetched has arrived
-        // and has finished coming up from pale.
-        await page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.querySelector('[data-booking][aria-busy]') && !document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition') || (a.playState === 'running' && a.effect?.target?.closest?.('[data-booking]')))");
+        // and has finished coming up from pale. A list swaps the part that changed (ADR 0103): the address can already
+        // match (back, forward, a pattern that also fits the view before) while the new view is still on its way.
+        await page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.querySelector('[data-booking][aria-busy]') && !document.querySelector('main[aria-busy]') &&!document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition') || (a.playState === 'running' && a.effect?.target?.closest?.('[data-booking]')))");
     }
 
     /// <summary>
