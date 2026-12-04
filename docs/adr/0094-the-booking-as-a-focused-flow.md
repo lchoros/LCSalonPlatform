@@ -160,3 +160,32 @@ maybe do not scroll the services on their own — the entire screen except the t
 - The foot is the total and Continue, close together, fixed to the bottom of the screen over a solid strip. The
   length is not repeated beside the total on a phone; each card has it.
 - **The whole page scrolls** behind that foot. The services' own scrolling space (the night before) is withdrawn.
+
+## Addendum, 2026-12-01: the wide screen
+
+The owner's third picture: on a desk the booking uses the width, the choosing at the left and the order in a column
+at the right. On a phone nothing changes; the phone pages were approved screen by screen, and their screenshots are
+the same pixel for pixel before and after.
+
+- **From `lg` (1024 px) two columns**: the choosing at the left, and at the right a card "Your booking" that stays in
+  view (`sticky`) while the page scrolls. Below `lg` the pages are as they were, on a tablet too.
+- **The time page** places the elements it already had: the step bars, the top, the days and the times down the left;
+  the service cards with who does each, the time, "Add another service", the total with its length and Continue in
+  the card. One element (`.book-side`) holds them; below `lg` it is `display: contents`, so it is no box and the foot
+  still sticks to the bottom of the screen. Nothing is in the page twice, and `booking-slots.js` is unchanged. A long
+  visit scrolls its cards inside the card, so the total and Continue are always in sight. The way out is at the top
+  right of the page, above the card. The main column of a booking page may be up to `6xl` wide from `lg`.
+- **Who with on a desk is a dialog** in the middle of a dimmed page, not the whole screen in white; the text stays on
+  solid white, so the contrast check still passes.
+- **The service list** has the card too. While a service is added it shows the booking so far: each service with who
+  does it, its price and length (the chosen person's own price where people charge differently, "from" under
+  "anyone"), the total and "Back to your booking" as the card's button; the link over the list is hidden there, as it
+  would say the same twice. No time is shown: it is chosen again after adding (ADR 0096). On the ordinary first step
+  the card says nothing is chosen yet.
+- **Not changed**: the details and code pages keep their one column for now (another piece of work is changing them);
+  they get the card in a later step.
+
+## Addendum, 2026-12-04
+
+Who with is now a step of its own between the service and the time (ADR 0104); the staff card and its sheet on the
+time page stay as the way to change the answer.

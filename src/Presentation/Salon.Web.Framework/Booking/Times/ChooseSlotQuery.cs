@@ -2,7 +2,7 @@ using NodaTime;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 
-namespace Salon.Web.Features.Booking.ChooseSlot;
+namespace Salon.Web.Framework.Booking.Times;
 
 /// <summary>
 /// Step 2 of the public booking flow (ADR 0014): the next days with free times for one service, for one person or for
@@ -103,7 +103,16 @@ public sealed record VisitLine(Guid ServiceId, string Name, Duration Duration, M
 
     /// <summary>The chosen person, when there is one.</summary>
     public StaffOption? Person => Staff.FirstOrDefault(s => s.Id == StaffId);
+
+    /// <summary>What each person of <see cref="Staff"/> charges for this service and how long they take (ADR 0018).</summary>
+    public IReadOnlyDictionary<Guid, StaffOffer> Offers { get; init; } = new Dictionary<Guid, StaffOffer>();
+
+    /// <summary>The people who offer this service do not all charge the same: the staff step says each one's price.</summary>
+    public bool PricesDiffer => Offers.Values.Select(o => o.Price).Distinct().Skip(1).Any();
 }
+
+/// <summary>One person's own price and length for one service (ADR 0018).</summary>
+public sealed record StaffOffer(Money Price, Duration Duration);
 
 public sealed record DayOption(LocalDate Date, bool HasSlots);
 
