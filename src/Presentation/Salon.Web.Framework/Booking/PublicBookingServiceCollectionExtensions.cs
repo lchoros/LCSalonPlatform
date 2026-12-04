@@ -10,6 +10,7 @@ using Salon.Core.Tasks;
 using Salon.Services.Localization;
 using Salon.Services.Notifications;
 using Salon.Web.Framework.Api;
+using Salon.Web.Framework.Booking.Times;
 using Salon.Web.Framework.Tenancy;
 
 namespace Salon.Web.Framework.Booking;
@@ -30,6 +31,7 @@ public static class PublicBookingServiceCollectionExtensions
         services.AddSingleton<IPublicUrlBuilder, PublicUrlBuilder>();
         services.AddSingleton<IReturningClientCookie, ReturningClientCookie>();
         services.AddScoped<IVisitBasket, VisitBasket>();
+        services.AddScoped<IVisitLineReader, VisitLineReader>();
         // Retention of verification rows (ADR 0017): one recurring job like every IScheduleTask (ADR 0005).
         services.AddScoped<IScheduleTask, PhoneVerificationCleanupTask>();
 

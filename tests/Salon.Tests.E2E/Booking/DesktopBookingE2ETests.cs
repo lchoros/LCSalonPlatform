@@ -63,7 +63,15 @@ public class DesktopBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
 
         await CaptureAsync(page, "book-services-desktop-1280.png");
         await page.GetByTestId("book-service").First.ClickAsync();
-        await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+        await page.ReachAsync("**/book/*/staff");
+
+        // Who with has a step of its own (ADR 0104), one column on a desk too.
+        (await page.GetByTestId("step").TextContentAsync()).ShouldBe("Step 2 of 4");
+        await CaptureAsync(page, "book-staff-step-desktop-1280.png");
+
+        // The time page as an address without an answer reaches it, so the question is still open there.
+        await page.GotoAsync(PageNavigationExtensions.WithoutStaffStep(page.Url));
+        await page.ReachAsync(url => !PageNavigationExtensions.IsStaffStep(url));
 
         // The time page: the booking is a card at the right of the times, with the total and Continue inside it, and
         // the way out at the top right of the page, above the card.
@@ -147,10 +155,16 @@ public class DesktopBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
 
         await CaptureAsync(page, "book-add-desktop-1280.png");
         await page.GetByTestId("book-service").Filter(new LocatorFilterOptions { HasText = "Beard trim" }).ClickAsync();
-        await page.ReachAsync(url => url.Contains("also=", StringComparison.Ordinal));
+        await page.ReachAsync(url => PageNavigationExtensions.IsStaffStep(url) && url.Contains("also=", StringComparison.Ordinal));
 
-        // Both services in the card, one total; the added one still waits for who with, and a too-early Continue
-        // lights up its staff line inside the card, which stays in view.
+        // The added service has its own staff step (ADR 0104), which says which service it asks about.
+        (await page.GetByTestId("staff-step-service-name").TextContentAsync()).ShouldBe("Beard trim");
+        await Assertions.Expect(page.GetByTestId("staff-step-for")).ToBeVisibleAsync();
+
+        // Both services in the card, one total. Reached by an address without the answer, the added one still waits
+        // for who with, and a too-early Continue lights up its staff line inside the card, which stays in view.
+        await page.GotoAsync(PageNavigationExtensions.WithoutStaffStep(page.Url));
+        await page.ReachAsync(url => !PageNavigationExtensions.IsStaffStep(url));
         (await page.GetByTestId("visit-line").CountAsync()).ShouldBe(2);
         (await page.GetByTestId("summary-total").TextContentAsync()).ShouldBe("£60.00");
         (await page.GetByTestId("summary-duration").TextContentAsync()).ShouldBe("65 min");

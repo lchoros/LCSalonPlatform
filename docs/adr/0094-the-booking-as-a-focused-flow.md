@@ -184,3 +184,8 @@ the same pixel for pixel before and after.
   the card says nothing is chosen yet.
 - **Not changed**: the details and code pages keep their one column for now (another piece of work is changing them);
   they get the card in a later step.
+
+## Addendum, 2026-12-04
+
+Who with is now a step of its own between the service and the time (ADR 0104); the staff card and its sheet on the
+time page stay as the way to change the answer.

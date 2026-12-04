@@ -104,19 +104,20 @@ public partial class PublicBookingTests
 
         list.ShouldContain("data-testid=\"adding-title\">Add another service</h1>");
         list.ShouldContain($"href=\"/book/{_serviceId}?staff={_annaId}\" class=\"back-link\" data-testid=\"back-to-booking\"");
-        list.ShouldContain($"href=\"/book/{_serviceId}?also={colour}&staff={_annaId}\" data-testid=\"book-service\"");
+        list.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}\" data-testid=\"book-service\"", Case.Sensitive, "the added service is asked who with first (ADR 0104)");
         list.ShouldNotContain($"href=\"/book/{_serviceId}\"", Case.Sensitive, "the service already chosen is not offered a second time");
         list.ShouldContain(">Add</span>");
 
-        // A day and a time already chosen ride through the list to the booking with the service added.
+        // A day already chosen rides through the list to the booking with the service added; the time is chosen
+        // again after the staff step, as the visit is longer (ADR 0096, ADR 0104).
         var carried = await GetAsync(client, $"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z");
-        carried.ShouldContain($"href=\"/book/{_serviceId}?also={colour}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z\" data-testid=\"book-service\"");
+        carried.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}\" data-testid=\"book-service\"");
 
         // Without the switch the same address is the ordinary first step.
         using var plain = factory.ClientFor(HostA);
         var ordinary = await GetAsync(plain, $"/book?add={_serviceId}&staff={_annaId}");
         ordinary.ShouldNotContain("data-testid=\"adding-title\"");
-        ordinary.ShouldContain($"href=\"/book/{colour}\" data-testid=\"book-service\"");
+        ordinary.ShouldContain($"href=\"/book/{colour}/staff\" data-testid=\"book-service\"");
     }
 
     [Fact]
