@@ -39,7 +39,7 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
             ? new AddingTo(first, basket.Read(also, first), Guid.TryParse(staff, out _) || staff == PublicBookingDefaults.AnyStaff ? staff : null)
             {
                 // Who does each service so far, the day and the time: passed through as they came (ADR 0096). The service
-                // added gets no answer of its own here; the time page gives it the answer of the one before where that fits.
+                // added gets no answer of its own here: the staff step asks for it next (ADR 0104).
                 Kept = [(VisitBasket.StaffParameter, Short(with, 160)), ("date", Short(date)), ("from", Short(from)), ("start", Short(start))],
             }
             : null;
@@ -100,8 +100,11 @@ public sealed record ChooseServiceViewModel(string SalonName, ServiceChoice Choi
     /// <summary>Set while the list is adding a service to a booking already begun (ADR 0095); null on the ordinary first step.</summary>
     public AddingTo? Adding { get; init; }
 
-    /// <summary>Where a tap on a service leads: its own time page, or the begun booking with this service added.</summary>
-    public string ServicePath(Guid serviceId) => Adding?.With(serviceId) ?? $"{PublicBookingDefaults.BookPath}/{serviceId}";
+    /// <summary>
+    /// Where a tap on a service leads: the staff step for it (ADR 0104), on its own or added to the begun booking. The
+    /// step goes straight on to the times where only one person offers the service.
+    /// </summary>
+    public string ServicePath(Guid serviceId) => Adding?.With(serviceId) ?? $"{PublicBookingDefaults.BookPath}/{serviceId}/staff";
 
     /// <summary>A service already in the begun booking is not offered a second time.</summary>
     public bool Offers(Guid serviceId) => Adding is null || !Adding.Has(serviceId);
@@ -142,9 +145,14 @@ public sealed record AddingTo(Guid First, IReadOnlyList<Guid> Extras, string? St
     /// <summary>The time page of the booking as it is.</summary>
     public string BackPath => TimePage(Extras);
 
-    /// <summary>The time page of the booking with one more service at its end.</summary>
-    public string With(Guid serviceId) => TimePage([.. Extras, serviceId]);
+    /// <summary>
+    /// The booking with one more service at its end, at the staff step for it (ADR 0104): who does the services so far
+    /// and the day ride along; the time is chosen again after, as the visit is a different length (ADR 0096).
+    /// </summary>
+    public string With(Guid serviceId)
+        => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}/staff", [.. Query([.. Extras, serviceId]).Where(kept => kept.Name != "start")]);
 
-    private string TimePage(IEnumerable<Guid> extras)
-        => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}", [(VisitBasket.Parameter, VisitBasket.Write(extras)), (StaffParameter, Staff), .. Kept]);
+    private string TimePage(IEnumerable<Guid> extras) => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}", [.. Query(extras)]);
+
+    private IEnumerable<(string Name, string? Value)> Query(IEnumerable<Guid> extras) => [(VisitBasket.Parameter, VisitBasket.Write(extras)), (StaffParameter, Staff), .. Kept];
 }

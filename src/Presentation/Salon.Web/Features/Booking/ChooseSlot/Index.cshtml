@@ -22,13 +22,14 @@
    at the right that stays in view. The same elements serve both — the grid places them — so nothing is in the page
    twice, and the days and times stay children of this element for booking-slots.js. *@
 <section class="book-layout mx-auto max-w-2xl space-y-6 lg:max-w-none" data-booking>
-    @* The three step bars are for a desk. On a phone they took too much room (the owner, 2026-11-26): there the step
-       is a few small words beside the total, where they cost no space — and counted from here, "Step 1 of 2": choosing
-       the service is behind the client already (the owner, 2026-11-26). *@
+    @* The step bars are for a desk. On a phone they took too much room (the owner, 2026-11-26): there the step is a
+       few small words beside the total, where they cost no space — counted from the staff step (ADR 0104), "Step 2 of
+       3": choosing the service is behind the client already (the owner, 2026-11-26). *@
     <div class="space-y-3 max-sm:hidden">
-        <p class="text-sm font-medium text-stone-600" data-testid="step">@T.Format("Booking.Public.Step", 2, 3)</p>
+        <p class="text-sm font-medium text-stone-600" data-testid="step">@T.Format("Booking.Public.Step", 3, 4)</p>
         <ol class="steps">
             <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepService"]</li>
+            <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepStaff"]</li>
             <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepTime"]</li>
             <li><span class="steps-bar"></span>@T["Booking.Public.StepDetails"]</li>
         </ol>
@@ -265,7 +266,7 @@
        total, and the length is not repeated there (each card has it). From sm it sticks to the bottom of the window. *@
     <div class="book-bottom">
     <div class="book-total">
-        <p class="book-step" data-testid="step-short">@T.Format("Booking.Public.Step", 1, 2)</p>
+        <p class="book-step" data-testid="step-short">@T.Format("Booking.Public.Step", 2, 3)</p>
         <p class="text-sm text-slate-600">@T["Booking.Public.Total"]</p>
         <div class="text-right">
             <p class="book-total-price tabular-nums" data-testid="summary-total">@(r.PriceIsFrom ? T.Format("Booking.ListServices.FromPrice", r.Price.ToDisplayString(culture)) : r.Price.ToDisplayString(culture))</p>

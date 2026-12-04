@@ -76,9 +76,9 @@ public class ServiceCatalogueE2ETests(KestrelAppFixture app) : IClassFixture<Kes
 
             // 5. The variant leads to the times, named in full, with square day tiles.
             await page.GetByTestId("book-variant").ClickAsync();
-            await page.ReachAsync("**/book/*");
-            (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Keratin · Long hair");
+            await page.ReachAsync("**/book/**");
             await page.ChooseAnyoneAsync();
+            (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Keratin · Long hair");
             if (styled)
             {
                 var day = (await page.GetByTestId("day").First.BoundingBoxAsync()).ShouldNotBeNull();
