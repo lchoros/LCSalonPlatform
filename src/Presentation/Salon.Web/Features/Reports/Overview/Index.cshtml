@@ -19,7 +19,7 @@
     <header class="max-w-2xl space-y-3">
         <h1 class="page-title">@T["Reports.Title"]</h1>
         <p class="text-stone-600">@T["Reports.Lead"]</p>
-        <nav aria-label="@T["Reports.Period.Nav"]" class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="presets">
+        <nav aria-label="@T["Reports.Period.Nav"]" class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="presets" data-swap>
             @foreach (var preset in Enum.GetValues<ReportPreset>())
             {
                 var current = Model.Preset == preset;
@@ -29,7 +29,7 @@
         </nav>
         <details class="panel" data-testid="custom-period" open="@(Model.Preset is null || Model.RangeRefused)">
             <summary class="cursor-pointer text-base font-medium">@T["Reports.Period.Custom"]</summary>
-            <form method="get" action="@ReportsController.Path" class="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" data-testid="period-form">
+            <form method="get" action="@ReportsController.Path" class="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" data-testid="period-form" data-swap>
                 <div class="space-y-1">
                     <label for="from" class="field-label">@T["Reports.Period.From"]</label>
                     <input id="from" name="from" type="date" value="@period.From.ToIso()" required class="@inputClass" data-testid="period-from" />

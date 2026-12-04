@@ -1600,6 +1600,24 @@
   }
 }
 
+/* Swapping the part that changed (ADR 0103): while the next view of a list is on its way, the tile, page link or
+   search that asked for it waits visibly and everything else stays as it is — nothing goes blank, nothing jumps.
+   What arrives different comes up from pale, as the booking's times do (ADR 0094); without motion it simply is. */
+main[aria-busy="true"] {
+  cursor: progress;
+}
+
+[data-swap-pending] {
+  opacity: 0.6;
+  transition: opacity 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-swap-arrived] {
+    animation: booking-arrive 180ms ease-out;
+  }
+}
+
 /* A confirmation or a refusal floats at the top, over the page, and never pushes it down (the owner, 2026-11-21).
    It lets taps through to what is under it, and a confirmation leaves by itself; a refusal stays until the page
    changes. Guidance that belongs beside a form (the list of what to correct, "no free times") stays in the flow.

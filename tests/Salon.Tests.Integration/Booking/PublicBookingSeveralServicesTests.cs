@@ -155,6 +155,10 @@ public partial class PublicBookingTests
         VisitSoFarStaff(anyone).ShouldBe(["No preference", "No preference"]);
         VisitSoFar(anyone, "price").ShouldBe(["from £20.00", "£30.00"]);
         anyone.ShouldContain("data-testid=\"visit-so-far-total\">from £50.00</p>");
+        // Only the page's services are priced for the list (ADR 0103), but the card's are priced whatever the list shows:
+        // searched down to the colour, the cut is still "from".
+        var searched = await GetAsync(client, $"/book?add={_serviceId}&also={colour}&staff=any&with=any&q=Colour");
+        VisitSoFar(searched, "price").ShouldBe(["from £20.00", "£30.00"]);
 
         // The ordinary first step has the card too, saying nothing is chosen yet.
         var first = await GetAsync(client, "/book");

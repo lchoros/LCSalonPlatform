@@ -36,13 +36,19 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         var popularOnly = request.Popular && hasPopular;
         var categoryId = request.CategoryId is { } wanted && !popularOnly && accents.ContainsKey(wanted) ? wanted : (Guid?)null;
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
+        // The page is cut first and only its services are priced (ADR 0103): a tile or a page shows twelve entries, so
+        // the staff prices of the rest of the catalogue are not read for it.
+        var page = Pages.Cut(ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search), request.Page, ServiceChoice.PageSize);
+
         // What the people who offer a service charge for it (ADR 0018): one price when they agree, "from" the cheapest when not.
-        var spans = await offerings.PriceSpansAsync(services.Select(s => s.Id).ToList(), cancellationToken);
+        // The services of the booking being added to are priced too: the card beside the list shows them (ADR 0094).
+        var priced = page.Items.SelectMany(e => e.Services).Select(s => s.Id).Concat((request.Visit ?? []).Select(p => p.ServiceId)).Distinct().ToList();
+        var spans = await offerings.PriceSpansAsync(priced, cancellationToken);
         PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
         BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange);
 
         var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
-        var entries = ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search)
+        var entries = page.Items
             .Select(e => new BookableEntry(
                 e.Category?.Name,
                 e.Category is { } category ? accents[category.Id] : 0,
@@ -53,7 +59,7 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
                 new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency)))
             .ToList();
 
-        return new ServiceChoice(Pages.Cut(entries, request.Page, ServiceChoice.PageSize), inUse, categoryId, search, services.Count) { HasPopular = hasPopular, PopularOnly = popularOnly, Visit = visit };
+        return new ServiceChoice(new Paged<BookableEntry>(entries, page.Page, page.PageSize, page.Total), inUse, categoryId, search, services.Count) { HasPopular = hasPopular, PopularOnly = popularOnly, Visit = visit };
     }
 
     /// <summary>

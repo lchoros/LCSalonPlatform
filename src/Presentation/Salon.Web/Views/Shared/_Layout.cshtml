@@ -38,6 +38,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · @(salonName ?? T["Layout.Brand"])</title>
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script type="module" src="~/js/swap-part.js" asp-append-version="true" data-swap-said="@T["Common.Swap.Updated"]"></script>
 </head>
 <body class="min-h-full text-stone-900 antialiased">
     @if (adminShell)
