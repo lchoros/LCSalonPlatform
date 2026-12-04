@@ -81,7 +81,8 @@ start in Development) and `salon_test` (tests, reset by Respawn). The demo salon
 ## 6. Slices
 - `Catalog/ListServices`, `Catalog/CreateService`, `Catalog/EditService`, `Catalog/ManageCategories` — `/admin/services`,
   `/admin/services/new`, `/admin/services/{id}`, `/admin/services/categories`, behind `Catalog.Manage` (ADR 0009,
-  0013); `CreateService` publishes `ServiceCreated`.
+  0013); `CreateService` publishes `ServiceCreated`. Categories have one level of subcategories
+  (`service_categories.parent_id`, ADR 0101).
 - `Booking/ListServices` — `/services`, the public price list grouped by category; one tap from the salon home page.
 - `Booking/ChooseService`, `Booking/ChooseSlot`, `Booking/EnterDetails`, `Booking/VerifyCode`, `Booking/Confirmation`,
   `Booking/CancelBooking` — the public flow under `/book` (ADR 0014): service → staff or any → day and slot → name and

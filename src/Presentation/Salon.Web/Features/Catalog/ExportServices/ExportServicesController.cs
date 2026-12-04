@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Text;
+using Salon.Core.Catalog;
 using Salon.Core.Cqrs;
 using Salon.Core.Identity;
 using Salon.Core.Reports;
@@ -24,7 +25,7 @@ public sealed record ExportServicesQuery : IQuery<PriceList>;
 /// <param name="Day">Today in the salon's zone: the day the prices are of.</param>
 public sealed record PriceList(LocalDate Day, IReadOnlyList<PriceListLine> Lines);
 
-/// <param name="Category">The heading the service is listed under; null for a service without one.</param>
+/// <param name="Category">The heading the service is listed under, "Hair > Women" for a subcategory (ADR 0101); null for a service without one.</param>
 /// <param name="Name">The variant group for a variant ("Keratin"), the full name otherwise: with <paramref name="Variant"/> it reads back as the same service (ADR 0073).</param>
 /// <param name="Variant">What tells a variant from its siblings ("Long hair"); null for a service without variants.</param>
 /// <param name="DepositPercent">The service's own deposit; null follows the salon's rule.</param>
@@ -47,19 +48,26 @@ public sealed class ExportServicesHandler(
             ?? throw new InvalidOperationException($"Tenant {tenantId} is in scope but has no row.");
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId) ?? DateTimeZone.Utc;
 
-        var categories = await db.ServiceCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => new { c.Name, c.SortOrder }, cancellationToken);
+        var tree = new CategoryTree(await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken));
         var services = await db.Services.AsNoTracking().ToListAsync(cancellationToken);
 
-        // The salon's own order: headings as it sorted them, services without a heading last, then the service's place.
+        // The salon's own order: headings as it sorted them, each followed by its subcategories (ADR 0101), services
+        // without a heading last, then the service's place. A subcategory is written "Hair > Women", which reads back
+        // as the same subcategory.
         var lines = services
-            .Select(s => new { Service = s, Category = s.CategoryId is { } id ? categories.GetValueOrDefault(id) : null })
-            .OrderBy(x => x.Category is null)
-            .ThenBy(x => x.Category?.SortOrder)
-            .ThenBy(x => x.Category?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(s => new { Service = s, Category = s.CategoryId is { } id ? tree.Find(id) : null })
+            .Select(x => new { x.Service, x.Category, Top = x.Category is null ? null : tree.TopOf(x.Category), Sub = x.Category is null ? null : tree.ParentOf(x.Category) is null ? null : x.Category })
+            .OrderBy(x => x.Top is null)
+            .ThenBy(x => x.Top?.SortOrder)
+            .ThenBy(x => x.Top?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.Top?.Id)
+            .ThenBy(x => x.Sub is not null)
+            .ThenBy(x => x.Sub?.SortOrder)
+            .ThenBy(x => x.Sub?.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(x => x.Service.SortOrder)
             .ThenBy(x => x.Service.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(x => x.Service.Id)
-            .Select(x => new PriceListLine(x.Category?.Name, x.Service.VariantGroup ?? x.Service.Name, x.Service.VariantLabel, (int)x.Service.Duration.TotalMinutes, x.Service.Price, x.Service.DepositPercent, x.Service.IsActive))
+            .Select(x => new PriceListLine(x.Top is null ? null : CategoryPath.Format(x.Top.Name, x.Sub?.Name), x.Service.VariantGroup ?? x.Service.Name, x.Service.VariantLabel, (int)x.Service.Duration.TotalMinutes, x.Service.Price, x.Service.DepositPercent, x.Service.IsActive))
             .ToArray();
         return new PriceList(clock.GetCurrentInstant().InZone(zone).Date, lines);
     }

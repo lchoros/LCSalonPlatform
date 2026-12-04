@@ -694,6 +694,10 @@ namespace Salon.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -705,17 +709,25 @@ namespace Salon.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_service_categories");
 
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_service_categories_parent_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_service_categories_tenant_id");
-
-                    b.HasIndex("TenantId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_service_categories_tenant_id_name");
 
                     b.HasIndex("TenantId", "SortOrder")
                         .HasDatabaseName("ix_service_categories_tenant_id_sort_order");
 
-                    b.ToTable("service_categories", "salon");
+                    b.HasIndex("TenantId", "ParentId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_categories_tenant_id_parent_id_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ParentId", "Name"), false);
+
+                    b.ToTable("service_categories", "salon", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_categories_not_own_parent", "parent_id IS NULL OR parent_id <> id");
+                        });
                 });
 
             modelBuilder.Entity("Salon.Core.Catalog.StaffServiceOverride", b =>
@@ -2433,6 +2445,12 @@ namespace Salon.Data.Migrations
 
             modelBuilder.Entity("Salon.Core.Catalog.ServiceCategory", b =>
                 {
+                    b.HasOne("Salon.Core.Catalog.ServiceCategory", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_service_categories_service_categories_parent_id");
+
                     b.HasOne("Salon.Core.Tenancy.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

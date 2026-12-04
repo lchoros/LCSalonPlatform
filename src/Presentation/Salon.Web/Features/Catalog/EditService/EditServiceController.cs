@@ -68,7 +68,7 @@ public sealed class EditServiceController(IDispatcher dispatcher, ILocalizationS
         return data is null ? NotFound() : Render(command, data.Categories);
     }
 
-    private ViewResult Render(EditServiceCommand command, IReadOnlyList<ServiceCategory> categories)
+    private ViewResult Render(EditServiceCommand command, IReadOnlyList<CategoryOption> categories)
     {
         ViewData[CategoriesKey] = categories;
         return View(command);

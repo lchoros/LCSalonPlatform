@@ -8,7 +8,9 @@ namespace Salon.Web.Features.Catalog.ManageCategories;
 
 /// <summary>
 /// Rules for <see cref="RenameCategoryCommand"/>: the same name rules as adding, except that the category may keep (or
-/// re-case) its own name. Messages come from resource keys in the request culture.
+/// re-case) its own name. A name is unique among the category's siblings only (ADR 0101): a subcategory may share a
+/// name with a top-level category or with a subcategory of another parent. Messages come from resource keys in the
+/// request culture.
 /// </summary>
 public sealed class RenameCategoryValidator : AbstractValidator<RenameCategoryCommand>
 {
@@ -24,9 +26,12 @@ public sealed class RenameCategoryValidator : AbstractValidator<RenameCategoryCo
             .Must(ServiceRules.CategoryNameFits)
             .WithMessage(_ => localizer.Format("Catalog.Categories.Validation.NameTooLong", ServiceRules.CategoryNameMaxLength))
             .MustAsync(async (command, name, cancellationToken) =>
-                !await db.ServiceCategories.AnyAsync(
-                    c => c.Id != command.CategoryId && EF.Functions.ILike(c.Name, ServiceRules.LikeLiteral(ServiceRules.NormalizeName(name))),
-                    cancellationToken))
+            {
+                var parentId = await db.ServiceCategories.Where(c => c.Id == command.CategoryId).Select(c => c.ParentId).SingleOrDefaultAsync(cancellationToken);
+                return !await db.ServiceCategories.AnyAsync(
+                    c => c.Id != command.CategoryId && c.ParentId == parentId && EF.Functions.ILike(c.Name, ServiceRules.LikeLiteral(ServiceRules.NormalizeName(name))),
+                    cancellationToken);
+            })
             .WithMessage(_ => localizer["Catalog.Categories.Validation.NameTaken"]);
     }
 }
