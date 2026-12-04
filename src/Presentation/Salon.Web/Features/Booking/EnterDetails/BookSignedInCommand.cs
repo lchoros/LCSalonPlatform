@@ -7,6 +7,7 @@ using Salon.Services.ClientPortal;
 using Salon.Services.Localization;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Details;
 
 namespace Salon.Web.Features.Booking.EnterDetails;
 

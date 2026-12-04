@@ -11,6 +11,7 @@ using Salon.Services.Booking;
 using Salon.Services.Clients;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Details;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;

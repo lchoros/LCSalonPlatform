@@ -79,9 +79,20 @@ public class SeveralServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kest
         var rows = page.GetByTestId("book-service");
         (await rows.CountAsync()).ShouldBe(Services.Length - 1);
         await rows.Filter(new LocatorFilterOptions { HasText = "Beard trim" }).TapAsync();
-        await page.ReachAsync(url => url.Contains("also=", StringComparison.Ordinal));
+        await page.ReachAsync(url => PageNavigationExtensions.IsStaffStep(url) && url.Contains("also=", StringComparison.Ordinal));
 
-        // Both in the summary, each with its price, one total; "who with" was not asked again.
+        // The second service gets a person of its own (ADR 0096), asked on its own staff step (ADR 0104); nobody is
+        // picked for the client (the owner, 2026-11-25).
+        (await page.GetByTestId("staff-step-service-name").TextContentAsync()).ShouldBe("Beard trim");
+        (await page.GetByTestId("staff-step-for").TextContentAsync()).ShouldBe("Who would you like for Beard trim?");
+        (await page.Locator("[data-testid=staff-step-list] [aria-current=true]").CountAsync()).ShouldBe(0);
+        await CaptureAsync(page, "book-several-services-who-mobile-390.png");
+        var second = page.GetByTestId("staff-step-option").First;
+        var secondName = (await second.GetByTestId("staff-step-name").TextContentAsync()).ShouldNotBeNull().Trim();
+        await second.TapAsync();
+        await page.ReachAsync(url => url.Contains("with=", StringComparison.Ordinal) && !PageNavigationExtensions.IsStaffStep(url));
+
+        // Both in the summary, each with its price, one total; "who with" was not asked again for the first.
         (await page.GetByTestId("visit-line").CountAsync()).ShouldBe(2);
         (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
         (await page.GetByTestId("extra-service-name").TextContentAsync()).ShouldBe("Beard trim");
@@ -91,26 +102,23 @@ public class SeveralServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kest
         // The time is not carried over (the owner, 2026-11-26): the visit is longer now, so each card shows its length
         // again and the client chooses the time afresh.
         (await page.GetByTestId("line-when").AllTextContentsAsync()).ShouldBe(["45 min", "20 min"]);
-        // Nobody is picked for the added service (the owner, 2026-11-25): its line says the answer is owed and Continue is grey.
+        // Each card says who does it; Continue is grey until a time is tapped.
         await Assertions.Expect(page.GetByTestId("continue-off")).ToHaveCountAsync(1);
         (await page.GetByTestId("staff-required").CountAsync()).ShouldBe(0, "who with was not asked again");
-        await Assertions.Expect(page.GetByTestId("line-staff-required")).ToBeVisibleAsync();
+        (await page.GetByTestId("line-staff-required").CountAsync()).ShouldBe(0, "the added service was answered on its step");
+        (await page.GetByTestId("line-summary-staff").TextContentAsync()).ShouldBe(secondName);
+        (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("No preference");
         (await page.GetByTestId("remove-service").CountAsync()).ShouldBe(2);
         var slots = page.GetByTestId("slot");
         (await slots.CountAsync()).ShouldBeGreaterThan(0, "the demo rota has room for a 65-minute visit within two weeks");
         await CaptureAsync(page, "book-several-services-mobile-390.png");
 
-        // The second service gets a person of its own (ADR 0096): its card opens its own sheet of the people who do it.
+        // The second card's Change opens its own sheet of the people who do that service, its answer marked.
         await page.GetByTestId("line-change-staff").TapAsync();
         await page.WaitForFunctionAsync("() => getComputedStyle(document.getElementById('who-1')).opacity === '1'");
-        await CaptureAsync(page, "book-several-services-who-mobile-390.png");
-        var second = page.GetByTestId("line-staff-option").First;
-        var secondName = (await second.Locator(".staff-face-name").TextContentAsync()).ShouldNotBeNull().Trim();
-        await second.TapAsync();
-        await page.ReachAsync(url => url.Contains("with=", StringComparison.Ordinal));
-        (await page.GetByTestId("line-summary-staff").TextContentAsync()).ShouldBe(secondName);
-        (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("No preference");
+        (await page.GetByTestId("line-staff-option").Filter(new LocatorFilterOptions { HasText = secondName }).GetAttributeAsync("aria-current")).ShouldBe("true");
         await CaptureAsync(page, "book-several-services-people-mobile-390.png");
+        await page.GetByTestId("line-staff-close").TapAsync();
 
         await slots.First.TapAsync();
         await page.GetByTestId("continue").TapAsync();

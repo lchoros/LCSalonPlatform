@@ -72,26 +72,29 @@ public class StaffPhotoE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAp
             var visitor = await visitorContext.NewPageAsync();
             (await visitor.GotoAsync(app.TenantUrl(Slug) + "/book")).ShouldNotBeNull().Ok.ShouldBeTrue();
             await visitor.GetByTestId("book-service").First.TapAsync();
-            await visitor.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+            await visitor.ReachAsync("**/book/*/staff");
 
-            // The people are in the sheet the staff line opens (ADR 0094, stage 6).
+            // The people are on the staff step after the service (ADR 0104), each with their face.
+            var list = visitor.GetByTestId("staff-step-list");
+            var options = list.GetByTestId("staff-step-option");
+            (await options.CountAsync()).ShouldBe(3);
+            await ExpectFaceAsync(visitor, "[data-testid=staff-step-list] img[data-avatar=photo]");
+            (await list.Locator("img[data-avatar=photo]").CountAsync()).ShouldBe(1, "only Anna has a picture");
+            var annaOption = options.Filter(new LocatorFilterOptions { HasText = "Anna Kowalska" });
+            (await annaOption.Locator("img[data-avatar=photo]").GetAttributeAsync("alt")).ShouldBe(string.Empty);
+            (await list.Locator("[data-avatar=letter]").AllTextContentsAsync()).ShouldBe(["T", "P"], "Tom and Priya show their letter");
+            (await list.GetByTestId("staff-step-any").Locator("[data-avatar]").CountAsync()).ShouldBe(0, "anyone has no face");
+            await CheckPageAsync(visitor, await StylesheetLoadedAsync(visitor), null, "book-staff-step-faces-mobile-390.png");
+
+            // The face is a link to that person's times; the sheet the staff line opens there shows the faces too.
+            await annaOption.TapAsync();
+            await visitor.ReachAsync(url => url.Contains("staff=", StringComparison.Ordinal) && !PageNavigationExtensions.IsStaffStep(url));
             await visitor.GetByTestId("change-staff").TapAsync();
             await visitor.WaitForFunctionAsync("() => getComputedStyle(document.getElementById(\"who\")).opacity === \"1\"");
             var picker = visitor.GetByTestId("staff-picker");
-            var options = picker.GetByTestId("staff-option");
-            (await options.CountAsync()).ShouldBe(3);
-            await ExpectFaceAsync(visitor, "[data-testid=staff-picker] img[data-avatar=photo]");
             (await picker.Locator("img[data-avatar=photo]").CountAsync()).ShouldBe(1, "only Anna has a picture");
-            var annaOption = options.Filter(new LocatorFilterOptions { HasText = "Anna Kowalska" });
-            (await annaOption.Locator("img[data-avatar=photo]").GetAttributeAsync("alt")).ShouldBe(string.Empty);
-            (await picker.Locator("[data-avatar=letter]").AllTextContentsAsync()).ShouldBe(["T", "P"], "Tom and Priya show their letter");
-            (await picker.GetByTestId("staff-any").Locator("[data-avatar]").CountAsync()).ShouldBe(0, "anyone has no face");
+            (await picker.GetByTestId("staff-option").Filter(new LocatorFilterOptions { HasText = "Anna Kowalska" }).GetAttributeAsync("aria-current")).ShouldBe("true");
             await CheckPageAsync(visitor, await StylesheetLoadedAsync(visitor), null, "book-slots-faces-mobile-390.png");
-
-            // The face is still a link to that person's times.
-            await annaOption.TapAsync();
-            await visitor.ReachAsync(url => url.Contains("staff=", StringComparison.Ordinal));
-            (await visitor.GetByTestId("staff-option").Filter(new LocatorFilterOptions { HasText = "Anna Kowalska" }).GetAttributeAsync("aria-current")).ShouldBe("true");
         }
 
         // Removing it brings the letter back, here and for clients.

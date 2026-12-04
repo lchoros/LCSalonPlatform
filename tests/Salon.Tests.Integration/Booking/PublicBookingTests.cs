@@ -58,7 +58,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task Step_1_lists_the_active_services_as_links_to_the_time_picker()
+    public async Task Step_1_lists_the_active_services_as_links_to_the_staff_step()
     {
         await AddServiceAsync(_studio.Id, "Hidden", active: false);
         using var client = factory.ClientFor(HostA);
@@ -67,7 +67,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
 
         html.ShouldContain("Choose a service");
         html.ShouldContain("Studio 20");
-        html.ShouldContain($"href=\"/book/{_serviceId}\"");
+        html.ShouldContain($"href=\"/book/{_serviceId}/staff\"");
         html.ShouldContain("Cut");
         html.ShouldNotContain(">Hidden<", customMessage: "an inactive service is not on the page (aria-hidden markup contains the word)");
         html.ShouldContain("£20.00");

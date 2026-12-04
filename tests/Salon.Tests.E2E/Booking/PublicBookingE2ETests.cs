@@ -75,10 +75,25 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await Assertions.Expect(page.GetByTestId("service-sheet-text")).ToBeHiddenAsync();
         interaction.Start();
         await page.GetByTestId("book-service").First.TapAsync();
-        await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+        await page.ReachAsync("**/book/*/staff");
 
-        // Step 2 shows the days and times at once (the owner, 2026-11-25); nobody is chosen for the client, and the
+        // Step 2 is who with (ADR 0104): after the service the person matters most to a client, so it has a page of
+        // its own before the days and times. "Anyone available" first, then each person who does the service.
+        (await page.GetByTestId("staff-step-service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
+        (await page.GetByTestId("step-short").TextContentAsync()).ShouldBe("Step 1 of 3");
+        await Assertions.Expect(page.GetByTestId("staff-step-any")).ToBeVisibleAsync();
+        (await page.GetByTestId("staff-step-option").CountAsync()).ShouldBeGreaterThan(1, "more than one person does the cut in the demo salon");
+        interaction.Stop();
+        var staffAxe = await page.RunAxe();
+        staffAxe.Violations.ShouldBeEmpty(string.Join("; ", staffAxe.Violations.Select(v => $"{v.Id}: {v.Help}")));
+        await CaptureAsync(page, "book-staff-step-mobile-390.png");
+        interaction.Start();
+
+        // The time page reached without an answer (a message's "a time came up" link, an address from before the staff
+        // step) shows the days and times at once (the owner, 2026-11-25); nobody is chosen for the client, and the
         // staff line says so. Who with is answered in a sheet the staff line opens, and the answer keeps the time.
+        await page.GotoAsync(PageNavigationExtensions.WithoutStaffStep(page.Url));
+        await page.ReachAsync(url => !PageNavigationExtensions.IsStaffStep(url));
         (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
         await Assertions.Expect(page.GetByTestId("staff-required")).ToBeVisibleAsync();
         (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("Not chosen yet");

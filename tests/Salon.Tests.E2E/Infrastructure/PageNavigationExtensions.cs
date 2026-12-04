@@ -39,13 +39,21 @@ public static class PageNavigationExtensions
 
 
     /// <summary>
-    /// On the public time page, opens the staff sheet and answers "who with" with "anyone available" where it is owed (more than one
-    /// person offers the service; ADR 0094, stages 3 and 6), and waits for the answered page. Where one person
-    /// offers the service there is no question and this does nothing.
+    /// Answers "who with" with "anyone available" and waits for the time page: on the staff step that follows the
+    /// service (ADR 0104), and in the time page's own sheet where an answer is still owed there (more than one person
+    /// offers the service; ADR 0094, stages 3 and 6). Where one person offers the service there is no question and
+    /// this does nothing.
     /// </summary>
     public static async Task ChooseAnyoneAsync(this IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
+        while (IsStaffStep(page.Url))
+        {
+            var at = page.Url;
+            await page.GetByTestId("staff-step-any").ClickAsync();
+            await page.ReachAsync(url => url != at);
+        }
+
         if (await page.GetByTestId("staff-required").CountAsync() == 0)
         {
             return;
@@ -54,6 +62,19 @@ public static class PageNavigationExtensions
         await page.GetByTestId("change-staff").ClickAsync();
         await page.GetByTestId("staff-any").ClickAsync();
         await page.ReachAsync(url => url.Contains("staff=any", StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether the address is a booking's staff step (ADR 0104), <c>/book/{service}/staff</c>, whatever its query.</summary>
+    public static bool IsStaffStep(string url) => new Uri(url).AbsolutePath.EndsWith("/staff", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The time page the staff step at <paramref name="url"/> leads to, without the answer it asks for: the address a
+    /// message's "a time came up" link, or one written before the staff step, carries (ADR 0104).
+    /// </summary>
+    public static string WithoutStaffStep(string url)
+    {
+        var uri = new Uri(url);
+        return uri.GetLeftPart(UriPartial.Authority) + uri.AbsolutePath[..^"/staff".Length] + uri.Query;
     }
 
     /// <summary>The regular expression equivalent of a Playwright-style URL glob, anchored at both ends.</summary>
