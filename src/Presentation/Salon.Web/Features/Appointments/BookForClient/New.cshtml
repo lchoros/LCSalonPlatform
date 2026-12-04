@@ -35,12 +35,12 @@
                         <span class="text-sm text-stone-600">· @phone</span>
                     }
                 </p>
-                <a href="@BookForClientController.FormAddress(Model.Form, null)" data-testid="change-client" class="@secondaryClass text-sm">@T["Appointments.Book.ChangeClient"]</a>
+                <a href="@BookForClientController.FormAddress(Model.Form, null)" data-testid="change-client" class="@secondaryClass text-sm" data-swap>@T["Appointments.Book.ChangeClient"]</a>
             </div>
         }
         else
         {
-            <form method="get" action="@BookForClientController.FormPath" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="client-search-form">
+            <form method="get" action="@BookForClientController.FormPath" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="client-search-form" data-swap>
                 <input type="hidden" name="date" value="@day" />
                 @if (form.ServiceId is { } searchService)
                 {
@@ -67,7 +67,7 @@
                 }
                 else
                 {
-                    <ul class="list-card" data-testid="client-matches">
+                    <ul class="list-card" data-testid="client-matches" data-swap>
                         @foreach (var match in form.ClientMatches)
                         {
                             <li>
@@ -83,7 +83,7 @@
         }
     </section>
 
-    <form method="get" action="@BookForClientController.FormPath" class="@cardClass" data-testid="slot-form">
+    <form method="get" action="@BookForClientController.FormPath" class="@cardClass" data-testid="slot-form" data-swap>
         @if (form.Client is { } chosenClient)
         {
             <input type="hidden" name="clientId" value="@chosenClient.Id" />
@@ -156,7 +156,7 @@
                 <p class="font-medium">@BookForClientText.NoSlots(T, form, CultureInfo.CurrentCulture)</p>
                 @if (form.NextFreeDay is { } nextFree)
                 {
-                    <a href="@BookForClientController.DayAddress(form, nextFree)" data-testid="next-free" class="btn btn-compact btn-secondary">@T.Format("Appointments.Book.NextFree", nextFree.ToDayHeading(CultureInfo.CurrentCulture))</a>
+                    <a href="@BookForClientController.DayAddress(form, nextFree)" data-testid="next-free" class="btn btn-compact btn-secondary" data-swap>@T.Format("Appointments.Book.NextFree", nextFree.ToDayHeading(CultureInfo.CurrentCulture))</a>
                 }
                 else
                 {

@@ -270,7 +270,7 @@ public partial class SubcategoriesTests(SalonWebApplicationFactory factory) : IA
 
         var hair = await GetAsync(client, $"/book?category={_hair}");
         hair.ShouldContain($"aria-current=\"true\" data-testid=\"filter-tile\" data-key=\"{_hair}\">Hair<");
-        hair.ShouldContain("<nav aria-label=\"Subcategories of Hair\" class=\"filter-pills\" data-testid=\"subfilter-tiles\">");
+        hair.ShouldContain("<nav aria-label=\"Subcategories of Hair\" class=\"filter-pills\" data-testid=\"subfilter-tiles\" data-swap>", Case.Sensitive, "the second row swaps in place like the first (ADR 0103)");
         SubTiles(hair).ShouldBe(["All Hair", "Women", "Men"], "Kids has nothing bookable and Teens is switched off");
         hair.ShouldContain($"href=\"/book?category={_hair}\" class=\"filter-pill is-on\" aria-current=\"true\" data-testid=\"subfilter-tile\" data-key=\"all\">All Hair<");
         hair.ShouldContain($"href=\"/book?category={_women}\" class=\"filter-pill \" data-testid=\"subfilter-tile\" data-key=\"{_women}\">Women<");

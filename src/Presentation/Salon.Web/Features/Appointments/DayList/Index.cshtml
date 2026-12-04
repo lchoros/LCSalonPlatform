@@ -27,7 +27,7 @@
     @* The same bar as the calendar's (ADR 0092): where you are, the ways to move, the one thing to do. The calendar
        and the waiting list are the tabs above; the waiting-list link shows here only when somebody is waiting. *@
     <div class="cal-bar" data-testid="day-bar">
-        <nav aria-label="@T["Appointments.Day.Title"]" class="cal-bar-nav">
+        <nav aria-label="@T["Appointments.Day.Title"]" class="cal-bar-nav" data-swap>
             <a href="@DayListController.ListPath" data-testid="today" class="@navClass">@T["Appointments.Day.Today"]</a>
             <a href="@DayListController.DayPath(board.Day.PlusDays(-1))" data-testid="prev-day" class="cal-arrow" aria-label="@T["Appointments.Day.Previous"]">&lsaquo;</a>
             <a href="@DayListController.DayPath(board.Day.PlusDays(1))" data-testid="next-day" class="cal-arrow" aria-label="@T["Appointments.Day.Next"]">&rsaquo;</a>

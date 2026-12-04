@@ -41,7 +41,7 @@
 
             @if (o.Staff.Count > 1)
             {
-                <nav aria-label="@T["Booking.Public.With"]" data-testid="staff-picker" class="scroll-row">
+                <nav aria-label="@T["Booking.Public.With"]" data-testid="staff-picker" class="scroll-row" data-swap>
                     <a href="/book/change/@token?date=@o.SelectedDate.ToIso()&staff=@RescheduleQuery.AnyStaff" class="pill @Badges.DayTile(o.SelectedStaffId is null, true)" aria-current="@(o.SelectedStaffId is null ? "true" : null)" data-testid="staff-any">@T["Booking.Public.Anyone"]</a>
                     @foreach (var person in o.Staff)
                     {
@@ -51,7 +51,7 @@
                 </nav>
             }
 
-            <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="scroll-row">
+            <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="scroll-row" data-swap>
                 @foreach (var day in o.Days)
                 {
                     var on = day.Date == o.SelectedDate;
