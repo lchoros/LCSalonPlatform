@@ -5,6 +5,7 @@ using Salon.Core.Domain;
 using Salon.Core.Paging;
 using Salon.Data;
 using Salon.Services.Catalog;
+using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.Ui;
 
 namespace Salon.Web.Features.Booking.ChooseService;
@@ -41,17 +42,62 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
         // Which services have a picture (ADR 0100): the versions in one query, never the bytes.
         var versions = await photos.VersionsAsync(cancellationToken);
+        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions));
+
+        var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
         var entries = ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search)
             .Select(e => new BookableEntry(
                 e.Category?.Name,
                 e.Category is { } category ? accents[category.Id] : 0,
                 e.Title,
                 e.IsVariantGroup,
-                e.Services.Select(s => new BookableService(s.Id, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions))).ToList(),
+                e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
                 new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
                 new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency)))
             .ToList();
 
-        return new ServiceChoice(Pages.Cut(entries, request.Page, ServiceChoice.PageSize), inUse, categoryId, search, services.Count) { HasPopular = hasPopular, PopularOnly = popularOnly };
+        return new ServiceChoice(Pages.Cut(entries, request.Page, ServiceChoice.PageSize), inUse, categoryId, search, services.Count) { HasPopular = hasPopular, PopularOnly = popularOnly, Visit = visit };
+    }
+
+    /// <summary>
+    /// What the booking being added to holds so far (ADR 0095, ADR 0096), for the card beside the list on a wide screen:
+    /// each service still bookable, in order, with who does it. A chosen person who offers the service gives its own
+    /// price and length, as the time page shows them; "anyone" and no answer keep the list's price. A person who is not
+    /// bookable is no answer, as on the time page.
+    /// </summary>
+    private async Task<List<VisitPart>> VisitAsync(IReadOnlyList<VisitPick> picks, List<Service> services, Func<Service, string, BookableService> bookable, CancellationToken cancellationToken)
+    {
+        var byId = services.ToDictionary(s => s.Id);
+        var kept = picks.Where(p => byId.ContainsKey(p.ServiceId)).ToList();
+        if (kept.Count == 0)
+        {
+            return [];
+        }
+
+        var asked = kept.Select(p => Guid.TryParse(p.Staff, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        var people = asked.Count == 0
+            ? []
+            : await db.StaffMembers.AsNoTracking()
+                .Where(s => asked.Contains(s.Id) && s.IsActive && s.IsBookable)
+                .ToDictionaryAsync(s => s.Id, s => s.DisplayName, cancellationToken);
+
+        var parts = new List<VisitPart>();
+        foreach (var pick in kept)
+        {
+            var service = byId[pick.ServiceId];
+            var listed = bookable(service, service.Name);
+            if (Guid.TryParse(pick.Staff, out var personId) && people.TryGetValue(personId, out var name))
+            {
+                var offering = await offerings.ResolveAsync(service.Id, personId, cancellationToken);
+                parts.Add(offering.Offers
+                    ? new VisitPart(listed with { Price = new Money(offering.Price, offering.Currency), PriceIsFrom = false, Duration = offering.Duration }, name, false)
+                    : new VisitPart(listed, null, false));
+                continue;
+            }
+
+            parts.Add(new VisitPart(listed, null, pick.Staff == PublicBookingDefaults.AnyStaff));
+        }
+
+        return parts;
     }
 }

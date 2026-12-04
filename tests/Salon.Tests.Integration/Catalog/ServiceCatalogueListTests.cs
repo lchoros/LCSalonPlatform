@@ -202,7 +202,7 @@ public class ServiceCatalogueListTests(SalonWebApplicationFactory factory) : IAs
         page.ShouldContain("data-testid=\"variant-prices\">£70.00 – £85.00<");
         page.ShouldContain("Options: 3");
         Count(page, "data-testid=\"book-variant\"").ShouldBe(3);
-        page.ShouldContain($"href=\"/book/{_longHairId}\" data-testid=\"book-variant\"");
+        page.ShouldContain($"href=\"/book/{_longHairId}/staff\" data-testid=\"book-variant\"");
         page.ShouldContain(">Long hair<");
         page.ShouldNotContain(">Keratin · Long hair<", Case.Sensitive, "under its title a variant shows only what makes it different");
 

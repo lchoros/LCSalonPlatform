@@ -606,6 +606,16 @@
     @apply border-brand ring-2 ring-brand ring-offset-2;
   }
 
+  /* The staff step (ADR 0104): the price list's rows, a face at the left of each; "anyone" has a drawn circle of
+     the same size. The answer already given, when the page is opened again, is the row in the brand's lightest shade. */
+  .staff-row-any {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600;
+  }
+
+  .staff-rows .choice-card.is-on {
+    @apply bg-brand-mist;
+  }
+
   /* The foot of the time page (the owner, 2026-11-26): the total and Continue, close together, over a solid strip.
      On a phone it is fixed to the bottom of the screen and the whole page scrolls behind it — the services no
      longer scroll in a space of their own. From sm it sticks to the bottom of the window as the page scrolls. */
@@ -750,6 +760,106 @@
   /* "Add another service": a line of its own under the card, in the brand, not one more button in it. */
   .add-service {
     @apply inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+  /* The wide screen (ADR 0094, 2026-11-26), after the owner's picture of a booking on a desk: the thing being chosen
+     at the left, the booking in a card at the right that stays in view. Below lg nothing changes. The card is one
+     element round the cards, the total and Continue; on a phone and a tablet it is no box at all, so they sit in the
+     page exactly as they did, and the foot still sticks to the bottom of the screen rather than of the card. */
+  .book-side-title {
+    @apply hidden text-lg font-semibold text-slate-800;
+  }
+
+  /* A service already in the booking, in the card beside the list: the grey of the time page's cards. */
+  .book-side-line {
+    @apply space-y-3 rounded-xl bg-slate-100 p-4;
+  }
+
+  /* The card beside the list before anything is chosen. */
+  .book-side-empty {
+    @apply rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600;
+  }
+
+  @media (width < 64rem) {
+    .book-side {
+      display: contents;
+    }
+
+    /* The room the page puts between its parts (its space-y-6, which wins over the smaller phone rule), kept for the
+       two that now sit inside the card. */
+    .book-side > * {
+      @apply mb-6;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .book-layout {
+      @apply grid items-start gap-x-12;
+      grid-template-columns: minmax(0, 1fr) 23rem;
+    }
+
+    .book-layout > * {
+      grid-column: 1;
+    }
+
+    /* The card stays in view under the top of the window. A booking longer than the window scrolls its services
+       inside the card, so the total and Continue are always there. */
+    .book-layout > .book-side {
+      @apply sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .book-side-title {
+      @apply block;
+    }
+
+    /* Room inside the scrolling part for the cross at a card's corner, which stands out of the card. */
+    .book-side .book-scroll {
+      @apply -m-3 min-h-0 space-y-3 overflow-y-auto p-3;
+    }
+
+    /* The foot is the bottom of the card here, under a rule: the total with its length, and Continue. */
+    .book-side .book-bottom {
+      @apply static z-auto m-0 space-y-4 bg-transparent px-0 pt-4 pb-0;
+    }
+
+    .book-side .book-bottom .book-total {
+      @apply justify-between;
+    }
+
+    /* The time page: the step bars, the top, the days and the times down the left; the card from the top line down,
+       beside them; the way out at the top right of the whole page, where a window keeps its cross. The last row
+       takes up whatever the card needs beyond the times, so nothing at the left is pulled apart. */
+    [data-booking].book-layout {
+      @apply relative;
+      grid-template-rows: auto auto auto 1fr;
+    }
+
+    [data-booking] > .book-side {
+      grid-row: 2 / 5;
+    }
+
+    [data-booking] .book-top-close {
+      @apply absolute top-0 right-0;
+    }
+
+    /* The list beside the card has the card's button for the way back; the link over the list would say it twice. */
+    .book-layout .book-list-head .back-link {
+      @apply hidden;
+    }
+
+    /* A sheet on a desk is a dialog in the middle of a dimmed page, not the whole screen in white; the text stays on
+       solid white, so it reads as well as on a phone. */
+    /* No margin: the room the page puts under its parts (a utility, so it needs the "!") would lift the dialog off the
+       middle. */
+    .sheet {
+      @apply m-0! flex items-center justify-center bg-slate-900/40 p-6;
+    }
+
+    .sheet-body {
+      @apply max-h-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl;
+    }
   }
   .day-month {
     @apply text-center text-lg font-semibold text-slate-800;
@@ -1036,6 +1146,80 @@
     @apply border-brand bg-brand text-white hover:border-brand hover:bg-brand hover:text-white;
   }
 
+  /* Tags on the messages page (ADR 0098): the placeholders a message offers, as light chips in the brand to tap. They
+     come disabled from the server and the script switches them on; until then (or without script) they read as a
+     plain list of each tag's name and how to type it. */
+  .tag-panel {
+    @apply space-y-2 rounded-lg bg-brand-mist p-3;
+  }
+
+  .tag-chips {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .tag-chips:has(.tag-chip:disabled) {
+    @apply flex-col gap-1;
+  }
+
+  .tag-chip {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-brand-edge bg-white px-3 py-1.5 text-left text-sm font-medium text-brand-deep transition-colors hover:border-brand-line hover:bg-brand-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-mist;
+  }
+
+  .tag-chip:disabled {
+    @apply min-h-0 cursor-default flex-wrap border-transparent bg-transparent px-0 py-0 text-stone-900 hover:border-transparent hover:bg-transparent;
+  }
+
+  .tag-chip:disabled .tag-plus {
+    display: none;
+  }
+
+  .tag-plus {
+    @apply shrink-0 text-brand;
+  }
+
+  .tag-code {
+    @apply rounded bg-white px-1 py-0.5 font-mono text-xs text-stone-800;
+  }
+
+  .tag-chips[data-ready] .tag-code {
+    display: none;
+  }
+
+  .tag-required {
+    @apply text-xs font-normal text-stone-600;
+  }
+
+  .tag-required::before {
+    content: "· ";
+  }
+
+  /* The example under each box: what a client receives, the filled-in values in the brand's soft shade, a tag the
+     message does not offer in red with its own words (colour never carries the meaning alone). */
+  .message-preview {
+    @apply mt-2 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3;
+  }
+
+  .message-preview-title {
+    @apply text-sm font-semibold text-stone-800;
+  }
+
+  .message-preview-text {
+    @apply whitespace-pre-line text-stone-900 [overflow-wrap:anywhere];
+  }
+
+  .tag-value {
+    @apply rounded bg-brand-soft px-0.5 text-brand-deep;
+  }
+
+  .tag-unknown {
+    @apply rounded bg-red-50 px-0.5 text-red-800 underline decoration-red-600 decoration-wavy;
+  }
+
+  .tag-unknown-note {
+    /* inline-block: a parent's underline does not carry into it. */
+    @apply inline-block text-xs font-semibold;
+  }
+
   /* Outcome notices: colour plus text, so colour alone never carries the meaning. */
   .notice {
     @apply rounded-lg border p-3 text-sm;
@@ -1235,6 +1419,41 @@
 
   [data-testid="nav-reports"] {
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18M7 16v-5M12 16V8M17 16V7'/%3E%3C/svg%3E");
+  }
+
+  /* The guide at the foot of the menu: an open book. */
+  [data-testid="nav-guide"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
+  }
+
+  [data-testid="nav-guide"]::before {
+    display: block;
+  }
+
+  /* The guide (ADR 0099): what is on the page as a row of pills; then each job as a card — the words and steps beside
+     a picture of the screen on a desk, the picture under the words on a phone. */
+  .guide-contents {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .guide-section {
+    @apply grid scroll-mt-4 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start;
+  }
+
+  .guide-words {
+    @apply space-y-3;
+  }
+
+  .guide-steps {
+    @apply list-decimal space-y-2 pl-5 text-slate-700 marker:font-semibold marker:text-brand;
+  }
+
+  .guide-shot {
+    @apply block overflow-hidden rounded-xl border border-stone-200 bg-stone-50 shadow-sm;
+  }
+
+  .guide-shot img {
+    @apply block h-auto w-full;
   }
 
   [data-testid="nav-services"] {
