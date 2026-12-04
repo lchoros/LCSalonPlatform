@@ -5,6 +5,7 @@ using Salon.Core.Domain;
 using Salon.Core.Paging;
 using Salon.Data;
 using Salon.Services.Catalog;
+using Salon.Web.Framework.Booking;
 
 namespace Salon.Web.Features.Booking.ChooseService;
 
@@ -41,13 +42,16 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         // What the people who offer a service charge for it (ADR 0018): one price when they agree, "from" the cheapest when not.
         var spans = await offerings.PriceSpansAsync(services.Select(s => s.Id).ToList(), cancellationToken);
         PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
+        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange);
+
+        var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
         var entries = ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search)
             .Select(e => new BookableEntry(
                 e.Category?.Name,
                 e.Category is { } category ? accents[category.Id] : 0,
                 e.Title,
                 e.IsVariantGroup,
-                e.Services.Select(s => new BookableService(s.Id, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange)).ToList(),
+                e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
                 new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
                 new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency)))
             .ToList();
@@ -58,7 +62,50 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
             PopularOnly = popularOnly,
             Subcategories = [.. filter.Subcategories.Select(c => new BookableCategory(c.Id, c.Name, accents[c.Id]))],
             SubcategoryId = filter.Subcategory?.Id,
+            Visit = visit,
             HasSubcategories = inUse.Any(top => CategoryFilter.For(groups, categories, top.Id).Subcategories.Count > 0),
         };
+    }
+
+    /// <summary>
+    /// What the booking being added to holds so far (ADR 0095, ADR 0096), for the card beside the list on a wide screen:
+    /// each service still bookable, in order, with who does it. A chosen person who offers the service gives its own
+    /// price and length, as the time page shows them; "anyone" and no answer keep the list's price. A person who is not
+    /// bookable is no answer, as on the time page.
+    /// </summary>
+    private async Task<List<VisitPart>> VisitAsync(IReadOnlyList<VisitPick> picks, List<Service> services, Func<Service, string, BookableService> bookable, CancellationToken cancellationToken)
+    {
+        var byId = services.ToDictionary(s => s.Id);
+        var kept = picks.Where(p => byId.ContainsKey(p.ServiceId)).ToList();
+        if (kept.Count == 0)
+        {
+            return [];
+        }
+
+        var asked = kept.Select(p => Guid.TryParse(p.Staff, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        var people = asked.Count == 0
+            ? []
+            : await db.StaffMembers.AsNoTracking()
+                .Where(s => asked.Contains(s.Id) && s.IsActive && s.IsBookable)
+                .ToDictionaryAsync(s => s.Id, s => s.DisplayName, cancellationToken);
+
+        var parts = new List<VisitPart>();
+        foreach (var pick in kept)
+        {
+            var service = byId[pick.ServiceId];
+            var listed = bookable(service, service.Name);
+            if (Guid.TryParse(pick.Staff, out var personId) && people.TryGetValue(personId, out var name))
+            {
+                var offering = await offerings.ResolveAsync(service.Id, personId, cancellationToken);
+                parts.Add(offering.Offers
+                    ? new VisitPart(listed with { Price = new Money(offering.Price, offering.Currency), PriceIsFrom = false, Duration = offering.Duration }, name, false)
+                    : new VisitPart(listed, null, false));
+                continue;
+            }
+
+            parts.Add(new VisitPart(listed, null, pick.Staff == PublicBookingDefaults.AnyStaff));
+        }
+
+        return parts;
     }
 }

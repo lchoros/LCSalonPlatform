@@ -92,6 +92,10 @@
                         <a href="/admin/settings/messages" data-testid="nav-settings" aria-current="@Context.Request.Current("/admin/settings")" class="nav-link">@T["Layout.Nav.Settings"]</a>
                     }
                 </nav>
+                @* The guide sits at the foot of the menu, above the person's own name (the owner, 2026-11-27). *@
+                <div class="border-t border-stone-200 px-3 pt-3">
+                    <a href="/admin/guide" data-testid="nav-guide" aria-current="@Context.Request.Current("/admin/guide")" class="nav-link">@T["Guide.Nav"]</a>
+                </div>
                 <form method="post" action="/account/logout" asp-antiforgery="true" class="flex items-center justify-between gap-3 border-t border-stone-200 p-3 text-sm">
                     @* The person's own name opens their own login: today that is the password page (ADR 0077). *@
                     <a href="/account/password" data-testid="user-name" class="min-w-0 truncate underline-offset-2 hover:text-brand hover:underline">@User.Identity!.Name</a>
@@ -163,7 +167,8 @@
                 </div>
             </header>
             }
-            <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+            @* A booking on a wide screen has two columns (ADR 0094, "The wide screen"), so it may use more of the width. *@
+            <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 @(focused ? "lg:max-w-6xl" : null)">
                 @RenderBody()
             </main>
             @if (ViewData["NoFooter"] is not true)

@@ -13,7 +13,21 @@ namespace Salon.Web.Features.Booking.ChooseService;
 /// <param name="CategoryId">Only this category (with its subcategories) or only this subcategory (ADR 0101); an id the salon does not have is ignored.</param>
 /// <param name="Search">Words that must all occur in a service.</param>
 /// <param name="Page">1-based; out of range moves to the nearest page.</param>
-public sealed record ChooseServiceQuery(Guid? CategoryId = null, string? Search = null, int? Page = null, bool Popular = false) : IQuery<ServiceChoice>;
+/// <param name="Visit">
+/// The services of a booking already begun, in their order, and who does each, while the list adds another (ADR 0095,
+/// ADR 0096): a wide screen shows them in a card beside the list (ADR 0094, "The wide screen"). Null on the ordinary
+/// first step.
+/// </param>
+public sealed record ChooseServiceQuery(Guid? CategoryId = null, string? Search = null, int? Page = null, bool Popular = false, IReadOnlyList<VisitPick>? Visit = null) : IQuery<ServiceChoice>;
+
+/// <summary>One service of a booking already begun, as the address says it.</summary>
+/// <param name="Staff">Who does it: a person's id, "any" for anyone available, or null where nothing is said yet (ADR 0096).</param>
+public sealed record VisitPick(Guid ServiceId, string? Staff);
+
+/// <summary>One service of a booking already begun, as the card beside the list shows it.</summary>
+/// <param name="Person">The name of the person chosen for it; null for "anyone available" and where nothing is said yet.</param>
+/// <param name="Anyone">"Anyone available" was the answer.</param>
+public sealed record VisitPart(BookableService Service, string? Person, bool Anyone);
 
 /// <param name="Entries">The page of entries, in the catalogue's order.</param>
 /// <param name="Categories">Top-level categories that have at least one active service (directly or in a subcategory), in display order, for the filter.</param>
@@ -62,6 +76,12 @@ public sealed record ServiceChoice(
     public Guid? ChosenCategoryId => SubcategoryId ?? CategoryId;
 
     public bool IsFiltered => CategoryId is not null || Search is not null || PopularOnly;
+
+    /// <summary>
+    /// The services of the booking being added to, in its order, priced as the list prices them, with who does each; a
+    /// service that is not bookable any more is left out. Empty on the ordinary first step.
+    /// </summary>
+    public IReadOnlyList<VisitPart> Visit { get; init; } = [];
 }
 
 /// <param name="Accent">Which of the five accent colours the category carries on this page.</param>

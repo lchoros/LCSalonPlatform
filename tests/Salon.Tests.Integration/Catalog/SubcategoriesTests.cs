@@ -340,8 +340,8 @@ public partial class SubcategoriesTests(SalonWebApplicationFactory factory) : IA
         var women = await GetAsync(client, $"/book?category={_women}&add={first}");
         women.ShouldContain("data-testid=\"adding-title\"");
         Count(women, "data-testid=\"book-service\"").ShouldBe(2);
-        women.ShouldContain($"href=\"/book/{first}?also={_services["Ladies cut"]}\" data-testid=\"book-service\"");
-        women.ShouldContain($"href=\"/book/{first}?also={_services["Ladies colour"]}\" data-testid=\"book-service\"");
+        women.ShouldContain($"href=\"/book/{first}/staff?also={_services["Ladies cut"]}\" data-testid=\"book-service\"");
+        women.ShouldContain($"href=\"/book/{first}/staff?also={_services["Ladies colour"]}\" data-testid=\"book-service\"", Case.Sensitive, "an added service is asked who with first (ADR 0104)");
         women.ShouldContain($"aria-current=\"true\" data-testid=\"subfilter-tile\" data-key=\"{_women}\">Women<");
         women.ShouldContain($"<input type=\"hidden\" name=\"add\" value=\"{first}\" />");
     }
