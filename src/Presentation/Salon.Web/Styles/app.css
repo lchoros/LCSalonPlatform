@@ -170,8 +170,9 @@
   }
 
   .filter-tile.is-on {
-    background: var(--color-brand);
-    @apply border-brand text-white shadow-none;
+    background: var(--color-brand-soft);
+    @apply border-brand font-semibold text-brand shadow-none;
+    box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
   /* A module's pages as one row of tabs (ADR 0089): underlined in the brand, scrolling sideways inside its own box on a
@@ -358,7 +359,7 @@
   }
 
   .search-submit {
-    @apply inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg bg-stone-900 px-4 py-2 text-base font-semibold text-white transition-colors hover:bg-stone-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2;
+    @apply inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg border border-brand bg-white px-4 py-2 text-base font-semibold text-brand transition-colors hover:bg-brand-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2;
   }
 
   .search-clear {
@@ -398,10 +399,490 @@
 
   /* A day: a tall rectangle (the shape Booksy uses too) with the weekday, the day of the month and the month. */
   .tile {
-    @apply relative inline-flex h-14 w-12 shrink-0 snap-start sm:h-16 sm:w-14 flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-1 leading-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+    @apply relative inline-flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 leading-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
   }
 
   /* The round "earlier / later days" paddles beside the strip. */
+  /* The booking itself (ADR 0094): gentler type than the rest — slate, semibold, never black — a way out that asks
+     first, the month said once above the days, and day tiles with room around a weekday, a number and a small bar
+     that says the day has times. */
+  .book-title {
+    @apply text-2xl font-semibold tracking-tight text-slate-800;
+  }
+
+  .book-summary {
+    @apply relative space-y-3 rounded-xl bg-slate-100 p-4;
+  }
+
+  /* A card for each service of the visit, and one for who with (the owner, 2026-11-25). */
+  .book-cards {
+    @apply space-y-3;
+  }
+
+  /* The cross at a card's corner that takes its service out of the visit. */
+  .card-remove {
+    @apply absolute -top-2.5 -right-2.5 inline-flex size-8 items-center justify-center rounded-full bg-slate-600 text-white shadow-sm ring-2 ring-stone-50 transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-brand;
+  }
+
+  .book-total {
+    @apply flex items-baseline justify-end gap-3 border-t border-slate-200 pt-4;
+  }
+
+  .book-close {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+
+  /* The time page on a phone, after the screen the owner sent (ADR 0094, stage 5). */
+
+  /* Its top: one grid, two shapes. On a phone one line — the month as the title, the two arrows, the way out. From sm
+     the title stands above with the way out, and the month sits between its arrows underneath. */
+  .book-top {
+    @apply grid scroll-mt-4 items-center gap-x-2 gap-y-3;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "title close";
+  }
+
+  .book-top-title {
+    grid-area: title;
+  }
+
+  .book-top-month {
+    grid-area: month;
+  }
+
+  .book-top-earlier {
+    grid-area: earlier;
+  }
+
+  .book-top-later {
+    grid-area: later;
+  }
+
+  .book-top-close {
+    grid-area: close;
+  }
+
+  @media (width < 40rem) {
+    .book-top.has-month {
+      grid-template-columns: 1fr auto auto auto;
+      grid-template-areas: "month earlier later close";
+    }
+
+    /* The month is the title a phone shows; the words "Choose a time" stay for a screen reader. */
+    .book-top.has-month .book-top-title {
+      @apply sr-only;
+    }
+
+    .book-top.has-month .book-top-month {
+      @apply text-left text-2xl tracking-tight;
+    }
+  }
+
+  @media (width >= 40rem) {
+    .book-top.has-month {
+      grid-template-columns: auto 1fr 1fr auto;
+      grid-template-areas:
+        "title title title close"
+        "earlier month month later";
+    }
+  }
+
+  /* The days: no scrollbar of their own (the arrows page them, a finger slides them), and taller on a phone. */
+  .day-strip {
+    @apply pb-0 [scrollbar-width:none];
+  }
+
+  .day-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .day-strip .tile {
+    @apply h-20 w-16 gap-1 sm:h-16 sm:w-14 sm:gap-0.5;
+  }
+
+  /* The times of one part of the day in a single line on a phone; the shared grid from sm. */
+  @media (width < 40rem) {
+    .slot-grid.slot-row {
+      @apply -mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-1 [scrollbar-width:none];
+    }
+
+    .slot-grid.slot-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .slot-grid.slot-row > li {
+      @apply shrink-0 snap-start;
+    }
+
+    .slot-grid.slot-row .slot {
+      @apply h-12 w-[5.25rem] border-slate-300 bg-white text-base font-medium text-slate-800;
+    }
+
+    .slot-grid.slot-row .slot.is-chosen {
+      @apply border-brand bg-brand text-white;
+    }
+  }
+
+  /* Who with, in a sheet (the owner, 2026-11-25): the whole screen in white, coming up gently (solid, because text
+     showing faintly through a veil fails the contrast check), and the people side by side with their faces. Shown by
+     the link to #who, no script. */
+  .sheet {
+    @apply invisible fixed inset-0 z-50 overflow-y-auto bg-white opacity-0 transition-opacity duration-200;
+  }
+
+  .sheet:target {
+    @apply visible opacity-100;
+  }
+
+  .sheet-body {
+    @apply mx-auto w-full max-w-2xl space-y-5 px-4 py-6;
+  }
+
+  .staff-faces {
+    @apply grid grid-cols-3 gap-3 sm:grid-cols-4;
+  }
+
+  .staff-face {
+    @apply flex flex-col items-center gap-2 rounded-2xl border border-transparent p-3 text-center text-sm font-medium text-slate-800 transition-colors hover:border-brand-edge hover:bg-brand-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+
+  .staff-face-any {
+    @apply inline-flex size-20 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600;
+  }
+
+  .staff-face-name {
+    @apply leading-snug;
+  }
+
+  /* A face in the sheet (the owner, 2026-11-25): the chosen one a full circle of the brand, the others white with
+     its edge. A photograph keeps its picture and wears the edge; chosen, the edge is doubled. */
+  /* The chosen tile is said by its circle, not by a box around it. */
+  .staff-face.is-on {
+    @apply border-transparent font-semibold text-brand;
+    background: none;
+    box-shadow: none;
+  }
+
+  .staff-face [data-avatar="letter"],
+  .staff-face .staff-face-any {
+    @apply border-2 border-brand;
+    background-color: var(--color-white) !important;
+    color: var(--color-brand) !important;
+  }
+
+  .staff-face [data-avatar="photo"] {
+    @apply border-2 border-brand-edge;
+  }
+
+  .staff-face.is-on [data-avatar="letter"],
+  .staff-face.is-on .staff-face-any {
+    background-color: var(--color-brand) !important;
+    color: var(--color-white) !important;
+  }
+
+  .staff-face.is-on [data-avatar="photo"] {
+    @apply border-brand ring-2 ring-brand ring-offset-2;
+  }
+
+  /* The staff step (ADR 0104): the price list's rows, a face at the left of each; "anyone" has a drawn circle of
+     the same size. The answer already given, when the page is opened again, is the row in the brand's lightest shade. */
+  .staff-row-any {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600;
+  }
+
+  .staff-rows .choice-card.is-on {
+    @apply bg-brand-mist;
+  }
+
+  /* The foot of the time page (the owner, 2026-11-26): the total and Continue, close together, over a solid strip.
+     On a phone it is fixed to the bottom of the screen and the whole page scrolls behind it — the services no
+     longer scroll in a space of their own. From sm it sticks to the bottom of the window as the page scrolls. */
+  .book-scroll {
+    @apply space-y-4 sm:space-y-6;
+  }
+
+  .book-bottom {
+    @apply sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-slate-200 bg-stone-50 px-4 pt-2 pb-3;
+  }
+
+  .book-bottom .book-total {
+    @apply items-center border-0 pt-0;
+  }
+
+  .book-total-price {
+    @apply text-2xl font-semibold text-slate-800;
+  }
+
+  /* The step in a few small words at the left of the total: only on a phone, where the bars are not shown. */
+  .book-step {
+    @apply mr-auto text-xs text-slate-500 sm:hidden;
+  }
+
+  @media (width < 40rem) {
+    /* Room at the end of the page for the fixed foot, and less air between the parts above it. */
+    [data-booking] {
+      @apply space-y-4 pb-28;
+    }
+
+    .book-bottom {
+      @apply fixed inset-x-0 bottom-0 mx-0 pb-[max(0.75rem,env(safe-area-inset-bottom))];
+    }
+
+    .book-total-price {
+      @apply text-xl;
+    }
+
+    /* Times and the parts of the day a little smaller (the owner, 2026-11-26). */
+    .slot-grid.slot-row .slot {
+      @apply h-10 w-[4.5rem] text-sm;
+    }
+
+    [data-booking] .slot-part-tab {
+      @apply min-h-8 text-xs;
+    }
+
+    /* The button on a service's staff line is not taller than the line needs. */
+    .card-staff .btn {
+      @apply min-h-8 px-3 py-1 text-xs;
+    }
+
+    .card-staff {
+      @apply pt-2;
+    }
+  }
+
+  /* Who does the service, inside its card under a thin line, with a small face (the owner, 2026-11-25). */
+  .card-staff {
+    @apply flex items-center justify-between gap-3 border-t border-slate-200 pt-3 text-sm;
+  }
+
+  /* The staff line a too-early Continue points at (the owner, 2026-11-25): it comes into sight and lights up
+     gently for a moment, then rests with a soft edge so it is still easy to find. */
+  .card-staff:target {
+    @apply -mx-2 scroll-mt-[40vh] rounded-lg border-t-transparent px-2 pb-2;
+    box-shadow: 0 0 0 2px var(--color-brand-edge);
+    animation: staff-line-asks 1.4s ease-out;
+  }
+
+  @keyframes staff-line-asks {
+    0%,
+    35% {
+      background-color: var(--color-brand-soft);
+      box-shadow: 0 0 0 3px var(--color-brand);
+    }
+
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  /* Continue before it can be used: there, and grey. */
+  .btn-off {
+    @apply border-slate-200 bg-slate-200 text-slate-600 shadow-none hover:bg-slate-200;
+  }
+
+  /* "Add another service" before it can be used: in sight, pale (the owner, 2026-11-25). */
+  .add-service.is-off {
+    @apply border-0 font-normal hover:no-underline;
+    background: none;
+    /* As pale as the brand goes while still readable on the page (4.6 to 1). */
+    color: #6d5ce8;
+  }
+
+  /* What is still missing, over the top of the page, shown by the link that was tapped too early. */
+  .pick-first {
+    @apply invisible fixed inset-x-4 top-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3 opacity-0 shadow-lg transition-opacity;
+  }
+
+  .pick-first:target {
+    @apply visible opacity-100;
+  }
+
+  .pick-first-close {
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700;
+  }
+  .staff-choice-required {
+    @apply rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700;
+  }
+
+  /* A tap on a day, an arrow or a time brings the new content into the page without loading it anew (ADR 0094,
+     stage 6): while it is on its way the days and times go pale, and what arrives comes up from pale — the soft
+     blink of white the owner asked for, with the top line and the card holding still. */
+  [data-booking] .vt-days,
+  [data-booking] .vt-times {
+    transition: opacity 120ms ease-out;
+  }
+
+  /* Only what the tap changes (the owner, 2026-11-26): a day changes the times; an arrow the days and the times; a
+     time or a person changes neither, so nothing at the top blinks. */
+  [data-booking][data-change="day"][aria-busy="true"] .vt-times,
+  [data-booking][data-change="window"][aria-busy="true"] .vt-times,
+  [data-booking][data-change="window"][aria-busy="true"] .vt-days {
+    opacity: 0.35;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-booking][data-change="day"][data-arrived] .vt-times,
+    [data-booking][data-change="window"][data-arrived] .vt-times,
+    [data-booking][data-change="window"][data-arrived] .vt-days {
+      animation: booking-arrive 180ms ease-out;
+    }
+  }
+
+  @keyframes booking-arrive {
+    from {
+      opacity: 0.35;
+    }
+  }
+
+  /* "Add another service": a line of its own under the card, in the brand, not one more button in it. */
+  .add-service {
+    @apply inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+  /* The wide screen (ADR 0094, 2026-11-26), after the owner's picture of a booking on a desk: the thing being chosen
+     at the left, the booking in a card at the right that stays in view. Below lg nothing changes. The card is one
+     element round the cards, the total and Continue; on a phone and a tablet it is no box at all, so they sit in the
+     page exactly as they did, and the foot still sticks to the bottom of the screen rather than of the card. */
+  .book-side-title {
+    @apply hidden text-lg font-semibold text-slate-800;
+  }
+
+  /* A service already in the booking, in the card beside the list: the grey of the time page's cards. */
+  .book-side-line {
+    @apply space-y-3 rounded-xl bg-slate-100 p-4;
+  }
+
+  /* The card beside the list before anything is chosen. */
+  .book-side-empty {
+    @apply rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600;
+  }
+
+  @media (width < 64rem) {
+    .book-side {
+      display: contents;
+    }
+
+    /* The room the page puts between its parts (its space-y-6, which wins over the smaller phone rule), kept for the
+       two that now sit inside the card. */
+    .book-side > * {
+      @apply mb-6;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .book-layout {
+      @apply grid items-start gap-x-12;
+      grid-template-columns: minmax(0, 1fr) 23rem;
+    }
+
+    .book-layout > * {
+      grid-column: 1;
+    }
+
+    /* The card stays in view under the top of the window. A booking longer than the window scrolls its services
+       inside the card, so the total and Continue are always there. */
+    .book-layout > .book-side {
+      @apply sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .book-side-title {
+      @apply block;
+    }
+
+    /* Room inside the scrolling part for the cross at a card's corner, which stands out of the card. */
+    .book-side .book-scroll {
+      @apply -m-3 min-h-0 space-y-3 overflow-y-auto p-3;
+    }
+
+    /* The foot is the bottom of the card here, under a rule: the total with its length, and Continue. */
+    .book-side .book-bottom {
+      @apply static z-auto m-0 space-y-4 bg-transparent px-0 pt-4 pb-0;
+    }
+
+    .book-side .book-bottom .book-total {
+      @apply justify-between;
+    }
+
+    /* The time page: the step bars, the top, the days and the times down the left; the card from the top line down,
+       beside them; the way out at the top right of the whole page, where a window keeps its cross. The last row
+       takes up whatever the card needs beyond the times, so nothing at the left is pulled apart. */
+    [data-booking].book-layout {
+      @apply relative;
+      grid-template-rows: auto auto auto 1fr;
+    }
+
+    [data-booking] > .book-side {
+      grid-row: 2 / 5;
+    }
+
+    [data-booking] .book-top-close {
+      @apply absolute top-0 right-0;
+    }
+
+    /* The list beside the card has the card's button for the way back; the link over the list would say it twice. */
+    .book-layout .book-list-head .back-link {
+      @apply hidden;
+    }
+
+    /* A sheet on a desk is a dialog in the middle of a dimmed page, not the whole screen in white; the text stays on
+       solid white, so it reads as well as on a phone. */
+    /* No margin: the room the page puts under its parts (a utility, so it needs the "!") would lift the dialog off the
+       middle. */
+    .sheet {
+      @apply m-0! flex items-center justify-center bg-slate-900/40 p-6;
+    }
+
+    .sheet-body {
+      @apply max-h-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl;
+    }
+  }
+  .day-month {
+    @apply text-center text-lg font-semibold text-slate-800;
+  }
+
+  .tile-day {
+    @apply text-xs font-medium text-slate-600;
+  }
+
+  .tile-date {
+    @apply text-lg leading-none font-semibold;
+  }
+
+  .tile-bar {
+    @apply mt-0.5 h-1 w-5 shrink-0 rounded-full bg-emerald-500;
+  }
+
+  /* The chosen day is the one solid tile: everything on it is white, the weekday included. */
+  .tile.is-on .tile-day {
+    @apply text-white;
+  }
+
+  .tile.is-on .tile-bar {
+    @apply bg-white;
+  }
+
+  .tile.is-dim .tile-bar {
+    @apply bg-transparent;
+  }
+
+  /* A question over the page without script: the link to #discard shows it, any other link takes it away. */
+  .modal {
+    @apply invisible fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 opacity-0 transition-opacity sm:items-center;
+  }
+
+  .modal:target {
+    @apply visible opacity-100;
+  }
+
+  .modal-card {
+    @apply w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl;
+  }
+
   /* The bar of days on the booking page: the arrows keep their places at both ends, faint where there is nowhere to go. */
   .day-bar {
     @apply flex scroll-mt-4 items-center gap-2;
@@ -424,8 +905,11 @@
     @apply inline-flex size-9 shrink-0 items-center justify-center self-center rounded-full border border-brand-edge bg-white text-brand transition-colors hover:border-brand-line hover:bg-brand-mist sm:size-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
   }
 
+  /* What is chosen (a person, a day, a category) is an outline in the brand, not another solid purple block: solid
+     purple is kept for the one thing to press (the owner, 2026-11-21: "too many purple buttons"). */
   .is-on {
-    @apply border-brand bg-brand text-white;
+    @apply border-brand bg-brand-soft font-semibold text-brand;
+    box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
   .is-off {
@@ -449,7 +933,8 @@
 
   /* Chosen states wear the brand purple (ADR 0080); availability speaks in its lighter shades (owner, day 3). */
   .pill.is-on {
-    @apply border-brand bg-brand text-white;
+    @apply border-brand bg-brand-soft font-semibold text-brand;
+    box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
   /* A day with nothing free: a red dashed border and the date struck through in red (the owner, 2026-11-20 — a
@@ -467,12 +952,20 @@
   /* The price list as rows (ADR 0092; the owner: "more like a table, but modern — lots of space wasted"): one white
      sheet, a line between services, the whole name always readable, the price and a Book pill at the right. The
      markup and its classes are the cards' own; inside the sheet they lose their borders and become rows. */
+  /* No box around the list (the owner, 2026-11-21): only the lines between services, with one above the first
+     and one below the last, so every row looks the same. */
   .service-rows {
-    @apply overflow-hidden rounded-2xl border border-slate-200 bg-white;
+    @apply border-y border-slate-300;
   }
 
+  /* A line a person can actually see between two services (the owner, 2026-11-21), and a faint tint on every
+     other row so the eye keeps its line across to the price. */
   .service-rows > li + li {
-    @apply border-t border-slate-100;
+    @apply border-t border-slate-300;
+  }
+
+  .service-rows > li:nth-child(even) {
+    @apply bg-slate-50/60;
   }
 
   .service-rows .choice-card,
@@ -483,11 +976,56 @@
 
   .service-rows .choice-card,
   .service-rows .variant-card > summary {
-    @apply min-h-14 rounded-none px-4 py-2.5 transition-colors hover:bg-brand-mist;
+    @apply min-h-12 rounded-none px-4 py-3.5 transition-colors hover:bg-brand-mist;
   }
 
   .service-rows .service-dot {
-    @apply size-9 text-sm;
+    @apply size-8 text-xs;
+  }
+
+  /* Quieter type in the sheet (the owner, 2026-11-21: "text may be too big"): the name at 15 px medium, the
+     duration small, the price the one strong thing on the right. */
+  .service-rows .choice-card .font-semibold,
+  .service-rows .variant-card > summary .font-semibold,
+  .service-rows .variant-name {
+    @apply text-sm font-medium text-slate-700;
+  }
+
+  .service-rows .text-stone-600 {
+    @apply text-slate-500;
+  }
+
+  /* The figures at the right of a row (the owner, 2026-11-25): the price, and how long it takes small and grey
+     just under it. */
+  .row-figures {
+    @apply flex shrink-0 flex-col items-end leading-tight;
+  }
+
+  .service-rows .row-figures > .tabular-nums:first-child,
+  .service-rows .variant-card > summary .tabular-nums {
+    @apply text-sm font-semibold text-slate-800;
+  }
+
+  .service-rows .row-time {
+    @apply mt-0.5 text-xs font-normal text-slate-500;
+  }
+
+  /* What the salon wrote about a service: two grey lines under its row, lined up with the name, and "More". A tap
+     opens all of it in a sheet. */
+  .row-about {
+    @apply -mt-2 flex items-end gap-2 pr-4 pb-3.5 pl-[3.75rem] text-xs text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+  .row-about-text {
+    @apply line-clamp-2 min-w-0 flex-1;
+  }
+
+  .row-about-more {
+    @apply shrink-0 font-semibold text-brand underline underline-offset-2;
+  }
+
+  .service-rows .text-sm {
+    @apply text-xs;
   }
 
   .service-rows .variant-list {
@@ -503,7 +1041,7 @@
   }
 
   .row-book {
-    @apply hidden shrink-0 rounded-full border border-brand-edge px-3 py-1 text-sm font-semibold text-brand transition-colors sm:inline-flex;
+    @apply inline-flex shrink-0 rounded-full border border-brand-edge px-3 py-1 text-xs font-semibold text-brand transition-colors sm:text-sm;
   }
 
   .choice-card:hover .row-book,
@@ -534,11 +1072,11 @@
   }
 
   .slot-part-tabs {
-    @apply flex gap-1.5;
+    @apply flex gap-1 rounded-xl bg-slate-100 p-1;
   }
 
   .slot-part-tab {
-    @apply flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white px-2 text-center text-xs font-semibold text-stone-600 transition-colors;
+    @apply flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-medium text-slate-600 transition-colors;
   }
 
   .slot-parts > .slot-group {
@@ -554,7 +1092,7 @@
   #slot-part-0:checked ~ .slot-part-tabs > [for="slot-part-0"],
   #slot-part-1:checked ~ .slot-part-tabs > [for="slot-part-1"],
   #slot-part-2:checked ~ .slot-part-tabs > [for="slot-part-2"] {
-    @apply border-brand bg-brand text-white;
+    @apply bg-white text-slate-900 shadow-sm;
   }
 
   /* The compact "what you chose" bar shown on every step after the first. */
@@ -588,6 +1126,80 @@
     @apply border-brand bg-brand text-white hover:border-brand hover:bg-brand hover:text-white;
   }
 
+  /* Tags on the messages page (ADR 0098): the placeholders a message offers, as light chips in the brand to tap. They
+     come disabled from the server and the script switches them on; until then (or without script) they read as a
+     plain list of each tag's name and how to type it. */
+  .tag-panel {
+    @apply space-y-2 rounded-lg bg-brand-mist p-3;
+  }
+
+  .tag-chips {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .tag-chips:has(.tag-chip:disabled) {
+    @apply flex-col gap-1;
+  }
+
+  .tag-chip {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-brand-edge bg-white px-3 py-1.5 text-left text-sm font-medium text-brand-deep transition-colors hover:border-brand-line hover:bg-brand-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-mist;
+  }
+
+  .tag-chip:disabled {
+    @apply min-h-0 cursor-default flex-wrap border-transparent bg-transparent px-0 py-0 text-stone-900 hover:border-transparent hover:bg-transparent;
+  }
+
+  .tag-chip:disabled .tag-plus {
+    display: none;
+  }
+
+  .tag-plus {
+    @apply shrink-0 text-brand;
+  }
+
+  .tag-code {
+    @apply rounded bg-white px-1 py-0.5 font-mono text-xs text-stone-800;
+  }
+
+  .tag-chips[data-ready] .tag-code {
+    display: none;
+  }
+
+  .tag-required {
+    @apply text-xs font-normal text-stone-600;
+  }
+
+  .tag-required::before {
+    content: "· ";
+  }
+
+  /* The example under each box: what a client receives, the filled-in values in the brand's soft shade, a tag the
+     message does not offer in red with its own words (colour never carries the meaning alone). */
+  .message-preview {
+    @apply mt-2 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3;
+  }
+
+  .message-preview-title {
+    @apply text-sm font-semibold text-stone-800;
+  }
+
+  .message-preview-text {
+    @apply whitespace-pre-line text-stone-900 [overflow-wrap:anywhere];
+  }
+
+  .tag-value {
+    @apply rounded bg-brand-soft px-0.5 text-brand-deep;
+  }
+
+  .tag-unknown {
+    @apply rounded bg-red-50 px-0.5 text-red-800 underline decoration-red-600 decoration-wavy;
+  }
+
+  .tag-unknown-note {
+    /* inline-block: a parent's underline does not carry into it. */
+    @apply inline-block text-xs font-semibold;
+  }
+
   /* Outcome notices: colour plus text, so colour alone never carries the meaning. */
   .notice {
     @apply rounded-lg border p-3 text-sm;
@@ -609,7 +1221,7 @@
      never in its flow, so nothing moves under the pointer and no control at the top is covered. Without script the
      stack falls back into the flow, where a message that nothing takes away does no harm. */
   .toast-stack {
-    @apply pointer-events-none fixed inset-x-0 bottom-20 z-40 flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-64;
+    @apply pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2 px-4 lg:top-4 lg:left-64;
   }
 
   /* A visit's history on its card (ADR 0091): a quiet timeline, newest at the bottom like a diary page. */
@@ -789,6 +1401,41 @@
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18M7 16v-5M12 16V8M17 16V7'/%3E%3C/svg%3E");
   }
 
+  /* The guide at the foot of the menu: an open book. */
+  [data-testid="nav-guide"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
+  }
+
+  [data-testid="nav-guide"]::before {
+    display: block;
+  }
+
+  /* The guide (ADR 0099): what is on the page as a row of pills; then each job as a card — the words and steps beside
+     a picture of the screen on a desk, the picture under the words on a phone. */
+  .guide-contents {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .guide-section {
+    @apply grid scroll-mt-4 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start;
+  }
+
+  .guide-words {
+    @apply space-y-3;
+  }
+
+  .guide-steps {
+    @apply list-decimal space-y-2 pl-5 text-slate-700 marker:font-semibold marker:text-brand;
+  }
+
+  .guide-shot {
+    @apply block overflow-hidden rounded-xl border border-stone-200 bg-stone-50 shadow-sm;
+  }
+
+  .guide-shot img {
+    @apply block h-auto w-full;
+  }
+
   [data-testid="nav-services"] {
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/svg%3E");
   }
@@ -909,6 +1556,39 @@
     animation-duration: 240ms;
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
+
+  /* The owner, 2026-11-25: changing the month or the day should not move the screen — the days and the times
+     should go pale and come back, a soft blink of white. So the top line and the summary are parts of their own
+     that hold still, and the days and times fade out and then in instead of sliding over one another. */
+  .book-top {
+    view-transition-name: booking-top;
+  }
+
+  .book-summary {
+    view-transition-name: booking-summary;
+  }
+
+  ::view-transition-old(booking-days),
+  ::view-transition-old(booking-times) {
+    animation: 90ms ease-out both booking-fade-out;
+  }
+
+  ::view-transition-new(booking-days),
+  ::view-transition-new(booking-times) {
+    animation: 190ms ease-in 80ms both booking-fade-in;
+  }
+
+  @keyframes booking-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes booking-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /* A form that submits itself on change keeps its button only for a browser without script. Where script runs, the
@@ -917,5 +1597,55 @@
 @media (scripting: enabled) {
   [data-auto-submit-fallback] {
     display: none;
+  }
+}
+
+/* A confirmation or a refusal floats at the top, over the page, and never pushes it down (the owner, 2026-11-21).
+   It lets taps through to what is under it, and a confirmation leaves by itself; a refusal stays until the page
+   changes. Guidance that belongs beside a form (the list of what to correct, "no free times") stays in the flow.
+   Without motion (and in the E2E browser) nothing fades: the message simply stays. */
+[data-testid="flash"],
+p[data-testid="error"] {
+  position: fixed;
+  top: 4.5rem;
+  left: 50%;
+  z-index: 50;
+  width: max-content;
+  max-width: min(92vw, 34rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: 0 12px 28px -12px rgb(28 25 23 / 0.35);
+}
+
+@media (min-width: 64rem) {
+  [data-testid="flash"],
+  p[data-testid="error"] {
+    top: 1rem;
+  }
+
+  .sidebar ~ * [data-testid="flash"],
+  .sidebar ~ * p[data-testid="error"] {
+    left: calc(50% + 8rem);
+  }
+}
+
+/* Inside the calendar's stack the stack does the placing. */
+.toast-stack [data-testid="flash"],
+.toast-stack p[data-testid="error"] {
+  position: static;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="flash"] {
+    animation: notice-out 400ms ease-in 7s forwards;
+  }
+}
+
+@keyframes notice-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }

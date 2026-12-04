@@ -64,12 +64,66 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         (await page.GetByTestId("book-service").CountAsync()).ShouldBe(Services.Length);
         interaction.Stop();
         await CaptureAsync(page, "book-services-mobile-390.png");
+        // What the salon wrote about a service: two lines under its row, all of it in a sheet on a tap, and a way back.
+        await Assertions.Expect(page.GetByTestId("service-sheet-text")).ToBeHiddenAsync();
+        await page.GetByTestId("service-about").TapAsync();
+        await Assertions.Expect(page.GetByTestId("service-sheet-text")).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync("() => getComputedStyle(document.querySelector('[data-testid=service-sheet]')).opacity === '1'");
+        (await page.GetByTestId("service-sheet-text").TextContentAsync()).ShouldNotBeNull().ShouldEndWith("very thick hair.");
+        await CaptureAsync(page, "book-service-about-mobile-390.png");
+        await page.GetByTestId("service-sheet-back").TapAsync();
+        await Assertions.Expect(page.GetByTestId("service-sheet-text")).ToBeHiddenAsync();
         interaction.Start();
         await page.GetByTestId("book-service").First.TapAsync();
-        await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+        await page.ReachAsync("**/book/*/staff");
 
-        // Step 2: the first free time of the first day that has one ("anyone available" is selected by default).
+        // Step 2 is who with (ADR 0104): after the service the person matters most to a client, so it has a page of
+        // its own before the days and times. "Anyone available" first, then each person who does the service.
+        (await page.GetByTestId("staff-step-service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
+        (await page.GetByTestId("step-short").TextContentAsync()).ShouldBe("Step 1 of 3");
+        await Assertions.Expect(page.GetByTestId("staff-step-any")).ToBeVisibleAsync();
+        (await page.GetByTestId("staff-step-option").CountAsync()).ShouldBeGreaterThan(1, "more than one person does the cut in the demo salon");
+        interaction.Stop();
+        var staffAxe = await page.RunAxe();
+        staffAxe.Violations.ShouldBeEmpty(string.Join("; ", staffAxe.Violations.Select(v => $"{v.Id}: {v.Help}")));
+        await CaptureAsync(page, "book-staff-step-mobile-390.png");
+        interaction.Start();
+
+        // The time page reached without an answer (a message's "a time came up" link, an address from before the staff
+        // step) shows the days and times at once (the owner, 2026-11-25); nobody is chosen for the client, and the
+        // staff line says so. Who with is answered in a sheet the staff line opens, and the answer keeps the time.
+        await page.GotoAsync(PageNavigationExtensions.WithoutStaffStep(page.Url));
+        await page.ReachAsync(url => !PageNavigationExtensions.IsStaffStep(url));
         (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
+        await Assertions.Expect(page.GetByTestId("staff-required")).ToBeVisibleAsync();
+        (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("Not chosen yet");
+        (await page.GetByTestId("day").CountAsync()).ShouldBe(14);
+        await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeHiddenAsync();
+        await page.GetByTestId("slot").First.TapAsync();
+        // Continue stays grey until who with is answered too (the owner, 2026-11-25): a tap does not go on, it points
+        // at the staff line, which lights up; the button there opens the sheet.
+        await page.GetByTestId("continue-off").TapAsync();
+        (await page.EvaluateAsync<bool>("() => document.getElementById(\"staff-line-0\").matches(\":target\")")).ShouldBeTrue();
+        page.Url.ShouldNotContain("/details");
+        await page.GetByTestId("change-staff").TapAsync();
+        await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeVisibleAsync();
+        (await page.Locator("[data-testid=staff-picker] [aria-current=true]").CountAsync()).ShouldBe(0);
+        // The sheet comes up over a fifth of a second; the check is of the sheet, not of the fade.
+        await page.WaitForFunctionAsync("() => getComputedStyle(document.getElementById(\"who\")).opacity === \"1\"");
+        var whoAxe = await page.RunAxe();
+        whoAxe.Violations.ShouldBeEmpty(string.Join("; ", whoAxe.Violations.Select(v => $"{v.Id}: {v.Help}")));
+        await CaptureAsync(page, "book-who-with-mobile-390.png");
+        await page.GetByTestId("staff-any").TapAsync();
+        await page.ReachAsync(url => url.Contains("staff=any", StringComparison.Ordinal));
+        await Assertions.Expect(page.GetByTestId("staff-required")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeHiddenAsync();
+        await Assertions.Expect(page.GetByTestId("continue")).ToHaveCountAsync(1);
+        (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("No preference");
+        // "Change" opens the sheet again and its cross closes it.
+        await page.GetByTestId("change-staff").TapAsync();
+        await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeVisibleAsync();
+        await page.GetByTestId("staff-close").TapAsync();
+        await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeHiddenAsync();
         (await page.GetByTestId("staff-any").GetAttributeAsync("aria-current")).ShouldBe("true");
         (await page.GetByTestId("day").CountAsync()).ShouldBe(14);
 
@@ -87,7 +141,13 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await CaptureAsync(page, "book-slots-mobile-390.png");
         await CaptureDesktopAsync(page.Url, "book-slots-desktop-1280.png");
         interaction.Start();
+        // A tapped time must not rebuild the days or the list of times (the owner, 2026-11-26: "days boxes shouldn't
+        // flash when choosing time"): the very same elements are on the page afterwards, and only the mark has moved.
+        await page.EvaluateAsync("() => { document.querySelector(\".day-strip\").dataset.kept = \"yes\"; document.querySelector(\".vt-times\").dataset.kept = \"yes\"; }");
         await slots.First.TapAsync();
+        await Assertions.Expect(page.GetByTestId("continue")).ToHaveCountAsync(1);
+        (await page.EvaluateAsync<string>("() => document.querySelector(\".day-strip\").dataset.kept + \"/\" + document.querySelector(\".vt-times\").dataset.kept")).ShouldBe("yes/yes");
+        (await slots.First.GetAttributeAsync("aria-current")).ShouldBe("true");
 
         // The tap only selects; the Continue bar carries the time to the details (ADR 0080).
         await page.GetByTestId("continue").TapAsync();
@@ -152,6 +212,7 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await page.ReachAsync("**/book");
         await page.GetByTestId("book-service").First.TapAsync();
         await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+        await page.ChooseAnyoneAsync();
         await page.GetByTestId("slot").First.TapAsync();
         await page.GetByTestId("continue").TapAsync();
         await page.ReachAsync("**/details?*");
@@ -183,6 +244,7 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
     /// <summary>Full-page screenshot, no horizontal scroll (when the stylesheet is present), axe clean.</summary>
     private static async Task CaptureAsync(IPage page, string fileName, int width = Width)
     {
+        await page.SettleBookingAsync();
         if (await page.EvaluateAsync<bool>("() => Array.from(document.styleSheets).some(s => s.href && s.cssRules.length > 0)"))
         {
             (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(width, fileName);

@@ -4,6 +4,8 @@ using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 using Salon.Core.Paging;
 using Salon.Data;
+using Salon.Services.Catalog;
+using Salon.Web.Framework.Booking;
 
 namespace Salon.Web.Features.Booking.ChooseService;
 
@@ -11,7 +13,7 @@ namespace Salon.Web.Features.Booking.ChooseService;
 /// Reads through the tenant filter only; inactive services are not bookable and stay out. Filtering, grouping into
 /// entries and paging happen in memory with <see cref="ServiceCatalogue"/>: a salon has tens of services, not thousands.
 /// </summary>
-public sealed class ChooseServiceHandler(SalonDbContext db) : IRequestHandler<ChooseServiceQuery, ServiceChoice>
+public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingResolver offerings) : IRequestHandler<ChooseServiceQuery, ServiceChoice>
 {
     /// <summary>The number of accent colours the stylesheet defines (<c>.accent-1</c> to <c>.accent-5</c>).</summary>
     public const int Accents = 5;
@@ -29,19 +31,70 @@ public sealed class ChooseServiceHandler(SalonDbContext db) : IRequestHandler<Ch
             .ToList();
         var accents = inUse.ToDictionary(c => c.Id, c => c.Accent);
 
-        var categoryId = request.CategoryId is { } wanted && accents.ContainsKey(wanted) ? wanted : (Guid?)null;
+        // The owner's pick (ADR 0094): "Popular" narrows the list to the services the salon ticked, across categories.
+        var hasPopular = services.Any(s => s.IsPopular);
+        var popularOnly = request.Popular && hasPopular;
+        var categoryId = request.CategoryId is { } wanted && !popularOnly && accents.ContainsKey(wanted) ? wanted : (Guid?)null;
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
-        var entries = ServiceCatalogue.Entries(services, categories, categoryId, search)
+        // What the people who offer a service charge for it (ADR 0018): one price when they agree, "from" the cheapest when not.
+        var spans = await offerings.PriceSpansAsync(services.Select(s => s.Id).ToList(), cancellationToken);
+        PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
+        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange);
+
+        var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
+        var entries = ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search)
             .Select(e => new BookableEntry(
                 e.Category?.Name,
                 e.Category is { } category ? accents[category.Id] : 0,
                 e.Title,
                 e.IsVariantGroup,
-                e.Services.Select(s => new BookableService(s.Id, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name, s.Description, s.Duration, new Money(s.Price, s.Currency))).ToList(),
-                new Money(e.MinPrice, e.Services[0].Currency),
-                new Money(e.MaxPrice, e.Services[0].Currency)))
+                e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
+                new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
+                new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency)))
             .ToList();
 
-        return new ServiceChoice(Pages.Cut(entries, request.Page, ServiceChoice.PageSize), inUse, categoryId, search, services.Count);
+        return new ServiceChoice(Pages.Cut(entries, request.Page, ServiceChoice.PageSize), inUse, categoryId, search, services.Count) { HasPopular = hasPopular, PopularOnly = popularOnly, Visit = visit };
+    }
+
+    /// <summary>
+    /// What the booking being added to holds so far (ADR 0095, ADR 0096), for the card beside the list on a wide screen:
+    /// each service still bookable, in order, with who does it. A chosen person who offers the service gives its own
+    /// price and length, as the time page shows them; "anyone" and no answer keep the list's price. A person who is not
+    /// bookable is no answer, as on the time page.
+    /// </summary>
+    private async Task<List<VisitPart>> VisitAsync(IReadOnlyList<VisitPick> picks, List<Service> services, Func<Service, string, BookableService> bookable, CancellationToken cancellationToken)
+    {
+        var byId = services.ToDictionary(s => s.Id);
+        var kept = picks.Where(p => byId.ContainsKey(p.ServiceId)).ToList();
+        if (kept.Count == 0)
+        {
+            return [];
+        }
+
+        var asked = kept.Select(p => Guid.TryParse(p.Staff, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        var people = asked.Count == 0
+            ? []
+            : await db.StaffMembers.AsNoTracking()
+                .Where(s => asked.Contains(s.Id) && s.IsActive && s.IsBookable)
+                .ToDictionaryAsync(s => s.Id, s => s.DisplayName, cancellationToken);
+
+        var parts = new List<VisitPart>();
+        foreach (var pick in kept)
+        {
+            var service = byId[pick.ServiceId];
+            var listed = bookable(service, service.Name);
+            if (Guid.TryParse(pick.Staff, out var personId) && people.TryGetValue(personId, out var name))
+            {
+                var offering = await offerings.ResolveAsync(service.Id, personId, cancellationToken);
+                parts.Add(offering.Offers
+                    ? new VisitPart(listed with { Price = new Money(offering.Price, offering.Currency), PriceIsFrom = false, Duration = offering.Duration }, name, false)
+                    : new VisitPart(listed, null, false));
+                continue;
+            }
+
+            parts.Add(new VisitPart(listed, null, pick.Staff == PublicBookingDefaults.AnyStaff));
+        }
+
+        return parts;
     }
 }

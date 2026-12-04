@@ -2,134 +2,256 @@
 @using NodaTime
 @using NodaTime.Text
 @using Salon.Web.Features.Booking.ChooseSlot
+@using Salon.Web.Framework.Booking.Times
 @model ChooseSlotViewModel
 @{
     var r = Model.Result;
     var culture = CultureInfo.CurrentCulture;
     ViewData["Title"] = T["Booking.Public.ChooseTime"];
-    var staffQuery = r.SelectedStaffId is { } sid ? $"&staff={sid}" : string.Empty;
+    ViewData["Focused"] = true;
+    // The time page collects nothing about the client, so it carries no footer (the owner, 2026-11-25); the notice
+    // about their details is on the step that asks for them.
+    ViewData["NoFooter"] = true;
+    // The person goes on to the next step; "anyone" only has to be remembered on this page.
+    var personQuery = (r.SelectedStaffId is { } sid ? $"&staff={sid}" : string.Empty) + Model.AlsoQuery;
+    var staffQuery = r.AnyoneChosen && r.Staff.Count > 1 ? $"&staff={ChooseSlotQuery.AnyStaff}{Model.AlsoQuery}" : personQuery;
     var hasAnySlot = r.Days.Any(d => d.HasSlots);
+    var windowStart = (r.Days.Count > 0 ? r.Days[0].Date : r.SelectedDate).ToIso();
 }
-<section class="mx-auto max-w-2xl space-y-6">
-    <header class="space-y-3">
-        <p class="text-sm font-medium text-stone-600" data-testid="step">@T.Format("Booking.Public.Step", 2, 3)</p>
+@* On a phone one column; from lg two (ADR 0094, "The wide screen"): the choosing at the left, the booking in a card
+   at the right that stays in view. The same elements serve both — the grid places them — so nothing is in the page
+   twice, and the days and times stay children of this element for booking-slots.js. *@
+<section class="book-layout mx-auto max-w-2xl space-y-6 lg:max-w-none" data-booking>
+    @* The step bars are for a desk. On a phone they took too much room (the owner, 2026-11-26): there the step is a
+       few small words beside the total, where they cost no space — counted from the staff step (ADR 0104), "Step 2 of
+       3": choosing the service is behind the client already (the owner, 2026-11-26). *@
+    <div class="space-y-3 max-sm:hidden">
+        <p class="text-sm font-medium text-stone-600" data-testid="step">@T.Format("Booking.Public.Step", 3, 4)</p>
         <ol class="steps">
             <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepService"]</li>
+            <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepStaff"]</li>
             <li class="is-done"><span class="steps-bar"></span>@T["Booking.Public.StepTime"]</li>
             <li><span class="steps-bar"></span>@T["Booking.Public.StepDetails"]</li>
         </ol>
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.ChooseTime"]</h1>
-    </header>
-
-    <div class="summary-bar">
-        <div class="min-w-0">
-            <p class="truncate font-semibold" data-testid="service-name">@r.ServiceName</p>
-            <p class="text-sm text-stone-600">@T.Format("Booking.Public.DurationMinutes", (int)r.Duration.TotalMinutes) · <span class="tabular-nums">@(r.PriceIsFrom ? T.Format("Booking.ListServices.FromPrice", r.Price.ToDisplayString(culture)) : r.Price.ToDisplayString(culture))</span></p>
-        </div>
-        <a href="/book" class="btn-link">@T["Booking.Public.ChangeService"]</a>
     </div>
 
-    @if (r.Staff.Count > 1)
-    {
-        <nav aria-label="@T["Booking.Public.With"]" data-testid="staff-picker" class="scroll-row">
-            <a href="/book/@r.ServiceId?date=@r.SelectedDate.ToIso()" class="pill @Badges.DayTile(r.SelectedStaffId is null, true)" aria-current="@(r.SelectedStaffId is null ? "true" : null)" data-testid="staff-any">@T["Booking.Public.Anyone"]</a>
-            @foreach (var person in r.Staff)
+    @* The top of the page (ADR 0094, stage 5). On a phone it is one line, as on the screen the owner sent: the month as
+       the title, the two arrows that page the days, and the way out. On a desk the title stands above and the month
+       sits between its arrows. One set of elements, placed by the grid, so nothing is in the page twice. Every day
+       and week link comes back here (#days). The arrows always hold their places: where there is nothing earlier or
+       later the arrow is drawn faint and is not a link. *@
+    <header id="days" class="book-top has-month">
+        <h1 class="book-title book-top-title">@T["Booking.Public.ChooseTime"]</h1>
+        @if (r.Days.Count > 0)
+        {
+            @if (r.EarlierFrom is { } earlier)
             {
-                var on = person.Id == r.SelectedStaffId;
-                <a href="/book/@r.ServiceId?date=@r.SelectedDate.ToIso()&staff=@person.Id" class="pill gap-2 pl-2 @Badges.DayTile(on, true)" aria-current="@(on ? "true" : null)" data-testid="staff-option"><avatar name="@person.DisplayName" photo="@person.PhotoPath" size="Small" />@person.DisplayName</a>
+                <a href="/book/@r.ServiceId?from=@earlier.ToIso()@staffQuery#days" class="strip-arrow book-top-earlier" data-testid="earlier-days" aria-label="@T["Booking.Public.EarlierDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></a>
             }
-        </nav>
+            else
+            {
+                <span class="strip-arrow is-off book-top-earlier" data-testid="earlier-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></span>
+            }
+            <p class="day-month book-top-month" data-testid="month">@r.SelectedDate.ToString("MMMM yyyy", culture)</p>
+            @if (r.LaterFrom is { } later)
+            {
+                <a href="/book/@r.ServiceId?from=@later.ToIso()@staffQuery#days" class="strip-arrow book-top-later" data-testid="later-days" aria-label="@T["Booking.Public.LaterDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></a>
+            }
+            else
+            {
+                <span class="strip-arrow is-off book-top-later" data-testid="later-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></span>
+            }
+        }
+        @* The way out of a booking asks first (ADR 0094): the link only opens the question below. *@
+        <a href="#discard" class="book-close book-top-close" data-testid="close-booking" aria-label="@T["Booking.Public.Close"]"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+    </header>
+
+    <div id="discard" class="modal" role="dialog" aria-modal="true" aria-labelledby="discard-title" data-testid="discard-modal">
+        <div class="modal-card">
+            <h2 id="discard-title" class="text-xl font-semibold text-slate-800">@T["Booking.Public.Discard.Title"]</h2>
+            <p class="text-slate-600">@T["Booking.Public.Discard.Text"]</p>
+            <a href="#days" class="btn btn-primary w-full" data-testid="discard-stay">@T["Booking.Public.Discard.Stay"]</a>
+            <a href="/book" class="btn btn-secondary w-full" data-testid="discard-yes">@T["Booking.Public.Discard.Yes"]</a>
+        </div>
+    </div>
+
+    @* Who with, for each service (ADR 0096; the owner, 2026-11-25): a sheet of its own, the whole screen in white, the
+       people who offer that service side by side with their faces — the chosen one a full circle of the brand, the
+       others white with its edge. The staff line in the service's card opens it; nothing opens by itself. It is
+       still asked, not assumed (2026-11-22): until every answer is in, Continue opens the first sheet that waits.
+       "Anyone available" is an answer like the others. An answer keeps the day and the tapped time. No script: the
+       link to the sheet shows it, any answer is a new page. The first service keeps the old names (#who, staff-…). *@
+    @for (var i = 0; i < r.Lines.Count; i++)
+    {
+        var line = r.Lines[i];
+        var index = i;
+        if (line.Staff.Count <= 1)
+        {
+            continue;
+        }
+
+        var sheetId = i == 0 ? "who" : $"who-{i}";
+        var prefix = i == 0 ? "staff" : "line-staff";
+        <div id="@sheetId" class="sheet" role="dialog" aria-modal="true" aria-labelledby="@sheetId-title" data-testid="@(i == 0 ? "staff-choice" : "line-staff-choice")">
+            <div class="sheet-body">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="@sheetId-title" class="book-title">@T["Booking.Public.With"]</h2>
+                    <a href="#days" class="book-close" data-testid="@prefix-close" aria-label="@T["Booking.Public.CloseChoice"]"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+                </div>
+                <p class="text-slate-600" data-testid="@(i == 0 ? "choose-staff" : "line-choose-staff")">@(r.Lines.Count > 1 ? T.Format("Booking.Public.ChooseStaffFor", line.Name) : T["Booking.Public.ChooseStaffFirst"])</p>
+                @if (r.Chosen is { } at && line.Offered.Count < line.Staff.Count)
+                {
+                    @* Only the people free at the tapped time are offered (the owner, 2026-11-25). *@
+                    <p class="text-sm text-slate-600" data-testid="@prefix-at-time">@T.Format("Booking.Public.StaffAtTime", at.LocalStart.ToString("HH:mm", culture))</p>
+                }
+                <nav aria-label="@T["Booking.Public.With"]" data-testid="@prefix-picker" class="staff-faces">
+                    <a href="@Model.StaffPath(index, ChooseSlotQuery.AnyStaff)" class="staff-face @(line.Anyone ? "is-on" : null)" aria-current="@(line.Anyone ? "true" : null)" data-testid="@prefix-any"><span class="staff-face-any" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.9c1.7.9 2.7 2.6 3 5.1" /></svg></span><span class="staff-face-name">@T["Booking.Public.Anyone"]</span></a>
+                    @foreach (var person in line.Offered)
+                    {
+                        var on = person.Id == line.StaffId;
+                        <a href="@Model.StaffPath(index, person.Id.ToString())" class="staff-face @(on ? "is-on" : null)" aria-current="@(on ? "true" : null)" data-testid="@prefix-option"><avatar name="@person.DisplayName" photo="@person.PhotoPath" size="Large" /><span class="staff-face-name">@person.DisplayName</span></a>
+                    }
+                </nav>
+            </div>
+        </div>
     }
 
-    @{ var windowStart = (r.Days.Count > 0 ? r.Days[0].Date : r.SelectedDate).ToIso(); }
-    @* The two arrows always hold their places (the owner, 2026-11-20): where there is nothing earlier or later the
-       arrow is drawn faint and is not a link, so the strip between them never shifts. Every link comes back to this
-       bar (#days), so changing the day or the week does not throw the page to its top. *@
-    <div id="days" class="day-bar">
-        @if (r.EarlierFrom is { } earlier)
-        {
-            <a href="/book/@r.ServiceId?from=@earlier.ToIso()@staffQuery#days" class="strip-arrow" data-testid="earlier-days" aria-label="@T["Booking.Public.EarlierDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></a>
-        }
-        else
-        {
-            <span class="strip-arrow is-off" data-testid="earlier-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></span>
-        }
-        <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="vt-days scroll-row mx-0 min-w-0 flex-1 px-0 scroll-px-0">
+    @if (r.Days.Count > 0)
+    {
+        <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="vt-days day-strip scroll-row">
             @foreach (var day in r.Days)
             {
                 var on = day.Date == r.SelectedDate;
                 <a href="/book/@r.ServiceId?date=@day.Date.ToIso()&from=@windowStart@staffQuery#days" class="tile @Badges.DayTile(on, day.HasSlots)" aria-current="@(on ? "date" : null)" data-testid="day" data-has-slots="@day.HasSlots.ToString().ToLowerInvariant()">
-                    <span class="text-[0.6875rem] font-semibold uppercase">@day.Date.ToString("ddd", culture)</span>
-                    <span class="tile-date text-lg font-bold tabular-nums">@day.Date.Day</span>
-                    <span class="text-[0.6875rem]">@day.Date.ToString("MMM", culture)</span>
+                    <span class="tile-day">@day.Date.ToString("ddd", culture)</span>
+                    <span class="tile-date tabular-nums">@day.Date.Day</span>
+                    <span class="tile-bar" aria-hidden="true"></span>
                 </a>
             }
         </nav>
-        @if (r.LaterFrom is { } later)
-        {
-            <a href="/book/@r.ServiceId?from=@later.ToIso()@staffQuery#days" class="strip-arrow" data-testid="later-days" aria-label="@T["Booking.Public.LaterDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></a>
-        }
-        else
-        {
-            <span class="strip-arrow is-off" data-testid="later-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></span>
-        }
-    </div>
 
-    <div class="vt-times space-y-3">
-        <h2 class="text-lg font-semibold" data-testid="selected-day">@r.SelectedDate.ToString("dddd, d MMMM", culture)</h2>
-        @if (r.Slots.Count == 0)
-        {
-            <p data-testid="no-slots" class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600">
-                @(hasAnySlot ? T["Booking.Public.NoSlotsOnDay"] : T.Format("Booking.Public.NoSlotsAtAll", r.Days.Count))
-            </p>
-        }
-        else
-        {
-            <div class="slot-parts" data-testid="slot-list" aria-label="@T["Booking.Public.Times"]">
-                @* On a phone the parts of the day are tabs (the Booksy pattern the owner chose), driven by these
-                   radios without a line of script; from sm every part shows at once under its own heading. *@
-                @for (var i = 0; i < r.Groups.Count; i++)
-                {
-                    <input type="radio" name="slot-part" id="slot-part-@i" class="sr-only" checked="@(i == r.ChosenGroup)" aria-hidden="true" tabindex="-1" />
-                }
-                @if (r.Groups.Count > 1)
-                {
-                    <div class="slot-part-tabs sm:hidden" data-testid="slot-part-tabs">
-                        @for (var i = 0; i < r.Groups.Count; i++)
-                        {
-                            <label for="slot-part-@i" class="slot-part-tab">@T[r.Groups[i].LabelKey]</label>
-                        }
-                    </div>
-                }
-                @for (var i = 0; i < r.Groups.Count; i++)
-                {
-                    var group = r.Groups[i];
-                    <section class="slot-group space-y-2" data-part="@i" data-testid="slot-group">
-                        <h3 class="hidden text-xs font-semibold uppercase tracking-wide text-stone-600 sm:block">@T[group.LabelKey]</h3>
-                        <ul class="slot-grid">
-                            @foreach (var slot in group.Slots)
+        <div class="vt-times space-y-3">
+            @* The day in words is for a desk and for a screen reader; on a phone the chosen tile says it. *@
+            <h2 class="text-lg font-semibold max-sm:sr-only" data-testid="selected-day">@r.SelectedDate.ToString("dddd, d MMMM", culture)</h2>
+            @if (r.Slots.Count == 0)
+            {
+                <p data-testid="no-slots" class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600">
+                    @(hasAnySlot ? T["Booking.Public.NoSlotsOnDay"] : T.Format("Booking.Public.NoSlotsAtAll", r.Days.Count))
+                </p>
+            }
+            else
+            {
+                <div class="slot-parts" data-testid="slot-list" aria-label="@T["Booking.Public.Times"]">
+                    @* On a phone the parts of the day are tabs and the times of one part run in a single line that
+                       a finger slides (the Booksy pattern the owner chose), driven by these radios without a line of
+                       script; from sm every part shows at once under its own heading, in a grid. *@
+                    @for (var i = 0; i < r.Groups.Count; i++)
+                    {
+                        <input type="radio" name="slot-part" id="slot-part-@i" class="sr-only" checked="@(i == r.ChosenGroup)" aria-hidden="true" tabindex="-1" />
+                    }
+                    @if (r.Groups.Count > 1)
+                    {
+                        <div class="slot-part-tabs sm:hidden" data-testid="slot-part-tabs">
+                            @for (var i = 0; i < r.Groups.Count; i++)
                             {
-                                var chosen = slot.Start == r.Chosen?.Start;
-                                <li>
-                                    @* Tapping selects on this page; Continue below carries the time on (owner's call, 2026-11-20). *@
-                                    <a href="/book/@r.ServiceId?date=@r.SelectedDate.ToIso()&from=@windowStart&start=@Uri.EscapeDataString(slot.Start.ToIso())@staffQuery" data-testid="slot" aria-current="@(chosen ? "true" : null)" class="slot @(chosen ? "is-chosen" : null)">@slot.LocalStart.ToString("HH:mm", culture)</a>
-                                </li>
+                                <label for="slot-part-@i" class="slot-part-tab">@T[r.Groups[i].LabelKey]</label>
                             }
-                        </ul>
-                    </section>
-                }
-            </div>
-        }
-    </div>
-
-    @if (r.Chosen is { } picked)
-    {
-        <div class="sticky bottom-4 flex items-center justify-between gap-3 rounded-xl border border-brand-edge bg-white p-3 shadow-lg" data-testid="continue-bar">
-            <p class="min-w-0 truncate text-sm text-stone-700">@r.SelectedDate.ToString("dddd, d MMMM", culture) · <span class="font-semibold tabular-nums">@picked.LocalStart.ToString("HH:mm", culture)</span></p>
-            <a href="/book/@r.ServiceId/details?start=@Uri.EscapeDataString(picked.Start.ToIso())@staffQuery" class="btn btn-primary shrink-0" data-testid="continue">@T["Booking.Public.Continue"]</a>
+                        </div>
+                    }
+                    @for (var i = 0; i < r.Groups.Count; i++)
+                    {
+                        var group = r.Groups[i];
+                        <section class="slot-group space-y-2" data-part="@i" data-testid="slot-group">
+                            <h3 class="hidden text-xs font-semibold uppercase tracking-wide text-stone-600 sm:block">@T[group.LabelKey]</h3>
+                            <ul class="slot-grid slot-row">
+                                @foreach (var slot in group.Slots)
+                                {
+                                    var chosen = slot.Start == r.Chosen?.Start;
+                                    <li>
+                                        @* Tapping selects on this page; Continue below carries the time on (owner's call, 2026-11-20). *@
+                                        <a href="/book/@r.ServiceId?date=@r.SelectedDate.ToIso()&from=@windowStart&start=@Uri.EscapeDataString(slot.Start.ToIso())@staffQuery" data-testid="slot" aria-current="@(chosen ? "true" : null)" class="slot @(chosen ? "is-chosen" : null)">@slot.LocalStart.ToString("HH:mm", culture)</a>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+            }
         </div>
     }
 
+    @* What is being booked, under the times (ADR 0094, stage 2): the service and its price, the time once one is
+       tapped, who with, the total, and the one button that goes on. *@
+    @* The services scroll in a space of their own on a phone (the owner, 2026-11-25): the days and times stay above,
+       the total and Continue below, and nothing slides under the button. *@
+    @* The booking, in one element (ADR 0094, "The wide screen"): below lg it is no box at all, so the cards, the total
+       and Continue sit in the page as before; from lg it is the card at the right that stays in view while the times
+       scroll. Its heading is for the wide screen; on a phone the cards speak for themselves. *@
+    <div class="book-side" data-testid="booking-side">
+    <h2 class="book-side-title">@T["Booking.Public.Summary"]</h2>
+    <div class="book-scroll">
+    <section class="book-cards" data-testid="booking-summary" aria-label="@T["Booking.Public.Summary"]">
+        @* A grey card for each service (the owner, 2026-11-25): its name, its price and its own time once one is
+           tapped, and under a thin line who does it, with a small face and the button that opens its sheet (ADR 0096).
+           One service can be changed for another; of several, each can be taken out by the cross at its corner. *@
+        @for (var i = 0; i < r.Lines.Count; i++)
+        {
+            var line = r.Lines[i];
+            var first = i == 0;
+            var prefix = first ? string.Empty : "line-";
+            <div class="book-summary" data-testid="visit-line">
+                @if (r.Lines.Count > 1)
+                {
+                    <a href="@Model.RemovePaths[line.ServiceId]" class="card-remove" data-testid="remove-service" aria-label="@T["Booking.Public.RemoveService"]: @line.Name"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+                }
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <p class="font-medium text-slate-800" data-testid="@(first ? "service-name" : "extra-service-name")">@line.Name</p>
+                        @if (r.Lines.Count == 1)
+                        {
+                            <a href="/book" class="text-sm text-slate-600 underline underline-offset-4" data-testid="change-service">@T["Booking.Public.ChangeService"]</a>
+                        }
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p class="font-semibold text-slate-800 tabular-nums" data-testid="@(r.Lines.Count == 1 ? "summary-price" : "line-price")">@(line.PriceIsFrom ? T.Format("Booking.ListServices.FromPrice", line.Price.ToDisplayString(culture)) : line.Price.ToDisplayString(culture))</p>
+                        <p class="text-sm text-slate-600 tabular-nums" data-testid="@(r.Lines.Count == 1 ? "summary-when" : "line-when")">@ChooseSlotText.LineWhen(T, r, line, culture)</p>
+                    </div>
+                </div>
+                <div id="staff-line-@i" class="card-staff">
+                    <p class="flex min-w-0 items-center gap-2 text-slate-600">
+                        @T["Booking.Public.SummaryStaff"]
+                        @if (line.Person is { } who)
+                        {
+                            <avatar name="@who.DisplayName" photo="@who.PhotoPath" size="Small" />
+                        }
+                        <span class="font-medium text-slate-800" data-testid="@(prefix)summary-staff">@ChooseSlotText.Who(T, line)</span>
+                        @if (line.NeedsStaffChoice)
+                        {
+                            <span class="staff-choice-required" data-testid="@(prefix)staff-required">@T["Booking.Public.Required"]</span>
+                        }
+                    </p>
+                    @if (line.Staff.Count > 1)
+                    {
+                        <a href="#@(first ? "who" : $"who-{i}")" class="btn btn-compact btn-secondary shrink-0" data-testid="@(prefix)change-staff">@T[line.NeedsStaffChoice ? "Booking.Public.ChooseStaff" : "Booking.Public.ChangeStaff"]<span class="sr-only">: @T["Booking.Public.With"], @line.Name</span></a>
+                    }
+                </div>
+            </div>
+        }
+        @if (r.NobodyOffersAll)
+        {
+            <p class="notice notice-error" role="alert" data-testid="nobody-offers-all">@T["Booking.Public.NobodyOffersAll"]</p>
+        }
+    </section>
+    @if (Model.AddPath is { } addPath)
+    {
+        <a href="@addPath" class="add-service" data-testid="add-service"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>@T["Booking.Public.AddService"]</a>
+    }
+    else if (Model.AddAfterTime)
+    {
+        @* Always in sight, pale until it can be used (the owner, 2026-11-25): one service is picked in full — its
+           time and who with — before another is added. A tap says what is still missing. *@
+        <a href="#finish-first" class="add-service is-off" data-testid="add-service-off"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>@T["Booking.Public.AddService"]</a>
+    }
     @if (r.WaitlistOffered)
     {
         @* For somebody who finds no time that suits (ADR 0055); only while the owner has switched it on. *@
@@ -138,4 +260,51 @@
             <a href="@r.WaitlistPath" class="font-medium underline underline-offset-4" data-testid="join-waitlist">@T["Booking.Waitlist.OfferLink"]</a>
         </p>
     }
+    </div>
+    @* The foot of the page (the owner, 2026-11-26): the total and Continue, close together. On a phone it is fixed to
+       the bottom of the screen and everything above scrolls behind it; the step is said in small words beside the
+       total, and the length is not repeated there (each card has it). From sm it sticks to the bottom of the window. *@
+    <div class="book-bottom">
+    <div class="book-total">
+        <p class="book-step" data-testid="step-short">@T.Format("Booking.Public.Step", 2, 3)</p>
+        <p class="text-sm text-slate-600">@T["Booking.Public.Total"]</p>
+        <div class="text-right">
+            <p class="book-total-price tabular-nums" data-testid="summary-total">@(r.PriceIsFrom ? T.Format("Booking.ListServices.FromPrice", r.Price.ToDisplayString(culture)) : r.Price.ToDisplayString(culture))</p>
+            <p class="text-sm text-slate-600 tabular-nums max-sm:hidden" data-testid="summary-duration">@T.Format("Booking.Public.DurationMinutes", (int)r.Duration.TotalMinutes)</p>
+        </div>
+    </div>
+    @* Continue is always there (the owner, 2026-11-25) and stays grey until a time is tapped and every "who with" is
+       answered. Tapped too early it does not go on: with no time it says so at the top of the page; with a time and
+       an answer still owed it points at the staff line that waits, which lights up gently for a moment. *@
+    <div data-testid="continue-bar">
+        @if (r.Chosen is not { } going)
+        {
+            <a href="#pick-first" class="btn btn-primary btn-off w-full" data-testid="continue-off">@T["Booking.Public.Continue"]</a>
+        }
+        else if (r.NeedsStaffChoice)
+        {
+            <a href="#@Model.FirstOpenStaffLine" class="btn btn-primary btn-off w-full" data-testid="continue-off">@T["Booking.Public.Continue"]</a>
+        }
+        else
+        {
+            <a href="/book/@r.ServiceId/details?start=@Uri.EscapeDataString(going.Start.ToIso())@personQuery" class="btn btn-primary w-full shadow-lg" data-testid="continue">@T["Booking.Public.Continue"]</a>
+        }
+    </div>
+    </div>
+    </div>
+    @* What is still missing, said over the top of the page when Continue or "Add another service" is tapped too
+       early (the owner, 2026-11-25). The link to it shows it; its cross, or any choice, takes it away. *@
+    <p id="pick-first" class="pick-first notice notice-error" role="alert" data-testid="pick-first">
+        <span>@T[ChooseSlotText.MissingKey(r)]</span>
+        <a href="#days" class="pick-first-close" aria-label="@T["Booking.Public.CloseChoice"]"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+    </p>
+    @* "Add another service" tapped too early says its own thing (the owner, 2026-11-26): finish this service first. *@
+    <p id="finish-first" class="pick-first notice notice-error" role="alert" data-testid="finish-first">
+        <span>@T[ChooseSlotText.FinishKey(r)]</span>
+        <a href="#days" class="pick-first-close" aria-label="@T["Booking.Public.CloseChoice"]"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
+    </p>
+
 </section>
+@section Scripts {
+    <script type="module" src="~/js/booking-slots.js" asp-append-version="true"></script>
+}

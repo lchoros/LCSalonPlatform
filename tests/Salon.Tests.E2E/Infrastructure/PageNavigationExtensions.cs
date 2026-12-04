@@ -27,6 +27,55 @@ public static class PageNavigationExtensions
 
     /// <summary>Waits until the page is at a URL accepted by <paramref name="matches"/> and has finished loading.</summary>
     public static Task ReachAsync(this IPage page, Func<string, bool> matches) => page.ReachAsync(matches, "the expected URL");
+    /// <summary>
+    /// Waits until the booking's time page has finished changing in place (ADR 0094, stage 6): what was fetched has
+    /// arrived and has come up from pale. For a tap that keeps the address pattern a walk is not waiting for.
+    /// </summary>
+    public static Task SettleBookingAsync(this IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return page.WaitForFunctionAsync("() => !document.querySelector('[data-booking][aria-busy]') && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.closest?.('[data-booking]'))");
+    }
+
+
+    /// <summary>
+    /// Answers "who with" with "anyone available" and waits for the time page: on the staff step that follows the
+    /// service (ADR 0104), and in the time page's own sheet where an answer is still owed there (more than one person
+    /// offers the service; ADR 0094, stages 3 and 6). Where one person offers the service there is no question and
+    /// this does nothing.
+    /// </summary>
+    public static async Task ChooseAnyoneAsync(this IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        while (IsStaffStep(page.Url))
+        {
+            var at = page.Url;
+            await page.GetByTestId("staff-step-any").ClickAsync();
+            await page.ReachAsync(url => url != at);
+        }
+
+        if (await page.GetByTestId("staff-required").CountAsync() == 0)
+        {
+            return;
+        }
+
+        await page.GetByTestId("change-staff").ClickAsync();
+        await page.GetByTestId("staff-any").ClickAsync();
+        await page.ReachAsync(url => url.Contains("staff=any", StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether the address is a booking's staff step (ADR 0104), <c>/book/{service}/staff</c>, whatever its query.</summary>
+    public static bool IsStaffStep(string url) => new Uri(url).AbsolutePath.EndsWith("/staff", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The time page the staff step at <paramref name="url"/> leads to, without the answer it asks for: the address a
+    /// message's "a time came up" link, or one written before the staff step, carries (ADR 0104).
+    /// </summary>
+    public static string WithoutStaffStep(string url)
+    {
+        var uri = new Uri(url);
+        return uri.GetLeftPart(UriPartial.Authority) + uri.AbsolutePath[..^"/staff".Length] + uri.Query;
+    }
 
     /// <summary>The regular expression equivalent of a Playwright-style URL glob, anchored at both ends.</summary>
     public static Regex GlobToRegex(string glob)
@@ -69,7 +118,11 @@ public static class PageNavigationExtensions
         }
 
         // Evaluated inside the page, and re-evaluated by Playwright if a navigation replaces the document meanwhile.
-        await page.WaitForFunctionAsync("() => document.readyState === 'complete'");
+        // The page also has to have finished arriving: where the browser cross-fades between pages (ADR 0092) a
+        // screenshot or an axe pass taken during the fade sees two pages at once.
+        // The booking's time page also changes in place (ADR 0094, stage 6): wait until what was fetched has arrived
+        // and has finished coming up from pale.
+        await page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.querySelector('[data-booking][aria-busy]') && !document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition') || (a.playState === 'running' && a.effect?.target?.closest?.('[data-booking]')))");
     }
 
     /// <summary>

@@ -76,13 +76,14 @@ public class ServiceCatalogueE2ETests(KestrelAppFixture app) : IClassFixture<Kes
 
             // 5. The variant leads to the times, named in full, with square day tiles.
             await page.GetByTestId("book-variant").ClickAsync();
-            await page.ReachAsync("**/book/*");
+            await page.ReachAsync("**/book/**");
+            await page.ChooseAnyoneAsync();
             (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Keratin · Long hair");
             if (styled)
             {
                 var day = (await page.GetByTestId("day").First.BoundingBoxAsync()).ShouldNotBeNull();
                 day.Height.ShouldBeGreaterThan(day.Width, "a day is a tall rectangle, the Booksy shape the owner chose (ADR 0080)");
-                day.Height.ShouldBeInRange(44, 68);
+                day.Height.ShouldBeInRange(44, 84);
             }
 
             await CheckPageAsync(page, styled, "day", "book-square-days-mobile-390.png");

@@ -58,7 +58,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task Step_1_lists_the_active_services_as_links_to_the_time_picker()
+    public async Task Step_1_lists_the_active_services_as_links_to_the_staff_step()
     {
         await AddServiceAsync(_studio.Id, "Hidden", active: false);
         using var client = factory.ClientFor(HostA);
@@ -67,7 +67,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
 
         html.ShouldContain("Choose a service");
         html.ShouldContain("Studio 20");
-        html.ShouldContain($"href=\"/book/{_serviceId}\"");
+        html.ShouldContain($"href=\"/book/{_serviceId}/staff\"");
         html.ShouldContain("Cut");
         html.ShouldNotContain(">Hidden<", customMessage: "an inactive service is not on the page (aria-hidden markup contains the word)");
         html.ShouldContain("£20.00");
@@ -82,7 +82,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
     {
         using var client = factory.ClientFor(HostA);
 
-        var anyone = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}");
+        var anyone = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff=any");
         var tomOnly = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff={_tomId}");
 
         anyone.ShouldContain("Choose a time");
@@ -99,12 +99,65 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
     }
 
     [Fact]
+    public async Task Step_2_shows_the_times_at_once_and_asks_who_with_before_the_client_goes_on()
+    {
+        using var client = factory.ClientFor(HostA);
+
+        var asked = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}");
+        var windowFrom = Iso(SystemClock.Instance.GetCurrentInstant().InZone(London).Date);
+
+        // Nobody is chosen for the visitor (the owner, 2026-11-22), and nothing stands in the way either (2026-11-25):
+        // the days and the times of anyone who could do it are there, the staff line says the answer is still owed,
+        // and its button opens the sheet.
+        asked.ShouldContain("<div id=\"who\" class=\"sheet\" role=\"dialog\"");
+        asked.ShouldContain("data-testid=\"summary-staff\">Not chosen yet</span>");
+        asked.ShouldContain("data-testid=\"staff-required\">Required</span>");
+        asked.ShouldContain("<a href=\"#who\" class=\"btn btn-compact btn-secondary shrink-0\" data-testid=\"change-staff\">Choose<");
+        asked.ShouldContain("data-testid=\"choose-staff\">Choose a person, or ");
+        asked.ShouldNotContain("aria-current=\"true\"", Case.Sensitive, "neither \"anyone\" nor a person is marked as chosen");
+        asked.ShouldContain($"href=\"/book/{_serviceId}?staff=any&date={Iso(_day)}&from={windowFrom}\"", Case.Sensitive, "\"anyone available\" is an answer of its own");
+        asked.ShouldContain($"href=\"/book/{_serviceId}?staff={_tomId}&date={Iso(_day)}&from={windowFrom}\"");
+        DayCount(asked).ShouldBe(14);
+        var anyoneHrefs = await ExpectedSlotHrefsAsync(null);
+        SlotHrefs(asked).ShouldBe(anyoneHrefs.Select(h => h.Replace("&staff=any", string.Empty, StringComparison.Ordinal)).ToList(), "the times of anyone, with the question still open");
+        asked.ShouldContain("<a href=\"#pick-first\" class=\"btn btn-primary btn-off w-full\" data-testid=\"continue-off\">Continue</a>", Case.Sensitive, "Continue is there and grey until a time is tapped; a tap says what is missing");
+        asked.ShouldContain("data-testid=\"pick-first\">");
+        asked.ShouldContain("<span>Choose a time and who with first.</span>");
+        asked.ShouldNotContain("data-testid=\"continue\"");
+
+        // A tapped time with the question open: Continue opens the sheet, and an answer keeps the day and the time.
+        var start = Uri.EscapeDataString(InstantPattern.ExtendedIso.Format((await SlotStartsAsync(_studio.Id, _tomId))[0]));
+        var today = Iso(SystemClock.Instance.GetCurrentInstant().InZone(London).Date);
+        var tapped = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&from={today}&start={start}");
+        tapped.ShouldContain("<a href=\"#staff-line-0\" class=\"btn btn-primary btn-off w-full\" data-testid=\"continue-off\">Continue</a>", Case.Sensitive, "still grey: it points at the staff line that waits");
+        tapped.ShouldContain("<div id=\"staff-line-0\" class=\"card-staff\">");
+        tapped.ShouldNotContain("data-testid=\"continue\"", Case.Sensitive, "nothing leads to the details until who with is answered");
+        tapped.ShouldContain($"href=\"/book/{_serviceId}?staff={_tomId}&date={Iso(_day)}&from={today}&start={start}\"");
+
+        var anyone = await GetAsync(client, $"/book/{_serviceId}?staff=any&date={Iso(_day)}&from={today}&start={start}");
+
+        anyone.ShouldNotContain("data-testid=\"staff-required\"");
+        // Answered: "Change" beside the staff line opens the sheet again, and Continue goes on with the time kept.
+        anyone.ShouldContain("<a href=\"#who\" class=\"btn btn-compact btn-secondary shrink-0\" data-testid=\"change-staff\">Change<");
+        anyone.ShouldContain("aria-current=\"true\" data-testid=\"staff-any\"");
+        anyone.ShouldContain("data-testid=\"summary-staff\">No preference</span>");
+        anyone.ShouldContain($"/book/{_serviceId}/details?start={start}\" class=\"btn btn-primary w-full shadow-lg\" data-testid=\"continue\"");
+        SlotHrefs(anyone).ShouldBe(anyoneHrefs);
+        DayCount(anyone).ShouldBe(14);
+
+        // A person who does not exist is no answer: the question is still open.
+        var stranger = await GetAsync(client, $"/book/{_serviceId}?staff={Guid.NewGuid()}");
+        stranger.ShouldContain("data-testid=\"staff-required\"");
+        stranger.ShouldContain("data-testid=\"summary-staff\">Not chosen yet</span>");
+    }
+
+    [Fact]
     public async Task The_date_strip_is_bounded_by_MaxAdvanceDays()
     {
         await SaveSettingsAsync(_studio.Id, s => s.MaxAdvanceDays = 3);
         using var client = factory.ClientFor(HostA);
 
-        var html = await GetAsync(client, $"/book/{_serviceId}");
+        var html = await GetAsync(client, $"/book/{_serviceId}?staff=any");
 
         DayCount(html).ShouldBe(4);
     }
@@ -116,13 +169,13 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         var today = SystemClock.Instance.GetCurrentInstant().InZone(London).Date;
 
         // The first window starts today: no way back, a way forward (the default horizon is 60 days out).
-        var first = await GetAsync(client, $"/book/{_serviceId}");
+        var first = await GetAsync(client, $"/book/{_serviceId}?staff=any");
         first.ShouldNotContain("data-testid=\"earlier-days\"");
         first.ShouldContain("data-testid=\"later-days\"");
         first.ShouldContain($"from={Iso(today.PlusDays(14))}");
 
         // The second window: fourteen later days, a way back to today, still a way forward.
-        var second = await GetAsync(client, $"/book/{_serviceId}?from={Iso(today.PlusDays(14))}");
+        var second = await GetAsync(client, $"/book/{_serviceId}?from={Iso(today.PlusDays(14))}&staff=any");
         DayCount(second).ShouldBe(14);
         second.ShouldContain($"date={Iso(today.PlusDays(14))}");
         second.ShouldContain("data-testid=\"earlier-days\"");
@@ -130,7 +183,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         second.ShouldContain("data-testid=\"later-days\"");
 
         // A window asked beyond the horizon is clamped to it and pages only back.
-        var last = await GetAsync(client, $"/book/{_serviceId}?from={Iso(today.PlusDays(200))}");
+        var last = await GetAsync(client, $"/book/{_serviceId}?from={Iso(today.PlusDays(200))}&staff=any");
         DayCount(last).ShouldBe(1);
         last.ShouldContain("data-testid=\"earlier-days\"");
         last.ShouldNotContain("data-testid=\"later-days\"");
@@ -142,12 +195,12 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         using var client = factory.ClientFor(HostA);
 
         // Anna works 09:00–17:00: mornings, early afternoons and late starts all exist on the page.
-        var html = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}");
+        var html = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff=any");
 
         html.ShouldContain("data-testid=\"slot-group\"");
-        html.ShouldContain("Until 12:00");
-        html.ShouldContain("12:00–16:00");
-        html.ShouldContain("After 16:00");
+        html.ShouldContain(">Morning</label>");
+        html.ShouldContain(">Afternoon</label>");
+        html.ShouldContain(">Evening</label>");
     }
 
     [Fact]
@@ -158,17 +211,17 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         var encoded = Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(start));
 
         // Without a start nothing is chosen and there is no Continue.
-        var bare = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}");
+        var bare = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff=any");
         bare.ShouldNotContain("data-testid=\"continue\"");
 
         // The tap marks the time and brings out the Continue bar pointing at the details form.
-        var picked = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&start={encoded}");
+        var picked = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&start={encoded}&staff=any");
         picked.ShouldContain("is-chosen");
         picked.ShouldContain("data-testid=\"continue-bar\"");
         picked.ShouldContain($"/book/{_serviceId}/details?start={encoded}");
 
         // A start that is not free (or plain rubbish) quietly deselects instead of failing.
-        var stale = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&start=rubbish");
+        var stale = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&start=rubbish&staff=any");
         stale.ShouldNotContain("data-testid=\"continue\"");
     }
 
@@ -604,7 +657,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         await using var scope = factory.CreateTenantScope(_studio.Id);
         var slots = await scope.ServiceProvider.GetRequiredService<IAvailabilityService>().GetSlotsAsync(_serviceId, staffId, _day, _day);
         slots.ShouldNotBeEmpty();
-        var suffix = staffId is { } s ? $"&staff={s}" : string.Empty;
+        var suffix = staffId is { } s ? $"&staff={s}" : "&staff=any";
         var today = SystemClock.Instance.GetCurrentInstant().InZone(London).Date;
         return slots.Select(slot => $"/book/{_serviceId}?date={Iso(_day)}&from={Iso(today)}&start={Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(slot.Start))}{suffix}").ToList();
     }
