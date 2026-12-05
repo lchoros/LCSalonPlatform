@@ -94,9 +94,9 @@ public class SwapThePartThatChangedE2ETests(KestrelAppFixture app) : IClassFixtu
             (await page.GetByTestId("pager-status").TextContentAsync()).ShouldBe("Page 2 of 2");
             (await SameDocumentAsync(page)).ShouldBeFalse("a reload is a new document; the mark proves the check can fail");
 
-            // 6. A service still leads to its time page as a plain link.
+            // 6. A service still leads on as a plain link: to its staff step, or its time page where one person does it (ADR 0104).
             await page.GetByTestId("book-service").First.ClickAsync();
-            await page.ReachAsync("**/book/*");
+            await page.ReachAsync("**/book/**");
             await page.GoBackAsync();
             await page.ReachAsync("**/book?page=2");
             (await page.GetByTestId("pager-status").TextContentAsync()).ShouldBe("Page 2 of 2");

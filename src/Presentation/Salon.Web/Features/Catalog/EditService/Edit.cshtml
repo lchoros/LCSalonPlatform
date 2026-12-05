@@ -13,6 +13,8 @@
         <h1 class="page-title">@T["Catalog.Edit.Title"]</h1>
         <p class="text-lg text-stone-700" data-testid="service-name">@Model.Name</p>
     </header>
+    @* The picture has its own form and its own slice (ADR 0100): it cannot sit inside the details form below. *@
+    @await Component.InvokeAsync("ServicePhotoForm", new { serviceId = Model.ServiceId, name = Model.Name })
     <form method="post" asp-action="Edit" asp-route-id="@Model.ServiceId" class="space-y-5" novalidate data-testid="edit-service-form">
         <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
 

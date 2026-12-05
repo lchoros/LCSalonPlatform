@@ -58,6 +58,7 @@ public sealed record ServiceSubgroupItem(string Name, bool IsActive);
 /// <summary>One row of the admin list; the price carries its currency so the view can format it for the reader.</summary>
 /// <param name="CategoryName">The top-level category the service is listed under; for a service in a subcategory, its parent (ADR 0101).</param>
 /// <param name="VariantGroup">The title this service shares with its sibling variants, when it is a variant.</param>
+/// <param name="Photo">The address of its picture (ADR 0100); null when it has none.</param>
 public sealed record ServiceListItem(
     Guid Id,
     string Name,
@@ -68,7 +69,8 @@ public sealed record ServiceListItem(
     bool IsActive,
     string? CategoryName = null,
     bool CategoryIsActive = true,
-    string? VariantGroup = null)
+    string? VariantGroup = null,
+    string? Photo = null)
 {
     /// <summary>The subcategory the service sits in, under <see cref="CategoryName"/>; null for one filed under the category itself.</summary>
     public string? SubcategoryName { get; init; }

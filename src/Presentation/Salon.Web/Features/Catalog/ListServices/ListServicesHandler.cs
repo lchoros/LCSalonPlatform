@@ -4,6 +4,8 @@ using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 using Salon.Core.Paging;
 using Salon.Data;
+using Salon.Services.Catalog;
+using Salon.Web.Framework.Ui;
 
 namespace Salon.Web.Features.Catalog.ListServices;
 
@@ -13,7 +15,7 @@ namespace Salon.Web.Features.Catalog.ListServices;
 /// categories; choosing one (or naming one of its subcategories in the address) lists all of it, subcategories too,
 /// each named under its parent (ADR 0101).
 /// </summary>
-public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<ListServicesQuery, ServiceListPage>
+public sealed class ListServicesHandler(SalonDbContext db, IServicePhotoService photos) : IRequestHandler<ListServicesQuery, ServiceListPage>
 {
     public async Task<ServiceListPage> HandleAsync(ListServicesQuery request, CancellationToken cancellationToken)
     {
@@ -24,6 +26,8 @@ public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<Lis
         var filter = CategoryFilter.For(ServiceGrouping.Group(services, categories), categories, request.CategoryId);
         var inUse = filter.Tops.Select(c => new ServiceCategoryOption(c.Id, c.Name)).ToList();
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
+        // Which services have a picture (ADR 0100): the versions in one query, never the bytes.
+        var versions = await photos.VersionsAsync(cancellationToken);
 
         // Variants stay next to each other, in the place of the first of them, exactly as clients see them.
         var rows = ServiceCatalogue.Entries(services, categories, filter.Top?.Id, search)
@@ -37,7 +41,8 @@ public sealed class ListServicesHandler(SalonDbContext db) : IRequestHandler<Lis
                 s.IsActive,
                 e.Top?.Name,
                 e.Top?.IsActive ?? true,
-                s.VariantGroup)
+                s.VariantGroup,
+                ServicePhotoAddress.For(s.Id, versions))
             {
                 SubcategoryName = e.Parent is null ? null : e.Category!.Name,
                 SubcategoryIsActive = e.Category?.IsActive ?? true,

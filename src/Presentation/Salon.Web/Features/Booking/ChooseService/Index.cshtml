@@ -77,7 +77,15 @@
                             var service = entry.Services[0];
                             <li id="s-@service.Id" class="scroll-mt-4">
                                 <a href="@Model.ServicePath(service.Id)" data-testid="book-service" class="choice-card accent-0">
-                                    <span class="service-dot" aria-hidden="true">@Monogram.For(service.Name)</span>
+                                    @if (service.Photo is { } photo)
+                                    {
+                                        @* The picture of the service (ADR 0100) where the letter stands otherwise; the name is beside it. *@
+                                        <img src="@photo" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-row-photo" />
+                                    }
+                                    else
+                                    {
+                                        <span class="service-dot" aria-hidden="true">@Monogram.For(service.Name)</span>
+                                    }
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-semibold leading-snug">@service.Name</span>
                                     </span>
@@ -96,6 +104,10 @@
                                     <div id="about-@service.Id" class="sheet" role="dialog" aria-modal="true" aria-labelledby="about-title-@service.Id" data-testid="service-sheet">
                                         <div class="sheet-body">
                                             <a href="#s-@service.Id" class="back-link" data-testid="service-sheet-back">&larr; @T["Booking.Public.BackToList"]</a>
+                                            @if (service.Photo is { } sheetPhoto)
+                                            {
+                                                <img src="@sheetPhoto" alt="" width="240" height="240" loading="lazy" decoding="async" class="sheet-photo" data-testid="service-sheet-photo" />
+                                            }
                                             <h2 id="about-title-@service.Id" class="book-title">@service.Name</h2>
                                             <p class="text-sm text-slate-600 tabular-nums">@(service.PriceIsFrom ? T.Format("Booking.ListServices.FromPrice", service.Price.ToDisplayString(culture)) : service.Price.ToDisplayString(culture)) · @T.Format("Booking.Public.DurationMinutes", (int)service.Duration.TotalMinutes)</p>
                                             <p class="whitespace-pre-line text-slate-700" data-testid="service-sheet-text">@description</p>
@@ -112,7 +124,14 @@
                                 <details class="variant-card accent-0" data-testid="variant-group" open="@(choice.Search is not null)">
                                     <summary data-testid="variant-summary">
                                         <span class="flex items-center gap-3">
-                                            <span class="service-dot" aria-hidden="true">@Monogram.For(entry.Title)</span>
+                                            @if (entry.Photo is { } groupPhoto)
+                                            {
+                                                <img src="@groupPhoto" alt="" width="32" height="32" loading="lazy" decoding="async" class="service-dot service-photo" data-testid="service-row-photo" />
+                                            }
+                                            else
+                                            {
+                                                <span class="service-dot" aria-hidden="true">@Monogram.For(entry.Title)</span>
+                                            }
                                             <span class="min-w-0 flex-1">
                                                 <span class="block font-semibold leading-snug" data-testid="variant-title">@entry.Title</span>
                                                 <span class="block text-sm text-stone-600">@T.Format("Booking.Public.Variants", entry.Services.Count)</span>

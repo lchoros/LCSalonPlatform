@@ -97,9 +97,14 @@ public sealed record BookableEntry(
     bool IsVariantGroup,
     IReadOnlyList<BookableService> Services,
     Money MinPrice,
-    Money MaxPrice);
+    Money MaxPrice)
+{
+    /// <summary>The picture of the row (ADR 0100): the service's own, or for options of one service the first option's that has one; null shows the letter.</summary>
+    public string? Photo => Services.Select(s => s.Photo).FirstOrDefault(p => p is not null);
+}
 
 /// <summary>One bookable service; the price carries its currency so the view formats it for the reader.</summary>
 /// <param name="Price">The price every person who offers it charges, or the cheapest when <paramref name="PriceIsFrom"/>.</param>
 /// <param name="PriceIsFrom">Staff charge differently for it, so the page says "from" (ADR 0018).</param>
-public sealed record BookableService(Guid Id, string Name, string? Description, Duration Duration, Money Price, bool PriceIsFrom = false);
+/// <param name="Photo">The address of its picture (ADR 0100); null when it has none.</param>
+public sealed record BookableService(Guid Id, string Name, string? Description, Duration Duration, Money Price, bool PriceIsFrom = false, string? Photo = null);

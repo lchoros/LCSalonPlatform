@@ -21,6 +21,9 @@
   <ItemGroup>
     <!-- Platform default message templates per culture (ADR 0008), read by EmbeddedMessageTemplateDefaults. -->
     <EmbeddedResource Include="MessageTemplates\*.json" LogicalName="Salon.Services.MessageTemplates.%(Filename)%(Extension)" />
+    <!-- Demo pictures by name (ADR 0100), read by EmbeddedDemoPhotoSource; the folder may hold none. Its README is not part of the build. -->
+    <EmbeddedResource Include="Seeding\Photos\*.jpg" LogicalName="Salon.Services.Seeding.Photos/%(Filename)%(Extension)" />
+    <None Remove="Seeding\Photos\README.md" />
   </ItemGroup>
 
   <ItemGroup>

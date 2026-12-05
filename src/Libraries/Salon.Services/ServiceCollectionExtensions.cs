@@ -55,6 +55,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWaitlistService, WaitlistService>();
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
         services.AddScoped<Staff.IStaffPhotoService, Staff.StaffPhotoService>();
+        services.AddScoped<IServicePhotoService, ServicePhotoService>();
         // Needs IClientService (registered by the host next to the field encryptor) and IPublicUrlBuilder (Web.Framework) at resolve time.
         services.AddScoped<IPublicBookingService, PublicBookingService>();
         services.AddScoped<IPublicWaitlistService, PublicWaitlistService>();
@@ -89,6 +90,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Products.Import.IProductImportService, Products.Import.ProductImportService>();
         services.AddScoped<Catalog.Import.IServiceImportService, Catalog.Import.ServiceImportService>();
         services.AddScoped<Appointments.Import.IAppointmentImportService, Appointments.Import.AppointmentImportService>();
+        // The demo pictures are files embedded in this assembly by name (ADR 0100); none is required.
+        services.AddSingleton<IDemoPhotoSource, EmbeddedDemoPhotoSource>();
         services.AddScoped<DemoSeeder>();
 
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName);

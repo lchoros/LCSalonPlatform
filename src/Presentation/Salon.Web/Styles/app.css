@@ -126,9 +126,29 @@
     --accent-to: var(--color-brand-line);
   }
 
-  /* The letter circle standing in for a service photo until photos exist (ADR 0080). */
+  /* The letter circle of a service without a picture (ADR 0080). */
   .service-dot {
     @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-base font-bold text-brand;
+  }
+
+  /* A service's picture in the place of its letter (ADR 0100): the same circle, the picture cropped to fill it. */
+  .service-photo {
+    @apply object-cover;
+  }
+
+  /* The picture of a service, larger, at the top of its "More" sheet (ADR 0100). */
+  .sheet-photo {
+    @apply size-60 rounded-2xl bg-brand-soft object-cover;
+  }
+
+  /* A small picture beside a service's name on the admin list (ADR 0100). */
+  .service-thumb {
+    @apply size-10 shrink-0 rounded-full bg-brand-soft object-cover;
+  }
+
+  /* The file picker of a picture form (ADR 0088, ADR 0100): the button part in the brand's soft look. */
+  .photo-file {
+    @apply block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-brand-edge file:bg-brand-mist file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-deep hover:file:border-brand-line hover:file:bg-brand-soft;
   }
 
   /* A service with variants: the same card, opened by its summary; each variant inside is a link of its own. */

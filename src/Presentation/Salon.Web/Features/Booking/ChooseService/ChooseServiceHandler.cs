@@ -6,6 +6,7 @@ using Salon.Core.Paging;
 using Salon.Data;
 using Salon.Services.Catalog;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Ui;
 
 namespace Salon.Web.Features.Booking.ChooseService;
 
@@ -13,7 +14,7 @@ namespace Salon.Web.Features.Booking.ChooseService;
 /// Reads through the tenant filter only; inactive services are not bookable and stay out. Filtering, grouping into
 /// entries and paging happen in memory with <see cref="ServiceCatalogue"/>: a salon has tens of services, not thousands.
 /// </summary>
-public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingResolver offerings) : IRequestHandler<ChooseServiceQuery, ServiceChoice>
+public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingResolver offerings, IServicePhotoService photos) : IRequestHandler<ChooseServiceQuery, ServiceChoice>
 {
     /// <summary>The number of accent colours the stylesheet defines (<c>.accent-1</c> to <c>.accent-5</c>).</summary>
     public const int Accents = 5;
@@ -48,7 +49,9 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         var priced = page.Items.SelectMany(e => e.Services).Select(s => s.Id).Concat((request.Visit ?? []).Select(p => p.ServiceId)).Distinct().ToList();
         var spans = await offerings.PriceSpansAsync(priced, cancellationToken);
         PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
-        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange);
+        // Which services have a picture (ADR 0100): the versions in one query, never the bytes.
+        var versions = await photos.VersionsAsync(cancellationToken);
+        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions));
 
         var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
         var entries = page.Items

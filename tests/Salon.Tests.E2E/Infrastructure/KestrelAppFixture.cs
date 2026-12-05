@@ -222,9 +222,12 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
     }
 
     /// <summary>
-    /// Replaces the salon's staff with the three demo people and their rota (ADR 0010) through the real DemoSeeder, which
-    /// only adds staff, clients and appointments to a salon that has none of each; the salon must be the demo slug. Safe to
-    /// call repeatedly: appointments, staff and clients left by an earlier run go first, so the demo data is the same every time.
+    /// Replaces the salon's staff with the three demo people of the walks and their rota (ADR 0010), then runs the real
+    /// DemoSeeder, which only adds staff, clients and appointments to a salon that has none of each; the salon must be
+    /// the demo slug. The walks keep the first three of the demo team (Anna, Tom, Priya) and add them here: the seeder's
+    /// own team is six since ADR 0100, and many walks count three columns or three faces. The seeder still adds its
+    /// overrides for the people it finds (Anna's price, Priya not cutting hair). Safe to call repeatedly: appointments,
+    /// staff and clients left by an earlier run go first, so the demo data is the same every time.
     /// </summary>
     public async Task EnsureDemoStaffAsync(Guid tenantId)
     {
@@ -238,11 +241,46 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
             db.StaffMembers.RemoveRange(await db.StaffMembers.ToListAsync());
             db.Clients.RemoveRange(await db.Clients.ToListAsync());
             await db.SaveChangesAsync();
+            AddWalkTeam(db);
+            await db.SaveChangesAsync();
         }
 
         using (var scope = _factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync();
+        }
+    }
+
+    /// <summary>
+    /// Anna Kowalska (a colourist, Tuesday to Saturday 10–18), Tom Reed (a barber with a lunch break, weekdays 9–13 and
+    /// 14–17) and Priya Shah (Monday, Wednesday and Friday 9–15): the first three of the demo team, exactly as the
+    /// seeder makes them.
+    /// </summary>
+    private static void AddWalkTeam(SalonDbContext db)
+    {
+        IsoDayOfWeek[] annaDays = [IsoDayOfWeek.Tuesday, IsoDayOfWeek.Wednesday, IsoDayOfWeek.Thursday, IsoDayOfWeek.Friday, IsoDayOfWeek.Saturday];
+        IsoDayOfWeek[] tomDays = [IsoDayOfWeek.Monday, IsoDayOfWeek.Tuesday, IsoDayOfWeek.Wednesday, IsoDayOfWeek.Thursday, IsoDayOfWeek.Friday];
+        IsoDayOfWeek[] priyaDays = [IsoDayOfWeek.Monday, IsoDayOfWeek.Wednesday, IsoDayOfWeek.Friday];
+        var team = new (string Name, string Colour, IsoDayOfWeek[] Days, (int From, int To)[] Hours)[]
+        {
+            ("Anna Kowalska", "#BE185D", annaDays, [(10, 18)]),
+            ("Tom Reed", "#1D4ED8", tomDays, [(9, 13), (14, 17)]),
+            ("Priya Shah", "#047857", priyaDays, [(9, 15)]),
+        };
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var sortOrder = 0;
+        foreach (var (name, colour, days, hours) in team)
+        {
+            var member = new Core.Staff.StaffMember { DisplayName = name, Colour = colour, SortOrder = ++sortOrder, CreatedAt = now };
+            db.StaffMembers.Add(member);
+            var rangeOrder = 0;
+            foreach (var day in days)
+            {
+                foreach (var (from, to) in hours)
+                {
+                    db.WorkingHours.Add(new Core.Staff.WorkingHours { StaffMemberId = member.Id, Day = day, Start = new LocalTime(from, 0), End = new LocalTime(to, 0), SortOrder = ++rangeOrder });
+                }
+            }
         }
     }
 
