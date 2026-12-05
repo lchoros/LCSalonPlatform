@@ -149,7 +149,128 @@ public class ClientPortalSessionCookieTests
         ClientPortalDefaults.CookieName.ShouldNotBe("salon.auth");
     }
 
-    private HttpRequest Started()
+    [Fact]
+    public void One_cookie_for_the_clients_pages_and_one_for_the_booking_flow_with_the_same_value_and_nowhere_else()
+    {
+        var context = new DefaultHttpContext();
+        _cookie.Start(context.Response, Studio, Olivia);
+
+        var lines = context.Response.Headers.SetCookie.ToArray();
+
+        lines.Length.ShouldBe(2);
+        lines[0].ShouldNotBeNull().ShouldContain("path=/my-bookings;", Case.Insensitive);
+        lines[1].ShouldNotBeNull().ShouldContain("path=/book;", Case.Insensitive);
+        lines[0]!.Split(';')[0].ShouldBe(lines[1]!.Split(';')[0]);
+        ClientPortalDefaults.CookiePaths.ShouldBe(["/my-bookings", "/book"], "never the root: the staff pages are not sent a client's cookie");
+    }
+
+    [Fact]
+    public void A_remembered_session_outlives_the_browser_for_ninety_days_from_the_code_and_no_longer()
+    {
+        var context = new DefaultHttpContext();
+        _cookie.Start(context.Response, Studio, Olivia, remember: true);
+        var request = RequestWith(ValueOf(context.Response));
+
+        // The browser is told the date; it is the code's instant plus ninety days, on both cookies.
+        var expected = (SignedInAt + Duration.FromDays(90)).ToDateTimeOffset().ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        context.Response.Headers.SetCookie.ToArray().ShouldAllBe(line => line!.Contains("expires=" + expected, StringComparison.OrdinalIgnoreCase));
+
+        // Weeks without a visit do not end it; the ninetieth day does, whatever the cookie's date says.
+        _clock.Now = SignedInAt + Duration.FromDays(45);
+        var session = _cookie.Read(request, Studio).ShouldNotBeNull("no idle limit when the client asked to stay signed in");
+        session.ShouldBe(new ClientPortalSession(Studio, Olivia, SignedInAt, Remembered: true));
+
+        // Coming back keeps it remembered and never moves the day it ends.
+        var seen = new DefaultHttpContext();
+        _cookie.Slide(seen.Response, session);
+        seen.Response.Headers.SetCookie.ToArray().ShouldAllBe(line => line!.Contains("expires=" + expected, StringComparison.OrdinalIgnoreCase));
+        request = RequestWith(ValueOf(seen.Response));
+
+        _clock.Now = SignedInAt + Duration.FromDays(90) - Duration.FromSeconds(1);
+        _cookie.Read(request, Studio).ShouldNotBeNull("a second short of ninety days");
+        _clock.Now = SignedInAt + Duration.FromDays(90);
+        _cookie.Read(request, Studio).ShouldBeNull("ninety days after the code");
+        ClientPortalDefaults.RememberedLifetime.ShouldBe(Duration.FromDays(90));
+    }
+
+    [Fact]
+    public void A_session_that_was_not_asked_to_be_remembered_is_not()
+    {
+        _cookie.Read(Started(), Studio).ShouldNotBeNull().Remembered.ShouldBeFalse();
+
+        _clock.Now = SignedInAt + Duration.FromHours(13);
+        _cookie.Read(Started(SignedInAt), Studio).ShouldBeNull("the twelve hours still hold for it");
+    }
+
+    [Fact]
+    public void Clear_expires_both_cookies()
+    {
+        var context = new DefaultHttpContext();
+
+        _cookie.Clear(context.Response);
+
+        var lines = context.Response.Headers.SetCookie.ToArray();
+        lines.Length.ShouldBe(2);
+        lines.ShouldAllBe(line => line!.StartsWith(ClientPortalDefaults.CookieName + "=;", StringComparison.Ordinal));
+        lines.ShouldContain(line => line!.Contains("path=/book;", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("/book")]
+    [InlineData("/book/0193a3a0-0000-7000-8000-000000000001/details?start=2026-12-02T10%3A00%3A00Z&staff=0193a3a0-0000-7000-8000-000000000002&also=a%2Cb&with=any")]
+    [InlineData("/book?category=hair")]
+    public void A_way_back_into_the_booking_flow_is_kept(string path)
+    {
+        ClientPortalDefaults.SafeReturn(path).ShouldBe(path);
+        ClientPortalDefaults.WithReturn("/my-bookings/sign-in", path).ShouldBe("/my-bookings/sign-in?return=" + Uri.EscapeDataString(path));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("https://evil.example/book")]
+    [InlineData("//evil.example/book")]
+    [InlineData("/book//evil.example")]
+    [InlineData("/book/..//evil.example")]
+    [InlineData("/book/../admin")]
+    [InlineData("/book\\evil")]
+    [InlineData("/bookings")]
+    [InlineData("/admin")]
+    [InlineData("/my-bookings")]
+    [InlineData("book/1")]
+    [InlineData("/book/a b")]
+    [InlineData("/book/\r\nSet-Cookie: x=y")]
+    [InlineData("/book/café")]
+    public void Any_other_way_back_is_dropped(string? path)
+    {
+        ClientPortalDefaults.SafeReturn(path).ShouldBeNull();
+        ClientPortalDefaults.WithReturn("/my-bookings/sign-in", path).ShouldBe("/my-bookings/sign-in");
+    }
+
+    [Fact]
+    public void A_way_back_longer_than_an_address_of_ours_is_dropped()
+        => ClientPortalDefaults.SafeReturn("/book/" + new string('a', ClientPortalDefaults.ReturnMaxLength)).ShouldBeNull();
+
+    private HttpRequest Started(Instant? at = null)
+    {
+        if (at is { } instant)
+        {
+            var then = _clock.Now;
+            _clock.Now = instant;
+            try
+            {
+                return Started();
+            }
+            finally
+            {
+                _clock.Now = then;
+            }
+        }
+
+        return StartedNow();
+    }
+
+    private HttpRequest StartedNow()
     {
         var context = new DefaultHttpContext();
         _cookie.Start(context.Response, Studio, Olivia);

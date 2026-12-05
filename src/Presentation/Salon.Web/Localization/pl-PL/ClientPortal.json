@@ -21,5 +21,12 @@
   "ClientPortal.Visits.Cancel": "Odwołaj",
   "ClientPortal.Visits.AskSalon": "Aby zmienić lub odwołać tę wizytę, skontaktuj się z salonem.",
   "ClientPortal.Visits.BookAnother": "Umów kolejną wizytę",
-  "ClientPortal.Visits.SignOut": "Wyloguj się"
+  "ClientPortal.Visits.SignOut": "Wyloguj się",
+  "ClientPortal.SignIn.TitleBooking": "Zaloguj się",
+  "ClientPortal.SignIn.LeadBooking": "Podaj numer telefonu, którym rezerwowano wcześniej. Wyślemy Ci kod SMS-em i wrócisz do rezerwacji z uzupełnionymi danymi. Bez hasła.",
+  "ClientPortal.SignIn.NewHere": "Jesteś tu pierwszy raz?",
+  "ClientPortal.SignIn.BackToBooking": "Wróć i podaj swoje dane",
+  "ClientPortal.Code.SubmitBooking": "Przejdź do rezerwacji",
+  "ClientPortal.Stay.Label": "Nie wylogowuj mnie na tym urządzeniu",
+  "ClientPortal.Stay.Hint": "Następnym razem zarezerwujesz jednym dotknięciem, bez wpisywania danych i bez kodu. Odznacz na urządzeniu, z którego korzystają też inni."
 }
