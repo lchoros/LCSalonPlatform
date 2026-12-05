@@ -10,7 +10,7 @@ namespace Salon.Tests.Integration.Seeding;
 /// <summary>
 /// The demo catalogue depth of ADR 0013: three categories with the six services filed under them and given buffers and
 /// processing time on a fresh salon; the same added once to an existing demo salon that has no categories; a salon that
-/// already has any category left alone.
+/// already has any category left alone. Hair holds the subcategories Kids, Men and Women (ADR 0101).
 /// </summary>
 [Collection(SharedDatabase.Name)]
 public class DemoSeederCatalogTests(SalonWebApplicationFactory factory) : IAsyncLifetime
@@ -26,15 +26,21 @@ public class DemoSeederCatalogTests(SalonWebApplicationFactory factory) : IAsync
         var tenantId = await TenantIdAsync();
 
         var categories = await CategoriesAsync(tenantId);
-        categories.Select(c => (c.Name, c.SortOrder, c.IsActive)).ShouldBe([("Hair", 1, true), ("Brows", 2, true), ("Eyelashes", 3, true), ("Waxing", 4, true), ("Beauty", 5, true)]);
+        categories.Where(c => c.ParentId == null).Select(c => (c.Name, c.SortOrder, c.IsActive)).ShouldBe([("Hair", 1, true), ("Brows", 2, true), ("Eyelashes", 3, true), ("Waxing", 4, true), ("Beauty", 5, true)]);
         categories.ShouldAllBe(c => c.TenantId == tenantId);
         var byName = categories.ToDictionary(c => c.Name);
+
+        // Hair's services are filed under the subcategories their names already said (ADR 0101).
+        categories.Where(c => c.ParentId != null).Select(c => (c.Name, c.SortOrder, c.ParentId)).ShouldBe([("Kids", 1, (Guid?)byName["Hair"].Id), ("Men", 2, byName["Hair"].Id), ("Women", 3, byName["Hair"].Id)]);
 
         var services = await ServicesAsync(tenantId);
         services.Count.ShouldBe(66);
         services.Select(s => s.Name).Distinct(StringComparer.Ordinal).Count().ShouldBe(66);
         services.GroupBy(s => byName.Single(c => c.Value.Id == s.CategoryId).Key).Select(g => (g.Key, Count: g.Count())).ShouldBe(
-            [("Hair", 45), ("Brows", 6), ("Eyelashes", 8), ("Waxing", 3), ("Beauty", 4)], ignoreOrder: true);
+            [("Kids", 4), ("Men", 5), ("Women", 36), ("Brows", 6), ("Eyelashes", 8), ("Waxing", 3), ("Beauty", 4)], ignoreOrder: true);
+        services.Where(s => s.CategoryId == byName["Men"].Id).ShouldAllBe(s => s.Name.StartsWith("HAIR MEN", StringComparison.Ordinal));
+        services.Where(s => s.CategoryId == byName["Women"].Id).ShouldAllBe(s => s.Name.StartsWith("HAIR WOMEN", StringComparison.Ordinal));
+        services.Where(s => s.CategoryId == byName["Kids"].Id).ShouldAllBe(s => s.Name.StartsWith("HAIR KIDS", StringComparison.Ordinal));
         services.ShouldAllBe(s => ServiceRules.IsOnStep((int)s.Duration.TotalMinutes) && ServiceRules.IsDurationInRange((int)s.Duration.TotalMinutes));
         services.ShouldAllBe(s => ServiceRules.VariantIsComplete(s.VariantGroup, s.VariantLabel));
 
@@ -81,7 +87,8 @@ public class DemoSeederCatalogTests(SalonWebApplicationFactory factory) : IAsync
         (await SeedAsync()).ShouldBeFalse("the tenant already existed");
 
         var categories = await CategoriesAsync(tenantId);
-        categories.Select(c => c.Name).ShouldBe(["Hair", "Brows", "Eyelashes", "Waxing", "Beauty"]);
+        categories.Where(c => c.ParentId == null).Select(c => c.Name).ShouldBe(["Hair", "Brows", "Eyelashes", "Waxing", "Beauty"]);
+        categories.Where(c => c.ParentId != null).Select(c => c.Name).ShouldBe(["Kids", "Men", "Women"]);
         var services = await ServicesAsync(tenantId);
         services.Count.ShouldBe(65, "the catalogue itself is never re-seeded");
         services.ShouldAllBe(s => s.CategoryId != null);
@@ -89,7 +96,7 @@ public class DemoSeederCatalogTests(SalonWebApplicationFactory factory) : IAsync
         (colourAgain.BufferAfterMinutes, colourAgain.ProcessingMinutes, colourAgain.ProcessingStartsAfterMinutes).ShouldBe((10, 20, 15));
 
         (await SeedAsync()).ShouldBeFalse();
-        (await CategoriesAsync(tenantId)).Count.ShouldBe(5, "seeding again adds nothing");
+        (await CategoriesAsync(tenantId)).Count.ShouldBe(8, "seeding again adds nothing: five categories and Hair's three subcategories");
     }
 
     [Fact]

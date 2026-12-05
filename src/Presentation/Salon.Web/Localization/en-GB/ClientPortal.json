@@ -21,5 +21,12 @@
   "ClientPortal.Visits.Cancel": "Cancel",
   "ClientPortal.Visits.AskSalon": "To change or cancel this visit, please contact the salon.",
   "ClientPortal.Visits.BookAnother": "Book another visit",
-  "ClientPortal.Visits.SignOut": "Sign out"
+  "ClientPortal.Visits.SignOut": "Sign out",
+  "ClientPortal.SignIn.TitleBooking": "Sign in",
+  "ClientPortal.SignIn.LeadBooking": "Enter the mobile number you booked with before. We'll text you a code, then take you back to your booking with your details filled in. No password needed.",
+  "ClientPortal.SignIn.NewHere": "First time here?",
+  "ClientPortal.SignIn.BackToBooking": "Go back and fill in your details",
+  "ClientPortal.Code.SubmitBooking": "Continue to my booking",
+  "ClientPortal.Stay.Label": "Keep me signed in on this device",
+  "ClientPortal.Stay.Hint": "Next time you book in one tap, with no details to type and no code. Untick this on a device you share."
 }

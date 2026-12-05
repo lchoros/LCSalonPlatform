@@ -83,7 +83,8 @@ start in Development) and `salon_test` (tests, reset by Respawn). The demo salon
 ## 6. Slices
 - `Catalog/ListServices`, `Catalog/CreateService`, `Catalog/EditService`, `Catalog/ManageCategories` — `/admin/services`,
   `/admin/services/new`, `/admin/services/{id}`, `/admin/services/categories`, behind `Catalog.Manage` (ADR 0009,
-  0013); `CreateService` publishes `ServiceCreated`.
+  0013); `CreateService` publishes `ServiceCreated`. Categories have one level of subcategories
+  (`service_categories.parent_id`, ADR 0101).
 - `Catalog/SetServicePhoto` — `POST /admin/services/{id}/photo` and `…/photo/remove` (ADR 0100, `Catalog.Manage`): a
   service's picture under the rules of a staff photo (`PictureRules`), kept in `service_photos` through
   `IServicePhotoService`; its form sits on the service edit page as the `ServicePhotoForm` view component.

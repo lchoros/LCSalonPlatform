@@ -12,6 +12,7 @@ using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Appointments;
 using Salon.Services.Availability;
+using Salon.Services.ClientPortal;
 using Salon.Services.Clients;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
@@ -33,6 +34,7 @@ internal sealed class PublicBookingService(
     IAvailabilityService availability,
     IBookingService booking,
     IClientService clients,
+    IClientPortalService portal,
     IMessageTemplateService templates,
     ISmsSender sms,
     IClock clock,
@@ -59,35 +61,9 @@ internal sealed class PublicBookingService(
         }
 
         var wording = request.MarketingConsent ? RequireWording(request.ConsentWording) : null;
-        var serviceIds = request.AllServiceIds;
-        if (serviceIds.Count > VisitRules.MaxServices || serviceIds.Distinct().Count() != serviceIds.Count)
-        {
-            throw new ArgumentException($"A visit has one to {VisitRules.MaxServices} services, each once.", nameof(request));
-        }
+        await RequireActiveServicesAsync(request.AllServiceIds, cancellationToken).ConfigureAwait(false);
 
-        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        if (serviceIds.Any(id => !activeIds.Contains(id)))
-        {
-            throw new InvalidOperationException($"Service {serviceIds.First(id => !activeIds.Contains(id))} does not exist or is not active in this salon.");
-        }
-
-        var pending = new PhoneVerification
-        {
-            TenantId = tenant.Id,
-            PhoneE164 = phone,
-            CodeSalt = string.Empty,
-            CodeHash = string.Empty,
-            ServiceId = request.ServiceId,
-            ExtraServiceIds = [.. request.ExtraServiceIds ?? []],
-            ExtraStaffIds = [.. (request.ExtraServiceIds ?? []).Select((_, i) => request.ExtraStaffIds is { } people && i < people.Count ? people[i] ?? Guid.Empty : Guid.Empty)],
-            StaffMemberId = request.StaffMemberId,
-            Start = request.Start,
-            FirstName = firstName!,
-            LastName = lastName!,
-            Email = email,
-            MarketingConsent = request.MarketingConsent,
-            ConsentWording = wording,
-        };
+        var pending = Pending(tenant.Id, phone, firstName!, lastName!, email, request.MarketingConsent, wording, request.ServiceId, request.StaffMemberId, request.Start, request.ExtraServiceIds, request.ExtraStaffIds);
 
         var rules = await settings.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
         if (!rules.RequireSmsVerification)
@@ -119,6 +95,34 @@ internal sealed class PublicBookingService(
         logger.LogInformation("Verification {VerificationId} created for tenant {TenantId}; code handed to {Provider}", pending.Id, tenant.Id, sms.SystemName);
 
         return new PublicBookingStart(pending.Id, null);
+    }
+
+    public async Task<Guid?> BookForClientAsync(PublicBookingForClientRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var tenant = await RequireTenantAsync(cancellationToken).ConfigureAwait(false);
+        var wording = request.MarketingConsent ? RequireWording(request.ConsentWording) : null;
+        await RequireActiveServicesAsync(request.AllServiceIds, cancellationToken).ConfigureAwait(false);
+
+        // The sign-in is checked here, in the transaction that books: a card that changed its number, was erased or
+        // signed out a moment ago books nothing.
+        var client = await portal.FindClientAsync(request.ClientId, request.SignedInAt, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+        {
+            logger.LogInformation("Booking as signed-in client {ClientId} refused for tenant {TenantId}: the sign-in no longer stands", request.ClientId, tenant.Id);
+            return null;
+        }
+
+        if (request.MarketingConsent && !client.MarketingConsent)
+        {
+            await clients.SetMarketingConsentAsync(client.Id, granted: true, wording, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Never stored: the number was proven when the client signed in, so no code is sent and no row is kept.
+        var pending = Pending(tenant.Id, client.PhoneE164, client.FirstName, client.LastName, client.Email, request.MarketingConsent, wording, request.ServiceId, request.StaffMemberId, request.Start, request.ExtraServiceIds, request.ExtraStaffIds);
+        var appointment = await BookPendingAsync(pending, client.Id, cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Signed-in client {ClientId} booked appointment {AppointmentId} for tenant {TenantId} without a code", client.Id, appointment.Id, tenant.Id);
+        return appointment.Id;
     }
 
     public async Task<PendingVerification?> GetVerificationAsync(Guid verificationId, CancellationToken cancellationToken = default)
@@ -176,7 +180,8 @@ internal sealed class PublicBookingService(
             var appointment = await BookPendingAsync(row, cancellationToken).ConfigureAwait(false);
             row.AppointmentId = appointment.Id;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId);
+            // The client is named only here, where the code was right a moment ago: this is what may sign them in (ADR 0102).
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: appointment.ClientId);
         }
         catch (SlotNoLongerAvailableException ex)
         {
@@ -279,8 +284,11 @@ internal sealed class PublicBookingService(
 
     /// <summary>Finds or creates the client by phone, picks the person for "anyone", books as Online. Throws <see cref="SlotNoLongerAvailableException"/>.</summary>
     private async Task<Appointment> BookPendingAsync(PhoneVerification pending, CancellationToken cancellationToken)
+        => await BookPendingAsync(pending, await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Books what the row carries for a client who is already known: the signed-in one (ADR 0102), or the one just found or created.</summary>
+    private async Task<Appointment> BookPendingAsync(PhoneVerification pending, Guid clientId, CancellationToken cancellationToken)
     {
-        var clientId = await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false);
 
         // The services in order (ADR 0095): one for most bookings; for several the first appointment stands for the visit.
         // Each with the person the client chose for it, or nobody for "anyone" (ADR 0096): those are settled now, by
@@ -424,6 +432,51 @@ internal sealed class PublicBookingService(
             ServiceCount = parts.Count,
         };
     }
+
+    private async Task RequireActiveServicesAsync(IReadOnlyList<Guid> serviceIds, CancellationToken cancellationToken)
+    {
+        if (serviceIds.Count > VisitRules.MaxServices || serviceIds.Distinct().Count() != serviceIds.Count)
+        {
+            throw new ArgumentException($"A visit has one to {VisitRules.MaxServices} services, each once.", nameof(serviceIds));
+        }
+
+        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (serviceIds.Any(id => !activeIds.Contains(id)))
+        {
+            throw new InvalidOperationException($"Service {serviceIds.First(id => !activeIds.Contains(id))} does not exist or is not active in this salon.");
+        }
+    }
+
+    /// <summary>The booking as a row; stored only when a code is sent for it.</summary>
+    private static PhoneVerification Pending(
+        Guid tenantId,
+        string phone,
+        string firstName,
+        string lastName,
+        string? email,
+        bool marketingConsent,
+        string? wording,
+        Guid serviceId,
+        Guid? staffMemberId,
+        Instant start,
+        IReadOnlyList<Guid>? extraServiceIds,
+        IReadOnlyList<Guid?>? extraStaffIds) => new()
+        {
+            TenantId = tenantId,
+            PhoneE164 = phone,
+            CodeSalt = string.Empty,
+            CodeHash = string.Empty,
+            ServiceId = serviceId,
+            ExtraServiceIds = [.. extraServiceIds ?? []],
+            ExtraStaffIds = [.. (extraServiceIds ?? []).Select((_, i) => extraStaffIds is { } people && i < people.Count ? people[i] ?? Guid.Empty : Guid.Empty)],
+            StaffMemberId = staffMemberId,
+            Start = start,
+            FirstName = firstName,
+            LastName = lastName,
+            Email = email,
+            MarketingConsent = marketingConsent,
+            ConsentWording = wording,
+        };
 
     private async Task<TenantInfo> RequireTenantAsync(CancellationToken cancellationToken)
     {

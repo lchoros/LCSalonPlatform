@@ -22,7 +22,7 @@
             <a href="@CashUpController.VouchersPath" class="btn btn-compact btn-secondary" data-testid="gift-vouchers">@T["Payments.Vouchers.Link"]</a>
         </p>
         <p class="text-stone-600">@T["Payments.CashUp.Lead"]</p>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2" data-swap>
             <a href="@CashUpController.DayPath(day.Day.PlusDays(-1))" data-testid="prev-day" class="@navClass" aria-label="@T["Appointments.Day.Previous"]">&larr;</a>
             <time datetime="@iso" data-testid="day" class="min-w-0 flex-1 text-center text-base font-medium sm:text-lg">@day.Day.ToDayHeading(culture)</time>
             @if (day.Day < day.Today)

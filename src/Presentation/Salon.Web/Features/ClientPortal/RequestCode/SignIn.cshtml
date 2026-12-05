@@ -5,8 +5,17 @@
 }
 <section class="mx-auto max-w-sm space-y-6">
     <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["ClientPortal.SignIn.Title"]</h1>
-        <p class="text-stone-700">@T["ClientPortal.SignIn.Lead"]</p>
+        @if (Model.ReturnPath is null)
+        {
+            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["ClientPortal.SignIn.Title"]</h1>
+            <p class="text-stone-700">@T["ClientPortal.SignIn.Lead"]</p>
+        }
+        else
+        {
+            @* From the booking's last step (ADR 0102): the same door, said for somebody who is in the middle of booking. *@
+            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="portal-sign-in-booking">@T["ClientPortal.SignIn.TitleBooking"]</h1>
+            <p class="text-stone-700">@T["ClientPortal.SignIn.LeadBooking"]</p>
+        }
     </header>
 
     @if (Model.Flash is not null)
@@ -16,6 +25,10 @@
 
     <form method="post" asp-action="SignIn" class="space-y-5" novalidate data-testid="portal-sign-in-form">
         <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
+        @if (Model.ReturnPath is not null)
+        {
+            <input type="hidden" name="return" value="@Model.ReturnPath" />
+        }
         <div class="space-y-1.5">
             <label for="Phone" class="field-label">@T["ClientPortal.SignIn.Phone"]</label>
             <input id="Phone" name="Phone" value="@Model.Phone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" aria-describedby="phone-hint phone-error" class="field tabular-nums @ViewData.ModelState.InvalidClass("Phone")" data-testid="portal-phone" autofocus />
@@ -25,5 +38,12 @@
         <button type="submit" data-testid="portal-send-code" class="btn btn-primary w-full">@T["ClientPortal.SignIn.Submit"]</button>
     </form>
 
-    <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NoBooking"] <a href="@Model.BookPath" data-testid="portal-book" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.Book"]</a></p>
+    @if (Model.ReturnPath is null)
+    {
+        <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NoBooking"] <a href="@Model.BookPath" data-testid="portal-book" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.Book"]</a></p>
+    }
+    else
+    {
+        <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NewHere"] <a href="@Model.ReturnPath" data-testid="portal-back-to-booking" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.BackToBooking"]</a></p>
+    }
 </section>

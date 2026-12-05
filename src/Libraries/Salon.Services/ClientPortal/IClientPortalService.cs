@@ -32,11 +32,31 @@ public interface IClientPortalService
 
     /// <summary>
     /// The visits that have not started yet and still hold their time, of every client card that carries the number
-    /// of card <paramref name="clientId"/>, soonest first. Null when the session no longer stands: the card is gone,
-    /// erased, merged away, has no number, or was changed after <paramref name="signedInAt"/> (its number may no
-    /// longer be the one that was proven).
+    /// of card <paramref name="clientId"/>, soonest first. Null when the session no longer stands, as
+    /// <see cref="FindClientAsync"/> says.
     /// </summary>
     Task<IReadOnlyList<ClientPortalVisit>?> GetUpcomingVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The client a session hangs on, for the booking's last step (ADR 0102). Null when the session no longer stands:
+    /// the card is gone, erased, merged away or has no number, the number was changed after
+    /// <paramref name="signedInAt"/>, or the client signed out after it (on any device).
+    /// </summary>
+    Task<ClientPortalClient?> FindClientAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ends every sign-in of the card that began before now (ADR 0102): the cookie on this device is the caller's to
+    /// remove, a copy of it anywhere else stops opening anything. Nothing happens for a card that does not exist here.
+    /// </summary>
+    Task SignOutEverywhereAsync(Guid clientId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Who is signed in, as the booking's last step shows them. The page masks the number.</summary>
+/// <param name="MarketingConsent">Whether the card already carries the consent, so the tick is not asked again.</param>
+public sealed record ClientPortalClient(Guid Id, string FirstName, string LastName, string PhoneE164, string? Email, bool MarketingConsent)
+{
+    /// <summary>Keeps the name, phone and email out of any log line that prints the record.</summary>
+    public override string ToString() => $"{nameof(ClientPortalClient)} {{ Id = {Id} }}";
 }
 
 /// <param name="PhoneE164">The number that was typed; the page masks it.</param>

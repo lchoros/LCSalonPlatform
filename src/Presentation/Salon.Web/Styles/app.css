@@ -195,6 +195,39 @@
     box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
+  /* The second row under a chosen category (ADR 0101): its subcategories as small pills, visibly below the tiles. The
+     chosen one is outlined in the brand, not filled. Smaller in text and weight, but still a full 44 px to tap. */
+  .filter-pills {
+    @apply -mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0;
+  }
+
+  .filter-pill {
+    @apply inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-brand-line hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+  }
+
+  .filter-pill.is-on {
+    @apply border-brand font-semibold text-brand;
+    box-shadow: inset 0 0 0 1px var(--color-brand);
+  }
+
+  /* Subcategories on the admin categories page (ADR 0101): indented under their parent behind a brand line. */
+  .subcategory-list {
+    @apply ml-2 space-y-3 border-l-2 border-brand-edge pl-3 sm:ml-4 sm:pl-4;
+  }
+
+  .subcategory-row {
+    @apply space-y-2;
+  }
+
+  .add-subcategory {
+    @apply space-y-2 border-t border-stone-200 pt-3;
+  }
+
+  /* A subcategory heading inside a category's group on the admin services list (ADR 0101): smaller than the group's. */
+  .subgroup-heading {
+    @apply flex flex-wrap items-center gap-2 pt-1 text-sm font-semibold uppercase tracking-wide text-stone-600;
+  }
+
   /* A module's pages as one row of tabs (ADR 0089): underlined in the brand, scrolling sideways inside its own box on a
      phone instead of wrapping into a wall. */
   .section-tabs {
@@ -1617,6 +1650,24 @@
 @media (scripting: enabled) {
   [data-auto-submit-fallback] {
     display: none;
+  }
+}
+
+/* Swapping the part that changed (ADR 0103): while the next view of a list is on its way, the tile, page link or
+   search that asked for it waits visibly and everything else stays as it is — nothing goes blank, nothing jumps.
+   What arrives different comes up from pale, as the booking's times do (ADR 0094); without motion it simply is. */
+main[aria-busy="true"] {
+  cursor: progress;
+}
+
+[data-swap-pending] {
+  opacity: 0.6;
+  transition: opacity 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-swap-arrived] {
+    animation: booking-arrive 180ms ease-out;
   }
 }
 

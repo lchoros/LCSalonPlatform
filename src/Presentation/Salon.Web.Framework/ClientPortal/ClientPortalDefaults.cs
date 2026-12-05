@@ -11,8 +11,17 @@ public static class ClientPortalDefaults
     /// <summary>The client's own cookie. It is not the staff cookie (<c>salon.auth</c>) and is never read as one.</summary>
     public const string CookieName = "salon.client";
 
-    /// <summary>The upcoming visits; also the path the cookie is bound to, so the browser sends it nowhere else.</summary>
+    /// <summary>The upcoming visits; also the first path the cookie is bound to.</summary>
     public const string VisitsPath = "/my-bookings";
+
+    /// <summary>The booking flow, where a signed-in client is not asked who they are again (ADR 0102).</summary>
+    public const string BookPath = Booking.PublicBookingDefaults.BookPath;
+
+    /// <summary>The name of the address parameter that says where to go after signing in or out.</summary>
+    public const string ReturnParameter = "return";
+
+    /// <summary>A way back longer than this is not one of ours.</summary>
+    public const int ReturnMaxLength = 600;
 
     public const string SignInPath = VisitsPath + "/sign-in";
 
@@ -26,6 +35,52 @@ public static class ClientPortalDefaults
     /// <summary>The session ends this long after the code was entered, however busy it has been.</summary>
     public static Duration AbsoluteLifetime { get; } = Duration.FromHours(12);
 
+    /// <summary>
+    /// A client who asked to stay signed in on a device (ADR 0102) stays so this long after the code, without an idle
+    /// limit: salons see a regular every four to eight weeks.
+    /// </summary>
+    public static Duration RememberedLifetime { get; } = Duration.FromDays(90);
+
+    /// <summary>
+    /// The paths the cookie is bound to: the client's own pages and the booking flow. The browser sends it nowhere
+    /// else, so it never travels to the staff pages. One cookie per path, with the same value.
+    /// </summary>
+    public static IReadOnlyList<string> CookiePaths { get; } = [VisitsPath, BookPath];
+
     /// <summary>The page that takes the code; the id is the verification row's, which says nothing about anybody.</summary>
     public static string CodePath(Guid verificationId) => $"{CodePathPrefix}/{verificationId}";
+
+    /// <summary>
+    /// Where a sign-in may hand the client back to: only an address inside this salon's booking flow, such as the
+    /// last step with its chosen time. Anything else (another site, another part of this one, something odd) is null,
+    /// and the caller falls back to its own page. The address is the visitor's to write, so it is never trusted.
+    /// </summary>
+    public static string? SafeReturn(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Length > ReturnMaxLength)
+        {
+            return null;
+        }
+
+        var inFlow = path == BookPath || path.StartsWith(BookPath + "/", StringComparison.Ordinal) || path.StartsWith(BookPath + "?", StringComparison.Ordinal);
+        if (!inFlow || path.Contains("//", StringComparison.Ordinal) || path.Contains("..", StringComparison.Ordinal) || path.Contains('\\', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        foreach (var c in path)
+        {
+            // No control characters, no spaces, nothing outside ASCII: a real address of ours is already escaped.
+            if (c <= ' ' || c > '~')
+            {
+                return null;
+            }
+        }
+
+        return path;
+    }
+
+    /// <summary><paramref name="address"/> with the way back added, when there is one.</summary>
+    public static string WithReturn(string address, string? returnPath)
+        => SafeReturn(returnPath) is { } safe ? $"{address}?{ReturnParameter}={Uri.EscapeDataString(safe)}" : address;
 }

@@ -75,6 +75,13 @@ public class Client : BaseEntity, ITenantEntity
     /// <summary>The login that erased the client.</summary>
     public Guid? ErasedByUserId { get; set; }
 
+    /// <summary>
+    /// A client's own sign-in (ADR 0083, ADR 0102) that began before this instant is over. Set when the client signs
+    /// out, which signs every device out, and when the card's number changes, because the number is what was proven.
+    /// Null means no sign-in has ever been taken back.
+    /// </summary>
+    public Instant? SessionsValidFrom { get; set; }
+
     public Instant CreatedAt { get; set; }
 
     public Instant UpdatedAt { get; set; }

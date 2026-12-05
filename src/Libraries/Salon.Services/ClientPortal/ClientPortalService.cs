@@ -133,14 +133,38 @@ internal sealed class ClientPortalService(
         return new ClientPortalSignIn(ClientPortalSignInOutcome.SignedIn, clientId);
     }
 
-    public async Task<IReadOnlyList<ClientPortalVisit>?> GetUpcomingVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default)
+    public async Task<ClientPortalClient?> FindClientAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default)
     {
         var card = await db.Clients.AsNoTracking()
-            .Where(c => c.Id == clientId && c.ErasedAt == null && c.MergedIntoClientId == null)
-            .Select(c => new { c.Phone, c.UpdatedAt })
+            .Where(c => c.Id == clientId && c.ErasedAt == null && c.MergedIntoClientId == null && c.Phone != null)
+            .Select(c => new { c.FirstName, c.LastName, c.Phone, c.Email, c.MarketingConsent, c.SessionsValidFrom })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
-        if (card?.Phone is not { } phone || card.UpdatedAt > signedInAt)
+
+        // A sign-in from before the cut-off was taken back: signed out somewhere, or the number is no longer the one
+        // proven. One that began in the very instant of the cut-off is taken back too: when in doubt, ask again.
+        return card?.Phone is null || card.SessionsValidFrom >= signedInAt
+            ? null
+            : new ClientPortalClient(clientId, card.FirstName, card.LastName, card.Phone, card.Email, card.MarketingConsent);
+    }
+
+    public async Task SignOutEverywhereAsync(Guid clientId, CancellationToken cancellationToken = default)
+    {
+        var card = await db.Clients.FirstOrDefaultAsync(c => c.Id == clientId, cancellationToken).ConfigureAwait(false);
+        if (card is null)
+        {
+            return;
+        }
+
+        // Not UpdatedAt: nothing about the person changed, and the desk's "last changed" should not move.
+        card.SessionsValidFrom = clock.GetCurrentInstant();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Client {ClientId} signed out of the client portal of tenant {TenantId} on every device", clientId, card.TenantId);
+    }
+
+    public async Task<IReadOnlyList<ClientPortalVisit>?> GetUpcomingVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default)
+    {
+        if ((await FindClientAsync(clientId, signedInAt, cancellationToken).ConfigureAwait(false))?.PhoneE164 is not { } phone)
         {
             return null;
         }

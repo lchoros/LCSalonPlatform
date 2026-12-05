@@ -8,8 +8,11 @@ namespace Salon.Web.Features.Catalog.EditService;
 /// <summary>One service with the categories its form may pick from; null when the salon has no such service.</summary>
 public sealed record GetServiceQuery(Guid ServiceId) : IQuery<ServiceEditData?>;
 
-/// <param name="Categories">Active categories in display order, plus the service's own category when that one is inactive, so the form never loses it.</param>
-public sealed record ServiceEditData(Service Service, IReadOnlyList<ServiceCategory> Categories);
+/// <param name="Categories">
+/// Shown categories in display order, each top-level one followed by its subcategories labelled "Hair › Women"
+/// (ADR 0101), plus the service's own category when it is not shown, so the form never loses it.
+/// </param>
+public sealed record ServiceEditData(Service Service, IReadOnlyList<CategoryOption> Categories);
 
 /// <summary>Reads through the tenant filter only: another salon's id is simply not found.</summary>
 public sealed class GetServiceHandler(SalonDbContext db) : IRequestHandler<GetServiceQuery, ServiceEditData?>
@@ -24,13 +27,7 @@ public sealed class GetServiceHandler(SalonDbContext db) : IRequestHandler<GetSe
             return null;
         }
 
-        var categories = await db.ServiceCategories
-            .AsNoTracking()
-            .Where(c => c.IsActive || c.Id == service.CategoryId)
-            .OrderBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToListAsync(cancellationToken);
-
-        return new ServiceEditData(service, categories);
+        var categories = await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken);
+        return new ServiceEditData(service, new CategoryTree(categories).Options(service.CategoryId));
     }
 }

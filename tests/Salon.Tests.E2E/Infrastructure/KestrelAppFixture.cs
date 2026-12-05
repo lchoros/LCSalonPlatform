@@ -299,9 +299,32 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         db.ServiceCategories.RemoveRange(await db.ServiceCategories.ToListAsync());
         await db.SaveChangesAsync();
 
-        var categories = services.Select(s => s.Category).Distinct(StringComparer.Ordinal)
-            .Select((name, index) => new ServiceCategory { Name = name, SortOrder = index + 1 })
-            .ToDictionary(c => c.Name, StringComparer.Ordinal);
+        // A category is a top-level name or "Hair > Women" (ADR 0101): the parent is added first, the subcategory under it.
+        var categories = new Dictionary<string, ServiceCategory>(StringComparer.Ordinal);
+        ServiceCategory CategoryFor(string path)
+        {
+            if (categories.TryGetValue(path, out var known))
+            {
+                return known;
+            }
+
+            var (parentName, subcategoryName) = CategoryPath.Parse(path)!.Value;
+            var parent = subcategoryName is null ? null : CategoryFor(parentName);
+            var category = new ServiceCategory
+            {
+                Name = subcategoryName ?? parentName,
+                ParentId = parent?.Id,
+                SortOrder = categories.Values.Count(c => c.ParentId == parent?.Id) + 1,
+            };
+            categories[path] = category;
+            return category;
+        }
+
+        foreach (var service in services)
+        {
+            CategoryFor(service.Category);
+        }
+
         db.ServiceCategories.AddRange(categories.Values);
         var sortOrder = 0;
         foreach (var service in services)

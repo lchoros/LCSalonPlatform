@@ -272,8 +272,9 @@ public sealed class DemoSeeder(
     }
 
     /// <summary>
-    /// Adds the three demo categories when the salon in scope has none at all, and files the demo services (matched by
-    /// name, only those still uncategorised) under them with their buffer and processing time; returns false otherwise.
+    /// Adds the demo categories and Hair's subcategories when the salon in scope has none at all, and files the demo
+    /// services (matched by name, only those still uncategorised) under them with their buffer and processing time;
+    /// returns false otherwise.
     /// </summary>
     private static async Task<bool> SeedCategoriesAsync(SalonDbContext db, CancellationToken cancellationToken)
     {
@@ -285,6 +286,15 @@ public sealed class DemoSeeder(
         var categories = Categories
             .Select((name, index) => new ServiceCategory { Name = name, SortOrder = index + 1 })
             .ToDictionary(c => c.Name, StringComparer.Ordinal);
+
+        // Hair's Kids, Men and Women (ADR 0101), each in its place under its parent, looked up by "Hair > Women".
+        foreach (var path in Studio20Catalogue.Subcategories)
+        {
+            var (parent, name) = CategoryPath.Parse(path)!.Value;
+            var under = categories[parent];
+            categories[path] = new ServiceCategory { Name = name!, ParentId = under.Id, SortOrder = categories.Values.Count(c => c.ParentId == under.Id) + 1 };
+        }
+
         db.ServiceCategories.AddRange(categories.Values);
 
         var existing = await db.Services.Where(s => s.CategoryId == null).ToListAsync(cancellationToken).ConfigureAwait(false);

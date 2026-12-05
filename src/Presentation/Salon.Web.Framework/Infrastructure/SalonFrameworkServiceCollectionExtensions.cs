@@ -74,6 +74,8 @@ public static class SalonFrameworkServiceCollectionExtensions
         services.AddSalonPublicBooking();
         // A client's own pages (ADR 0083): the session cookie that is not the staff cookie.
         services.AddSingleton<IClientPortalSession, ClientPortalSessionCookie>();
+        // The same sign-in as the booking flow asks about it (ADR 0102): flag, salon and cookie in one question.
+        services.AddScoped<IClientSignIn, ClientSignIn>();
 
         // Field encryption for client health notes (ADR 0011) rides on the Data Protection key ring that cookies and
         // anti-forgery already use, under its own purpose string; the client service needs it, so both register here.
