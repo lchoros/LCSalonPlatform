@@ -76,6 +76,9 @@ public class ButtonColourE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
     /// <summary>No sideways scroll (when styled), a screenshot for the PR and an axe pass.</summary>
     private static async Task CheckPageAsync(IPage page, bool styled, string screenshot)
     {
+        // A page fades in over the one before it (a view transition): a picture or an axe pass taken during the fade
+        // shows two pages at once.
+        await page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.getAnimations().some(a => a.playState === 'running')");
         if (styled)
         {
             (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(390);
