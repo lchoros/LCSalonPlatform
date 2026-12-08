@@ -76,6 +76,6 @@ public sealed class EditStaffController(IDispatcher dispatcher, ILocalizationSer
             return null;
         }
 
-        return new EditStaffCommand(staff.Id, staff.DisplayName, staff.Email, staff.Phone, staff.Colour, staff.IsBookable, staff.IsActive);
+        return new EditStaffCommand(staff.Id, staff.DisplayName, staff.Email, staff.Phone, staff.Colour, staff.IsBookable, staff.IsActive, staff.Title, staff.Bio);
     }
 }

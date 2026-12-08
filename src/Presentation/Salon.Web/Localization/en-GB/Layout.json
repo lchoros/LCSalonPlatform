@@ -17,5 +17,6 @@
   "Layout.MyBookings": "My bookings",
   "Layout.PublicMenu.Label": "Salon pages",
   "Layout.PublicMenu.Services": "Services",
-  "Layout.PublicMenu.About": "About us"
+  "Layout.PublicMenu.About": "About us",
+  "Layout.PublicMenu.Team": "Staff"
 }

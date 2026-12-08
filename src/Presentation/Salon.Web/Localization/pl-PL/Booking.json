@@ -249,5 +249,10 @@
   "Booking.About.Amenity.StepFreeAccess": "Wejście bez schodów",
   "Booking.About.Contact": "Kontakt",
   "Booking.About.Hours": "Godziny otwarcia",
-  "Booking.About.HoursNote": "Zwykły tydzień naszego zespołu. W święta i dni wolne może być inaczej: wolne terminy zobaczysz przy rezerwacji."
+  "Booking.About.HoursNote": "Zwykły tydzień naszego zespołu. W święta i dni wolne może być inaczej: wolne terminy zobaczysz przy rezerwacji.",
+  "Booking.Team.Title": "Nasz zespół",
+  "Booking.Team.BookWith": "Umów wizytę: {0}",
+  "Booking.Team.Empty": "Nikt tu jeszcze nie przyjmuje rezerwacji online.",
+  "Booking.Public.BookingWith": "Rezerwujesz u: {0}",
+  "Booking.Public.BookingWithClear": "pokaż wszystkie"
 }
