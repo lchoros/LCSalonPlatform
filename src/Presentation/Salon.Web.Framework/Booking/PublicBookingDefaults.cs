@@ -11,6 +11,9 @@ public static class PublicBookingDefaults
     /// <summary>The <c>staff</c> value in a booking address that says "anyone available" was chosen (ADR 0094).</summary>
     public const string AnyStaff = "any";
 
+    /// <summary>The query value that names who the client books with (ADR 0094, ADR 0109).</summary>
+    public const string StaffParameter = "staff";
+
     /// <summary>Rate-limiting policy on the details POST (the one that sends an SMS code): per address, see <see cref="PublicBookingOptions.SmsCodeRateLimit"/>.</summary>
     public const string SmsCodeRateLimitPolicy = "sms-code";
 
@@ -19,6 +22,12 @@ public static class PublicBookingDefaults
 
     /// <summary>Rate-limiting policy on the pay step (ADR 0082), each of which opens a session at the payment gateway: per address, see <see cref="PublicBookingOptions.DepositPayRateLimit"/>.</summary>
     public const string DepositPayRateLimitPolicy = "deposit-pay";
+
+    /// <summary>
+    /// The service list with only what one person offers (ADR 0109): "Book with Anna" on the team page. A service from
+    /// there opens the time page with that person.
+    /// </summary>
+    public static string BookWithPath(Guid staffMemberId) => $"{BookPath}?{StaffParameter}={staffMemberId}";
 
     /// <summary>The confirmation of an online booking (ADR 0014).</summary>
     public static string DonePath(Guid appointmentId) => $"{BookPath}/done/{appointmentId}";

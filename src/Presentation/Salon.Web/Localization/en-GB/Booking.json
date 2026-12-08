@@ -250,5 +250,10 @@
   "Booking.About.Amenity.StepFreeAccess": "Step-free access",
   "Booking.About.Contact": "Contact",
   "Booking.About.Hours": "Opening hours",
-  "Booking.About.HoursNote": "Our team's usual week. Bank holidays and days off may differ: you will see the free times when you book."
+  "Booking.About.HoursNote": "Our team's usual week. Bank holidays and days off may differ: you will see the free times when you book.",
+  "Booking.Team.Title": "Our team",
+  "Booking.Team.BookWith": "Book with {0}",
+  "Booking.Team.Empty": "Nobody takes online bookings here yet.",
+  "Booking.Public.BookingWith": "Booking with {0}",
+  "Booking.Public.BookingWithClear": "show all"
 }

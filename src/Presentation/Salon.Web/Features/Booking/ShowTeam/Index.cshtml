@@ -1,0 +1,41 @@
+@using Salon.Web.Features.Booking.ShowTeam
+@model TeamPage
+@{
+    ViewData["Title"] = T["Booking.Team.Title"];
+}
+<article class="mx-auto max-w-3xl space-y-6" data-testid="team-page">
+    <header class="space-y-2">
+        <p class="text-sm font-semibold text-stone-600">@Model.SalonName</p>
+        <h1 class="page-title" data-testid="team-title">@T["Booking.Team.Title"]</h1>
+    </header>
+
+    @if (Model.People.Count == 0)
+    {
+        <p class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600" data-testid="team-empty">@T["Booking.Team.Empty"]</p>
+    }
+    else
+    {
+        <ul class="grid gap-4 sm:grid-cols-2" data-testid="team-list">
+            @foreach (var person in Model.People)
+            {
+                <li class="panel flex flex-col gap-4" data-testid="team-member">
+                    <div class="flex items-center gap-4">
+                        <avatar name="@person.Name" photo="@person.PhotoPath" size="Large" />
+                        <div class="min-w-0">
+                            <h2 class="text-lg font-semibold leading-snug" data-testid="team-name">@person.Name</h2>
+                            @if (person.Title is { } title)
+                            {
+                                <p class="text-sm text-stone-600" data-testid="team-role">@title</p>
+                            }
+                        </div>
+                    </div>
+                    @if (person.Bio is { } bio)
+                    {
+                        <p class="whitespace-pre-line text-stone-700" data-testid="team-bio">@bio</p>
+                    }
+                    <a href="@person.BookPath" class="btn btn-primary mt-auto w-full" data-testid="team-book">@T.Format("Booking.Team.BookWith", person.FirstName)</a>
+                </li>
+            }
+        </ul>
+    }
+</article>
