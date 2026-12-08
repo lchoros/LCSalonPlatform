@@ -340,9 +340,10 @@ internal sealed class WaitlistOfferService(
         }
 
         // The message must be true: the same time with the same person has to be on the booking page right now. A time
-        // already held for somebody is not on it.
+        // already held for somebody is not on it. A freed time is the place of the visit that left, so it is checked as a
+        // booking would be (ADR 0111), also when it began off the grid straight after another visit.
         var day = time.Start.InZone(zone).Date;
-        var slots = await availability.GetSlotsAsync(time.ServiceId, time.StaffMemberId, day, day, cancellationToken).ConfigureAwait(false);
+        var slots = await availability.GetSlotsAsync(time.ServiceId, time.StaffMemberId, day, day, null, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
         if (!slots.Any(s => s.Start == time.Start))
         {
             return WaitlistOfferOutcome.NotBookable;

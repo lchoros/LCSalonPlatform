@@ -329,5 +329,12 @@
   "Settings.AboutUs.Validation.IntroTooLong": "Użyj najwyżej {0} znaków.",
   "Settings.AboutUs.Validation.IntroTags": "Napisz zwykły tekst: znaczniki takie jak <b> nie są pokazywane na stronie.",
   "Settings.AboutUs.Validation.Amenity": "Zaznacz udogodnienia z listy.",
-  "Settings.AboutUs.Validation.SocialLink": "Podaj pełny adres strony zaczynający się od https://, na przykład https://www.facebook.com/twojsalon."
+  "Settings.AboutUs.Validation.SocialLink": "Podaj pełny adres strony zaczynający się od https://, na przykład https://www.facebook.com/twojsalon.",
+  "Settings.Nav.StartTimes": "Godziny rozpoczęcia",
+  "Settings.StartTimes.Title": "Godziny rozpoczęcia w rezerwacji online",
+  "Settings.StartTimes.Lead": "Wybierz, jakie godziny rozpoczęcia widzą klienci przy rezerwacji online. Recepcja zawsze może zarezerwować każdy wolny termin.",
+  "Settings.StartTimes.Tidy": "Proponuj godziny dopasowane do grafiku",
+  "Settings.StartTimes.TidyHint": "Klienci widzą godzinę zaraz po innej wizycie i żadnej, która zostawiłaby przerwę krótszą niż Twoja najkrótsza usługa.",
+  "Settings.StartTimes.Submit": "Zapisz",
+  "Settings.StartTimes.Saved": "Ustawienie godzin rozpoczęcia zostało zapisane."
 }

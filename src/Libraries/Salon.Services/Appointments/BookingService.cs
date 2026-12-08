@@ -89,8 +89,9 @@ internal sealed class BookingService(
 
         // The same rules the client saw: working hours, other bookings, notice and advance limit, as of now. For several
         // services the whole visit has to fit, one service after another, each with its own person (ADR 0095, ADR 0096).
+        // A start on the grid or one a client may have been offered (ADR 0111) is accepted.
         var day = request.Start.InZone(zone).Date;
-        var plan = await availability.GetVisitPlanAsync([.. services.Select((s, i) => new VisitPart(s.Id, staffIds[i]))], day, day, cancellationToken).ConfigureAwait(false);
+        var plan = await availability.GetVisitPlanAsync([.. services.Select((s, i) => new VisitPart(s.Id, staffIds[i]))], day, day, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
         if (!plan.Any(s => s.Start == request.Start))
         {
             throw new SlotNoLongerAvailableException();
@@ -241,7 +242,7 @@ internal sealed class BookingService(
         // The same rules as a new booking, except that the time this visit holds now is free for it.
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
         var day = newStart.InZone(zone).Date;
-        var slots = await availability.GetSlotsAsync(appointment.ServiceId, staffMemberId, day, day, appointment.Id, cancellationToken).ConfigureAwait(false);
+        var slots = await availability.GetSlotsAsync(appointment.ServiceId, staffMemberId, day, day, appointment.Id, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
         if (!slots.Any(s => s.Start == newStart))
         {
             throw new SlotNoLongerAvailableException();
