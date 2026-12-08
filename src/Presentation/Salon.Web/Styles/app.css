@@ -639,16 +639,6 @@
     @apply border-brand ring-2 ring-brand ring-offset-2;
   }
 
-  /* The staff step (ADR 0104): the price list's rows, a face at the left of each; "anyone" has a drawn circle of
-     the same size. The answer already given, when the page is opened again, is the row in the brand's lightest shade. */
-  .staff-row-any {
-    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600;
-  }
-
-  .staff-rows .choice-card.is-on {
-    @apply bg-brand-mist;
-  }
-
   /* The foot of the time page (the owner, 2026-11-26): the total and Continue, close together, over a solid strip.
      On a phone it is fixed to the bottom of the screen and the whole page scrolls behind it — the services no
      longer scroll in a space of their own. From sm it sticks to the bottom of the window as the page scrolls. */

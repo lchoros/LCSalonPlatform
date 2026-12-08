@@ -54,3 +54,16 @@ person's.
   Worth it if the owner wants it.
 - A salon setting to go back to "time first, who with in the sheet": one line in `ChooseServiceViewModel.ServicePath`
   if the owner wants it.
+
+## Amended 2026-12-08: faces, and no prices
+
+The owner, on seeing the step live: "can we change this so it will look as before, no need for prices here ...
+previously you had nice circles, you just picked staff".
+
+- **The people are faces side by side**, the same circles as the time page's own sheet (ADR 0096): "Anyone available"
+  first, then each person who offers the service with their photograph or their initial, the name underneath. A tap on
+  a face answers. The rows like the price list's, with a "Choose" word at the right, are gone.
+- **The step names no price and no length.** The service is said by its name alone (and "Who would you like for …?"
+  for an added service). A person's own price and length, where people charge differently (ADR 0018), are said where
+  they were before this step existed: on the time page, once that person is chosen, and in the total.
+- Everything else of this ADR stands: the order of the steps, when the step is skipped, where each answer leads.
