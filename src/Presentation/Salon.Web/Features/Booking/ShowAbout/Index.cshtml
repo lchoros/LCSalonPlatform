@@ -79,7 +79,7 @@
                     @foreach (var day in Model.Week)
                     {
                         <tr data-testid="about-hours-day" data-day="@day.Day" aria-current="@Model.Current(day)" class="aria-[current=date]:font-semibold">
-                            <th scope="row" class="py-2 pr-4 text-left font-[inherit]">@AboutText.Day(T, day)</th>
+                            <th scope="row" class="py-2 pr-4 text-left [font-weight:inherit]">@AboutText.Day(T, day)</th>
                             <td class="py-2 text-right tabular-nums">@AboutText.Hours(T, day)</td>
                         </tr>
                     }

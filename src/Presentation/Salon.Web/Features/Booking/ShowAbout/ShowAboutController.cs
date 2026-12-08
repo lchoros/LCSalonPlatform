@@ -32,14 +32,8 @@ public static class AboutText
     /// <summary>"Open now · closes 18:00", "Closed now · opens at 09:30" or "Closed now · opens Tue 09:30".</summary>
     public static string Status(ILocalizationService localizer, OpenState state)
     {
-        ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(state);
-        return state switch
-        {
-            { IsOpen: true } => localizer.Format("Booking.About.OpenNow", state.Time.ToClockTime()),
-            { IsToday: true } => localizer.Format("Booking.About.OpensToday", state.Time.ToClockTime()),
-            _ => localizer.Format("Booking.About.OpensOn", localizer[$"Common.DayShort.{state.Day}"], state.Time.ToClockTime()),
-        };
+        return state.ToOpenStatus(localizer);
     }
 
     /// <summary>The class that colours the status: green while open, grey while closed.</summary>
