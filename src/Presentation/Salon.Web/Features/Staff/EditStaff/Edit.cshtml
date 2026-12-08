@@ -1,3 +1,4 @@
+@using Salon.Core.Staff
 @using Salon.Web.Features.Staff.EditStaff
 @model EditStaffCommand
 @{
@@ -38,6 +39,21 @@
             <input asp-for="Colour" type="color" aria-describedby="colour-hint colour-error" class="block h-11 w-20 cursor-pointer rounded-md border border-stone-300 bg-white p-1" />
             <p id="colour-hint" class="text-sm text-stone-500">@T["Staff.Create.ColourHint"]</p>
             <span asp-validation-for="Colour" id="colour-error" class="field-error"></span>
+        </div>
+
+        @* What clients read about the person on the team page (ADR 0109). *@
+        <div class="space-y-1">
+            <label asp-for="Title" class="field-label">@T["Staff.Edit.Role"]</label>
+            <input asp-for="Title" type="text" maxlength="@StaffMember.TitleMaxLength" autocomplete="off" aria-describedby="title-hint title-error" class="@inputClass" />
+            <p id="title-hint" class="text-sm text-stone-500">@T["Staff.Edit.RoleHint"]</p>
+            <span asp-validation-for="Title" id="title-error" class="field-error"></span>
+        </div>
+
+        <div class="space-y-1">
+            <label asp-for="Bio" class="field-label">@T["Staff.Edit.Bio"]</label>
+            <textarea asp-for="Bio" rows="5" maxlength="@StaffMember.BioMaxLength" aria-describedby="bio-hint bio-error" class="@inputClass"></textarea>
+            <p id="bio-hint" class="text-sm text-stone-500">@T.Format("Staff.Edit.BioHint", StaffMember.BioMaxLength)</p>
+            <span asp-validation-for="Bio" id="bio-error" class="field-error"></span>
         </div>
 
         <div class="flex min-h-11 items-center gap-3">

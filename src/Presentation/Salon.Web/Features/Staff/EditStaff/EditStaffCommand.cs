@@ -14,6 +14,8 @@ namespace Salon.Web.Features.Staff.EditStaff;
 /// <param name="Colour">Hex <c>#RRGGBB</c> as posted by <c>&lt;input type="color"&gt;</c>.</param>
 /// <param name="IsBookable">False for people who take no appointments themselves.</param>
 /// <param name="IsActive">False for people who are not active.</param>
-public sealed record EditStaffCommand(Guid Id, string DisplayName, string? Email, string? Phone, string Colour, bool IsBookable, bool IsActive) : ICommand<bool>
+/// <param name="Title">The role line on the team page (ADR 0109), "Hairdresser"; optional.</param>
+/// <param name="Bio">A few sentences on the team page (ADR 0109), plain text; optional.</param>
+public sealed record EditStaffCommand(Guid Id, string DisplayName, string? Email, string? Phone, string Colour, bool IsBookable, bool IsActive, string? Title = null, string? Bio = null) : ICommand<bool>
 {
 }

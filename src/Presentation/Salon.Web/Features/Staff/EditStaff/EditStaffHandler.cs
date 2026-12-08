@@ -32,6 +32,8 @@ public sealed class EditStaffHandler(
         staff.Colour = request.Colour.ToUpperInvariant();
         staff.IsBookable = request.IsBookable;
         staff.IsActive = request.IsActive;
+        staff.Title = StaffProfileRules.NormalizeTitle(request.Title);
+        staff.Bio = StaffProfileRules.NormalizeBio(request.Bio);
 
         await db.SaveChangesAsync(cancellationToken);
         return true;

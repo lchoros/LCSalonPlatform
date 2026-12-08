@@ -48,7 +48,8 @@ public class EditStaffProfileTests(SalonWebApplicationFactory factory) : IAsyncL
         html.ShouldContain("value=\"Colourist\"");
         html.ShouldContain("maxlength=\"60\"");
         html.ShouldContain("About this person");
-        html.ShouldContain(">Ten years of colour.\nBalayage.</textarea>");
+        // The tag helper writes a line break after the opening tag, which the browser drops.
+        html.ShouldContain("Ten years of colour.\nBalayage.</textarea>");
         html.ShouldContain("maxlength=\"400\"");
     }
 

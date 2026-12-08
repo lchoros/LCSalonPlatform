@@ -128,5 +128,12 @@
   "Staff.Photo.Removed": "Zdjęcie usunięte.",
   "Staff.Photo.Problem.Empty": "Najpierw wybierz zdjęcie.",
   "Staff.Photo.Problem.TooLarge": "To zdjęcie ma więcej niż {0} KB. Wybierz mniejsze: przycięta kopia albo zrzut ekranu zwykle wystarcza.",
-  "Staff.Photo.Problem.NotAPicture": "Ten plik nie jest zdjęciem JPEG, PNG ani WebP."
+  "Staff.Photo.Problem.NotAPicture": "Ten plik nie jest zdjęciem JPEG, PNG ani WebP.",
+  "Staff.Edit.Role": "Rola na stronie zespołu",
+  "Staff.Edit.RoleHint": "Opcjonalnie. To, co klienci czytają pod imieniem, na przykład Fryzjerka albo Starsza koloryzatorka.",
+  "Staff.Edit.Bio": "O tej osobie",
+  "Staff.Edit.BioHint": "Opcjonalnie. Kilka zdań na stronę zespołu, zwykły tekst, do {0} znaków.",
+  "Staff.Edit.Validation.TitleTooLong": "Rola może mieć najwyżej {0} znaków.",
+  "Staff.Edit.Validation.BioTooLong": "Użyj najwyżej {0} znaków.",
+  "Staff.Edit.Validation.PlainText": "Napisz zwykły tekst: znaczniki takie jak <b> nie są pokazywane na stronie."
 }
