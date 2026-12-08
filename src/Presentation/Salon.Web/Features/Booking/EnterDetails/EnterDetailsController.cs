@@ -176,7 +176,7 @@ public sealed class EnterDetailsController(
         var session = signIn.Current(Request);
         if (session is null || await SignedInAsync(cancellationToken) is not { } client)
         {
-            return Redirect(here);
+            return LocalRedirect(here);
         }
 
         Guid? booked;
@@ -194,7 +194,7 @@ public sealed class EnterDetailsController(
         {
             // Taken back between the page and the button (signed out elsewhere, the number changed): ask as anybody is asked.
             signIn.Clear(Request, Response);
-            return Redirect(here);
+            return LocalRedirect(here);
         }
 
         return Redirect(deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(appointmentId) : $"/book/done/{appointmentId}");

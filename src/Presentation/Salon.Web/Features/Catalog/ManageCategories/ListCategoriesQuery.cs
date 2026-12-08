@@ -16,6 +16,9 @@ public sealed record CategoryListItem(Guid Id, string Name, int SortOrder, bool 
 {
     /// <summary>The subcategories of a top-level category, in display order; always empty for a subcategory.</summary>
     public IReadOnlyList<CategoryListItem> Subcategories { get; init; } = [];
+
+    /// <summary>The page that files this category's services under its subcategories (ADR 0110); linked only when it has some.</summary>
+    public string FileServicesPath => $"/admin/services/categories/{Id}/file";
 }
 
 /// <param name="Categories">Top-level categories in display order; empty shows the empty state.</param>

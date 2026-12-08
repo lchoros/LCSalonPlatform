@@ -38,7 +38,7 @@ public sealed class SignOutController(
         // From the booking's last step: back to it, where the empty form says the rest.
         if (ClientPortalDefaults.SafeReturn(returnPath) is { } back)
         {
-            return Redirect(back);
+            return LocalRedirect(back);
         }
 
         SetFlash(localizer["ClientPortal.SignIn.SignedOut"]);
