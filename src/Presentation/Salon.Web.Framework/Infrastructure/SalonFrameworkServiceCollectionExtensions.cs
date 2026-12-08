@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -85,7 +86,15 @@ public static class SalonFrameworkServiceCollectionExtensions
 
         // Validation is FluentValidation's job (ADR 0003) with localized messages; MVC must not add its own English
         // "The X field is required." for non-nullable reference properties before the pipeline runs.
-        services.AddControllersWithViews(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+        //
+        // Every POST, PUT, PATCH and DELETE asks for the anti-forgery token unless its controller says otherwise in so
+        // many words ([IgnoreAntiforgeryToken]: the JSON booking API and the payment provider's webhook, which read no
+        // cookie). A form added without [ValidateAntiForgeryToken] is protected all the same.
+        services.AddControllersWithViews(o =>
+        {
+            o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+            o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        });
         services.Configure<RazorViewEngineOptions>(options =>
             options.ViewLocationExpanders.Add(new FeatureViewLocationExpander()));
 
