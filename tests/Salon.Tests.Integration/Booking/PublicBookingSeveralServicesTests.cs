@@ -44,18 +44,20 @@ public partial class PublicBookingTests
         using var host = SeveralServicesOn();
         using var client = ClientOn(host);
 
-        // More services come after a time is chosen for what is here (the owner, 2026-11-25).
+        // A service can be added before a time is chosen, so the time is chosen once, for the whole visit
+        // (the owner, 2026-12-08); only "who with" has to be answered first.
         var nineThirty = Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(_day.At(new LocalTime(9, 30)).InZoneStrictly(London).ToInstant()));
         var today = Iso(SystemClock.Instance.GetCurrentInstant().InZone(London).Date);
         var noTime = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff={_annaId}");
-        noTime.ShouldNotContain("data-testid=\"add-service\"");
-        noTime.ShouldContain("<a href=\"#finish-first\" class=\"add-service is-off\" data-testid=\"add-service-off\">", Case.Sensitive, "in sight and pale until a time is chosen; a tap says to finish this service first");
-        noTime.ShouldContain("<span>Please complete this service first: choose a time.</span>");
+        noTime.ShouldContain($"href=\"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&from={today}\" class=\"add-service\" data-testid=\"add-service\"", Case.Sensitive, "no time yet, and the list still opens");
+        noTime.ShouldNotContain("data-testid=\"add-service-off\"");
+        noTime.ShouldNotContain("data-testid=\"finish-first\"", Case.Sensitive, "who with is answered: nothing to finish first");
         noTime.ShouldContain("<span>Choose a time first.</span>");
+        noTime.ShouldNotContain("data-testid=\"time-gone\"", Case.Sensitive, "no time was asked for");
 
         var one = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&from={today}&staff={_annaId}&start={nineThirty}");
-        // The way to the list carries who with and the day; the time is chosen again once the visit is longer.
-        one.ShouldContain($"href=\"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&from={today}\" class=\"add-service\" data-testid=\"add-service\"");
+        // The way to the list carries who with, the day and the time tapped: it is kept while the longer visit fits.
+        one.ShouldContain($"href=\"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&from={today}&start={nineThirty}\" class=\"add-service\" data-testid=\"add-service\"");
         one.ShouldNotContain("data-testid=\"remove-service\"", Case.Sensitive, "one service is changed, not removed");
         one.ShouldContain("data-testid=\"summary-when\">09:30 – 10:00</p>");
 
@@ -63,6 +65,18 @@ public partial class PublicBookingTests
         var kept = await GetAsync(client, $"/book/{_serviceId}?also={colour}&with={_annaId}&staff={_annaId}&date={Iso(_day)}&from={today}&start={nineThirty}");
         LineTimes().Matches(kept).Select(m => m.Groups[1].Value).ShouldBe(["09:30 – 10:00", "10:00 – 10:45"]);
         kept.ShouldContain("data-testid=\"continue\"");
+        kept.ShouldNotContain("data-testid=\"time-gone\"");
+
+        // A time the longer visit does not fit (Anna finishes at 17:00; 16:30 holds a cut, not a cut and a colour):
+        // nothing is chosen, the page says so in a sentence, and Continue waits for another time.
+        var halfPastFour = Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(_day.At(new LocalTime(16, 30)).InZoneStrictly(London).ToInstant()));
+        var cutAlone = await GetAsync(client, $"/book/{_serviceId}?staff={_annaId}&date={Iso(_day)}&from={today}&start={halfPastFour}");
+        cutAlone.ShouldContain("data-testid=\"summary-when\">16:30 – 17:00</p>");
+        var tooLong = await GetAsync(client, $"/book/{_serviceId}?also={colour}&with={_annaId}&staff={_annaId}&date={Iso(_day)}&from={today}&start={halfPastFour}");
+        tooLong.ShouldContain("data-testid=\"time-gone\">16:30 is not free for everything you have chosen. Please choose another time.</p>");
+        tooLong.ShouldContain("data-testid=\"continue-off\"");
+        tooLong.ShouldNotContain("data-testid=\"continue\"");
+        LineTimes().Matches(tooLong).Select(m => m.Groups[1].Value).ShouldBe(["30 min", "45 min"]);
 
         var both = await GetAsync(client, $"/book/{_serviceId}?date={Iso(_day)}&staff={_annaId}&also={colour}&with={_annaId}");
 
@@ -108,10 +122,10 @@ public partial class PublicBookingTests
         list.ShouldNotContain($"href=\"/book/{_serviceId}\"", Case.Sensitive, "the service already chosen is not offered a second time");
         list.ShouldContain(">Add</span>");
 
-        // A day already chosen rides through the list to the booking with the service added; the time is chosen
-        // again after the staff step, as the visit is longer (ADR 0096, ADR 0104).
+        // A day and a time already chosen ride through the list and the staff step to the booking with the service
+        // added (the owner, 2026-12-08; ADR 0107): the time is chosen once, and kept while the longer visit fits.
         var carried = await GetAsync(client, $"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z");
-        carried.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}\" data-testid=\"book-service\"");
+        carried.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}&from={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z\" data-testid=\"book-service\"");
 
         // Without the switch the same address is the ordinary first step.
         using var plain = factory.ClientFor(HostA);
@@ -131,8 +145,8 @@ public partial class PublicBookingTests
 
         var list = await GetAsync(client, address);
 
-        // Each service of the booking in its order, with who does it, its price and its length; no time, which is
-        // chosen again on the time page (ADR 0096).
+        // Each service of the booking in its order, with who does it, its price and its length; the time is the
+        // time page's to say.
         VisitSoFar(list, "name").ShouldBe(["Cut", "Colour"]);
         VisitSoFarStaff(list).ShouldBe(["Anna", "Anna"]);
         VisitSoFar(list, "price").ShouldBe(["£20.00", "£30.00"]);
