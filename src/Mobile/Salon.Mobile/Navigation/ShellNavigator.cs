@@ -1,15 +1,17 @@
-using Salon.Mobile.Resources.Strings;
+using Salon.Mobile.Core.Booking;
+using Salon.Mobile.Core.Navigation;
 using Salon.Mobile.Screens;
-using Salon.Mobile.Screens.Contracts;
 
 namespace Salon.Mobile.Navigation;
 
 /// <summary>
-/// <see cref="INavigator"/> over Shell. The service list is the root; the other screens are pushed on it. Going to a
-/// screen that is already open underneath goes back to it (the code screen's "pick another time" returns to the time
-/// screen the client came from); the confirmation replaces everything but the root.
+/// The Core's <see cref="INavigator"/> over Shell. The service list is the root; the other screens are pushed on it.
+/// Going to a screen that is already open underneath goes back to it (the code screen's "pick another time" returns to
+/// the time screen the client came from); the confirmation replaces everything but the root. The service list is
+/// shown over the time screen while the visit is being added to (<see cref="BookingSession.IsAdding"/>), and as the
+/// root otherwise. Every move runs on the main thread.
 /// </summary>
-internal sealed class ShellNavigator : INavigator
+internal sealed class ShellNavigator(BookingSession session) : INavigator
 {
     public const string ServicesRoute = "services";
     public const string AddServiceRoute = "add";
@@ -27,58 +29,66 @@ internal sealed class ShellNavigator : INavigator
         Routing.RegisterRoute(DoneRoute, typeof(DonePage));
     }
 
-    public Task GoToAsync(AppScreen screen) => OnMainThread(() =>
+    public Task ShowServicesAsync()
+    {
+        return OnMainThread(() =>
+        {
+            if (!session.IsAdding)
+            {
+                return Shell.Current.GoToAsync($"//{ServicesRoute}");
+            }
+
+            var stack = Shell.Current.Navigation.NavigationStack;
+            return stack.Count > 1 && stack[^1] is ServicesPage ? Task.CompletedTask : Shell.Current.GoToAsync(AddServiceRoute);
+        });
+    }
+
+    public Task ShowTimeAsync()
+    {
+        return OnMainThread(() => BackToOrPush<TimePage>(TimeRoute));
+    }
+
+    public Task ShowDetailsAsync()
+    {
+        return OnMainThread(() => BackToOrPush<DetailsPage>(DetailsRoute));
+    }
+
+    public Task ShowCodeAsync()
+    {
+        return OnMainThread(() => BackToOrPush<CodePage>(CodeRoute));
+    }
+
+    public Task ShowDoneAsync()
+    {
+        return OnMainThread(() => Shell.Current.GoToAsync($"//{ServicesRoute}/{DoneRoute}"));
+    }
+
+    public Task OpenInBrowserAsync(Uri address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        return OnMainThread(() => Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
+    }
+
+    /// <summary>Back to the page when it is open underneath (pop what is above it), forward to it otherwise.</summary>
+    private static Task BackToOrPush<TPage>(string route)
+        where TPage : Page
     {
         var shell = Shell.Current;
-        switch (screen)
-        {
-            case AppScreen.Services:
-                return shell.GoToAsync($"//{ServicesRoute}");
-            case AppScreen.Done:
-                return shell.GoToAsync($"//{ServicesRoute}/{DoneRoute}");
-        }
-
-        // Back to it when it is open underneath: count the pages above it and pop that many.
         var stack = shell.Navigation.NavigationStack;
         for (var i = stack.Count - 1; i >= 1; i--)
         {
-            if (Is(stack[i], screen))
+            if (stack[i] is TPage)
             {
                 var above = stack.Count - 1 - i;
                 return above == 0 ? Task.CompletedTask : shell.GoToAsync(string.Join('/', Enumerable.Repeat("..", above)));
             }
         }
 
-        return shell.GoToAsync(Route(screen));
-    });
+        return shell.GoToAsync(route);
+    }
 
-    public Task BackAsync() => OnMainThread(() => Shell.Current.GoToAsync(".."));
-
-    public Task<bool> ConfirmDiscardAsync() => OnMainThread(() =>
-        Shell.Current.DisplayAlertAsync(AppResources.DiscardTitle, AppResources.DiscardText, AppResources.DiscardYes, AppResources.DiscardStay));
-
-    public Task OpenBrowserAsync(Uri address) => OnMainThread(() =>
-        Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred));
-
-    private static bool Is(Page page, AppScreen screen) => screen switch
+    private static Task OnMainThread(Func<Task> work)
     {
-        AppScreen.AddService => page is ServicesPage,
-        AppScreen.Time => page is TimePage,
-        AppScreen.Details => page is DetailsPage,
-        AppScreen.Code => page is CodePage,
-        _ => false,
-    };
-
-    private static string Route(AppScreen screen) => screen switch
-    {
-        AppScreen.AddService => AddServiceRoute,
-        AppScreen.Time => TimeRoute,
-        AppScreen.Details => DetailsRoute,
-        AppScreen.Code => CodeRoute,
-        _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
-    };
-
-    private static Task OnMainThread(Func<Task> work) => MainThread.InvokeOnMainThreadAsync(work);
-
-    private static Task<T> OnMainThread<T>(Func<Task<T>> work) => MainThread.InvokeOnMainThreadAsync(work);
+        return MainThread.InvokeOnMainThreadAsync(work);
+    }
 }

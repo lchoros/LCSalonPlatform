@@ -1,67 +1,70 @@
-using System.ComponentModel;
-using Salon.Mobile.Screens.Contracts;
+using Salon.Mobile.Core.Screens.Services;
 using Salon.Mobile.Screens.Parts;
 
 namespace Salon.Mobile.Screens;
 
 public partial class ServicesPage : ContentPage
 {
-    public ServicesPage(IServicesScreen screen)
+    public ServicesPage(ServicesScreen screen)
     {
         Screen = screen;
         BindingContext = screen;
         InitializeComponent();
+        CloseReadingButton.Command = new Command(async () => await Sheet.HideAsync(ReadingSheet));
     }
 
     /// <summary>The screen, for bindings inside item templates (RelativeSource to this page).</summary>
-    public IServicesScreen Screen { get; }
+    public ServicesScreen Screen { get; }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        Screen.PropertyChanged += OnScreenChanged;
-        await Screen.AppearingAsync();
+        await Screen.LoadAsync();
     }
 
     protected override void OnDisappearing()
     {
-        Screen.PropertyChanged -= OnScreenChanged;
+        ReadingSheet.IsVisible = false;
         base.OnDisappearing();
     }
 
     /// <summary>Android's back closes the sheet first, then leaves "add" mode for the booking.</summary>
     protected override bool OnBackButtonPressed()
     {
-        if (Screen.Reading is not null)
+        if (ReadingSheet.IsVisible)
         {
-            Screen.CloseReadingCommand.Execute(null);
+            _ = Sheet.HideAsync(ReadingSheet);
             return true;
         }
 
         if (Screen.IsAdding)
         {
-            Screen.BackCommand.Execute(null);
+            Screen.BackToBookingCommand.Execute(null);
             return true;
         }
 
         return base.OnBackButtonPressed();
     }
 
-    private void OnScreenChanged(object? sender, PropertyChangedEventArgs e)
+    private async void OnReadMore(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(IServicesScreen.Reading))
+        if ((sender as BindableObject)?.BindingContext is ServiceRow row)
         {
-            Dispatcher.Dispatch(async () =>
-            {
-                if (Screen.Reading is { } row)
-                {
-                    await Sheet.ShowAsync(ReadingSheet, row);
-                }
-                else
-                {
-                    await Sheet.HideAsync(ReadingSheet);
-                }
-            });
+            await Sheet.ShowAsync(ReadingSheet, row);
+        }
+    }
+
+    private async void OnCloseReading(object? sender, TappedEventArgs e)
+    {
+        await Sheet.HideAsync(ReadingSheet);
+    }
+
+    private async void OnChooseFromReading(object? sender, EventArgs e)
+    {
+        if (ReadingSheet.BindingContext is ServiceRow { OnlyOption: { } option })
+        {
+            await Sheet.HideAsync(ReadingSheet);
+            Screen.ChooseServiceCommand.Execute(option);
         }
     }
 }

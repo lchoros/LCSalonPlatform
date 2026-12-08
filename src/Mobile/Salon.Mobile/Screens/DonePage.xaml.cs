@@ -1,22 +1,22 @@
-using Salon.Mobile.Screens.Contracts;
+using Salon.Mobile.Core.Screens.Done;
 
 namespace Salon.Mobile.Screens;
 
 public partial class DonePage : ContentPage
 {
-    public DonePage(IDoneScreen screen)
+    public DonePage(DoneScreen screen)
     {
         Screen = screen;
         BindingContext = screen;
         InitializeComponent();
     }
 
-    public IDoneScreen Screen { get; }
+    public DoneScreen Screen { get; }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await Screen.AppearingAsync();
+        await Screen.LoadAsync();
     }
 
     /// <summary>The booking is made: back means a new one, never the code screen again.</summary>

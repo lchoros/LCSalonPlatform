@@ -50,26 +50,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Configuration travels inside the app (SalonAppOptions). A git-ignored appsettings.Local.json overrides it in
-         Debug builds only, for a dev host: { "BaseAddress": "https://localhost:7289" }. -->
+    <!-- Configuration travels inside the app (Configuration/AppSettings.cs). A git-ignored appsettings.Local.json
+         overrides it in Debug builds only: { "BaseAddress": "http://studio.localhost:5227" } for a dev host, or
+         { "Demo": true } for the made-up salon in Demo/ (docs/mobile/RUNNING.md). -->
     <EmbeddedResource Include="appsettings.json" LogicalName="Salon.Mobile.appsettings.json" />
     <EmbeddedResource Include="appsettings.Local.json" LogicalName="Salon.Mobile.appsettings.Local.json" Condition="'$(Configuration)' == 'Debug' and Exists('appsettings.Local.json')" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Every word on screen (en-GB, with pl-PL beside it). XAML refers to {x:Static r:AppResources.Key}, so a missing
-         key fails the build. The class is checked in and kept in step by Visual Studio's generator: generating it at
-         build time is too late for the WinUI XAML compiler's first pass, which compiles the C# before resources. -->
-    <EmbeddedResource Update="Resources\Strings\AppResources.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>AppResources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <Compile Update="Resources\Strings\AppResources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>AppResources.resx</DependentUpon>
-    </Compile>
-  </ItemGroup>
+  <!-- The words on screen come from the Core's dictionaries ({l:Word Key}); Resources/Strings/AppResources*.resx hold
+       only the few the Core does not have ({l:AppWord Key}), read through a ResourceManager in the salon's language.
+       tests/Salon.Tests.Mobile checks every key a page names against both. -->
 
   <ItemGroup>
     <!-- Central package management turns MAUI's implicit references off (DisableMauiImplicitPackageReferences), so
@@ -80,6 +70,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Libraries\Salon.Api.Contracts\Salon.Api.Contracts.csproj" />
+    <ProjectReference Include="..\Salon.Mobile.Core\Salon.Mobile.Core.csproj" />
   </ItemGroup>
 
 </Project>

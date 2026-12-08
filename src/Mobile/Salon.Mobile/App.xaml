@@ -11,20 +11,9 @@
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <f:PriceConverter x:Key="Price" />
-            <f:PriceAndDurationConverter x:Key="PriceAndDuration" />
-            <f:DurationConverter x:Key="Duration" />
-            <f:DateConverter x:Key="Date" />
-            <f:WhenConverter x:Key="When" />
-            <f:TimeRangeConverter x:Key="TimeRange" />
-            <f:StaffNameConverter x:Key="StaffName" />
             <f:InitialsConverter x:Key="Initials" />
-            <f:FilterNameConverter x:Key="FilterName" />
-            <f:PartOfDayConverter x:Key="PartOfDay" />
-            <f:TimeHintConverter x:Key="TimeHint" />
-            <f:AttemptsLeftConverter x:Key="AttemptsLeft" />
-            <f:SubmitTextConverter x:Key="SubmitText" />
             <f:HasValueConverter x:Key="HasValue" />
+            <f:SeveralConverter x:Key="Several" />
             <f:InvertConverter x:Key="Not" />
             <f:AllowedOpacityConverter x:Key="AllowedOpacity" />
         </ResourceDictionary>
