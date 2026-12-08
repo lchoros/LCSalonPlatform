@@ -372,6 +372,7 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         await settings.SaveAsync(new DailySummarySettings());
         await settings.SaveAsync(new Salon.Core.Payments.PaymentMethodSettings());
         await settings.SaveAsync(new PrivacyNoticeSettings());
+        await settings.SaveAsync(new LookSettings());
     }
 
     /// <summary>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (the phone offers the texted code
+     above the keyboard), the button, and under the field what was wrong (not six digits, or a wrong one with the
+     attempts left). A spent or expired code, or a time taken meanwhile, sends the client back to the time screen with
+     a message there. -->
+<ContentPage
+    x:Class="Salon.Mobile.Screens.CodePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:cc="clr-namespace:Salon.Mobile.Core.Screens.Code;assembly=Salon.Mobile.Core"
+    xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
+    xmlns:l="clr-namespace:Salon.Mobile.Localization"
+    x:DataType="cc:CodeScreen"
+    Title="{l:Word Code.Title}">
+
+    <Grid>
+        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
+            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
+                <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
+                <Label Grid.Column="1" Text="{l:Word Code.Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+            </Grid>
+
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="16,12,16,32" Spacing="16">
+                    <Label Text="{Binding SentText}" Style="{StaticResource Body}" />
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{l:Word Code.Label}" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}" MinimumHeightRequest="60">
+                            <Entry
+                                x:Name="CodeEntry"
+                                Text="{Binding Code}"
+                                Keyboard="Numeric"
+                                MaxLength="6"
+                                FontSize="28"
+                                CharacterSpacing="10"
+                                HorizontalTextAlignment="Center"
+                                ReturnType="Done"
+                                ReturnCommand="{Binding VerifyCommand}"
+                                SemanticProperties.Description="{l:Word Code.Label}" />
+                        </Border>
+                        <Label Text="{Binding CodeError}" Style="{StaticResource FieldError}" IsVisible="{Binding CodeError, Converter={StaticResource HasValue}}" />
+                    </VerticalStackLayout>
+
+                    <Grid>
+                        <Button Text="{l:Word Code.Submit}" Command="{Binding VerifyCommand}" Opacity="{Binding CanVerify, Converter={StaticResource AllowedOpacity}}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource White}" HorizontalOptions="End" Margin="0,0,16,0" SemanticProperties.Description="{l:AppWord Loading}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <!-- A passing message at the top: offline, too many codes, something unexpected. -->
+        <Border Style="{StaticResource Problem}" Margin="16,8" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <p:IconButton Grid.Column="1" Margin="0,-10,-10,-10" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>
