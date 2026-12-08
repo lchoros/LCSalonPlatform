@@ -34,8 +34,8 @@ In a Debug build the demo can also be switched on without the file: start the ap
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
 four people, six services, Sundays closed. Things to try:
 
-- **Ladies' cut and blow-dry** or **Gel manicure**: the staff step asks who with; Chloe charges more, so each person's
-  own price is on their row.
+- **Ladies' cut and blow-dry** or **Gel manicure**: the staff step asks who with, as faces; Chloe charges more, which
+  the time screen says once she is chosen (the staff step names no price, ADR 0104 amended).
 - **Brow shape and tint**: only Daniel does it, so the staff step is skipped and the time screen comes straight away.
 - The code is always **123456**; any other costs one of five attempts.
 - Nothing is kept after the app closes.
@@ -97,5 +97,3 @@ through the demo salon. They need no MAUI workload (the project is in Salon.slnx
 
 - Staff photos and the "Manage this booking" link are addresses on the salon's host; against a local host they point
   at `studio-20.localhost`, which the Android emulator's image loader and browser cannot reach.
-- The API names each person but not their own price and length; where people charge differently the staff step asks
-  availability once per person to show them (see `StaffScreen`).
