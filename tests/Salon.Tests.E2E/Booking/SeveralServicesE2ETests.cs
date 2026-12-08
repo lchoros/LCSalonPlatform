@@ -59,20 +59,17 @@ public class SeveralServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kest
         (await page.GetByTestId("service-name").TextContentAsync()).ShouldBe("Cut & blow-dry");
         (await page.GetByTestId("remove-service").CountAsync()).ShouldBe(0, "one service is changed, not removed");
 
-        // More services come after a time is chosen for what is here (the owner, 2026-11-25).
-        (await page.GetByTestId("add-service").CountAsync()).ShouldBe(0);
-        // "Add another service" is in sight but pale, and Continue grey; a tap on either says what is missing.
-        await Assertions.Expect(page.GetByTestId("finish-first")).ToBeHiddenAsync();
-        await page.GetByTestId("add-service-off").TapAsync();
-        await Assertions.Expect(page.GetByTestId("finish-first")).ToBeVisibleAsync();
-        (await page.GetByTestId("finish-first").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Please complete this service first: choose a time.");
-        await page.WaitForFunctionAsync("() => getComputedStyle(document.getElementById(\"finish-first\")).opacity === \"1\"");
+        // Continue is grey until a time is tapped; a tap on it says what is missing.
+        await Assertions.Expect(page.GetByTestId("pick-first")).ToBeHiddenAsync();
+        await page.GetByTestId("continue-off").TapAsync();
+        await Assertions.Expect(page.GetByTestId("pick-first")).ToBeVisibleAsync();
+        (await page.GetByTestId("pick-first").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Choose a time first.");
+        await page.WaitForFunctionAsync("() => getComputedStyle(document.getElementById(\"pick-first\")).opacity === \"1\"");
         await CaptureAsync(page, "book-pick-first-mobile-390.png");
-        await page.GetByTestId("slot").First.TapAsync();
-        await Assertions.Expect(page.GetByTestId("continue")).ToHaveCountAsync(1);
-        (await page.GetByTestId("summary-when").TextContentAsync()).ShouldNotBeNull().ShouldContain("–", Case.Sensitive, "a time is tapped: the card says from when to when");
 
-        // "Add another service" opens the same list; what is already chosen is not offered again.
+        // A service can be added before any time is chosen (the owner, 2026-12-08): the time is chosen once, at the
+        // end, for the whole visit. "Add another service" opens the same list; what is chosen is not offered again.
+        (await page.GetByTestId("add-service-off").CountAsync()).ShouldBe(0);
         await page.GetByTestId("add-service").TapAsync();
         await page.ReachAsync(url => url.Contains("add=", StringComparison.Ordinal));
         (await page.GetByTestId("adding-title").TextContentAsync()).ShouldBe("Add another service");
@@ -99,8 +96,7 @@ public class SeveralServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kest
         (await page.GetByTestId("line-price").AllTextContentsAsync()).ShouldBe(["£45.00", "£15.00"]);
         (await page.GetByTestId("summary-total").TextContentAsync()).ShouldBe("£60.00");
         (await page.GetByTestId("summary-duration").TextContentAsync()).ShouldBe("65 min");
-        // The time is not carried over (the owner, 2026-11-26): the visit is longer now, so each card shows its length
-        // again and the client chooses the time afresh.
+        // No time has been tapped yet: each card shows its length, and the one time is chosen now for both.
         (await page.GetByTestId("line-when").AllTextContentsAsync()).ShouldBe(["45 min", "20 min"]);
         // Each card says who does it; Continue is grey until a time is tapped.
         await Assertions.Expect(page.GetByTestId("continue-off")).ToHaveCountAsync(1);

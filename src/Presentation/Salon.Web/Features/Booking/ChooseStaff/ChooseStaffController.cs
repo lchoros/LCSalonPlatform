@@ -23,7 +23,7 @@ public sealed class ChooseStaffController(IDispatcher dispatcher, IVisitBasket b
     public const string LineParameter = "line";
 
     [HttpGet("{serviceId:guid}/staff")]
-    public async Task<IActionResult> Index(Guid serviceId, string? staff, string? also, string? with, string? date, string? from, int? line, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(Guid serviceId, string? staff, string? also, string? with, string? date, string? from, string? start, int? line, CancellationToken cancellationToken)
     {
         var anyone = string.Equals(staff, PublicBookingDefaults.AnyStaff, StringComparison.OrdinalIgnoreCase);
         Guid? staffId = Guid.TryParse(staff, out var id) ? id : null;
@@ -37,8 +37,9 @@ public sealed class ChooseStaffController(IDispatcher dispatcher, IVisitBasket b
         var lines = visit.Lines;
         var services = lines.Select(l => l.ServiceId).ToList();
         var answers = lines.Select(Answer).ToList();
-        // A day asked for on the way here (a message's "a time came up" link) is kept; the time itself is chosen after.
-        (string, string?)[] kept = [("date", Short(date)), ("from", Short(from))];
+        // A day asked for on the way here (a message's "a time came up" link) is kept, and so is a time already tapped
+        // on the time page before this service was added (ADR 0107): the time page keeps it if the visit still fits.
+        (string, string?)[] kept = [("date", Short(date)), ("from", Short(from)), ("start", Short(start))];
         var asked = line is { } named && named >= 0 && named < lines.Count && lines[named].Staff.Count > 1
             ? named
             : lines.ToList().FindIndex(l => l.NeedsStaffChoice);
