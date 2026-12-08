@@ -2,12 +2,12 @@
   "Booking.Confirmation": {
     "Sms": "Hi {{ClientFirstName}}, your {{ServiceName}} at {{SalonName}} is booked for {{AppointmentStart}}. Change or cancel: {{CancelUrl}}",
     "EmailSubject": "Your {{ServiceName}} at {{SalonName}} is booked",
-    "EmailBody": "Hi {{ClientFirstName}},\nYour {{ServiceName}} with {{StaffName}} at {{SalonName}} is booked for {{AppointmentStart}}.\nTo change or cancel it, use this link: {{CancelUrl}}\nSee you soon."
+    "EmailBody": "Hi {{ClientFirstName}},\nYour {{ServiceName}} with {{StaffName}} at {{SalonName}} is booked for {{AppointmentStart}}.\nTo change or cancel it, use this link: {{CancelUrl}}\nAll your bookings with us: {{MyBookingsUrl}}\nSee you soon."
   },
   "Booking.Reminder": {
     "Sms": "Reminder from {{SalonName}}: {{ServiceName}} on {{AppointmentStart}}. See you then.",
     "EmailSubject": "Reminder: your {{ServiceName}} at {{SalonName}}",
-    "EmailBody": "Hi {{ClientFirstName}},\nA quick reminder that your {{ServiceName}} with {{StaffName}} at {{SalonName}} is on {{AppointmentStart}}.\nIf your plans have changed, you can change or cancel it here: {{CancelUrl}}"
+    "EmailBody": "Hi {{ClientFirstName}},\nA quick reminder that your {{ServiceName}} with {{StaffName}} at {{SalonName}} is on {{AppointmentStart}}.\nIf your plans have changed, you can change or cancel it here: {{CancelUrl}}\nAll your bookings with us: {{MyBookingsUrl}}"
   },
   "Booking.Cancelled": {
     "Sms": "{{SalonName}}: your {{ServiceName}} on {{AppointmentStart}} has been cancelled. Rebook any time: {{BookingUrl}}",
@@ -33,5 +33,10 @@
     "Sms": "{{SalonName}}: {{ServiceName}} on {{AppointmentStart}} has come up and is kept for you until {{HeldUntil}}. Book it: {{BookingUrl}}",
     "EmailSubject": "A time is kept for you at {{SalonName}}",
     "EmailBody": "Hi {{ClientFirstName}},\nA time for {{ServiceName}} at {{SalonName}} has come up on {{AppointmentStart}}.\nIt is kept for you until {{HeldUntil}}. Book it here: {{BookingUrl}}"
+  },
+  "ClientPortal.Link": {
+    "Sms": "{{SalonName}}: your bookings: {{MyBookingsUrl}}",
+    "EmailSubject": "Your bookings at {{SalonName}}",
+    "EmailBody": "Hi {{ClientFirstName}},\nHere is your link to the visits you have booked at {{SalonName}}: {{MyBookingsUrl}}\nIt opens them on any device, with no password, and keeps working for 90 days after you last use it. Please do not forward this email.\nIf you did not ask for it, you can ignore this email."
   }
 }

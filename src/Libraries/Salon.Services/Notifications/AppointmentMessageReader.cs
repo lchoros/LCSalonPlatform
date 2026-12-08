@@ -76,6 +76,7 @@ public sealed class AppointmentMessageReader(SalonDbContext db, ITenantContext t
             staffName)
         {
             IsLaterPartOfVisit = laterPart,
+            ClientId = appointment.ClientId,
         };
     }
 }
@@ -104,4 +105,7 @@ public sealed record AppointmentMessageData(
     /// is sent for this one when the visit is booked or a reminder is due.
     /// </summary>
     public bool IsLaterPartOfVisit { get; init; }
+
+    /// <summary>The card the visit is for: whose personal link a message may carry (ADR 0113).</summary>
+    public Guid ClientId { get; init; }
 }

@@ -2,12 +2,12 @@
   "Booking.Confirmation": {
     "Sms": "Cześć {{ClientFirstName}}, Twoja wizyta ({{ServiceName}}) w {{SalonName}}: {{AppointmentStart}}. Odwołanie: {{CancelUrl}}",
     "EmailSubject": "Twoja wizyta ({{ServiceName}}) w {{SalonName}} jest zarezerwowana",
-    "EmailBody": "Cześć {{ClientFirstName}},\nTwoja wizyta ({{ServiceName}}) u {{StaffName}} w {{SalonName}} jest zarezerwowana na {{AppointmentStart}}.\nJeśli chcesz ją odwołać, skorzystaj z tego linku: {{CancelUrl}}\nDo zobaczenia."
+    "EmailBody": "Cześć {{ClientFirstName}},\nTwoja wizyta ({{ServiceName}}) u {{StaffName}} w {{SalonName}} jest zarezerwowana na {{AppointmentStart}}.\nJeśli chcesz ją odwołać, skorzystaj z tego linku: {{CancelUrl}}\nWszystkie Twoje wizyty u nas: {{MyBookingsUrl}}\nDo zobaczenia."
   },
   "Booking.Reminder": {
     "Sms": "Przypomnienie z {{SalonName}}: {{ServiceName}}, {{AppointmentStart}}. Do zobaczenia.",
     "EmailSubject": "Przypomnienie: {{ServiceName}} w {{SalonName}}",
-    "EmailBody": "Cześć {{ClientFirstName}},\nprzypominamy o Twojej wizycie ({{ServiceName}}) u {{StaffName}} w {{SalonName}}: {{AppointmentStart}}.\nJeśli plany się zmieniły, możesz ją odwołać tutaj: {{CancelUrl}}"
+    "EmailBody": "Cześć {{ClientFirstName}},\nprzypominamy o Twojej wizycie ({{ServiceName}}) u {{StaffName}} w {{SalonName}}: {{AppointmentStart}}.\nJeśli plany się zmieniły, możesz ją odwołać tutaj: {{CancelUrl}}\nWszystkie Twoje wizyty u nas: {{MyBookingsUrl}}"
   },
   "Booking.Cancelled": {
     "Sms": "{{SalonName}}: Twoja wizyta ({{ServiceName}}) {{AppointmentStart}} została odwołana. Nowy termin: {{BookingUrl}}",
@@ -33,5 +33,10 @@
     "Sms": "{{SalonName}}: wolny termin na {{ServiceName}}: {{AppointmentStart}}. Trzymamy go dla Ciebie do {{HeldUntil}}. Rezerwuj: {{BookingUrl}}",
     "EmailSubject": "Trzymamy dla Ciebie termin w {{SalonName}}",
     "EmailBody": "Cześć {{ClientFirstName}},\nZwolnił się termin na usługę {{ServiceName}} w {{SalonName}}: {{AppointmentStart}}.\nTrzymamy go dla Ciebie do {{HeldUntil}}. Zarezerwuj go tutaj: {{BookingUrl}}"
+  },
+  "ClientPortal.Link": {
+    "Sms": "{{SalonName}}: Twoje wizyty: {{MyBookingsUrl}}",
+    "EmailSubject": "Twoje wizyty w salonie {{SalonName}}",
+    "EmailBody": "Cześć {{ClientFirstName}},\noto Twój link do wizyt zarezerwowanych w {{SalonName}}: {{MyBookingsUrl}}\nOtwiera je na każdym urządzeniu, bez hasła, i działa przez 90 dni od ostatniego użycia. Nie przekazuj tej wiadomości dalej.\nJeśli to nie Ty prosiłeś(-aś) o link, zignoruj tę wiadomość."
   }
 }

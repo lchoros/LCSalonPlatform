@@ -3,6 +3,7 @@ using NodaTime;
 using Salon.Core.Cqrs;
 using Salon.Core.Messaging;
 using Salon.Core.Tenancy;
+using Salon.Services.ClientPortal;
 using Salon.Services.Localization;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
@@ -92,7 +93,8 @@ public sealed class PreviewMessageTemplateHandler(ITenantContext tenantContext, 
             DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId) ?? DateTimeZone.Utc,
             CultureInfo.GetCultureInfo(tenant.Culture),
             urls.CancelBookingUrl(tenant.Slug, MessagePreviewSamples.SampleLinkToken),
-            urls.BookingUrl(tenant.Slug));
+            urls.BookingUrl(tenant.Slug),
+            urls.SalonUrl(tenant.Slug, PersonalLinkSamplePath(request.Channel)));
 
         // Only what the message offers is filled in; anything else is marked, as saving refuses it (ADR 0098).
         var body = MessagePreviewRenderer.Render(definition, request.Body, samples);
@@ -102,6 +104,11 @@ public sealed class PreviewMessageTemplateHandler(ITenantContext tenantContext, 
             .ToArray();
         return new MessagePreview(subject, body, request.Channel == MessageChannel.Sms ? SmsLengthRules.Measure(body.Sent) : null, tags);
     }
+
+    /// <summary>The personal link (ADR 0113) is short in a text and full in an email, as the message will carry it.</summary>
+    private static string PersonalLinkSamplePath(MessageChannel channel) => channel == MessageChannel.Sms
+        ? ClientAccessLinkPaths.ShortPath(MessagePreviewSamples.SamplePersonalToken)
+        : ClientAccessLinkPaths.LinkPath(MessagePreviewSamples.SamplePersonalToken);
 }
 
 public sealed class SaveMessageTemplateHandler(IMessageTemplateService templates, ITenantContext tenantContext, ITenantLookup tenantLookup)
