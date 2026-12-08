@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Step 2, the time (ADR 0094, stages 5 and 6), bound to the Core's TimeScreen: one top line with the month, the
+     arrows and the way out; tall day tiles; Morning / Afternoon / Evening; the times in one sliding line; the service
+     cards scrolling in their own area; the total and Continue fixed at the bottom. Continue and "Add another service"
+     are always tappable: grey or pale from CanContinue / CanAddService, and a tap too early says what is missing in the
+     message at the top (ADR 0096). "Who with" is a white sheet over all of it. -->
+<ContentPage
+    x:Class="Salon.Mobile.Screens.TimePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ct="clr-namespace:Salon.Mobile.Core.Screens.Time;assembly=Salon.Mobile.Core"
+    xmlns:s="clr-namespace:Salon.Mobile.Screens"
+    xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
+    xmlns:l="clr-namespace:Salon.Mobile.Localization"
+    x:DataType="ct:TimeScreen"
+    Title="{l:Word Time.Title}">
+
+    <Grid>
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Padding="0,8,0,0">
+
+            <!-- The top line: the month as the title, the two arrows, the cross that asks first. -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2" Padding="16,0,6,0">
+                <Label Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" Text="{Binding MonthTitle}" />
+                <p:IconButton
+                    Grid.Column="1"
+                    Icon="{StaticResource IconChevronLeft}"
+                    Color="{StaticResource Brand}"
+                    Ring="{StaticResource BrandEdge}"
+                    Description="{l:Word Time.Earlier}"
+                    Command="{Binding EarlierCommand}"
+                    IsEnabled="{Binding CanGoEarlier}" />
+                <p:IconButton
+                    Grid.Column="2"
+                    Icon="{StaticResource IconChevronRight}"
+                    Color="{StaticResource Brand}"
+                    Ring="{StaticResource BrandEdge}"
+                    Description="{l:Word Time.Later}"
+                    Command="{Binding LaterCommand}"
+                    IsEnabled="{Binding CanGoLater}" />
+                <p:IconButton
+                    x:Name="LeaveButton"
+                    Grid.Column="3"
+                    Icon="{StaticResource IconClose}"
+                    Color="{StaticResource Ink}"
+                    Description="{l:Word Time.Leave}" />
+            </Grid>
+
+            <!-- Days, parts of the day and times: pale while an answer is on its way. -->
+            <VerticalStackLayout Grid.Row="1" Spacing="12">
+                <VerticalStackLayout.Triggers>
+                    <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding IsBusy}" Value="True">
+                        <Setter Property="Opacity" Value="0.45" />
+                    </DataTrigger>
+                </VerticalStackLayout.Triggers>
+
+                <ScrollView x:Name="DayStrip" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout x:Name="DayRow" Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Days}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="ct:DayModel">
+                                <Border
+                                    WidthRequest="64"
+                                    HeightRequest="80"
+                                    StrokeShape="RoundRectangle 14"
+                                    StrokeThickness="1"
+                                    Stroke="{StaticResource BrandEdge}"
+                                    BackgroundColor="{StaticResource White}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Screen.PickDayCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding HasTimes}" Value="False">
+                                            <Setter Property="Stroke" Value="{StaticResource DangerEdge}" />
+                                            <Setter Property="StrokeDashArray" Value="4,3" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="Stroke" Value="{StaticResource Brand}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <VerticalStackLayout VerticalOptions="Center" Spacing="6">
+                                        <Label Text="{Binding WeekdayText}" FontSize="12" TextColor="{StaticResource MutedInk}" HorizontalTextAlignment="Center">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Grid HorizontalOptions="Center">
+                                            <Label Text="{Binding DayNumberText}" Style="{StaticResource Strong}" FontSize="20" HorizontalTextAlignment="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding HasTimes}" Value="False">
+                                                        <Setter Property="TextColor" Value="{StaticResource MutedInk}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <!-- Struck through in red: a line of its own, as a label cannot colour its strike. -->
+                                            <BoxView HeightRequest="2" WidthRequest="30" Color="{StaticResource DangerStrike}" VerticalOptions="Center" IsVisible="{Binding HasTimes, Converter={StaticResource Not}}" />
+                                        </Grid>
+                                        <BoxView WidthRequest="20" HeightRequest="4" CornerRadius="2" Color="{StaticResource Free}" HorizontalOptions="Center">
+                                            <BoxView.Triggers>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding HasTimes}" Value="False">
+                                                    <Setter Property="Color" Value="Transparent" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="Color" Value="{StaticResource White}" />
+                                                </DataTrigger>
+                                            </BoxView.Triggers>
+                                        </BoxView>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+
+                <!-- Morning · Afternoon · Evening: only the parts that have a free time. -->
+                <Border
+                    Margin="16,0"
+                    Padding="4"
+                    BackgroundColor="{StaticResource CardFill}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    IsVisible="{Binding PartsOfDay, Converter={StaticResource HasValue}}">
+                    <FlexLayout Direction="Row" BindableLayout.ItemsSource="{Binding PartsOfDay}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="ct:PartOfDayTab">
+                                <Border
+                                    FlexLayout.Grow="1"
+                                    FlexLayout.Basis="0"
+                                    HeightRequest="44"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 9"
+                                    BackgroundColor="Transparent">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Screen.SelectPartOfDayCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding Label}" FontSize="14" TextColor="{StaticResource MutedInk}" HorizontalTextAlignment="Center" VerticalOptions="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Brand}" />
+                                                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </Border>
+
+                <!-- The times of that part, in one line that slides. -->
+                <ScrollView x:Name="TimeStrip" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" IsVisible="{Binding Times, Converter={StaticResource HasValue}}">
+                    <HorizontalStackLayout x:Name="TimeRow" Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Times}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="ct:TimeSlotModel">
+                                <Border
+                                    HeightRequest="44"
+                                    MinimumWidthRequest="72"
+                                    Padding="14,0"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12"
+                                    BackgroundColor="{StaticResource BrandMist}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Screen.PickTimeCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding LocalTime}" Style="{StaticResource Strong}" FontSize="15" TextColor="{StaticResource BrandDeep}" HorizontalTextAlignment="Center" VerticalOptions="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource White}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+
+                <Label Padding="16,0" Style="{StaticResource Muted}" Text="{Binding NoTimesText}" IsVisible="{Binding NoTimesText, Converter={StaticResource HasValue}}" />
+            </VerticalStackLayout>
+
+            <!-- A grey card per service of the visit, scrolling in its own area. -->
+            <ScrollView x:Name="CardScroll" Grid.Row="2">
+                <VerticalStackLayout Padding="16,4,16,16" Spacing="4">
+                    <VerticalStackLayout x:Name="CardList" Spacing="4" BindableLayout.ItemsSource="{Binding Cards}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="ct:VisitPartCard">
+                                <Grid Padding="0,12,12,0">
+                                    <Border Style="{StaticResource Card}">
+                                        <VerticalStackLayout Spacing="12">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                <VerticalStackLayout Spacing="2">
+                                                    <Label Text="{Binding Name}" Style="{StaticResource Strong}" />
+                                                    <Label Text="{Binding TimeOrDurationText}" Style="{StaticResource Small}" />
+                                                </VerticalStackLayout>
+                                                <Label Grid.Column="1" Text="{Binding PriceText}" Style="{StaticResource Strong}" />
+                                            </Grid>
+
+                                            <BoxView Style="{StaticResource Rule}" Color="{StaticResource LineStrong}" />
+
+                                            <!-- Who with: "Staff: [face] Anna  Change", or "Not chosen yet · Required  Choose", which stands out after a tap too early. -->
+                                            <Border Padding="8,0,0,0" Margin="-8,0,0,0" StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="Transparent">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsHighlighted}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
+                                                        <Setter Property="Stroke" Value="{StaticResource DangerEdge}" />
+                                                        <Setter Property="StrokeThickness" Value="1" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
+                                                    <Label Text="{l:Word Time.Staff}" Style="{StaticResource Small}" FontSize="14" VerticalOptions="Center" />
+                                                    <Border Grid.Column="1" WidthRequest="28" HeightRequest="28" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}" VerticalOptions="Center" IsVisible="{Binding StaffRequired, Converter={StaticResource Not}}">
+                                                        <Grid>
+                                                            <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="Uniform" Margin="6" IsVisible="{Binding StaffPhotoUrl, Converter={StaticResource HasValue}, ConverterParameter=not}" />
+                                                            <Image Source="{Binding StaffPhotoUrl}" Aspect="AspectFill" IsVisible="{Binding StaffPhotoUrl, Converter={StaticResource HasValue}}" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <HorizontalStackLayout Grid.Column="2" VerticalOptions="Center">
+                                                        <Label Text="{Binding StaffText}" FontSize="14" TextColor="{StaticResource InkSoft}" LineBreakMode="TailTruncation" />
+                                                        <Label Text="{l:AppWord Separator}" FontSize="14" TextColor="{StaticResource MutedInk}" IsVisible="{Binding StaffRequired}" />
+                                                        <Label Text="{l:Word Time.Required}" FontSize="14" TextColor="{StaticResource Danger}" FontFamily="{StaticResource FontMedium}" IsVisible="{Binding StaffRequired}" />
+                                                    </HorizontalStackLayout>
+                                                    <Button
+                                                        Grid.Column="3"
+                                                        Style="{StaticResource Link}"
+                                                        Text="{Binding StaffActionText}"
+                                                        IsVisible="{Binding CanChooseStaff}"
+                                                        Command="{Binding Screen.OpenStaffChoiceCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                                        CommandParameter="{Binding .}" />
+                                                </Grid>
+                                            </Border>
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <!-- A round cross at the corner takes the service out (only with more than one). -->
+                                    <p:IconButton
+                                        Margin="0,-12,-12,0"
+                                        HorizontalOptions="End"
+                                        VerticalOptions="Start"
+                                        DiscSize="28"
+                                        Icon="{StaticResource IconClose}"
+                                        Color="{StaticResource MutedInk}"
+                                        Disc="{StaticResource White}"
+                                        Ring="{StaticResource LineStrong}"
+                                        Description="{l:Word Time.Remove}"
+                                        IsVisible="{Binding Screen.Cards, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage, Converter={StaticResource Several}}"
+                                        Command="{Binding Screen.RemovePartCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                        CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <!-- Pale until allowed; a tap before then says why. -->
+                    <Label
+                        Style="{StaticResource LinkLabel}"
+                        FontSize="16"
+                        TextDecorations="None"
+                        MinimumHeightRequest="44"
+                        VerticalTextAlignment="Center"
+                        SemanticProperties.Description="{l:Word Time.AddService}"
+                        IsVisible="{Binding ShowAddService}"
+                        Opacity="{Binding CanAddService, Converter={StaticResource AllowedOpacity}}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="+ " />
+                                <Span Text="{l:Word Time.AddService}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding AddServiceCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Fixed at the bottom: the total and Continue, grey until allowed. -->
+            <Grid Grid.Row="3" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="12" Padding="16,0,16,16" BackgroundColor="{StaticResource White}">
+                <BoxView Grid.ColumnSpan="2" Style="{StaticResource Rule}" Margin="-16,0" />
+                <VerticalStackLayout Grid.Row="1" VerticalOptions="Center">
+                    <Label Text="{l:Word Time.Total}" Style="{StaticResource Strong}" FontSize="16" />
+                    <Label Text="{Binding ChosenTimeText}" Style="{StaticResource Small}" IsVisible="{Binding ChosenTimeText, Converter={StaticResource HasValue}}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                    <Label Text="{Binding TotalText}" Style="{StaticResource Strong}" FontSize="16" HorizontalTextAlignment="End" />
+                    <Label Text="{Binding TotalDurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
+                </VerticalStackLayout>
+                <Button Grid.Row="2" Grid.ColumnSpan="2" Text="{l:Word Time.Continue}" Command="{Binding ContinueCommand}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding CanContinue}" Value="False">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Disabled}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+        </Grid>
+
+        <!-- The first answer is on its way. -->
+        <ActivityIndicator Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" IsRunning="False" SemanticProperties.Description="{l:AppWord Loading}">
+            <ActivityIndicator.Triggers>
+                <MultiTrigger TargetType="ActivityIndicator">
+                    <MultiTrigger.Conditions>
+                        <BindingCondition Binding="{Binding IsBusy}" Value="True" />
+                        <BindingCondition Binding="{Binding HasAnswer}" Value="False" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="IsVisible" Value="True" />
+                    <Setter Property="IsRunning" Value="True" />
+                </MultiTrigger>
+            </ActivityIndicator.Triggers>
+        </ActivityIndicator>
+
+        <!-- The first answer never came: say why, and try again. -->
+        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+            <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
+            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+        </VerticalStackLayout>
+
+        <!-- What is missing after a tap too early, "that time has just gone", offline after a tap: at the top, over the content. -->
+        <Border Style="{StaticResource Problem}" Margin="16,56,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <p:IconButton Grid.Column="1" Margin="0,-10,-10,-10" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- Who with, for one service: full screen, white, the people side by side, "Anyone available" first. -->
+        <Grid x:Name="StaffSheetView" x:DataType="ct:StaffSheet" BindingContext="{x:Null}" Style="{StaticResource Sheet}" RowDefinitions="Auto,Auto,*" RowSpacing="8" Padding="16,8,6,16">
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="{Binding Title}" Style="{StaticResource Title}" VerticalOptions="Center" />
+                <p:IconButton
+                    Grid.Column="1"
+                    Icon="{StaticResource IconClose}"
+                    Color="{StaticResource Ink}"
+                    Description="{l:Word Common.Close}"
+                    Command="{Binding Screen.CloseStaffChoiceCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}" />
+            </Grid>
+            <Label Grid.Row="1" Padding="0,0,10,8" Text="{Binding Note}" Style="{StaticResource Small}" IsVisible="{Binding Note, Converter={StaticResource HasValue}}" />
+            <ScrollView Grid.Row="2">
+                <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Start" BindableLayout.ItemsSource="{Binding Options}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="ct:StaffOption">
+                            <VerticalStackLayout WidthRequest="100" Padding="4,8" Spacing="8">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Screen.ChooseStaffCommand, Source={RelativeSource AncestorType={x:Type s:TimePage}}, x:DataType=s:TimePage}"
+                                        CommandParameter="{Binding .}" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <Border
+                                    WidthRequest="72"
+                                    HeightRequest="72"
+                                    HorizontalOptions="Center"
+                                    StrokeShape="Ellipse"
+                                    StrokeThickness="2"
+                                    Stroke="{StaticResource Brand}"
+                                    BackgroundColor="{StaticResource White}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="Padding" Value="3" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Grid>
+                                        <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="22" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
+                                                    <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.4" IsVisible="{Binding IsAnyone}">
+                                            <Path.Triggers>
+                                                <DataTrigger TargetType="Path" Binding="{Binding IsChosen}" Value="True">
+                                                    <Setter Property="Stroke" Value="{StaticResource White}" />
+                                                </DataTrigger>
+                                            </Path.Triggers>
+                                        </Path>
+                                        <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" />
+                                    </Grid>
+                                </Border>
+                                <Label Text="{Binding Name}" FontSize="14" TextColor="{StaticResource InkSoft}" HorizontalTextAlignment="Center" MaxLines="2" LineBreakMode="WordWrap">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentPage>

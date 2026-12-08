@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <!-- Only the words the Core (src/Mobile/Salon.Mobile.Core/Localization) does not have; pages show them as
+       {l:AppWord Key}, in the salon's language like the Core's own words. A word the Core has is never repeated here. -->
+  <data name="AppName" xml:space="preserve">
+    <value>Rezerwacja</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Wczytywanie…</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Wstecz</value>
+  </data>
+  <data name="Categories" xml:space="preserve">
+    <value>Kategorie</value>
+  </data>
+  <data name="ReadMore" xml:space="preserve">
+    <value>Więcej</value>
+  </data>
+  <data name="BackToList" xml:space="preserve">
+    <value>Wróć do usług</value>
+  </data>
+  <data name="ShowOptions" xml:space="preserve">
+    <value>Pokaż warianty</value>
+  </data>
+  <data name="PrivacyAtForm" xml:space="preserve">
+    <value>Tego, co tu wpiszesz, używamy, aby zarezerwować wizytę i kontaktować się w jej sprawie.</value>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+</root>
