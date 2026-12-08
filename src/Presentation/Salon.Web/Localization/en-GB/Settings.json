@@ -300,5 +300,20 @@
   "Settings.GettingStarted.PrivacyNotice.Todo": "Read the privacy notice your clients see, then save it, as it is or in your own words.",
   "Settings.GettingStarted.Last.Title": "Last, look at it as a client",
   "Settings.GettingStarted.Last.Lead": "Open your booking page, choose a service and a time, and stop before the last step.",
-  "Settings.GettingStarted.Last.Link": "Open your booking page"
+  "Settings.GettingStarted.Last.Link": "Open your booking page",
+  "Settings.Nav.AboutUs": "About us",
+  "Settings.AboutUs.Title": "About us",
+  "Settings.AboutUs.Lead": "What your “About us” page tells clients. The address comes from the salon details and the opening hours from your team's working hours.",
+  "Settings.AboutUs.Open": "See the page as clients see it",
+  "Settings.AboutUs.Intro": "A few words about the salon (optional)",
+  "Settings.AboutUs.IntroHint": "Plain text, up to {0} characters. Line breaks are kept.",
+  "Settings.AboutUs.Amenities": "Facilities",
+  "Settings.AboutUs.SocialLink": "Your page on Facebook or Instagram (optional)",
+  "Settings.AboutUs.SocialLinkHint": "The whole address, for example https://www.facebook.com/yoursalon.",
+  "Settings.AboutUs.Submit": "Save",
+  "Settings.AboutUs.Saved": "The “About us” page has been saved.",
+  "Settings.AboutUs.Validation.IntroTooLong": "Use at most {0} characters.",
+  "Settings.AboutUs.Validation.IntroTags": "Write plain text: tags such as <b> are not shown on the page.",
+  "Settings.AboutUs.Validation.Amenity": "Tick facilities from the list.",
+  "Settings.AboutUs.Validation.SocialLink": "Enter the whole address of the page, starting with https://, for example https://www.facebook.com/yoursalon."
 }

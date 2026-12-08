@@ -300,5 +300,20 @@
   "Settings.GettingStarted.PrivacyNotice.Todo": "Przeczytaj informację o prywatności, którą widzą klienci, i zapisz ją bez zmian albo własnymi słowami.",
   "Settings.GettingStarted.Last.Title": "Na koniec spójrz jak klient",
   "Settings.GettingStarted.Last.Lead": "Otwórz stronę rezerwacji, wybierz usługę i godzinę i zatrzymaj się przed ostatnim krokiem.",
-  "Settings.GettingStarted.Last.Link": "Otwórz stronę rezerwacji"
+  "Settings.GettingStarted.Last.Link": "Otwórz stronę rezerwacji",
+  "Settings.Nav.AboutUs": "O nas",
+  "Settings.AboutUs.Title": "O nas",
+  "Settings.AboutUs.Lead": "Co strona „O nas” mówi klientom. Adres pochodzi z danych salonu, a godziny otwarcia z godzin pracy zespołu.",
+  "Settings.AboutUs.Open": "Zobacz stronę tak, jak widzą ją klienci",
+  "Settings.AboutUs.Intro": "Kilka słów o salonie (opcjonalnie)",
+  "Settings.AboutUs.IntroHint": "Zwykły tekst, do {0} znaków. Podziały wierszy zostają.",
+  "Settings.AboutUs.Amenities": "Udogodnienia",
+  "Settings.AboutUs.SocialLink": "Twoja strona na Facebooku lub Instagramie (opcjonalnie)",
+  "Settings.AboutUs.SocialLinkHint": "Pełny adres, na przykład https://www.facebook.com/twojsalon.",
+  "Settings.AboutUs.Submit": "Zapisz",
+  "Settings.AboutUs.Saved": "Strona „O nas” została zapisana.",
+  "Settings.AboutUs.Validation.IntroTooLong": "Użyj najwyżej {0} znaków.",
+  "Settings.AboutUs.Validation.IntroTags": "Napisz zwykły tekst: znaczniki takie jak <b> nie są pokazywane na stronie.",
+  "Settings.AboutUs.Validation.Amenity": "Zaznacz udogodnienia z listy.",
+  "Settings.AboutUs.Validation.SocialLink": "Podaj pełny adres strony zaczynający się od https://, na przykład https://www.facebook.com/twojsalon."
 }
