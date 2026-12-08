@@ -587,6 +587,16 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         await act(scope.ServiceProvider);
     }
 
+    /// <summary>
+    /// Delivers the events waiting in the outbox, as the scheduled task would (jobs are off in the test host): the
+    /// confirmation of a booking that was just made, for a walk that reads it from the recording sender.
+    /// </summary>
+    public async Task DispatchEventsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<Salon.Services.Events.IOutboxDispatcher>().DispatchPendingAsync();
+    }
+
     /// <summary>The name of the salon's first person who takes bookings, as a diary file from the old system would write it.</summary>
     public async Task<string> FirstStaffNameAsync(Guid tenantId)
     {
