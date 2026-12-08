@@ -223,6 +223,20 @@
     @apply space-y-2 border-t border-stone-200 pt-3;
   }
 
+  /* Filing a category's services under its subcategories (ADR 0110): a service's name, its badges, then its picker. */
+  .filing-row {
+    @apply space-y-2 p-4;
+  }
+
+  /* A small word next to a name: "Suggested", "Not in use". Colour plus text, never colour alone. */
+  .badge {
+    @apply inline-block rounded bg-stone-100 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-stone-600;
+  }
+
+  .badge-suggested {
+    @apply bg-amber-100 font-semibold text-amber-900;
+  }
+
   /* A subcategory heading inside a category's group on the admin services list (ADR 0101): smaller than the group's. */
   .subgroup-heading {
     @apply flex flex-wrap items-center gap-2 pt-1 text-sm font-semibold uppercase tracking-wide text-stone-600;
