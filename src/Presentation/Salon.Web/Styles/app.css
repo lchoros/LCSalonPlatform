@@ -16,6 +16,85 @@
   --color-brand-edge: #c6c1f9; /* resting borders */
   --color-brand-soft: #e7e5fd; /* filled chips, circles */
   --color-brand-mist: #f4f3fe; /* hover washes */
+  --color-brand-pale: #6d5ce8; /* text as pale as it goes and still reads (4.6 to 1) */
+}
+
+/* The salon's button colour (ADR 0105): the owner picks one in Settings, the layout puts it on <html> as data-accent,
+   and every brand shade above is swapped for that colour's. Purple is the theme itself, repeated here so a sample
+   button can wear it on a page that wears another. Each set keeps the checks the purple passes: white on brand and
+   brand on soft and mist at 4.5 to 1 or more, pale at 4.6 on the page. Tiles and the hairline keep their own colours. */
+@layer base {
+  [data-accent="purple"] {
+    --color-brand: #5b3fe0;
+    --color-brand-strong: #4a30c4;
+    --color-brand-bright: #6f57ea;
+    --color-brand-deep: #241f6b;
+    --color-brand-line: #a19af3;
+    --color-brand-edge: #c6c1f9;
+    --color-brand-soft: #e7e5fd;
+    --color-brand-mist: #f4f3fe;
+    --color-brand-pale: #6d5ce8;
+  }
+
+  [data-accent="lavender"] {
+    --color-brand: #6a5aa8;
+    --color-brand-strong: #574a8a;
+    --color-brand-bright: #7c6eb2;
+    --color-brand-deep: #282240;
+    --color-brand-line: #b5add4;
+    --color-brand-edge: #d2cee5;
+    --color-brand-soft: #eae8f3;
+    --color-brand-mist: #f6f5fa;
+    --color-brand-pale: #7667af;
+  }
+
+  [data-accent="sage"] {
+    --color-brand: #406d59;
+    --color-brand-strong: #345949;
+    --color-brand-bright: #577f6d;
+    --color-brand-deep: #182922;
+    --color-brand-line: #a0b6ac;
+    --color-brand-edge: #c6d3cd;
+    --color-brand-soft: #e4ebe8;
+    --color-brand-mist: #f4f6f5;
+    --color-brand-pale: #517a68;
+  }
+
+  [data-accent="blue"] {
+    --color-brand: #3d6a96;
+    --color-brand-strong: #32577b;
+    --color-brand-bright: #547ca3;
+    --color-brand-deep: #172839;
+    --color-brand-line: #9eb5cb;
+    --color-brand-edge: #c5d2e0;
+    --color-brand-soft: #e4eaf0;
+    --color-brand-mist: #f3f6f9;
+    --color-brand-pale: #4b749d;
+  }
+
+  [data-accent="rose"] {
+    --color-brand: #9c4a66;
+    --color-brand-strong: #803d54;
+    --color-brand-bright: #a86078;
+    --color-brand-deep: #3b1c27;
+    --color-brand-line: #cea5b3;
+    --color-brand-edge: #e1c9d1;
+    --color-brand-soft: #f1e6ea;
+    --color-brand-mist: #f9f4f6;
+    --color-brand-pale: #a55a74;
+  }
+
+  [data-accent="charcoal"] {
+    --color-brand: #3b4049;
+    --color-brand-strong: #30343c;
+    --color-brand-bright: #53575f;
+    --color-brand-deep: #16181c;
+    --color-brand-line: #9da0a4;
+    --color-brand-edge: #c4c6c8;
+    --color-brand-soft: #e4e4e6;
+    --color-brand-mist: #f3f4f4;
+    --color-brand-pale: #6e7278;
+  }
 }
 
 /* MVC marks a field whose ModelState has errors with this class; style it like the red message under it. */
@@ -736,12 +815,21 @@
     @apply border-slate-200 bg-slate-200 text-slate-600 shadow-none hover:bg-slate-200;
   }
 
+  /* One colour on the button-colour settings page (ADR 0105): the radio, its name and a sample button in it. */
+  .colour-choice {
+    @apply flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-stone-200 bg-white px-3 py-2;
+  }
+
+  .colour-choice:has(:checked) {
+    @apply border-brand bg-brand-mist;
+  }
+
   /* "Add another service" before it can be used: in sight, pale (the owner, 2026-11-25). */
   .add-service.is-off {
     @apply border-0 font-normal hover:no-underline;
     background: none;
     /* As pale as the brand goes while still readable on the page (4.6 to 1). */
-    color: #6d5ce8;
+    color: var(--color-brand-pale);
   }
 
   /* What is still missing, over the top of the page, shown by the link that was tapped too early. */
