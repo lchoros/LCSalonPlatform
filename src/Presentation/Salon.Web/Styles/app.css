@@ -1597,6 +1597,38 @@
     display: block;
   }
 
+  /* The menu of a salon's public pages (ADR 0108): a row of links under the salon's name, the page you are on
+     underlined in the brand. It sits on the header's bottom line and slides sideways on a narrow phone. */
+  .public-menu {
+    @apply -mx-3 -mb-2 flex basis-full gap-1 overflow-x-auto [scrollbar-width:none];
+  }
+
+  .public-menu-link {
+    @apply inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-semibold text-stone-600 transition-colors hover:border-brand-edge hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand;
+  }
+
+  .public-menu-link[aria-current=page] {
+    @apply border-brand text-brand;
+  }
+
+  /* "Open now" or "Closed now" on the About us page (ADR 0108): a dot in front, green while open. */
+  .about-status {
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-stone-700;
+  }
+
+  .about-status::before {
+    content: "";
+    @apply size-2.5 shrink-0 rounded-full bg-stone-400;
+  }
+
+  .about-status.is-open {
+    @apply text-emerald-800;
+  }
+
+  .about-status.is-open::before {
+    @apply bg-emerald-600;
+  }
+
   /* A section of a page: a white surface with the thin border and glow; give it an accent to make it stand out. */
   .panel {
     @apply rounded-xl p-4;

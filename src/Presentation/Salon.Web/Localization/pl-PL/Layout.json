@@ -14,5 +14,8 @@
   "Layout.Nav.Reports": "Raporty",
   "Layout.Nav.Products": "Produkty",
   "Layout.Privacy": "Jak używamy Twoich danych",
-  "Layout.MyBookings": "Moje wizyty"
+  "Layout.MyBookings": "Moje wizyty",
+  "Layout.PublicMenu.Label": "Strony salonu",
+  "Layout.PublicMenu.Services": "Usługi",
+  "Layout.PublicMenu.About": "O nas"
 }

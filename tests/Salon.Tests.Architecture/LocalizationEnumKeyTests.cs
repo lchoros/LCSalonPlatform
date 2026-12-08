@@ -189,4 +189,18 @@ public partial class LocalizationResourceTests
             expected.Where(key => !known.ContainsKey(key)).ShouldBeEmpty(culture);
         }
     }
+
+    [Fact]
+    public void Every_facility_of_the_about_us_page_has_its_name_in_both_languages()
+    {
+        // ADR 0108: the page and the settings form both name a facility by its member.
+        var expected = AboutRules.All.Select(amenity => $"Booking.About.Amenity.{amenity}").ToList();
+        expected.Count.ShouldBe(Enum.GetValues<Amenities>().Length - 1, "every facility but None is on the list");
+
+        foreach (var culture in new[] { SupportedCultures.EnGb, SupportedCultures.PlPl })
+        {
+            var known = Resources.Value[culture];
+            expected.Where(key => !known.ContainsKey(key)).ShouldBeEmpty(culture);
+        }
+    }
 }
