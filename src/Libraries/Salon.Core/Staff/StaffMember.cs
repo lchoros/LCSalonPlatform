@@ -18,6 +18,12 @@ public partial class StaffMember : BaseEntity, ITenantEntity
     public const int PhoneMaxLength = 30;
     public const int ColourLength = 7;
 
+    /// <summary>The role line on the team page (ADR 0109), "Hairdresser".</summary>
+    public const int TitleMaxLength = 60;
+
+    /// <summary>A few sentences on the team page (ADR 0109); a line break counts as one character.</summary>
+    public const int BioMaxLength = 400;
+
     /// <summary>Warm grey (Tailwind stone-500): neutral until the salon picks a colour.</summary>
     public const string DefaultColour = "#78716C";
 
@@ -60,6 +66,12 @@ public partial class StaffMember : BaseEntity, ITenantEntity
 
     /// <summary>Percent of the products sold on the person's visits the salon pays them (ADR 0059); null for none.</summary>
     public decimal? ProductCommissionPercent { get; set; }
+
+    /// <summary>The role line clients read on the team page (ADR 0109), "Hairdresser"; null for none.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>A few sentences clients read on the team page (ADR 0109), plain text with its line breaks; null for none.</summary>
+    public string? Bio { get; set; }
 
     /// <summary>True for <c>#RRGGBB</c> in either case; the entity stores the upper-case form.</summary>
     public static bool IsValidColour(string? colour) => colour is not null && ColourPattern().IsMatch(colour);

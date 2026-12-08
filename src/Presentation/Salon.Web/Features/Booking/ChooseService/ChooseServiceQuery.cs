@@ -2,6 +2,8 @@ using NodaTime;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 using Salon.Core.Paging;
+using Salon.Core.Staff;
+using Salon.Web.Framework.Booking;
 
 namespace Salon.Web.Features.Booking.ChooseService;
 
@@ -18,7 +20,11 @@ namespace Salon.Web.Features.Booking.ChooseService;
 /// ADR 0096): a wide screen shows them in a card beside the list (ADR 0094, "The wide screen"). Null on the ordinary
 /// first step.
 /// </param>
-public sealed record ChooseServiceQuery(Guid? CategoryId = null, string? Search = null, int? Page = null, bool Popular = false, IReadOnlyList<VisitPick>? Visit = null) : IQuery<ServiceChoice>;
+/// <param name="StaffId">
+/// "Book with Anna" (ADR 0109): only what this person offers, at their own price. An id that is not an active, bookable
+/// person of this salon narrows nothing.
+/// </param>
+public sealed record ChooseServiceQuery(Guid? CategoryId = null, string? Search = null, int? Page = null, bool Popular = false, IReadOnlyList<VisitPick>? Visit = null, Guid? StaffId = null) : IQuery<ServiceChoice>;
 
 /// <summary>One service of a booking already begun, as the address says it.</summary>
 /// <param name="Staff">Who does it: a person's id, "any" for anyone available, or null where nothing is said yet (ADR 0096).</param>
@@ -82,6 +88,22 @@ public sealed record ServiceChoice(
     /// service that is not bookable any more is left out. Empty on the ordinary first step.
     /// </summary>
     public IReadOnlyList<VisitPart> Visit { get; init; } = [];
+
+    /// <summary>The person the list is narrowed to (ADR 0109); null for the whole list.</summary>
+    public BookingWith? With { get; init; }
+}
+
+/// <summary>"Book with Anna" from the team page (ADR 0109): the one person the list is narrowed to.</summary>
+public sealed record BookingWith(Guid StaffId, string Name)
+{
+    /// <summary>"Anna" for "Booking with Anna".</summary>
+    public string FirstName => StaffProfileRules.FirstName(Name);
+
+    /// <summary>What the list keeps in its own addresses (search, tiles, pages) to stay narrowed.</summary>
+    public IReadOnlyList<(string Name, string? Value)> Carried => [(PublicBookingDefaults.StaffParameter, StaffId.ToString())];
+
+    /// <summary>The time page of a service with this person: the staff step (ADR 0104) has nothing left to ask.</summary>
+    public string TimePath(Guid serviceId) => $"{PublicBookingDefaults.BookPath}/{serviceId}?{PublicBookingDefaults.StaffParameter}={StaffId}";
 }
 
 /// <param name="Accent">Which of the five accent colours the category carries on this page.</param>

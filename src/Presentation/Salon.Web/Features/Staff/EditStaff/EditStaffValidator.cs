@@ -28,6 +28,21 @@ public sealed class EditStaffValidator : AbstractValidator<EditStaffCommand>
             .Must(phone => string.IsNullOrWhiteSpace(phone) || phone.Trim().Length <= StaffMember.PhoneMaxLength)
             .WithMessage(_ => localizer.Format("Staff.Create.Validation.PhoneTooLong", StaffMember.PhoneMaxLength));
 
+        // What the team page says (ADR 0109): plain text, a line break counting as one character.
+        RuleFor(c => c.Title)
+            .Cascade(CascadeMode.Stop)
+            .Must(StaffProfileRules.TitleFits)
+            .WithMessage(_ => localizer.Format("Staff.Edit.Validation.TitleTooLong", StaffMember.TitleMaxLength))
+            .Must(title => !StaffProfileRules.HasTags(title))
+            .WithMessage(_ => localizer["Staff.Edit.Validation.PlainText"]);
+
+        RuleFor(c => c.Bio)
+            .Cascade(CascadeMode.Stop)
+            .Must(StaffProfileRules.BioFits)
+            .WithMessage(_ => localizer.Format("Staff.Edit.Validation.BioTooLong", StaffMember.BioMaxLength))
+            .Must(bio => !StaffProfileRules.HasTags(bio))
+            .WithMessage(_ => localizer["Staff.Edit.Validation.PlainText"]);
+
         RuleFor(c => c.Colour)
             .Must(StaffMember.IsValidColour)
             .WithMessage(_ => localizer["Staff.Create.Validation.ColourInvalid"]);

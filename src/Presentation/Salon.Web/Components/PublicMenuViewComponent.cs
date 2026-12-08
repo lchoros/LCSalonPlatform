@@ -5,8 +5,8 @@ using Salon.Web.Framework.Booking;
 namespace Salon.Web.Components;
 
 /// <summary>
-/// The menu of a salon's public pages (ADR 0108): the services, which are the booking's first step (ADR 0094), and
-/// "About us". The layout asks for it on a salon's address outside a booking's focused steps and outside the back
+/// The menu of a salon's public pages (ADR 0108): the services, which are the booking's first step (ADR 0094),
+/// "About us" and the team (ADR 0109). The layout asks for it on a salon's address outside a booking's focused steps and outside the back
 /// office; the staff sign-in pages under <c>/account</c> are the back office's door and do not show it either. A view
 /// component, not a slice: it links several slices and none may reference another.
 /// </summary>
@@ -17,6 +17,7 @@ public sealed class PublicMenuViewComponent : ViewComponent
     [
         new("services", PublicBookingDefaults.BookPath, "Layout.PublicMenu.Services"),
         new("about", "/about", "Layout.PublicMenu.About"),
+        new("team", "/team", "Layout.PublicMenu.Team"),
     ];
 
     /// <summary>False for the back office and the staff sign-in pages.</summary>

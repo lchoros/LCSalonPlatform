@@ -128,5 +128,12 @@
   "Staff.Photo.Removed": "Photo removed.",
   "Staff.Photo.Problem.Empty": "Choose a picture first.",
   "Staff.Photo.Problem.TooLarge": "That picture is larger than {0} KB. Choose a smaller one: a cropped copy or a screenshot of it is usually small enough.",
-  "Staff.Photo.Problem.NotAPicture": "That file is not a JPEG, PNG or WebP picture."
+  "Staff.Photo.Problem.NotAPicture": "That file is not a JPEG, PNG or WebP picture.",
+  "Staff.Edit.Role": "Role line on the team page",
+  "Staff.Edit.RoleHint": "Optional. What clients read under the name, for example Hairdresser or Senior colourist.",
+  "Staff.Edit.Bio": "About this person",
+  "Staff.Edit.BioHint": "Optional. A few sentences for the team page, plain text, up to {0} characters.",
+  "Staff.Edit.Validation.TitleTooLong": "The role line can have at most {0} characters.",
+  "Staff.Edit.Validation.BioTooLong": "Use at most {0} characters.",
+  "Staff.Edit.Validation.PlainText": "Write plain text: tags such as <b> are not shown on the page."
 }
