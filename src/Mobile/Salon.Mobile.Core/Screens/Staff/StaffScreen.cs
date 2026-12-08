@@ -13,13 +13,11 @@ namespace Salon.Mobile.Core.Screens.Staff;
 /// is owed, with "Anyone available" first and then each person who offers it. A tap answers and goes on to the time
 /// screen. Where there is nothing to ask (one person or nobody offers it, or it is answered already) the step goes on
 /// by itself. The server decides who offers what: the step reads it from an availability answer asked without a time,
-/// so nobody is left out for being busy at a time the client has not picked yet.
+/// so nobody is left out for being busy at a time the client has not picked yet. One call, nothing more.
 /// </summary>
 /// <remarks>
-/// The API names each person but not their own price and length (<see cref="StaffItem"/>). Where people charge
-/// differently (the part's price is "from") the step asks availability once more per person, with that person chosen,
-/// and reads the part's price and length from it; a person whose answer does not come is still offered, without a
-/// price. Where everybody charges the same nothing more is asked.
+/// The step names no price and no length (the owner, 2026-12-08; ADR 0104, amended): the service by its name, the
+/// people as faces. A person's own price is said on the time screen once they are chosen, and in the total.
 /// </remarks>
 public sealed class StaffScreen : ObservableObject
 {
@@ -33,8 +31,6 @@ public sealed class StaffScreen : ObservableObject
     private string? _errorMessage;
     private string _title = string.Empty;
     private string _serviceName = string.Empty;
-    private string _priceText = string.Empty;
-    private string _durationText = string.Empty;
     private IReadOnlyList<StaffChoice> _choices = [];
 
     public StaffScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text)
@@ -85,25 +81,11 @@ public sealed class StaffScreen : ObservableObject
         private set => SetProperty(ref _title, value);
     }
 
-    /// <summary>The service in the grey card.</summary>
+    /// <summary>The service the answer is for, by its name alone.</summary>
     public string ServiceName
     {
         get => _serviceName;
         private set => SetProperty(ref _serviceName, value);
-    }
-
-    /// <summary>"£45.00", or "from £60.00" where people charge differently.</summary>
-    public string PriceText
-    {
-        get => _priceText;
-        private set => SetProperty(ref _priceText, value);
-    }
-
-    /// <summary>"45 min".</summary>
-    public string DurationText
-    {
-        get => _durationText;
-        private set => SetProperty(ref _durationText, value);
     }
 
     /// <summary>"Anyone available" first, then each person who offers the service, in the server's order.</summary>
@@ -166,16 +148,9 @@ public sealed class StaffScreen : ObservableObject
             return;
         }
 
-        var part = answer.Parts[index];
-        var offers = part.PriceIsFrom ? await OffersAsync(parts, index, part.Staff).ConfigureAwait(true) : [];
-        if (load != _load)
-        {
-            return;
-        }
-
         IsBusy = false;
         _partIndex = index;
-        Show(answer, part, index, offers);
+        Show(answer.Parts[index], index);
     }
 
     public Task RetryAsync()
@@ -230,45 +205,13 @@ public sealed class StaffScreen : ObservableObject
         return -1;
     }
 
-    /// <summary>Each person's own price and length, read from the part with that person chosen; one call each, together.</summary>
-    private async Task<Dictionary<Guid, VisitPartItem>> OffersAsync(List<VisitPartRequest> parts, int index, IReadOnlyList<StaffItem> people)
-    {
-        var calls = people.Select(async person =>
-        {
-            var asked = parts.Take(index + 1).ToList();
-            asked[index] = asked[index] with { Staff = person.Id.ToString() };
-            var result = await _api.GetAvailabilityAsync(new AvailabilityRequest(asked)).ConfigureAwait(true);
-            return (person.Id, Part: result.IsOk && index < result.Value.Parts.Count && result.Value.Parts[index].StaffId == person.Id ? result.Value.Parts[index] : null);
-        });
-
-        var answers = await Task.WhenAll(calls).ConfigureAwait(true);
-        return answers.Where(a => a.Part is not null).ToDictionary(a => a.Id, a => a.Part!);
-    }
-
-    private void Show(Availability answer, VisitPartItem part, int index, Dictionary<Guid, VisitPartItem> offers)
+    private void Show(VisitPartItem part, int index)
     {
         Title = index == 0 ? Text[TextKeys.StaffTitle] : Text.Format(TextKeys.StaffTitleFor, part.Name);
         ServiceName = part.Name;
-        PriceText = DisplayFormats.Price(Text, part.Price, answer.Currency, part.PriceIsFrom);
-        DurationText = DisplayFormats.Minutes(Text, part.DurationMinutes);
 
-        var choices = new List<StaffChoice>
-        {
-            new(BookingApi.AnyStaff, Text[TextKeys.StaffAnyone], Text[TextKeys.StaffAnyoneLead], null, true, null, null),
-        };
-        foreach (var person in part.Staff)
-        {
-            var own = offers.GetValueOrDefault(person.Id);
-            choices.Add(new StaffChoice(
-                person.Id.ToString(),
-                person.Name,
-                null,
-                _session.ResolveUrl(person.PhotoUrl),
-                false,
-                own is null ? null : DisplayFormats.Price(Text, own.Price, answer.Currency, false),
-                own is null ? null : DisplayFormats.Minutes(Text, own.DurationMinutes)));
-        }
-
+        var choices = new List<StaffChoice> { new(BookingApi.AnyStaff, Text[TextKeys.StaffAnyone], null, true) };
+        choices.AddRange(part.Staff.Select(person => new StaffChoice(person.Id.ToString(), person.Name, _session.ResolveUrl(person.PhotoUrl), false)));
         Choices = choices;
     }
 
@@ -279,16 +222,11 @@ public sealed class StaffScreen : ObservableObject
         ErrorMessage = null;
         Title = string.Empty;
         ServiceName = string.Empty;
-        PriceText = string.Empty;
-        DurationText = string.Empty;
         Choices = [];
     }
 }
 
-/// <summary>One answer on the staff step: a person, or "Anyone available" (<see cref="IsAnyone"/>).</summary>
+/// <summary>One face on the staff step: a person, or "Anyone available" (<see cref="IsAnyone"/>), the name underneath.</summary>
 /// <param name="Value">What the answer sends: the person's id, or "any".</param>
-/// <param name="Lead">The line under the name: "The first free person" under "Anyone available"; null under a person.</param>
-/// <param name="PhotoUrl">The person's picture on the salon's host; null where there is none.</param>
-/// <param name="PriceText">That person's own price where people charge differently; null otherwise.</param>
-/// <param name="DurationText">That person's own length, beside <see cref="PriceText"/>; null otherwise.</param>
-public sealed record StaffChoice(string Value, string Name, string? Lead, Uri? PhotoUrl, bool IsAnyone, string? PriceText, string? DurationText);
+/// <param name="PhotoUrl">The person's picture on the salon's host; null where there is none (the initial is shown).</param>
+public sealed record StaffChoice(string Value, string Name, Uri? PhotoUrl, bool IsAnyone);

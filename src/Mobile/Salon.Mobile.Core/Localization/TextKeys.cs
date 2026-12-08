@@ -35,7 +35,6 @@ public static class TextKeys
     public const string StaffTitle = "Staff.Title";
     public const string StaffTitleFor = "Staff.TitleFor";
     public const string StaffAnyone = "Staff.Anyone";
-    public const string StaffAnyoneLead = "Staff.AnyoneLead";
 
     public const string TimeTitle = "Time.Title";
     public const string TimeEarlier = "Time.Earlier";

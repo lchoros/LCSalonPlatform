@@ -29,13 +29,13 @@ public class DemoBookingTests
 
         await app.Staff.LoadAsync();
         app.Staff.Choices.Select(c => c.Name).ShouldBe(["Anyone available", "Anna Kowalska", "Beth Morgan", "Chloe Evans"]);
-        app.Staff.Choices.Single(c => c.Name == "Chloe Evans").PriceText.ShouldBe("£45.00");
-        app.Staff.Choices.Single(c => c.Name == "Anna Kowalska").PriceText.ShouldBe("£38.00");
         await app.Staff.ChooseAsync(app.Staff.Choices.Single(c => c.Name == "Chloe Evans"));
         app.Navigator.Last.ShouldBe(FakeNavigator.Time);
 
         await app.Time.LoadAsync();
+        // Chloe charges more: her own price is said here, on the time screen, not on the staff step.
         app.Time.Cards.ShouldHaveSingleItem().StaffText.ShouldBe("Chloe Evans");
+        app.Time.Cards[0].PriceText.ShouldBe("£45.00");
         app.Time.Times.ShouldNotBeEmpty();
         await app.Time.PickTimeAsync(app.Time.Times[0]);
         app.Time.CanContinue.ShouldBeTrue();

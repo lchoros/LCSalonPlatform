@@ -1,5 +1,6 @@
 using Salon.Api.Contracts.Booking;
 using Salon.Mobile.Core.Api;
+using Salon.Mobile.Core.Screens.Staff;
 using Salon.Tests.Mobile.Fakes;
 
 namespace Salon.Tests.Mobile.Screens;
@@ -18,12 +19,9 @@ public class StaffScreenTests
 
         screen.Title.ShouldBe("Who would you like?");
         screen.ServiceName.ShouldBe("Cut");
-        screen.PriceText.ShouldBe("£45.00");
-        screen.DurationText.ShouldBe("45 min");
         screen.Choices.Select(c => c.Name).ShouldBe(["Anyone available", "Anna", "Ben"]);
         screen.Choices[0].IsAnyone.ShouldBeTrue();
         screen.Choices[0].Value.ShouldBe(BookingApi.AnyStaff);
-        screen.Choices[0].Lead.ShouldBe("The first free person");
         screen.Choices[1].Value.ShouldBe(Sample.Anna.ToString());
         screen.Choices[1].PhotoUrl.ShouldBe(new Uri("https://studio.example.com/media/staff/anna.jpg"));
         screen.Choices[2].PhotoUrl.ShouldBeNull();
@@ -139,7 +137,7 @@ public class StaffScreenTests
     }
 
     [Fact]
-    public async Task Where_people_charge_differently_each_row_says_that_persons_own_price_and_length()
+    public async Task Where_people_charge_differently_the_step_still_names_no_price_and_asks_the_server_once()
     {
         var app = new Harness();
         app.Server.Offers[(Sample.Colour, Sample.Anna)] = (60m, 60);
@@ -149,45 +147,19 @@ public class StaffScreenTests
 
         await screen.LoadAsync();
 
-        screen.PriceText.ShouldBe("from £60.00");
-        var anna = screen.Choices.Single(c => c.Name == "Anna");
-        var ben = screen.Choices.Single(c => c.Name == "Ben");
-        anna.PriceText.ShouldBe("£60.00");
-        anna.DurationText.ShouldBe("60 min");
-        ben.PriceText.ShouldBe("£72.50");
-        ben.DurationText.ShouldBe("75 min");
-        screen.Choices[0].PriceText.ShouldBeNull();
-        app.Api.AvailabilityRequests.Select(r => r.Parts[0].Staff).ShouldBe([null, Sample.Anna.ToString(), Sample.Ben.ToString()], ignoreOrder: true);
-    }
-
-    [Fact]
-    public async Task Where_everybody_charges_the_same_no_person_is_asked_for_a_price()
-    {
-        var app = new Harness();
-        app.Visit(Sample.Cut);
-        var screen = app.StaffScreen();
-
-        await screen.LoadAsync();
-
-        screen.Choices.ShouldAllBe(c => c.PriceText == null && c.DurationText == null);
+        screen.Choices.Select(c => c.Name).ShouldBe(["Anyone available", "Anna", "Ben"]);
         app.Api.AvailabilityRequests.Count.ShouldBe(1);
     }
 
     [Fact]
-    public async Task A_person_whose_price_could_not_be_read_is_still_offered()
+    public void The_step_holds_no_price_and_no_length_only_who()
     {
-        var app = new Harness();
-        app.Visit(Sample.Colour);
-        app.Api.OnAvailability = (request, _) => Task.FromResult(request.Parts[0].Staff is null
-            ? ApiResult.Ok(app.Server.Availability(request))
-            : ApiResult.Offline<Availability>());
-        var screen = app.StaffScreen();
-
-        await screen.LoadAsync();
-
-        screen.HasError.ShouldBeFalse();
-        screen.Choices.Select(c => c.Name).ShouldBe(["Anyone available", "Anna", "Ben"]);
-        screen.Choices.ShouldAllBe(c => c.PriceText == null);
+        // The owner, 2026-12-08 (ADR 0104, amended): "no need for prices here". Prices are said on the time screen.
+        string[] words = ["Price", "Duration", "Minutes", "Lead"];
+        foreach (var type in new[] { typeof(StaffScreen), typeof(StaffChoice) })
+        {
+            type.GetProperties().Select(p => p.Name).Where(n => words.Any(w => n.Contains(w, StringComparison.Ordinal))).ShouldBeEmpty(type.Name);
+        }
     }
 
     [Fact]
@@ -287,6 +259,5 @@ public class StaffScreenTests
 
         screen.Title.ShouldBe("Do kogo chcesz się umówić?");
         screen.Choices[0].Name.ShouldBe("Dowolna osoba");
-        screen.Choices[0].Lead.ShouldBe("Pierwsza wolna osoba");
     }
 }
