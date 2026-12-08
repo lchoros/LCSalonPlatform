@@ -411,6 +411,7 @@ public partial class PersonalLinkTests(SalonWebApplicationFactory factory) : IAs
         await InScopeAsync(_studio.Id, db => db.Appointments.ExecuteUpdateAsync(s => s.SetProperty(a => a.Notes, "Paid late last time")));
         var old = await VisitSeed.AppointmentAsync(factory, _studio.Id, _olivia, _staffId, _serviceId, _now - Duration.FromDays(400), AppointmentStatus.Completed);
         var ahead = await VisitSeed.AppointmentAsync(factory, _studio.Id, _olivia, _staffId, _serviceId, _now + Duration.FromDays(2), AppointmentStatus.Booked);
+        await InScopeAsync(_studio.Id, db => db.Appointments.Where(a => a.Id == ahead).ExecuteUpdateAsync(s => s.SetProperty(a => a.PublicToken, "visit-ahead-link")));
         await VisitSeed.AppointmentAsync(factory, _studio.Id, _olivia, _staffId, _serviceId, _now + Duration.FromDays(4), AppointmentStatus.CancelledByClient);
         var sophie = await VisitSeed.ClientAsync(factory, _studio.Id, "Sophie", "Smith", "+447700900456");
         var gone = await InScopeAsync(_studio.Id, async db =>
@@ -710,7 +711,8 @@ public partial class PersonalLinkTests(SalonWebApplicationFactory factory) : IAs
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"[^\"]+\"")]
     private static partial Regex TokenFieldPattern();
 
-    [GeneratedRegex("data-testid=\"portal-past-visit\".*?data-testid=\"portal-past-service\">(?<service>[^<]*)<.*?datetime=\"(?<when>[^\"]+)\".*?data-testid=\"portal-past-staff\">(?<staff>[^<]*)<(?:.*?data-testid=\"portal-past-state\">(?<state>[^<]*)<)?(?:.*?href=\"(?<again>[^\"]+)\" data-testid=\"portal-past-book-again\")?.*?</li>", RegexOptions.Singleline)]
+    // Each optional part stays inside its own row ((?!</li>)): a row without "Book again" must not borrow the next one's.
+    [GeneratedRegex("data-testid=\"portal-past-visit\".*?data-testid=\"portal-past-service\">(?<service>[^<]*)<.*?datetime=\"(?<when>[^\"]+)\".*?data-testid=\"portal-past-staff\">(?<staff>[^<]*)<(?:(?:(?!</li>).)*?data-testid=\"portal-past-state\">(?<state>[^<]*)<)?(?:(?:(?!</li>).)*?href=\"(?<again>[^\"]+)\" data-testid=\"portal-past-book-again\")?.*?</li>", RegexOptions.Singleline)]
     private static partial Regex PastRowPattern();
 
     /// <summary>The clock abstraction the host already has (NodaTime's <see cref="IClock"/>), moved by hand.</summary>

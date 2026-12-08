@@ -149,7 +149,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
     [Theory]
     [InlineData(ConfirmationSms, "", "", "body-error", "Write the message.")]
     [InlineData(ConfirmationSms, "", "   ", "body-error", "Write the message.")]
-    [InlineData(ConfirmationSms, "", "Your {{ServiceName}} costs {{Price}}.", "body-error", "This message cannot use {{Price}}. It can use: {{SalonName}}, {{ClientFirstName}}, {{ServiceName}}, {{StaffName}}, {{AppointmentStart}}, {{CancelUrl}}.")]
+    [InlineData(ConfirmationSms, "", "Your {{ServiceName}} costs {{Price}}.", "body-error", "This message cannot use {{Price}}. It can use: {{SalonName}}, {{ClientFirstName}}, {{ServiceName}}, {{StaffName}}, {{AppointmentStart}}, {{CancelUrl}}, {{MyBookingsUrl}}.")]
     [InlineData(CodeSms, "", "Welcome to {{SalonName}}!", "body-error", "Keep {{Code}} in the message. Without it the message is of no use to the client.")]
     [InlineData(ConfirmationEmail, "", "See you soon.", "subject-error", "Write the subject.")]
     [InlineData(ConfirmationEmail, "Code {{Code}}", "See you soon.", "subject-error", "This message cannot use {{Code}}.")]

@@ -17,7 +17,7 @@ public class MessagePreviewSamplesTests
     private static readonly MessageSamplePeople People = new("Olivia", "Cut and blow-dry", "Emma");
 
     private static MessageTokens Build(string zone = "Europe/London", string culture = "en-GB")
-        => MessagePreviewSamples.For("Studio 20", People, Now, DateTimeZoneProviders.Tzdb[zone], CultureInfo.GetCultureInfo(culture), "https://studio-20.example/v/" + MessagePreviewSamples.SampleLinkToken, "https://studio-20.example/book");
+        => MessagePreviewSamples.For("Studio 20", People, Now, DateTimeZoneProviders.Tzdb[zone], CultureInfo.GetCultureInfo(culture), "https://studio-20.example/v/" + MessagePreviewSamples.SampleLinkToken, "https://studio-20.example/book", "https://studio-20.example/m/" + MessagePreviewSamples.SamplePersonalToken);
 
     [Fact]
     public void Every_tag_any_message_offers_has_an_example()

@@ -137,7 +137,8 @@ public class MessageTemplateServiceTests(SalonWebApplicationFactory factory) : I
             .Add("ServiceName", "Cut")
             .Add("StaffName", "Kasia")
             .Add("AppointmentStart", "Fri 14 Nov, 10:00")
-            .Add("CancelUrl", "https://studio-20.example/c/1");
+            .Add("CancelUrl", "https://studio-20.example/c/1")
+            .Add("MyBookingsUrl", "https://studio-20.example/my-bookings/link/1");
 
         var rendered = await Service(scope).RenderAsync(Confirmation, MessageChannel.Email, "en-GB", tokens);
 
@@ -146,6 +147,7 @@ public class MessageTemplateServiceTests(SalonWebApplicationFactory factory) : I
         rendered.Body.ShouldContain("Hi Anna,");
         rendered.Body.ShouldContain("with Kasia at Studio 20 is booked for Fri 14 Nov, 10:00");
         rendered.Body.ShouldContain("https://studio-20.example/c/1");
+        rendered.Body.ShouldContain("All your bookings with us: https://studio-20.example/my-bookings/link/1");
         rendered.Body.ShouldNotContain("{{");
     }
 
@@ -158,7 +160,7 @@ public class MessageTemplateServiceTests(SalonWebApplicationFactory factory) : I
         var rendered = await Service(scope).RenderAsync(Confirmation, MessageChannel.Email, "en-GB", tokens);
 
         rendered.IsComplete.ShouldBeFalse();
-        rendered.MissingTokens.ShouldBe(["ServiceName", "AppointmentStart", "CancelUrl"]);
+        rendered.MissingTokens.ShouldBe(["ServiceName", "AppointmentStart", "CancelUrl", "MyBookingsUrl"]);
         rendered.Subject.ShouldBe("Your  at Studio 20 is booked");
     }
 
