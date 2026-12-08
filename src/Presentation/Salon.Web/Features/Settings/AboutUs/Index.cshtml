@@ -1,0 +1,59 @@
+@using Salon.Core.Settings
+@using Salon.Web.Features.Settings.AboutUs
+@model AboutUsViewModel
+@{
+    ViewData["Title"] = T["Settings.AboutUs.Title"];
+    const string inputClass = "field field-compact aria-[invalid=true]:border-red-600";
+    const string buttonClass = "btn btn-compact btn-primary w-full sm:w-auto";
+    var form = Model.Form;
+    var introErrors = ViewData.ModelState.ErrorsFor(nameof(SaveAboutUsCommand.Intro));
+    var amenityErrors = ViewData.ModelState.ErrorsFor(nameof(SaveAboutUsCommand.Amenities));
+    var linkErrors = ViewData.ModelState.ErrorsFor(nameof(SaveAboutUsCommand.SocialLink));
+}
+<section class="mx-auto max-w-xl space-y-6">
+    <partial name="_SettingsNav" model="@("about-us")" />
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Settings.AboutUs.Title"]</h1>
+        <p class="text-stone-600">@T["Settings.AboutUs.Lead"]</p>
+        <p><a href="@AboutUsController.PublicPath" class="btn-link px-0" data-testid="about-us-open">@T["Settings.AboutUs.Open"]</a></p>
+    </header>
+
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+
+    <form method="post" asp-action="Index" class="space-y-5 panel" novalidate data-testid="about-us-form">
+        <div class="space-y-1">
+            <label for="Intro" class="field-label">@T["Settings.AboutUs.Intro"]</label>
+            <textarea id="Intro" name="Intro" rows="6" maxlength="@AboutRules.IntroMaxLength" aria-describedby="Intro-hint Intro-error"
+                      aria-invalid="@(introErrors.Count > 0 ? "true" : "false")" class="@inputClass" data-testid="Intro">@form.Intro</textarea>
+            <p id="Intro-hint" class="text-sm text-stone-600">@T.Format("Settings.AboutUs.IntroHint", AboutRules.IntroMaxLength)</p>
+            <p id="Intro-error" class="text-sm text-red-700" data-testid="Intro-error">@string.Join(" ", introErrors)</p>
+        </div>
+
+        <fieldset class="space-y-2" aria-describedby="Amenities-error">
+            <legend class="field-label">@T["Settings.AboutUs.Amenities"]</legend>
+            <ul class="grid gap-1 sm:grid-cols-2">
+                @foreach (var amenity in AboutUsViewModel.Choices)
+                {
+                    <li class="flex min-h-11 items-center gap-3">
+                        <input id="amenity-@amenity" name="Amenities" type="checkbox" value="@amenity" checked="@Model.IsTicked(amenity)" class="size-5 rounded border-stone-300" data-testid="amenity-@amenity" />
+                        <label for="amenity-@amenity" class="text-sm font-medium">@AboutUsText.Amenity(T, amenity)</label>
+                    </li>
+                }
+            </ul>
+            <p id="Amenities-error" class="text-sm text-red-700" data-testid="Amenities-error">@string.Join(" ", amenityErrors)</p>
+        </fieldset>
+
+        <div class="space-y-1">
+            <label for="SocialLink" class="field-label">@T["Settings.AboutUs.SocialLink"]</label>
+            <input id="SocialLink" name="SocialLink" type="url" inputmode="url" value="@form.SocialLink" maxlength="@AboutRules.SocialLinkMaxLength" autocomplete="url"
+                   aria-describedby="SocialLink-hint SocialLink-error" aria-invalid="@(linkErrors.Count > 0 ? "true" : "false")" class="@inputClass" data-testid="SocialLink" />
+            <p id="SocialLink-hint" class="text-sm text-stone-600">@T["Settings.AboutUs.SocialLinkHint"]</p>
+            <p id="SocialLink-error" class="text-sm text-red-700" data-testid="SocialLink-error">@string.Join(" ", linkErrors)</p>
+        </div>
+
+        <button type="submit" class="@buttonClass" data-testid="save-about-us">@T["Settings.AboutUs.Submit"]</button>
+    </form>
+</section>

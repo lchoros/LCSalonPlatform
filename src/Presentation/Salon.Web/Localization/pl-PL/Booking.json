@@ -234,5 +234,20 @@
   "Booking.Api.Validation.ServiceTwice": "Każda usługa może wystąpić w rezerwacji tylko raz.",
   "Booking.Api.Validation.StaffInvalid": "Wybierz osobę z listy albo dowolną dostępną.",
   "Booking.Api.Validation.StaffRequired": "Wybierz, kto ma wykonać każdą usługę.",
-  "Booking.Api.Validation.DateInvalid": "Wybierz dzień z listy."
+  "Booking.Api.Validation.DateInvalid": "Wybierz dzień z listy.",
+  "Booking.About.Title": "O nas",
+  "Booking.About.Book": "Zarezerwuj wizytę",
+  "Booking.About.OpenNow": "Otwarte teraz · zamykamy o {0}",
+  "Booking.About.OpensToday": "Zamknięte · otwieramy o {0}",
+  "Booking.About.OpensOn": "Zamknięte · otwieramy {0} {1}",
+  "Booking.About.Closed": "Zamknięte",
+  "Booking.About.Amenities": "Udogodnienia",
+  "Booking.About.Amenity.Parking": "Parking",
+  "Booking.About.Amenity.CardPayments": "Płatność kartą",
+  "Booking.About.Amenity.ChildFriendly": "Przyjazne dzieciom",
+  "Booking.About.Amenity.WiFi": "Wi-Fi",
+  "Booking.About.Amenity.StepFreeAccess": "Wejście bez schodów",
+  "Booking.About.Contact": "Kontakt",
+  "Booking.About.Hours": "Godziny otwarcia",
+  "Booking.About.HoursNote": "Zwykły tydzień naszego zespołu. W święta i dni wolne może być inaczej: wolne terminy zobaczysz przy rezerwacji."
 }

@@ -1,0 +1,91 @@
+@using Salon.Web.Features.Booking.ShowAbout
+@model AboutPage
+@{
+    ViewData["Title"] = T["Booking.About.Title"];
+    const string linkClass = "inline-flex min-h-11 items-center font-medium underline underline-offset-2";
+}
+<article class="mx-auto max-w-2xl space-y-6" data-testid="about-page">
+    <header class="space-y-3">
+        <p class="text-sm font-semibold text-stone-600">@T["Booking.About.Title"]</p>
+        <h1 class="page-title" data-testid="about-title">@Model.SalonName</h1>
+        @if (Model.Now is { } now)
+        {
+            <p class="@AboutText.StatusClass(now)" data-testid="about-status">@AboutText.Status(T, now)</p>
+        }
+        @if (Model.Intro is { } intro)
+        {
+            <p class="max-w-prose whitespace-pre-line text-stone-700" data-testid="about-intro">@intro</p>
+        }
+        <a href="@ShowAboutController.BookPath" class="btn btn-primary w-full sm:w-auto" data-testid="about-book">@T["Booking.About.Book"]</a>
+    </header>
+
+    @if (Model.Amenities.Count > 0)
+    {
+        <section class="panel space-y-3" aria-labelledby="about-amenities-title" data-testid="about-amenities">
+            <h2 id="about-amenities-title" class="text-base font-semibold">@T["Booking.About.Amenities"]</h2>
+            <ul class="grid gap-2 sm:grid-cols-2">
+                @foreach (var amenity in Model.Amenities)
+                {
+                    <li class="flex items-center gap-2" data-testid="about-amenity">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" class="size-5 shrink-0 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+                        <span>@AboutText.Amenity(T, amenity)</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.HasContact)
+    {
+        <section class="panel space-y-2" aria-labelledby="about-contact-title" data-testid="about-contact">
+            <h2 id="about-contact-title" class="text-base font-semibold">@T["Booking.About.Contact"]</h2>
+            @if (Model.Location is { } location)
+            {
+                <address class="not-italic">
+                    @if (location.Name is { } name)
+                    {
+                        <span class="block font-medium">@name</span>
+                    }
+                    <span class="block" data-testid="about-address">@location.Address</span>
+                </address>
+            }
+            <ul class="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-4">
+                @if (Model.Location is { } place)
+                {
+                    <li><a href="@place.MapUrl" target="_blank" rel="noopener noreferrer" data-testid="about-map" class="@linkClass">@T["Booking.Contact.Map"]</a></li>
+                    @if (place.PhoneLink is { } phoneLink)
+                    {
+                        <li><a href="@phoneLink" data-testid="about-phone" class="@linkClass">@T.Format("Booking.Contact.Call", place.Phone!)</a></li>
+                    }
+                    @if (place.Email is { } email)
+                    {
+                        <li><a href="mailto:@email" data-testid="about-email" class="@linkClass break-all">@email</a></li>
+                    }
+                }
+                @if (Model.SocialLink is { } link)
+                {
+                    <li><a href="@link" target="_blank" rel="noopener noreferrer" data-testid="about-social" class="@linkClass break-all">@Model.SocialLinkText</a></li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.HasHours)
+    {
+        <section class="panel space-y-2" aria-labelledby="about-hours-title" data-testid="about-hours">
+            <h2 id="about-hours-title" class="text-base font-semibold">@T["Booking.About.Hours"]</h2>
+            <table class="w-full text-sm">
+                <tbody class="divide-y divide-stone-100">
+                    @foreach (var day in Model.Week)
+                    {
+                        <tr data-testid="about-hours-day" data-day="@day.Day" aria-current="@Model.Current(day)" class="aria-[current=date]:font-semibold">
+                            <th scope="row" class="py-2 pr-4 text-left [font-weight:inherit]">@AboutText.Day(T, day)</th>
+                            <td class="py-2 text-right tabular-nums">@AboutText.Hours(T, day)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="text-sm text-stone-600">@T["Booking.About.HoursNote"]</p>
+        </section>
+    }
+</article>

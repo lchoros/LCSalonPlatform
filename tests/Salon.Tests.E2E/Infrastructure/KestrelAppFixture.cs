@@ -575,6 +575,18 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         await db.Appointments.Where(a => a.Id == appointmentId).ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, status));
     }
 
+    /// <summary>
+    /// Runs <paramref name="act"/> with the salon's services, the tenant set before anything opens the database: for a
+    /// walk that needs a setting or the salon's details in a known state.
+    /// </summary>
+    public async Task InTenantAsync(Guid tenantId, Func<IServiceProvider, Task> act)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        using var scope = _factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IMutableTenantContext>().SetTenant(tenantId);
+        await act(scope.ServiceProvider);
+    }
+
     /// <summary>The name of the salon's first person who takes bookings, as a diary file from the old system would write it.</summary>
     public async Task<string> FirstStaffNameAsync(Guid tenantId)
     {
