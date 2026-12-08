@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The staff step after the service (ADR 0104, amended 2026-12-08), bound to the Core's StaffScreen: "Who would you
+     like?", the service by its name alone, then the people as faces side by side, three across: "Anyone available"
+     first with a people icon, then each person who offers the service with their photo or their initial in a brand
+     ring, the name underneath, as in the time page's own sheet. No price and no length here; they are said on the time
+     page. A tap on a face answers and goes on to the time. The way back is to the list the service was picked from.
+     Where there is nothing to ask the screen moves on by itself and the page is never seen. -->
+<ContentPage
+    x:Class="Salon.Mobile.Screens.StaffPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:cs="clr-namespace:Salon.Mobile.Core.Screens.Staff;assembly=Salon.Mobile.Core"
+    xmlns:s="clr-namespace:Salon.Mobile.Screens"
+    xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
+    xmlns:l="clr-namespace:Salon.Mobile.Localization"
+    x:DataType="cs:StaffScreen"
+    Title="{Binding Title}">
+
+    <Grid>
+        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
+            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
+                <p:IconButton Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord BackToList}" Command="{Binding BackCommand}" />
+                <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+            </Grid>
+
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="0,12,0,32" Spacing="16">
+
+                    <!-- The service this answer is for, by its name alone. -->
+                    <Label Margin="16,0" Text="{Binding ServiceName}" Style="{StaticResource Strong}" IsVisible="{Binding ServiceName, Converter={StaticResource HasValue}}" />
+
+                    <!-- The faces, three across; a tap on one answers. -->
+                    <FlexLayout Padding="8,0" Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Start" BindableLayout.ItemsSource="{Binding Choices}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="cs:StaffChoice">
+                                <VerticalStackLayout FlexLayout.Basis="33.33%" Padding="4,8" Spacing="8" SemanticProperties.Description="{Binding Name}">
+                                    <VerticalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Screen.ChooseCommand, Source={RelativeSource AncestorType={x:Type s:StaffPage}}, x:DataType=s:StaffPage}"
+                                            CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout.GestureRecognizers>
+                                    <Border
+                                        WidthRequest="76"
+                                        HeightRequest="76"
+                                        HorizontalOptions="Center"
+                                        StrokeShape="Ellipse"
+                                        StrokeThickness="2"
+                                        Stroke="{StaticResource Brand}"
+                                        BackgroundColor="{StaticResource White}">
+                                        <Grid>
+                                            <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="22" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}" />
+                                            <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.4" IsVisible="{Binding IsAnyone}" />
+                                            <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" />
+                                        </Grid>
+                                    </Border>
+                                    <Label Text="{Binding Name}" FontSize="14" TextColor="{StaticResource InkSoft}" HorizontalTextAlignment="Center" MaxLines="2" LineBreakMode="WordWrap" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{l:AppWord Loading}" />
+
+        <!-- The question could not be asked: say why, and try again. -->
+        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+            <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
+            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

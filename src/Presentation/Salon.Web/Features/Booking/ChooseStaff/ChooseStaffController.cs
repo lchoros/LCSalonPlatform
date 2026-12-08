@@ -109,9 +109,6 @@ public sealed record ChooseStaffViewModel(VisitLines Visit, int Asked)
     /// <summary>"Anyone available" is the answer already given (the page was opened again to change it).</summary>
     public bool AnyoneChosen => Line.Anyone && Line.StaffId is null && Line.Staff.Count > 1;
 
-    /// <summary>A person's own price and length, said only where the people who offer the service charge differently (ADR 0018).</summary>
-    public StaffOffer? OwnOffer(Guid personId) => Line.PricesDiffer && Line.Offers.TryGetValue(personId, out var offer) ? offer : null;
-
     /// <summary>The way back leads to a list of services.</summary>
     public bool BackToList { get; init; } = true;
 }

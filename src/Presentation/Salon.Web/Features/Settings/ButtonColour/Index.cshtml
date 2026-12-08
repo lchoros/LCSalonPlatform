@@ -1,0 +1,38 @@
+@using Salon.Web.Features.Settings.ButtonColour
+@model ButtonColourViewModel
+@{
+    ViewData["Title"] = T["Settings.Look.Title"];
+}
+<section class="mx-auto max-w-xl space-y-6">
+    <partial name="_SettingsNav" model="@("look")" />
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Settings.Look.Title"]</h1>
+        <p class="text-stone-600">@T["Settings.Look.Lead"]</p>
+    </header>
+
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+
+    @if (Model.Error is { } error)
+    {
+        <p role="alert" data-testid="error" class="notice notice-error">@error</p>
+    }
+
+    <form method="post" asp-action="Index" class="space-y-6 panel" novalidate data-testid="button-colour-form">
+        <fieldset class="space-y-2">
+            <legend class="field-label">@T["Settings.Look.Colour"]</legend>
+            @* Each colour with a sample button in its own shades: the stylesheet dresses whatever carries data-accent. *@
+            @foreach (var (colour, nameKey, chosen) in Model.Choices)
+            {
+                <label class="colour-choice">
+                    <input id="Colour-@colour" name="Colour" type="radio" value="@colour" checked="@chosen" data-testid="button-colour-option" class="size-5 shrink-0 accent-brand" />
+                    <span class="min-w-0 flex-1 font-medium" data-testid="button-colour-name">@T[nameKey]</span>
+                    <span data-accent="@colour" class="btn btn-compact btn-primary pointer-events-none" aria-hidden="true">@T["Settings.Look.Sample"]</span>
+                </label>
+            }
+        </fieldset>
+        <button type="submit" class="btn btn-compact btn-primary w-full sm:w-auto" data-testid="save-button-colour">@T["Settings.Look.Submit"]</button>
+    </form>
+</section>
