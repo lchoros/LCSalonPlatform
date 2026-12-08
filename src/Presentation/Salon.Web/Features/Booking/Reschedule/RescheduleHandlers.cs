@@ -88,7 +88,8 @@ public sealed class RescheduleOptionsHandler(
         var dayCount = Math.Clamp(rules.MaxAdvanceDays + 1, 1, DaysShown);
         var last = today.PlusDays(dayCount - 1);
         // The time this visit holds now is free for it (the engine ignores it), but offering it back would be no change.
-        var slots = (await availability.GetSlotsAsync(appointment.ServiceId, staffId, today, last, appointment.Id, cancellationToken))
+        // The client's own times: with the salon's setting on, start times that suit the diary (ADR 0111).
+        var slots = (await availability.GetSlotsAsync(appointment.ServiceId, staffId, today, last, appointment.Id, SlotRule.Client, cancellationToken))
             .Where(s => s.Start != appointment.Start)
             .ToList();
         var byDay = slots.ToLookup(s => s.Start.InZone(zone).Date);

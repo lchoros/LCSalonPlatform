@@ -23,7 +23,10 @@ internal sealed class AvailabilityService(
         => GetSlotsAsync(serviceId, staffMemberId, fromDate, toDate, null, cancellationToken);
 
     public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, CancellationToken cancellationToken = default)
-        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, cancellationToken);
+        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, SlotRule.Grid, cancellationToken);
+
+    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken = default)
+        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, rule, cancellationToken);
 
     public Task<IReadOnlyList<Slot>> GetVisitSlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
     {
@@ -33,10 +36,13 @@ internal sealed class AvailabilityService(
             throw new ArgumentException("A visit needs at least one service and each service once.", nameof(serviceIds));
         }
 
-        return SlotsAsync(serviceIds, staffMemberId, fromDate, toDate, null, cancellationToken);
+        return SlotsAsync(serviceIds, staffMemberId, fromDate, toDate, null, SlotRule.Grid, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
+        => GetVisitPlanAsync(parts, fromDate, toDate, SlotRule.Grid, cancellationToken);
+
+    public async Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(parts);
         var serviceIds = parts.Select(p => p.ServiceId).ToList();
@@ -53,8 +59,8 @@ internal sealed class AvailabilityService(
         // One person for every part, or nobody named at all for a single service: the plain engine answers.
         if (parts.Count == 1 || (parts[0].StaffMemberId is { } one && parts.All(p => p.StaffMemberId == one)))
         {
-            var plain = await SlotsAsync(serviceIds, parts[0].StaffMemberId, fromDate, toDate, null, cancellationToken).ConfigureAwait(false);
-            return [.. plain.Select(s => new VisitSlot(s.Start, s.End, [.. parts.Select(_ => s.StaffMemberId)]))];
+            var alone = await SlotsAsync(serviceIds, parts[0].StaffMemberId, fromDate, toDate, null, rule, cancellationToken).ConfigureAwait(false);
+            return [.. alone.Select(s => new VisitSlot(s.Start, s.End, [.. parts.Select(_ => s.StaffMemberId)]))];
         }
 
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
@@ -89,17 +95,18 @@ internal sealed class AvailabilityService(
         // Where the visit may begin: every start the engine offers for the first part with any of its people, so the
         // notice, the booking horizon and the step of the clock are the engine's own.
         var first = parts[0];
-        var starts = AvailabilityCalculator.Slots(new AvailabilityRequest(
-                zone,
-                fromDate,
-                toDate,
-                offered[first.ServiceId][candidates[0][0]].Duration,
-                buffer,
-                settings.SlotStepMinutes,
-                now,
-                Duration.FromMinutes(settings.MinNoticeMinutes),
-                settings.MaxAdvanceDays,
-                [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })]))
+        var firstRequest = new AvailabilityRequest(
+            zone,
+            fromDate,
+            toDate,
+            offered[first.ServiceId][candidates[0][0]].Duration,
+            buffer,
+            settings.SlotStepMinutes,
+            now,
+            Duration.FromMinutes(settings.MinNoticeMinutes),
+            settings.MaxAdvanceDays,
+            [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })]);
+        var starts = AvailabilityCalculator.Slots(firstRequest)
             .Select(s => s.Start)
             .Distinct()
             .OrderBy(s => s)
@@ -116,74 +123,108 @@ internal sealed class AvailabilityService(
             }
         }
 
-        var plan = new List<VisitSlot>();
-        foreach (var start in starts)
+        var plain = Plan(starts, null);
+        if (rule == SlotRule.Grid || !settings.TidyStartTimes || await ShortestServiceAsync(cancellationToken).ConfigureAwait(false) is not { } shortest)
         {
-            var day = start.InZone(zone).Date;
-            IEnumerable<Guid> Quietest(IEnumerable<Guid> people) => people.OrderBy(id => busyOn.GetValueOrDefault((id, day))).ThenBy(staffIds.IndexOf);
-            // One person for the whole visit first, where the parts left open allow it: no change of hands.
-            var whole = Quietest(candidates.Skip(1).Aggregate(candidates[0].AsEnumerable(), (all, next) => all.Intersect(next))).Select(person =>
-            {
-                var cursor = start;
-                foreach (var part in parts)
-                {
-                    var length = offered[part.ServiceId][person].Duration;
-                    if (!AvailabilityCalculator.IsFree(zone, byId[person], cursor, length.Plus(buffer)))
-                    {
-                        return ((Guid Person, Instant End)?)null;
-                    }
-
-                    cursor = cursor.Plus(length);
-                }
-
-                return (person, cursor);
-            }).FirstOrDefault(found => found is not null);
-            if (whole is { } alone)
-            {
-                plan.Add(new VisitSlot(start, alone.End, [.. parts.Select(_ => alone.Person)]));
-                continue;
-            }
-
-            var chosen = new Guid[parts.Count];
-            if (Assign(0, start, null) is { } end)
-            {
-                plan.Add(new VisitSlot(start, end, [.. chosen]));
-            }
-
-            // Depth first over the parts: the person of the part before is tried first, so a visit changes hands only
-            // where it has to. Returns the end of the visit, or null when this start cannot be filled.
-            Instant? Assign(int index, Instant from, Guid? before)
-            {
-                if (index == parts.Count)
-                {
-                    return from;
-                }
-
-                var people = Quietest(candidates[index]);
-                foreach (var person in before is { } same && candidates[index].Contains(same) ? people.OrderByDescending(id => id == same) : people)
-                {
-                    var length = offered[parts[index].ServiceId][person].Duration;
-                    // The buffer after a part is the person's own time before their next client; the visit itself goes on.
-                    if (!AvailabilityCalculator.IsFree(zone, byId[person], from, length.Plus(buffer)))
-                    {
-                        continue;
-                    }
-
-                    chosen[index] = person;
-                    if (Assign(index + 1, from.Plus(length), person) is { } done)
-                    {
-                        return done;
-                    }
-                }
-
-                return null;
-            }
+            return plain;
         }
 
-        return plan;
+        // Start times that suit the diary (ADR 0111): the openings of the first part's people join the grid, and an
+        // assignment that leaves any person a sliver is passed over for the next one.
+        var openings = firstRequest.Staff.SelectMany(person => TidyStarts.FlushStarts(firstRequest, person));
+        var tidy = Plan([.. starts.Concat(openings).Distinct().Order()], shortest);
+        var client = TidyStarts.FallBackByDay(zone, tidy, plain, s => s.Start);
+        return rule == SlotRule.Client ? client : Either(client, plain, s => s.Start);
+
+        // Every start in the list that can be filled, with who does each part. With a shortest service the rule of ADR
+        // 0111 applies to each person the visit uses.
+        List<VisitSlot> Plan(IReadOnlyList<Instant> tried, Duration? sliver)
+        {
+            var plan = new List<VisitSlot>();
+            foreach (var start in tried)
+            {
+                var day = start.InZone(zone).Date;
+                IEnumerable<Guid> Quietest(IEnumerable<Guid> people) => people.OrderBy(id => busyOn.GetValueOrDefault((id, day))).ThenBy(staffIds.IndexOf);
+                // One person for the whole visit first, where the parts left open allow it: no change of hands.
+                var whole = Quietest(candidates.Skip(1).Aggregate(candidates[0].AsEnumerable(), (all, next) => all.Intersect(next))).Select(person =>
+                {
+                    var cursor = start;
+                    foreach (var part in parts)
+                    {
+                        var length = offered[part.ServiceId][person].Duration;
+                        if (!AvailabilityCalculator.IsFree(zone, byId[person], cursor, length.Plus(buffer)))
+                        {
+                            return ((Guid Person, Instant End)?)null;
+                        }
+
+                        cursor = cursor.Plus(length);
+                    }
+
+                    // The whole visit is one stretch of this person's day, with the buffer after it.
+                    if (sliver is { } least && TidyStarts.LeavesSliver(zone, byId[person], [new Interval(start, cursor.Plus(buffer))], least))
+                    {
+                        return null;
+                    }
+
+                    return (person, cursor);
+                }).FirstOrDefault(found => found is not null);
+                if (whole is { } alone)
+                {
+                    plan.Add(new VisitSlot(start, alone.End, [.. parts.Select(_ => alone.Person)]));
+                    continue;
+                }
+
+                var chosen = new Guid[parts.Count];
+                var partStarts = new Instant[parts.Count];
+                if (Assign(0, start, null) is { } end)
+                {
+                    plan.Add(new VisitSlot(start, end, [.. chosen]));
+                }
+
+                // Depth first over the parts: the person of the part before is tried first, so a visit changes hands only
+                // where it has to. Returns the end of the visit, or null when this start cannot be filled.
+                Instant? Assign(int index, Instant from, Guid? before)
+                {
+                    if (index == parts.Count)
+                    {
+                        return sliver is { } least && LeavesAnySliver(least) ? null : from;
+                    }
+
+                    var people = Quietest(candidates[index]);
+                    foreach (var person in before is { } same && candidates[index].Contains(same) ? people.OrderByDescending(id => id == same) : people)
+                    {
+                        var length = offered[parts[index].ServiceId][person].Duration;
+                        // The buffer after a part is the person's own time before their next client; the visit itself goes on.
+                        if (!AvailabilityCalculator.IsFree(zone, byId[person], from, length.Plus(buffer)))
+                        {
+                            continue;
+                        }
+
+                        chosen[index] = person;
+                        partStarts[index] = from;
+                        if (Assign(index + 1, from.Plus(length), person) is { } done)
+                        {
+                            return done;
+                        }
+                    }
+
+                    return null;
+                }
+
+                // Each person's own parts of this visit, each with the buffer after it, judged against their own day.
+                bool LeavesAnySliver(Duration least)
+                    => chosen.Distinct().Any(person => TidyStarts.LeavesSliver(
+                        zone,
+                        byId[person],
+                        [.. Enumerable.Range(0, parts.Count).Where(i => chosen[i] == person).Select(i => new Interval(partStarts[i], partStarts[i].Plus(offered[parts[i].ServiceId][person].Duration).Plus(buffer)))],
+                        least));
+            }
+
+            return plan;
+        }
     }
 
-    private async Task<IReadOnlyList<Slot>> SlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Slot>> SlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken)
     {
         if (toDate < fromDate)
         {
@@ -237,7 +278,31 @@ internal sealed class AvailabilityService(
             settings.MaxAdvanceDays,
             staff);
 
-        return staffMemberId is null ? AvailabilityCalculator.ForAnyStaff(request) : AvailabilityCalculator.Slots(request);
+        var plain = staffMemberId is null ? AvailabilityCalculator.ForAnyStaff(request) : AvailabilityCalculator.Slots(request);
+        if (rule == SlotRule.Grid || !settings.TidyStartTimes || await ShortestServiceAsync(cancellationToken).ConfigureAwait(false) is not { } shortest)
+        {
+            return plain;
+        }
+
+        var client = staffMemberId is null ? TidyStarts.ForAnyStaff(request, shortest) : TidyStarts.Slots(request, shortest);
+        return rule == SlotRule.Client ? client : Either(client, plain, s => s.Start);
+    }
+
+    /// <summary>The salon's shortest active service, by its own length (ADR 0111); null when there is none to measure by.</summary>
+    private async Task<Duration?> ShortestServiceAsync(CancellationToken cancellationToken)
+    {
+        var lengths = await db.Services.AsNoTracking().Where(s => s.IsActive).Select(s => s.Duration).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return lengths.Where(l => l > Duration.Zero).Select(l => (Duration?)l).Min();
+    }
+
+    /// <summary>
+    /// What a client may have been offered (ADR 0111): every start of <paramref name="client"/>, and the starts of
+    /// <paramref name="plain"/> it does not have, by start. A start in both keeps the client's person.
+    /// </summary>
+    private static List<T> Either<T>(IReadOnlyList<T> client, IReadOnlyList<T> plain, Func<T, Instant> startOf)
+    {
+        var offered = client.Select(startOf).ToHashSet();
+        return [.. client.Concat(plain.Where(p => !offered.Contains(startOf(p)))).OrderBy(startOf)];
     }
 
     /// <summary>The active, bookable people in the salon's order; one of them when a person is named.</summary>

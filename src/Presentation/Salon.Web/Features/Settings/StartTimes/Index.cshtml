@@ -1,0 +1,29 @@
+@using Salon.Web.Features.Settings.StartTimes
+@model StartTimesViewModel
+@{
+    ViewData["Title"] = T["Settings.StartTimes.Title"];
+    const string buttonClass = "btn btn-compact btn-primary w-full sm:w-auto";
+}
+<section class="mx-auto max-w-xl space-y-6">
+    <partial name="_SettingsNav" model="@("start-times")" />
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Settings.StartTimes.Title"]</h1>
+        <p class="text-stone-600">@T["Settings.StartTimes.Lead"]</p>
+    </header>
+
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+
+    <form method="post" asp-action="Index" class="space-y-6 panel" novalidate data-testid="start-times-form">
+        <div class="space-y-1">
+            <label class="flex min-h-11 items-center gap-3">
+                <input id="TidyStartTimes" name="TidyStartTimes" type="checkbox" value="true" checked="@Model.Form.TidyStartTimes" aria-describedby="tidy-hint" data-testid="tidy-start-times" class="size-5 shrink-0 rounded border-stone-400" />
+                <span class="font-medium">@T["Settings.StartTimes.Tidy"]</span>
+            </label>
+            <p id="tidy-hint" class="text-sm text-stone-600">@T["Settings.StartTimes.TidyHint"]</p>
+        </div>
+        <button type="submit" class="@buttonClass" data-testid="save-start-times">@T["Settings.StartTimes.Submit"]</button>
+    </form>
+</section>

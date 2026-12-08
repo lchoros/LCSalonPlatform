@@ -266,7 +266,7 @@ internal sealed class PublicBookingService(
             {
                 var zone = await ZoneAsync(cancellationToken).ConfigureAwait(false);
                 var day = newStart.InZone(zone).Date;
-                var slots = await availability.GetSlotsAsync(appointment.ServiceId, null, day, day, appointment.Id, cancellationToken).ConfigureAwait(false);
+                var slots = await availability.GetSlotsAsync(appointment.ServiceId, null, day, day, appointment.Id, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
                 staff = slots.FirstOrDefault(s => s.Start == newStart)?.StaffMemberId ?? throw new SlotNoLongerAvailableException();
             }
 
@@ -310,7 +310,7 @@ internal sealed class PublicBookingService(
         {
             var zone = await ZoneAsync(cancellationToken).ConfigureAwait(false);
             var day = pending.Start.InZone(zone).Date;
-            var plan = await availability.GetVisitPlanAsync([.. serviceIds.Select((id, i) => new VisitPart(id, chosen[i]))], day, day, cancellationToken).ConfigureAwait(false);
+            var plan = await availability.GetVisitPlanAsync([.. serviceIds.Select((id, i) => new VisitPart(id, chosen[i]))], day, day, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
             staffIds = [.. (plan.FirstOrDefault(s => s.Start == pending.Start) ?? throw new SlotNoLongerAvailableException()).StaffMemberIds];
         }
 

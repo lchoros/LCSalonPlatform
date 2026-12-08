@@ -36,6 +36,13 @@ public sealed class BookingSettings : ISettings
     /// </summary>
     public int HoldFreedTimeMinutes { get; set; } = 30;
 
+    /// <summary>
+    /// Whether clients booking online are offered start times that suit the diary (ADR 0111): the time straight after
+    /// another appointment, even off the step of the clock, and no time that would leave a gap shorter than the salon's
+    /// shortest service. Off until the owner switches it on; the desk is never restricted by it.
+    /// </summary>
+    public bool TidyStartTimes { get; set; }
+
     /// <summary>0 means no deposit. Applied as a percentage of the service price.</summary>
     public decimal DefaultDepositPercent { get; set; }
 }

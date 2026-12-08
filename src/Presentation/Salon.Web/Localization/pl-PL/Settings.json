@@ -314,5 +314,12 @@
   "Settings.Look.Sample": "Umów",
   "Settings.Look.Submit": "Zapisz kolor",
   "Settings.Look.Saved": "Kolor przycisków został zapisany.",
-  "Settings.Look.Validation.Colour": "Wybierz jeden z kolorów."
+  "Settings.Look.Validation.Colour": "Wybierz jeden z kolorów.",
+  "Settings.Nav.StartTimes": "Godziny rozpoczęcia",
+  "Settings.StartTimes.Title": "Godziny rozpoczęcia w rezerwacji online",
+  "Settings.StartTimes.Lead": "Wybierz, jakie godziny rozpoczęcia widzą klienci przy rezerwacji online. Recepcja zawsze może zarezerwować każdy wolny termin.",
+  "Settings.StartTimes.Tidy": "Proponuj godziny dopasowane do grafiku",
+  "Settings.StartTimes.TidyHint": "Klienci widzą godzinę zaraz po innej wizycie i żadnej, która zostawiłaby przerwę krótszą niż Twoja najkrótsza usługa.",
+  "Settings.StartTimes.Submit": "Zapisz",
+  "Settings.StartTimes.Saved": "Ustawienie godzin rozpoczęcia zostało zapisane."
 }

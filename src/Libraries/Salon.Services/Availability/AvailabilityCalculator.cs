@@ -30,9 +30,14 @@ public static class AvailabilityCalculator
     /// "Any staff": the union of every staff member's slots de-duplicated by start. A start several people can take goes to
     /// the one with the fewest busy intervals on that local day; a tie goes to the staff member listed first.
     /// </summary>
-    public static IReadOnlyList<Slot> ForAnyStaff(AvailabilityRequest request)
+    public static IReadOnlyList<Slot> ForAnyStaff(AvailabilityRequest request) => OnePerStart(request, Slots(request));
+
+    /// <summary>
+    /// The choice <see cref="ForAnyStaff"/> makes, over slots already found (by the engine, or by <see cref="TidyStarts"/>):
+    /// one slot per start, to the person with the fewest busy intervals that local day, a tie to the one listed first.
+    /// </summary>
+    internal static IReadOnlyList<Slot> OnePerStart(AvailabilityRequest request, IReadOnlyList<Slot> all)
     {
-        var all = Slots(request);
         var busyByStaffAndDay = new Dictionary<(Guid StaffMemberId, LocalDate Day), int>();
         foreach (var staff in request.Staff)
         {

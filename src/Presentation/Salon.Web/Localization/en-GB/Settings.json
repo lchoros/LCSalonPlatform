@@ -314,5 +314,12 @@
   "Settings.Look.Sample": "Book",
   "Settings.Look.Submit": "Save colour",
   "Settings.Look.Saved": "The button colour has been saved.",
-  "Settings.Look.Validation.Colour": "Choose one of the colours."
+  "Settings.Look.Validation.Colour": "Choose one of the colours.",
+  "Settings.Nav.StartTimes": "Start times",
+  "Settings.StartTimes.Title": "Start times offered online",
+  "Settings.StartTimes.Lead": "Choose which start times clients see when they book online. The desk can always book any free time.",
+  "Settings.StartTimes.Tidy": "Offer start times that suit the diary",
+  "Settings.StartTimes.TidyHint": "Clients are offered the time straight after another appointment, and no time that would leave a gap shorter than your shortest service.",
+  "Settings.StartTimes.Submit": "Save",
+  "Settings.StartTimes.Saved": "The start times setting has been saved."
 }

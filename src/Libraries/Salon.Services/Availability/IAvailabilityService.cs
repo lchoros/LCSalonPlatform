@@ -39,6 +39,19 @@ public interface IAvailabilityService
     /// A named person who is not bookable or does not offer their part means there is no time at all.
     /// </summary>
     Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, Guid?, CancellationToken)"/>, for the audience
+    /// <paramref name="rule"/> names (ADR 0111). The overloads without a rule are <see cref="SlotRule.Grid"/>.
+    /// </summary>
+    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As <see cref="GetVisitPlanAsync(IReadOnlyList{VisitPart}, LocalDate, LocalDate, CancellationToken)"/>, for the
+    /// audience <paramref name="rule"/> names (ADR 0111): with the salon's setting on, the rule holds for the visit as
+    /// one stretch per person.
+    /// </summary>
+    Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One service of a visit and who does it; no person means anyone who offers it (ADR 0096).</summary>
