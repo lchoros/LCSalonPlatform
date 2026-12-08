@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using Salon.Core.Catalog;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 using Salon.Core.Paging;
+using Salon.Core.Staff;
 using Salon.Data;
 using Salon.Services.Catalog;
 using Salon.Web.Framework.Booking;
@@ -23,6 +25,23 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
     {
         ArgumentNullException.ThrowIfNull(request);
         var services = await db.Services.AsNoTracking().Where(s => s.IsActive).ToListAsync(cancellationToken);
+
+        // "Book with Anna" (ADR 0109): only what she offers (ADR 0018), at her own price and length. The tenant filter
+        // keeps another salon's people out; someone inactive or not taking bookings narrows nothing either.
+        var person = request.StaffId is { } staffId
+            ? await db.StaffMembers.AsNoTracking()
+                .Where(s => s.Id == staffId && s.IsActive && s.IsBookable)
+                .Select(s => new BookingWith(s.Id, s.DisplayName))
+                .FirstOrDefaultAsync(cancellationToken)
+            : null;
+        var own = person is null
+            ? null
+            : await db.StaffServiceOverrides.AsNoTracking().Where(o => o.StaffMemberId == person.StaffId).ToDictionaryAsync(o => o.ServiceId, cancellationToken);
+        if (own is not null)
+        {
+            services = [.. services.Where(s => ServiceRules.IsOffered(own.GetValueOrDefault(s.Id)))];
+        }
+
         var categories = await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken);
 
         // Top-level categories in use, in display order (ADR 0101); each keeps its colour whatever the filter, so a tile
@@ -48,10 +67,13 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         // The services of the booking being added to are priced too: the card beside the list shows them (ADR 0094).
         var priced = page.Items.SelectMany(e => e.Services).Select(s => s.Id).Concat((request.Visit ?? []).Select(p => p.ServiceId)).Distinct().ToList();
         var spans = await offerings.PriceSpansAsync(priced, cancellationToken);
-        PriceSpan Span(Service s) => spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price));
+        PriceSpan Span(Service s) => own is null
+            ? spans.GetValueOrDefault(s.Id, new PriceSpan(s.Price, s.Price))
+            : new PriceSpan(ServiceRules.EffectivePrice(s, own.GetValueOrDefault(s.Id)), ServiceRules.EffectivePrice(s, own.GetValueOrDefault(s.Id)));
+        Duration Length(Service s) => own is null ? s.Duration : ServiceRules.EffectiveDuration(s, own.GetValueOrDefault(s.Id));
         // Which services have a picture (ADR 0100): the versions in one query, never the bytes.
         var versions = await photos.VersionsAsync(cancellationToken);
-        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, s.Duration, new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions));
+        BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, Length(s), new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions));
 
         var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
         var entries = page.Items
@@ -73,6 +95,7 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
             SubcategoryId = filter.Subcategory?.Id,
             Visit = visit,
             HasSubcategories = inUse.Any(top => CategoryFilter.For(groups, categories, top.Id).Subcategories.Count > 0),
+            With = person,
         };
     }
 

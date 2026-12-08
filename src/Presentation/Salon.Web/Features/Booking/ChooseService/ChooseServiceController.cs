@@ -48,10 +48,14 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
         var visit = adding is null
             ? null
             : adding.Extras.Zip(basket.ReadStaff(with, adding.Extras.Count), (service, who) => new VisitPick(service, who)).Prepend(new VisitPick(adding.First, adding.Staff)).ToList();
+        // "Book with Anna" (ADR 0109): on the ordinary list, staff= narrows it to one person. Beside add= it belongs to the
+        // booking being added to (ADR 0095), even where adding is switched off, and narrows nothing.
+        var person = add is null && Guid.TryParse(staff, out var staffId) ? staffId : (Guid?)null;
         var choice = await dispatcher.SendAsync(
-            new ChooseServiceQuery(Guid.TryParse(category, out var id) ? id : null, q, page, category == PopularCategory, visit),
+            new ChooseServiceQuery(Guid.TryParse(category, out var id) ? id : null, q, page, category == PopularCategory, visit, person),
             cancellationToken);
-        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, adding), Search(choice, adding), Pager(choice, adding)) { Adding = adding, Subfilter = Subfilter(choice, adding) });
+        var carried = adding?.Carried ?? choice.With?.Carried ?? [];
+        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, carried), Search(choice, carried), Pager(choice, carried)) { Adding = adding, Subfilter = Subfilter(choice, carried) });
     }
 
     /// <summary>A day or a time passed through to the time page, which reads it and drops what it cannot read.</summary>
@@ -60,22 +64,22 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
     /// <summary>The filter as the address says it: a category or a subcategory (ADR 0101), "popular", or nothing.</summary>
     private static string? Current(ServiceChoice choice) => choice.PopularOnly ? PopularCategory : choice.ChosenCategoryId?.ToString();
 
-    private static string ListAddress(string? category, string? search, AddingTo? adding, int page = 1)
+    private static string ListAddress(string? category, string? search, IReadOnlyList<(string Name, string? Value)> carried, int page = 1)
         => ListUrl.Build(
             PublicBookingDefaults.BookPath,
-            [(CategoryParameter, category), (ListUrl.SearchParameter, search), (ListUrl.PageParameter, page.ToString(CultureInfo.InvariantCulture)), .. adding?.Carried ?? []]);
+            [(CategoryParameter, category), (ListUrl.SearchParameter, search), (ListUrl.PageParameter, page.ToString(CultureInfo.InvariantCulture)), .. carried]);
 
     /// <summary>"All" and one tile per category in use; choosing a category keeps the search and starts at page one.</summary>
-    private FilterTilesModel Filter(ServiceChoice choice, AddingTo? adding)
+    private FilterTilesModel Filter(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
     {
-        var tiles = new List<FilterTile> { new("all", localizer["Booking.Public.AllCategories"], ListAddress(null, choice.Search, adding), choice.CategoryId is null && !choice.PopularOnly) };
+        var tiles = new List<FilterTile> { new("all", localizer["Booking.Public.AllCategories"], ListAddress(null, choice.Search, carried), choice.CategoryId is null && !choice.PopularOnly) };
         if (choice.HasPopular)
         {
-            tiles.Add(new FilterTile(PopularCategory, localizer["Booking.Public.Popular"], ListAddress(PopularCategory, choice.Search, adding), choice.PopularOnly));
+            tiles.Add(new FilterTile(PopularCategory, localizer["Booking.Public.Popular"], ListAddress(PopularCategory, choice.Search, carried), choice.PopularOnly));
         }
 
         // Calm over carnival (ADR 0080): the public page stopped wearing the five category accents.
-        tiles.AddRange(choice.Categories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, adding), c.Id == choice.CategoryId)));
+        tiles.AddRange(choice.Categories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.CategoryId)));
         return new FilterTilesModel(localizer["Booking.Public.Categories"], tiles);
     }
 
@@ -83,28 +87,28 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
     /// The second row under a chosen category (ADR 0101): "All {category}" and one pill per subcategory on offer; null
     /// when the chosen category has none. Like the first row, a choice keeps the search and starts at page one.
     /// </summary>
-    private FilterTilesModel? Subfilter(ServiceChoice choice, AddingTo? adding)
+    private FilterTilesModel? Subfilter(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
     {
         if (!choice.ShowSubcategoryTiles || choice.Categories.FirstOrDefault(c => c.Id == choice.CategoryId) is not { } parent)
         {
             return null;
         }
 
-        var tiles = new List<FilterTile> { new("all", localizer.Format("Booking.Public.AllInCategory", parent.Name), ListAddress(parent.Id.ToString(), choice.Search, adding), choice.SubcategoryId is null) };
-        tiles.AddRange(choice.Subcategories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, adding), c.Id == choice.SubcategoryId)));
+        var tiles = new List<FilterTile> { new("all", localizer.Format("Booking.Public.AllInCategory", parent.Name), ListAddress(parent.Id.ToString(), choice.Search, carried), choice.SubcategoryId is null) };
+        tiles.AddRange(choice.Subcategories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.SubcategoryId)));
         return new FilterTilesModel(localizer.Format("Booking.Public.Subcategories", parent.Name), tiles) { IsSecondRow = true };
     }
 
-    private SearchBoxModel Search(ServiceChoice choice, AddingTo? adding)
+    private SearchBoxModel Search(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
         => new(
             PublicBookingDefaults.BookPath,
             choice.Search,
             localizer["Booking.Public.SearchServices"],
-            [(CategoryParameter, Current(choice)), .. adding?.Carried ?? []],
-            ListAddress(Current(choice), null, adding));
+            [(CategoryParameter, Current(choice)), .. carried],
+            ListAddress(Current(choice), null, carried));
 
-    private static PagerModel Pager(ServiceChoice choice, AddingTo? adding)
-        => PagerModel.For(choice.Entries, page => ListAddress(Current(choice), choice.Search, adding, page));
+    private static PagerModel Pager(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
+        => PagerModel.For(choice.Entries, page => ListAddress(Current(choice), choice.Search, carried, page));
 }
 
 /// <param name="Filter">The category tiles, shown when <see cref="ServiceChoice.ShowFilters"/>.</param>
@@ -121,9 +125,13 @@ public sealed record ChooseServiceViewModel(string SalonName, ServiceChoice Choi
 
     /// <summary>
     /// Where a tap on a service leads: the staff step for it (ADR 0104), on its own or added to the begun booking. The
-    /// step goes straight on to the times where only one person offers the service.
+    /// step goes straight on to the times where only one person offers the service. Booking with one person (ADR 0109)
+    /// goes straight to the times with them.
     /// </summary>
-    public string ServicePath(Guid serviceId) => Adding?.With(serviceId) ?? $"{PublicBookingDefaults.BookPath}/{serviceId}/staff";
+    public string ServicePath(Guid serviceId) => Adding?.With(serviceId) ?? Choice.With?.TimePath(serviceId) ?? $"{PublicBookingDefaults.BookPath}/{serviceId}/staff";
+
+    /// <summary>"Show all services" after a search that found nothing: the whole list, still with the person chosen (ADR 0109).</summary>
+    public string ShowAllPath => Choice.With is { } person ? PublicBookingDefaults.BookWithPath(person.StaffId) : PublicBookingDefaults.BookPath;
 
     /// <summary>A service already in the begun booking is not offered a second time.</summary>
     public bool Offers(Guid serviceId) => Adding is null || !Adding.Has(serviceId);

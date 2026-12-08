@@ -28,6 +28,11 @@
         else
         {
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.ChooseService"]</h1>
+            @if (choice.With is { } bookingWith)
+            {
+                @* "Book with Anna" from the team page (ADR 0109): one line, and the way back to everyone. *@
+                <p class="text-stone-700" data-testid="booking-with">@T.Format("Booking.Public.BookingWith", bookingWith.FirstName) · <a href="/book" class="btn-link px-0" data-testid="booking-with-clear">@T["Booking.Public.BookingWithClear"]</a></p>
+            }
         }
     </header>
     @if (choice.ShowFilters)
@@ -53,7 +58,7 @@
     {
         <div class="space-y-3 rounded-xl border border-dashed border-stone-300 p-6 text-center" data-testid="no-match">
             <p class="text-stone-700">@T["Booking.Public.NoMatch"]</p>
-            <a href="/book" class="btn btn-secondary" data-testid="show-all">@T["Booking.Public.ShowAll"]</a>
+            <a href="@Model.ShowAllPath" class="btn btn-secondary" data-testid="show-all">@T["Booking.Public.ShowAll"]</a>
         </div>
     }
     else
