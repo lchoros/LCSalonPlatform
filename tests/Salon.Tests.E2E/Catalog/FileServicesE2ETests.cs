@@ -100,8 +100,8 @@ public class FileServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
             .EvaluateAsync<string>("select => select.options[select.selectedIndex].text.trim()");
 
     /// <summary>The page has loaded and nothing on it is still fading in, so a picture or an axe pass sees it as it stays.</summary>
-    private static Task SettledAsync(IPage page)
-        => page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.getAnimations().some(a => a.playState === 'running')");
+    private static async Task SettledAsync(IPage page)
+        => await page.WaitForFunctionAsync("() => document.readyState === 'complete' && !document.getAnimations().some(a => a.playState === 'running')");
 
     private static Task<bool> StylesheetLoadedAsync(IPage page)
         => page.EvaluateAsync<bool>("() => Array.from(document.styleSheets).some(s => s.href && s.cssRules.length > 0)");
