@@ -44,7 +44,7 @@ internal sealed record AppSettings(SalonAppOptions Salon, bool Demo)
             throw new InvalidOperationException($"{BaseAddressKey} \"{baseAddress}\" is not an absolute http(s) address.");
         }
 
-        return new AppSettings(new SalonAppOptions { BaseAddress = ForThisDevice(uri) }, demo);
+        return new AppSettings(new SalonAppOptions { BaseAddress = uri }, demo);
     }
 
     private static (string? BaseAddress, bool? Demo)? Read(Assembly assembly, string name)
@@ -71,16 +71,4 @@ internal sealed record AppSettings(SalonAppOptions Salon, bool Demo)
             || string.Equals(variable, "true", StringComparison.OrdinalIgnoreCase);
     }
 #endif
-
-    /// <summary>The Android emulator reaches the desk it runs on as 10.0.2.2, not localhost.</summary>
-    private static Uri ForThisDevice(Uri uri)
-    {
-#if DEBUG && ANDROID
-        if (uri.IsLoopback)
-        {
-            return new UriBuilder(uri) { Host = "10.0.2.2" }.Uri;
-        }
-#endif
-        return uri;
-    }
 }

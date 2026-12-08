@@ -58,8 +58,23 @@ public static class MauiProgram
             return;
         }
 
-        services.AddSingleton(_ => new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
+        services.AddSingleton(_ => NewHttpClient(settings));
         services.AddSingleton<IBookingApi, BookingApiClient>();
+    }
+
+    /// <summary>
+    /// The client keeps its own timeout (SalonAppOptions.Timeout). In Debug, a dev host under "localhost" is reached
+    /// through <see cref="LocalHostHandler"/>, so the salon is still found by its host name from a phone or emulator.
+    /// </summary>
+    private static HttpClient NewHttpClient(AppSettings settings)
+    {
+#if DEBUG
+        if (LocalHostHandler.IsLocal(settings.Salon.BaseAddress))
+        {
+            return new HttpClient(new LocalHostHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        }
+#endif
+        return new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     /// <summary>

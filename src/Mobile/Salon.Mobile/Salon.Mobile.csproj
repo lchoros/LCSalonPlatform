@@ -51,8 +51,8 @@
 
   <ItemGroup>
     <!-- Configuration travels inside the app (Configuration/AppSettings.cs). A git-ignored appsettings.Local.json
-         overrides it in Debug builds only: { "BaseAddress": "http://studio.localhost:5227" } for a dev host, or
-         { "Demo": true } for the made-up salon in Demo/ (docs/mobile/RUNNING.md). -->
+         overrides it in Debug builds only: { "BaseAddress": "http://studio-20.localhost:5227" } for a dev host, or
+         { "Demo": true } for the made-up salon in Salon.Mobile.Core/Demo (docs/mobile/RUNNING.md). -->
     <EmbeddedResource Include="appsettings.json" LogicalName="Salon.Mobile.appsettings.json" />
     <EmbeddedResource Include="appsettings.Local.json" LogicalName="Salon.Mobile.appsettings.Local.json" Condition="'$(Configuration)' == 'Debug' and Exists('appsettings.Local.json')" />
   </ItemGroup>
