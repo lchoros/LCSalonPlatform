@@ -40,6 +40,7 @@
 
     @if (Model.ReturnPath is null)
     {
+        <p class="text-sm text-stone-700"><a href="@Model.LinkPagePath" data-testid="portal-by-email" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.ByEmail"]</a></p>
         <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NoBooking"] <a href="@Model.BookPath" data-testid="portal-book" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.Book"]</a></p>
     }
     else

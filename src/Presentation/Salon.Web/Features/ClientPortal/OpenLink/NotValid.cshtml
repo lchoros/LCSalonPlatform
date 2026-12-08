@@ -1,0 +1,12 @@
+@using Salon.Web.Features.ClientPortal.OpenLink
+@model LinkNotValidViewModel
+@{
+    ViewData["Title"] = T["ClientPortal.Link.NotValid.Title"];
+}
+<section class="mx-auto max-w-sm space-y-6" data-testid="link-not-valid">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["ClientPortal.Link.NotValid.Title"]</h1>
+        <p class="text-stone-700">@T["ClientPortal.Link.NotValid.Lead"]</p>
+    </header>
+    <a href="@Model.AskPath" data-testid="link-ask-again" class="btn btn-primary w-full">@T["ClientPortal.Link.NotValid.Ask"]</a>
+</section>

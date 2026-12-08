@@ -249,6 +249,9 @@ internal sealed class ClientDataService(
             // Health data first: what the client said before a colour (ADR 0058).
             var forms = await db.ConsultationRecords.Where(r => r.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
+            // The personal links that signed them in (ADR 0113): a hash and some dates, but about them.
+            await db.ClientAccessLinks.Where(l => l.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
             // What they were waiting for, and what they typed on the booking pages (ADR 0041, ADR 0014).
             var waiting = await db.WaitlistEntries.Where(w => w.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.PhoneVerifications
