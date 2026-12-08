@@ -90,10 +90,14 @@ public partial class PublicBookingTests
         using var host = SeveralServicesOn();
         using var client = ClientOn(host);
 
-        // The list that adds a service leads to the staff step for it; who does the first and the day ride along,
-        // the time does not (it is chosen again for the longer visit, ADR 0096).
+        // The list that adds a service leads to the staff step for it; who does the first, the day and the time
+        // tapped ride along (the owner, 2026-12-08: the time is not chosen again while the longer visit fits).
         var list = await GetAsync(client, $"/book?add={_serviceId}&staff={_annaId}&date={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z");
-        list.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}\" data-testid=\"book-service\"");
+        list.ShouldContain($"href=\"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z\" data-testid=\"book-service\"");
+
+        // The staff step hands the time on with every answer.
+        var timed = await GetAsync(client, $"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z");
+        StaffStepAnswers(timed)[0].ShouldBe($"/book/{_serviceId}?staff={_annaId}&also={colour}&with=any&date={Iso(_day)}&start=2026-01-01T09%3A00%3A00Z");
 
         var page = await GetAsync(client, $"/book/{_serviceId}/staff?also={colour}&staff={_annaId}&date={Iso(_day)}");
 

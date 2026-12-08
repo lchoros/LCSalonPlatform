@@ -1,0 +1,63 @@
+@using Salon.Web.Features.Catalog.FileServices
+@model FileServicesPage
+@{
+    ViewData["Title"] = T.Format("Catalog.FileServices.Title", Model.Category);
+    var errors = ViewData.ModelState.ErrorsFor(FileServicesController.ErrorKey);
+}
+<section class="mx-auto max-w-2xl space-y-6">
+    <partial name="_SectionTabs" model="@AdminSections.Services("categories")" />
+    <header class="space-y-1">
+        <h1 class="page-title">@T.Format("Catalog.FileServices.Title", Model.Category)</h1>
+        <p class="text-stone-600">@T.Format("Catalog.FileServices.Lead", Model.Category)</p>
+    </header>
+
+    @if (errors.Count > 0)
+    {
+        <p role="alert" class="notice notice-error" data-testid="filing-error">@string.Join(" ", errors)</p>
+    }
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p data-testid="empty-state" class="empty-state">@T.Format("Catalog.FileServices.Empty", Model.Category)</p>
+        <a href="/admin/services/categories" class="btn btn-compact btn-secondary">@T["Catalog.FileServices.Back"]</a>
+    }
+    else
+    {
+        <form method="post" asp-action="Index" asp-route-id="@Model.CategoryId" class="space-y-4" novalidate data-testid="filing-form">
+            <ul class="list-card" aria-label="@T.Format("Catalog.FileServices.Title", Model.Category)">
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var row = Model.Rows[i];
+                    var pickerId = $"file-{row.ServiceId}";
+                    var noteId = $"file-note-{row.ServiceId}";
+                    <li data-testid="filing-row" data-service="@row.ServiceId" data-suggested="@row.IsSuggested.ToString().ToLowerInvariant()" class="filing-row">
+                        <input type="hidden" name="Answers[@i].ServiceId" value="@row.ServiceId" />
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="@pickerId" class="font-medium text-stone-900">@row.Name</label>
+                            <span id="@noteId" class="flex flex-wrap gap-2">
+                                @if (row.IsSuggested)
+                                {
+                                    <span class="badge badge-suggested" data-testid="badge-suggested">@T["Catalog.FileServices.Suggested"]</span>
+                                }
+                                @if (!row.IsActive)
+                                {
+                                    <span class="badge" data-testid="badge-not-in-use">@T["Catalog.FileServices.NotInUse"]</span>
+                                }
+                            </span>
+                        </div>
+                        <select id="@pickerId" name="Answers[@i].CategoryId" aria-describedby="@noteId" class="field field-compact" data-testid="filing-select">
+                            @foreach (var place in Model.Places)
+                            {
+                                <option value="@place.Id" selected="@(place.Id == row.Chosen)">@(place.IsActive ? place.Name : T.Format("Catalog.FileServices.Inactive", place.Name))</option>
+                            }
+                        </select>
+                    </li>
+                }
+            </ul>
+            <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <a href="/admin/services/categories" class="btn btn-compact btn-secondary">@T["Catalog.FileServices.Back"]</a>
+                <button type="submit" class="btn btn-compact btn-primary" data-testid="filing-save">@T["Catalog.FileServices.Save"]</button>
+            </div>
+        </form>
+    }
+</section>
