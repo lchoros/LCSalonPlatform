@@ -9,6 +9,9 @@ public interface INavigator
 {
     Task ShowServicesAsync();
 
+    /// <summary>The staff step after a service is chosen (ADR 0104); it moves on to the time by itself when there is nothing to ask.</summary>
+    Task ShowStaffAsync();
+
     Task ShowTimeAsync();
 
     Task ShowDetailsAsync();

@@ -87,6 +87,9 @@ internal sealed class SampleServer
 
     public BookingTerms Terms { get; set; } = new(true, "I agree to Studio Anna sending me news and offers.", "/privacy", 24, 50m, 100m);
 
+    /// <summary>A person's own price and length for a service (ADR 0018), used once that person is chosen; none by default.</summary>
+    public Dictionary<(Guid Service, Guid Staff), (decimal Price, int Minutes)> Offers { get; } = [];
+
     /// <summary>Starts that are no longer free, as instants.</summary>
     public HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
 
@@ -134,7 +137,19 @@ internal sealed class SampleServer
                 clock = end;
             }
 
-            parts.Add(new VisitPartItem(service.Id, service.Name, service.DurationMinutes, service.Price, service.PriceIsFrom, staffId, anyone, needs, offerers, localStart, localEnd));
+            var own = staffId is { } person && Offers.TryGetValue((service.Id, person), out var offer) ? offer : ((decimal Price, int Minutes)?)null;
+            parts.Add(new VisitPartItem(
+                service.Id,
+                service.Name,
+                own?.Minutes ?? service.DurationMinutes,
+                own?.Price ?? service.Price,
+                own is null && service.PriceIsFrom,
+                staffId,
+                anyone,
+                needs,
+                offerers,
+                localStart,
+                localEnd));
         }
 
         var canContinue = chosen is not null && parts.TrueForAll(p => !p.NeedsStaffChoice);

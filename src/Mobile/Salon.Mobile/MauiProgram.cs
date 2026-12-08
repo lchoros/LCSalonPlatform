@@ -10,6 +10,7 @@ using Salon.Mobile.Core.Screens.Code;
 using Salon.Mobile.Core.Screens.Details;
 using Salon.Mobile.Core.Screens.Done;
 using Salon.Mobile.Core.Screens.Services;
+using Salon.Mobile.Core.Screens.Staff;
 using Salon.Mobile.Core.Screens.Time;
 using Salon.Mobile.Navigation;
 using Salon.Mobile.Screens;
@@ -35,6 +36,7 @@ public static class MauiProgram
 
         services.AddSingleton<AppShell>();
         services.AddTransient<ServicesPage>();
+        services.AddTransient<StaffPage>();
         services.AddTransient<TimePage>();
         services.AddTransient<DetailsPage>();
         services.AddTransient<CodePage>();
@@ -71,6 +73,7 @@ public static class MauiProgram
         services.AddSingleton<BookingSession>();
         services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<ServicesScreen>();
+        services.AddSingleton<StaffScreen>();
         services.AddSingleton<TimeScreen>();
         services.AddSingleton<DetailsScreen>();
         services.AddSingleton<CodeScreen>();

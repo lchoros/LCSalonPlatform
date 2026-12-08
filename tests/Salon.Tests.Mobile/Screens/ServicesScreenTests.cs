@@ -214,7 +214,7 @@ public class ServicesScreenTests
     }
 
     [Fact]
-    public async Task Choosing_a_service_starts_a_visit_with_nobody_chosen_and_opens_the_time_screen()
+    public async Task Choosing_a_service_starts_a_visit_with_nobody_chosen_and_asks_who_with_next()
     {
         var app = new Harness();
         var screen = await LoadedAsync(app);
@@ -224,7 +224,7 @@ public class ServicesScreenTests
 
         app.Session.Parts.ShouldBe([new VisitPartRequest(Sample.Cut, null)]);
         app.Session.Date.ShouldBeNull();
-        app.Navigator.Shown.ShouldBe([FakeNavigator.Time]);
+        app.Navigator.Shown.ShouldBe([FakeNavigator.Staff]);
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public class ServicesScreenTests
     }
 
     [Fact]
-    public async Task Adding_mode_hides_what_is_in_the_visit_and_extends_it_keeping_the_day_and_time()
+    public async Task Adding_mode_hides_what_is_in_the_visit_and_extends_it_keeping_the_day_and_time_then_asks_who_with()
     {
         var app = new Harness();
         app.Visit(Sample.Cut);
@@ -262,7 +262,7 @@ public class ServicesScreenTests
         app.Session.Date.ShouldBe("2026-11-27");
         app.Session.Start.ShouldBe("2026-11-27T09:00:00Z");
         app.Session.IsAdding.ShouldBeFalse();
-        app.Navigator.Last.ShouldBe(FakeNavigator.Time);
+        app.Navigator.Last.ShouldBe(FakeNavigator.Staff);
     }
 
     [Fact]

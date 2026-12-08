@@ -6,6 +6,7 @@ namespace Salon.Tests.Mobile.Fakes;
 internal sealed class FakeNavigator : INavigator
 {
     public const string Services = "services";
+    public const string Staff = "staff";
     public const string Time = "time";
     public const string Details = "details";
     public const string Code = "code";
@@ -20,6 +21,12 @@ internal sealed class FakeNavigator : INavigator
     public Task ShowServicesAsync()
     {
         Shown.Add(Services);
+        return Task.CompletedTask;
+    }
+
+    public Task ShowStaffAsync()
+    {
+        Shown.Add(Staff);
         return Task.CompletedTask;
     }
 

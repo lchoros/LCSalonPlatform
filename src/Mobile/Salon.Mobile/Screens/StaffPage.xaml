@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The staff step after the service (ADR 0104), bound to the Core's StaffScreen: "Who would you like?", the service
+     in a grey card (name, price with "from" where people charge differently, length), then rows like the price list's:
+     "Anyone available - the first free person" first, then each person who offers the service with their face, and
+     their own price and length where people charge differently. A tap anywhere on a row answers and goes on to the
+     time. The way back is to the list the service was picked from. Where there is nothing to ask the screen moves on by
+     itself and the page is never seen. -->
+<ContentPage
+    x:Class="Salon.Mobile.Screens.StaffPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:cs="clr-namespace:Salon.Mobile.Core.Screens.Staff;assembly=Salon.Mobile.Core"
+    xmlns:s="clr-namespace:Salon.Mobile.Screens"
+    xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
+    xmlns:l="clr-namespace:Salon.Mobile.Localization"
+    x:DataType="cs:StaffScreen"
+    Title="{Binding Title}">
+
+    <Grid>
+        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
+            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
+                <p:IconButton Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord BackToList}" Command="{Binding BackCommand}" />
+                <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+            </Grid>
+
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="0,12,0,32" Spacing="16">
+
+                    <!-- The service. -->
+                    <Border Margin="16,0" Style="{StaticResource Card}" IsVisible="{Binding ServiceName, Converter={StaticResource HasValue}}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Text="{Binding ServiceName}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
+                                <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+
+                    <!-- Anyone, then each person. -->
+                    <VerticalStackLayout>
+                        <BoxView Style="{StaticResource Rule}" Color="{StaticResource LineStrong}" IsVisible="{Binding Choices, Converter={StaticResource HasValue}}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Choices}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="cs:StaffChoice">
+                                    <VerticalStackLayout>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,12" SemanticProperties.Description="{Binding Name}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer
+                                                    Command="{Binding Screen.ChooseCommand, Source={RelativeSource AncestorType={x:Type s:StaffPage}}, x:DataType=s:StaffPage}"
+                                                    CommandParameter="{Binding .}" />
+                                            </Grid.GestureRecognizers>
+                                            <Border
+                                                WidthRequest="52"
+                                                HeightRequest="52"
+                                                StrokeShape="Ellipse"
+                                                StrokeThickness="1.5"
+                                                Stroke="{StaticResource BrandEdge}"
+                                                BackgroundColor="{StaticResource BrandMist}"
+                                                VerticalOptions="Center">
+                                                <Grid>
+                                                    <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="18" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}" />
+                                                    <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding IsAnyone}" />
+                                                    <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" />
+                                                </Grid>
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                                <Label Text="{Binding Name}" Style="{StaticResource RowName}" />
+                                                <Label Text="{Binding Lead}" Style="{StaticResource Small}" IsVisible="{Binding Lead, Converter={StaticResource HasValue}}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" IsVisible="{Binding PriceText, Converter={StaticResource HasValue}}">
+                                                <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
+                                                <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                        <BoxView Style="{StaticResource Rule}" Color="{StaticResource LineStrong}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{l:AppWord Loading}" />
+
+        <!-- The question could not be asked: say why, and try again. -->
+        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+            <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
+            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

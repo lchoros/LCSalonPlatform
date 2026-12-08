@@ -5,6 +5,7 @@ using Salon.Mobile.Core.Screens.Code;
 using Salon.Mobile.Core.Screens.Details;
 using Salon.Mobile.Core.Screens.Done;
 using Salon.Mobile.Core.Screens.Services;
+using Salon.Mobile.Core.Screens.Staff;
 using Salon.Mobile.Core.Screens.Time;
 
 namespace Salon.Tests.Mobile.Fakes;
@@ -33,6 +34,11 @@ internal sealed class Harness
     public ServicesScreen ServicesScreen()
     {
         return new ServicesScreen(Api, Navigator, Session, Text);
+    }
+
+    public StaffScreen StaffScreen()
+    {
+        return new StaffScreen(Api, Navigator, Session, Text);
     }
 
     public TimeScreen TimeScreen()

@@ -9,12 +9,15 @@ namespace Salon.Mobile.Navigation;
 /// Going to a screen that is already open underneath goes back to it (the code screen's "pick another time" returns to
 /// the time screen the client came from); the confirmation replaces everything but the root. The service list is
 /// shown over the time screen while the visit is being added to (<see cref="BookingSession.IsAdding"/>), and as the
-/// root otherwise. Every move runs on the main thread.
+/// root otherwise. The staff step (ADR 0104) is never left underneath the time screen: the time replaces it, as the
+/// web's step answers with a redirect, so a step that had nothing to ask leaves no page behind. Every move runs on the
+/// main thread.
 /// </summary>
 internal sealed class ShellNavigator(BookingSession session) : INavigator
 {
     public const string ServicesRoute = "services";
     public const string AddServiceRoute = "add";
+    public const string StaffRoute = "staff";
     public const string TimeRoute = "time";
     public const string DetailsRoute = "details";
     public const string CodeRoute = "code";
@@ -23,6 +26,7 @@ internal sealed class ShellNavigator(BookingSession session) : INavigator
     public static void RegisterRoutes()
     {
         Routing.RegisterRoute(AddServiceRoute, typeof(ServicesPage));
+        Routing.RegisterRoute(StaffRoute, typeof(StaffPage));
         Routing.RegisterRoute(TimeRoute, typeof(TimePage));
         Routing.RegisterRoute(DetailsRoute, typeof(DetailsPage));
         Routing.RegisterRoute(CodeRoute, typeof(CodePage));
@@ -31,21 +35,29 @@ internal sealed class ShellNavigator(BookingSession session) : INavigator
 
     public Task ShowServicesAsync()
     {
-        return OnMainThread(() =>
-        {
-            if (!session.IsAdding)
-            {
-                return Shell.Current.GoToAsync($"//{ServicesRoute}");
-            }
+        return OnMainThread(() => session.IsAdding
+            ? BackToOrPush<ServicesPage>(AddServiceRoute)
+            : Shell.Current.GoToAsync($"//{ServicesRoute}"));
+    }
 
-            var stack = Shell.Current.Navigation.NavigationStack;
-            return stack.Count > 1 && stack[^1] is ServicesPage ? Task.CompletedTask : Shell.Current.GoToAsync(AddServiceRoute);
-        });
+    public Task ShowStaffAsync()
+    {
+        return OnMainThread(() => BackToOrPush<StaffPage>(StaffRoute));
     }
 
     public Task ShowTimeAsync()
     {
-        return OnMainThread(() => BackToOrPush<TimePage>(TimeRoute));
+        return OnMainThread(() =>
+        {
+            var shell = Shell.Current;
+            var stack = shell.Navigation.NavigationStack;
+            if (stack.Count > 1 && stack[^1] is StaffPage && !stack.Take(stack.Count - 1).Any(p => p is TimePage))
+            {
+                return shell.GoToAsync($"../{TimeRoute}");
+            }
+
+            return BackToOrPush<TimePage>(TimeRoute);
+        });
     }
 
     public Task ShowDetailsAsync()

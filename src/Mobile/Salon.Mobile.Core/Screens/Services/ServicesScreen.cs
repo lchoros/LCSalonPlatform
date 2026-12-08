@@ -13,8 +13,8 @@ namespace Salon.Mobile.Core.Screens.Services;
 /// <summary>
 /// The service list (BOOKING-API step 1): loaded once, then filtered and searched on the phone. Options of one service
 /// share a row that opens. In adding mode (<see cref="BookingSession.IsAdding"/>) the services already in the visit
-/// are not offered and a choice extends the visit; otherwise a choice starts a new one. Either way the time screen
-/// follows.
+/// are not offered and a choice extends the visit; otherwise a choice starts a new one. Either way the staff step
+/// follows (ADR 0104), which goes on to the time screen.
 /// </summary>
 public sealed class ServicesScreen : ObservableObject
 {
@@ -265,7 +265,7 @@ public sealed class ServicesScreen : ObservableObject
         }
 
         IsAdding = false;
-        await _navigator.ShowTimeAsync().ConfigureAwait(true);
+        await _navigator.ShowStaffAsync().ConfigureAwait(true);
     }
 
     public async Task BackToBookingAsync()

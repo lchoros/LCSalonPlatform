@@ -32,6 +32,11 @@ public static class TextKeys
     public const string ServicesOptions = "Services.Options";
     public const string ServicesFull = "Services.Full";
 
+    public const string StaffTitle = "Staff.Title";
+    public const string StaffTitleFor = "Staff.TitleFor";
+    public const string StaffAnyone = "Staff.Anyone";
+    public const string StaffAnyoneLead = "Staff.AnyoneLead";
+
     public const string TimeTitle = "Time.Title";
     public const string TimeEarlier = "Time.Earlier";
     public const string TimeLater = "Time.Later";
