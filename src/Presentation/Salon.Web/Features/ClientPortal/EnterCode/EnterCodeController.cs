@@ -63,7 +63,7 @@ public sealed class EnterCodeController(
         if (result is { Outcome: ClientPortalSignInOutcome.SignedIn, ClientId: { } clientId } && tenantContext.TenantId is { } tenantId)
         {
             session.Start(Response, tenantId, clientId, staySignedIn);
-            return Redirect(back ?? ClientPortalDefaults.VisitsPath);
+            return LocalRedirect(back ?? ClientPortalDefaults.VisitsPath);
         }
 
         if (result.Outcome == ClientPortalSignInOutcome.NotFound)

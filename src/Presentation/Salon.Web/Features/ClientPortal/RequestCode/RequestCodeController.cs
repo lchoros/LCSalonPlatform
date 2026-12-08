@@ -35,7 +35,7 @@ public sealed class RequestCodeController(
         // Already in: straight on. The page that is reached decides whether the session still stands.
         if (tenantContext.TenantId is { } tenantId && session.Read(Request, tenantId) is not null)
         {
-            return Redirect(back ?? ClientPortalDefaults.VisitsPath);
+            return LocalRedirect(back ?? ClientPortalDefaults.VisitsPath);
         }
 
         return View(new RequestCodeViewModel(null, TakeFlash(), PublicBookingDefaults.BookPath, back));
@@ -52,7 +52,7 @@ public sealed class RequestCodeController(
         try
         {
             var verificationId = await dispatcher.SendAsync(command, cancellationToken);
-            return Redirect(ClientPortalDefaults.WithReturn(ClientPortalDefaults.CodePath(verificationId), back));
+            return LocalRedirect(ClientPortalDefaults.WithReturn(ClientPortalDefaults.CodePath(verificationId), back));
         }
         catch (ValidationException ex)
         {
