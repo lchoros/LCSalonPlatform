@@ -1,0 +1,99 @@
+# Running the client booking app
+
+Decision record: ADR 0097 (the app), ADR 0104 (the staff step). The app is `src/Mobile/Salon.Mobile` (the screens,
+.NET MAUI) over `src/Mobile/Salon.Mobile.Core` (the API client and the state of each screen, plain .NET). It is not in
+`Salon.slnx`; open or build `src/Mobile/Salon.Mobile.slnx`.
+
+The flow: Services → Staff (skipped where one person or nobody offers the service) → Time → Your details → Code → Done.
+
+## What you need
+
+- The .NET 10 SDK with the `maui-windows` and `android` workloads (`dotnet workload list`). iOS needs a Mac.
+- For Android: the Android SDK and a JDK 17. Visual Studio's installer puts them under
+  `C:\Program Files (x86)\Android\android-sdk` and `C:\Program Files (x86)\Android\openjdk\jdk-17.*`. Machine paths
+  never go in the project: pass them on the command line (below) or put them in a git-ignored
+  `src/Mobile/Salon.Mobile/Salon.Mobile.csproj.user`.
+
+## Which salon the app talks to
+
+The app is built for one salon. Its address is in `src/Mobile/Salon.Mobile/appsettings.json` (`BaseAddress`, the
+salon's own host; the API answers under `/api/v1/booking` on it). In **Debug** builds only, a git-ignored
+`src/Mobile/Salon.Mobile/appsettings.Local.json` next to it overrides it. The file is read when the app is **built**
+(it is embedded), so rebuild after changing it.
+
+| You want | `appsettings.Local.json` |
+|---|---|
+| The demo salon, no server at all | `{ "Demo": true }` |
+| Your local web host | `{ "BaseAddress": "http://studio-20.localhost:5227" }` |
+
+In a Debug build the demo can also be switched on without the file: start the app with `--demo`, or set
+`SALON_DEMO=1` in its environment.
+
+## Demo mode (no server)
+
+The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
+four people, six services, Sundays closed. Things to try:
+
+- **Ladies' cut and blow-dry** or **Gel manicure**: the staff step asks who with, as faces; Chloe charges more, which
+  the time screen says once she is chosen (the staff step names no price, ADR 0104 amended).
+- **Brow shape and tint**: only Daniel does it, so the staff step is skipped and the time screen comes straight away.
+- The code is always **123456**; any other costs one of five attempts.
+- Nothing is kept after the app closes.
+
+## Against your local web host
+
+1. Start the web host as usual: `dotnet watch --project src/Presentation/Salon.Web` (it listens on
+   `http://localhost:5227` and seeds the demo salon `studio-20` in Development).
+2. Check it in a browser on the desk: `http://studio-20.localhost:5227/book` should show the price list.
+3. Put `{ "BaseAddress": "http://studio-20.localhost:5227" }` in `src/Mobile/Salon.Mobile/appsettings.Local.json`.
+4. Build and start the app (Windows or Android, below).
+
+The web host finds the salon by the host name (`studio-20.localhost`). A Debug build of the app reaches any address
+under `localhost` through `Configuration/LocalHostHandler.cs`: it connects to the desk's loopback (`127.0.0.1` on
+Windows, `10.0.2.2` from the Android emulator) and sends `studio-20.localhost:5227` as the Host header, so the salon
+is found as it is from the desk's browser. Release builds never do this.
+
+The code text goes to the log (`LogSmsProvider`) and to Mailpit (`http://localhost:8025`), as for the web booking.
+
+## Windows
+
+```
+dotnet build src/Mobile/Salon.Mobile/Salon.Mobile.csproj -f net10.0-windows10.0.19041.0
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --demo
+```
+
+Or `dotnet run --project src/Mobile/Salon.Mobile/Salon.Mobile.csproj -f net10.0-windows10.0.19041.0`. The Windows
+build is unpackaged and is for looking at the screens on a desk. If it closes as soon as it opens, the reason is in
+`%TEMP%\salon-mobile-crash.txt`.
+
+## Android (emulator)
+
+Start an emulator first (Android Studio's Device Manager, or `emulator -avd <name>` from the SDK's `emulator`
+folder), then:
+
+```
+dotnet build src/Mobile/Salon.Mobile/Salon.Mobile.csproj -f net10.0-android -t:Run ^
+  -p:AndroidSdkDirectory="C:\Program Files (x86)\Android\android-sdk" ^
+  -p:JavaSdkDirectory="C:\Program Files (x86)\Android\openjdk\jdk-17.0.14"
+```
+
+`-t:Run` installs the app on the running emulator and starts it; leave it out to only build. For the demo on
+Android use `{ "Demo": true }` in `appsettings.Local.json` (there is no command line to pass `--demo` to).
+
+A phone on the same network cannot use `studio-20.localhost`: test a real phone against a salon's real https host
+instead.
+
+## Tests
+
+```
+dotnet test tests/Salon.Tests.Mobile
+```
+
+The screen models, the API client, the words in both languages, every word key the pages name, and whole bookings
+through the demo salon. They need no MAUI workload (the project is in Salon.slnx).
+
+## Known limits
+
+- Staff photos and the "Manage this booking" link are addresses on the salon's host; against a local host they point
+  at `studio-20.localhost`, which the Android emulator's image loader and browser cannot reach.
