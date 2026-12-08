@@ -1,0 +1,9 @@
+@using Salon.Web.Components
+@model IReadOnlyList<PublicMenuItem>
+@* The salon's public pages (ADR 0108): one row of links under the salon's name, the page you are on underlined. *@
+<nav aria-label="@T["Layout.PublicMenu.Label"]" class="public-menu" data-testid="public-menu">
+    @foreach (var item in Model)
+    {
+        <a href="@item.Path" class="public-menu-link" data-testid="public-menu-@item.Key" aria-current="@item.Current">@T[item.LabelKey]</a>
+    }
+</nav>

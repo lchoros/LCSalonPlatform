@@ -165,6 +165,11 @@
                         @* Staff looking at the client's pages: one quiet way back to the desk. *@
                         <a href="/admin/appointments" data-testid="back-to-admin" class="btn btn-compact btn-secondary px-3 text-sm">@T["Layout.Nav.Admin"]</a>
                     }
+                    @if (TenantContext.TenantId is not null)
+                    {
+                        @* The salon's public pages (ADR 0108); the component leaves out the staff sign-in pages. *@
+                        @await Component.InvokeAsync("PublicMenu")
+                    }
                 </div>
             </header>
             }

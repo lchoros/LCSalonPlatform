@@ -236,5 +236,20 @@
   "Booking.Api.Validation.ServiceTwice": "Each service can be in a booking once.",
   "Booking.Api.Validation.StaffInvalid": "Choose a person from the list, or anyone available.",
   "Booking.Api.Validation.StaffRequired": "Choose who you would like for each service.",
-  "Booking.Api.Validation.DateInvalid": "Choose a day from the list."
+  "Booking.Api.Validation.DateInvalid": "Choose a day from the list.",
+  "Booking.About.Title": "About us",
+  "Booking.About.Book": "Book an appointment",
+  "Booking.About.OpenNow": "Open now · closes {0}",
+  "Booking.About.OpensToday": "Closed now · opens at {0}",
+  "Booking.About.OpensOn": "Closed now · opens {0} {1}",
+  "Booking.About.Closed": "Closed",
+  "Booking.About.Amenities": "Facilities",
+  "Booking.About.Amenity.Parking": "Parking",
+  "Booking.About.Amenity.CardPayments": "Card payments accepted",
+  "Booking.About.Amenity.ChildFriendly": "Child-friendly",
+  "Booking.About.Amenity.WiFi": "Wi-Fi",
+  "Booking.About.Amenity.StepFreeAccess": "Step-free access",
+  "Booking.About.Contact": "Contact",
+  "Booking.About.Hours": "Opening hours",
+  "Booking.About.HoursNote": "Our team's usual week. Bank holidays and days off may differ: you will see the free times when you book."
 }
