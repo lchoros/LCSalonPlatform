@@ -27,7 +27,7 @@
   "Guide.Services.Lead": "What clients can book, how long each takes and what it costs.",
   "Guide.Services.Step1": "Open Services and tap Add a service: name, length in minutes and price.",
   "Guide.Services.Step2": "Write a short description. Clients see it under the service name when they book.",
-  "Guide.Services.Step3": "Put the service in a category so clients can filter the list.",
+  "Guide.Services.Step3": "Put the service in a category so clients can filter the list. Once a category has subcategories, \"File services under subcategories\" on the categories page moves its services in one go, and suggests a place from each name.",
   "Guide.Services.Step4": "Tick \"Show under Popular\" on the services you want clients to find first.",
   "Guide.Services.Step5": "If a person takes longer or charges differently, set it under \"Staff prices and durations\". Untick a person who does not do the service.",
 

@@ -115,6 +115,8 @@
                                 </li>
                             }
                         </ul>
+                        @* Filing the category's services under its subcategories in one go (ADR 0110). *@
+                        <a href="@category.FileServicesPath" class="@linkClass" data-testid="file-services-link">@T["Catalog.Categories.FileServices"]<span class="sr-only">: @category.Name</span></a>
                     }
                     @{
                         var addingHere = Model.AddingUnderId == category.Id;
