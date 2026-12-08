@@ -77,6 +77,8 @@ each service of a visit was already an appointment of its own with its own `staf
 
 ## Addendum, 2026-11-26
 
+*The first two points below were withdrawn on 2026-12-08: the time is chosen once and kept while the visit fits (ADR 0107).*
+
 - **The time is chosen again after a service is added** ("do not want to add time automatically for second service,
   user has to select it again"). The way to the service list carries who with and the day, not the time: the visit is
   a different length now, and the client taps its time afresh. Each card shows its length until then.

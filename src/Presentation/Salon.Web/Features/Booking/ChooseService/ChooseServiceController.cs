@@ -165,11 +165,11 @@ public sealed record AddingTo(Guid First, IReadOnlyList<Guid> Extras, string? St
     public string BackPath => TimePage(Extras);
 
     /// <summary>
-    /// The booking with one more service at its end, at the staff step for it (ADR 0104): who does the services so far
-    /// and the day ride along; the time is chosen again after, as the visit is a different length (ADR 0096).
+    /// The booking with one more service at its end, at the staff step for it (ADR 0104): who does the services so far,
+    /// the day and a time already tapped ride along, so the time is chosen once (ADR 0107).
     /// </summary>
     public string With(Guid serviceId)
-        => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}/staff", [.. Query([.. Extras, serviceId]).Where(kept => kept.Name != "start")]);
+        => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}/staff", [.. Query([.. Extras, serviceId])]);
 
     private string TimePage(IEnumerable<Guid> extras) => ListUrl.Build($"{PublicBookingDefaults.BookPath}/{First}", [.. Query(extras)]);
 

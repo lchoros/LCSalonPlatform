@@ -31,8 +31,9 @@ public sealed class ChooseSlotController(IDispatcher dispatcher, ITenantContext 
         var anyone = string.Equals(staff, ChooseSlotQuery.AnyStaff, StringComparison.OrdinalIgnoreCase);
         Guid? staffId = Guid.TryParse(staff, out var id) ? id : null;
         var extras = basket.Read(also, serviceId);
+        var asked = ParseStart(start);
         var result = await dispatcher.SendAsync(
-            new ChooseSlotQuery(serviceId, ParseDate(date), staffId, ParseDate(from), ParseStart(start), anyone, extras, basket.ReadStaff(with, extras.Count)),
+            new ChooseSlotQuery(serviceId, ParseDate(date), staffId, ParseDate(from), asked, anyone, extras, basket.ReadStaff(with, extras.Count)),
             cancellationToken);
         if (result is null)
         {
@@ -47,13 +48,16 @@ public sealed class ChooseSlotController(IDispatcher dispatcher, ITenantContext 
         return View(new ChooseSlotViewModel(tenant?.Name ?? string.Empty, result)
         {
             AlsoQuery = VisitBasket.Query(services.Skip(1), answers.Skip(1)),
-            // One service is picked in full — its time and who with — before another is added (the owner, 2026-11-25);
-            // who with and the day ride along. The time does not (2026-11-26): with another service the visit is a
-            // different length, so the client chooses its time again.
-            AddPath = canAdd && result.Chosen is not null && !result.NeedsStaffChoice
-                ? ListUrl.Build(PublicBookingDefaults.BookPath, [("add", services[0].ToString()), .. Carried(result, services, answers).Where(kept => kept.Name != "start")])
+            // The time is chosen once, for the whole visit (the owner, 2026-12-08; ADR 0107): a service can be added as
+            // soon as "who with" is answered, with or without a time. Who with, the day and a time already tapped
+            // ride along; the time stays chosen while the longer visit still fits there.
+            AddPath = canAdd && !result.NeedsStaffChoice
+                ? ListUrl.Build(PublicBookingDefaults.BookPath, [("add", services[0].ToString()), .. Carried(result, services, answers)])
                 : null,
-            AddAfterTime = canAdd && (result.Chosen is null || result.NeedsStaffChoice),
+            AddAfterStaff = canAdd && result.NeedsStaffChoice,
+            // A time tapped for a shorter visit that the visit as it is now does not fit: said in a sentence, so the
+            // client is not left wondering where the time went. One service with a stale time falls back quietly.
+            TimeGone = result.Lines.Count > 1 && result.Chosen is null && asked is { } gone && gone.InZone(result.Zone).Date == result.SelectedDate ? gone : null,
             RemovePaths = result.Lines.Count > 1
                 ? result.Lines.Select((l, i) => (l.ServiceId, Path: Address(result, Without(services, i), Without(answers, i)))).ToDictionary(p => p.ServiceId, p => p.Path)
                 : [],
@@ -114,8 +118,11 @@ public sealed record ChooseSlotViewModel(string SalonName, ChooseSlotResult Resu
     /// <summary>Where "Add another service" leads; null when it is not offered (switched off, the question "who with" still open, or the visit is full).</summary>
     public string? AddPath { get; init; }
 
-    /// <summary>"Add another service" would be offered, but a time has to be chosen first.</summary>
-    public bool AddAfterTime { get; init; }
+    /// <summary>"Add another service" would be offered, but "who with" has to be answered first.</summary>
+    public bool AddAfterStaff { get; init; }
+
+    /// <summary>The time the client had tapped, when the visit as it is now no longer fits there; null otherwise.</summary>
+    public Instant? TimeGone { get; init; }
 
     /// <summary>For a visit of several services, the page without each one of them; empty for one service.</summary>
     public IReadOnlyDictionary<Guid, string> RemovePaths { get; init; } = new Dictionary<Guid, string>();

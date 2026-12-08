@@ -1,4 +1,5 @@
 using System.Globalization;
+using NodaTime;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking.Times;
 
@@ -52,16 +53,13 @@ public static class ChooseSlotText
         };
     }
 
-    /// <summary>What to finish before another service can be added: this service's time, who with, or both.</summary>
-    public static string FinishKey(ChooseSlotResult result)
+    /// <summary>"16:30 is not free for everything you have chosen…": a tapped time the longer visit does not fit (ADR 0107).</summary>
+    public static string Gone(ILocalizationService localizer, ChooseSlotResult result, Instant tapped, CultureInfo culture)
     {
+        ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(result);
-        return (result.Chosen is null, result.NeedsStaffChoice) switch
-        {
-            (true, true) => "Booking.Public.Finish.TimeAndStaff",
-            (false, true) => "Booking.Public.Finish.Staff",
-            _ => "Booking.Public.Finish.Time",
-        };
+        ArgumentNullException.ThrowIfNull(culture);
+        return localizer.Format("Booking.Public.TimeGone", tapped.InZone(result.Zone).TimeOfDay.ToString("HH:mm", culture));
     }
 
     /// <summary>Who does one service: the chosen person, "No preference" under "anyone available", or that the answer is still owed.</summary>
