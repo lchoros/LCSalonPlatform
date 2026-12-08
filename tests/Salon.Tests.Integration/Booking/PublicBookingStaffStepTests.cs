@@ -6,8 +6,9 @@ namespace Salon.Tests.Integration.Booking;
 
 /// <summary>
 /// The staff step (ADR 0104): after the service the client is asked who they would like, on a page of its own, before
-/// the days and times. The salon is the one of <see cref="PublicBookingTests"/>: Anna and Tom both do a 30-minute cut
-/// at £20.
+/// the days and times. The people are faces to tap, as in the time page's own sheet, and the step names no price
+/// (the owner, 2026-12-08). The salon is the one of <see cref="PublicBookingTests"/>: Anna and Tom both do a 30-minute
+/// cut at £20.
 /// </summary>
 public partial class PublicBookingTests
 {
@@ -23,13 +24,15 @@ public partial class PublicBookingTests
 
         page.ShouldContain("data-testid=\"staff-step-title\">Who would you like?</h1>");
         page.ShouldContain("data-testid=\"staff-step-service-name\">Cut</p>");
-        page.ShouldContain("data-testid=\"staff-step-price\">£20.00</p>");
+        // The people are faces to tap, side by side; the step is about who, so it names no price and no length.
+        page.ShouldContain("class=\"staff-faces\" data-testid=\"staff-step-list\"");
+        page.ShouldNotContain("£", Case.Sensitive, "who with is asked without prices");
+        page.ShouldNotContain("30 min", Case.Sensitive, "who with is asked without lengths");
         page.ShouldContain("data-testid=\"step\">Step 2 of 4</p>");
         page.ShouldContain("data-testid=\"step-short\">Step 1 of 3</p>");
         StaffStepNames(page).ShouldBe(["Anna", "Tom"]);
         // "Anyone available" is the first answer; each answer goes on to the time page with it.
         StaffStepAnswers(page).ShouldBe([$"/book/{_serviceId}?staff=any", $"/book/{_serviceId}?staff={_annaId}", $"/book/{_serviceId}?staff={_tomId}"]);
-        page.ShouldNotContain("data-testid=\"staff-step-person-price\"", Case.Sensitive, "everybody charges the same");
         page.ShouldContain("href=\"/book\" class=\"back-link\" data-testid=\"staff-step-back\"");
         page.ShouldNotContain("data-testid=\"staff-step-for\"", Case.Sensitive, "with one service there is nothing to say which");
 
@@ -60,21 +63,24 @@ public partial class PublicBookingTests
 
         // Asked again for that service on purpose: the answer given is marked.
         var again = WebUtility.HtmlDecode(await (await client.GetAsync(new Uri($"/book/{_serviceId}/staff?staff={_annaId}&line=0", UriKind.Relative))).Content.ReadAsStringAsync());
-        again.ShouldContain($"href=\"/book/{_serviceId}?staff={_annaId}\" class=\"choice-card is-on\" aria-current=\"true\" data-testid=\"staff-step-option\"");
+        again.ShouldContain($"href=\"/book/{_serviceId}?staff={_annaId}\" class=\"staff-face is-on\" aria-current=\"true\" data-testid=\"staff-step-option\"");
     }
 
     [Fact]
-    public async Task The_staff_step_says_each_persons_own_price_where_people_charge_differently()
+    public async Task The_staff_step_names_no_price_even_where_people_charge_differently()
     {
         await AddOverridesAsync(_studio.Id, tomPrice: 25m, tomMinutes: 45, priyaOffers: false);
         using var client = factory.ClientFor(HostA);
 
         var page = await GetAsync(client, $"/book/{_serviceId}/staff");
 
-        page.ShouldContain("data-testid=\"staff-step-price\">from £20.00</p>");
         StaffStepNames(page).ShouldBe(["Anna", "Tom"], "Priya does not offer the cut");
-        PersonPrices().Matches(page).Select(m => m.Groups[1].Value).ShouldBe(["£20.00", "£25.00"]);
-        page.ShouldContain("45 min");
+        // Tom's own price and length are said on the time page, once he is chosen; here the question is only who.
+        page.ShouldNotContain("£", Case.Sensitive, "who with is asked without prices");
+        page.ShouldNotContain("45 min", Case.Sensitive, "who with is asked without lengths");
+
+        var times = await GetAsync(client, $"/book/{_serviceId}?staff={_tomId}");
+        times.ShouldContain("£25.00");
     }
 
     [Fact]
@@ -120,7 +126,4 @@ public partial class PublicBookingTests
 
     [GeneratedRegex("<a href=\"([^\"]+)\"[^>]*data-testid=\"staff-step-(?:any|option)\"")]
     private static partial Regex StaffStepAnswer();
-
-    [GeneratedRegex("data-testid=\"staff-step-person-price\">([^<]+)</span>")]
-    private static partial Regex PersonPrices();
 }

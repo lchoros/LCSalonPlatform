@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application
+    x:Class="Salon.Mobile.App"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:f="clr-namespace:Salon.Mobile.Formatting">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <f:InitialsConverter x:Key="Initials" />
+            <f:HasValueConverter x:Key="HasValue" />
+            <f:SeveralConverter x:Key="Several" />
+            <f:InvertConverter x:Key="Not" />
+            <f:AllowedOpacityConverter x:Key="AllowedOpacity" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
