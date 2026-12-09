@@ -1,6 +1,3 @@
-#if DEBUG && WINDOWS
-using Microsoft.Maui.Handlers;
-
 namespace Salon.Mobile.Shots;
 
 /// <summary>
@@ -23,14 +20,11 @@ internal static class LargeText
             return;
         }
 
-        LabelHandler.Mapper.AppendToMapping(nameof(ILabel.Font), (handler, label) => handler.PlatformView.FontSize = Size(label.Font));
-        ButtonHandler.Mapper.AppendToMapping(nameof(ITextStyle.Font), (handler, button) => handler.PlatformView.FontSize = Size(((ITextStyle)button).Font));
-        EntryHandler.Mapper.AppendToMapping(nameof(IEntry.Font), (handler, entry) => handler.PlatformView.FontSize = Size(entry.Font));
-    }
-
-    private static double Size(Microsoft.Maui.Font font)
-    {
-        return (font.Size > 0 ? font.Size : 15) * Scale;
+#if WINDOWS
+        static double Size(Microsoft.Maui.Font font) => (font.Size > 0 ? font.Size : 15) * Scale;
+        Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping(nameof(ILabel.Font), (handler, label) => handler.PlatformView.FontSize = Size(label.Font));
+        Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping(nameof(ITextStyle.Font), (handler, button) => handler.PlatformView.FontSize = Size(((ITextStyle)button).Font));
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping(nameof(IEntry.Font), (handler, entry) => handler.PlatformView.FontSize = Size(entry.Font));
+#endif
     }
 }
-#endif

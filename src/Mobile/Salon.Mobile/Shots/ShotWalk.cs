@@ -1,4 +1,3 @@
-#if DEBUG
 using Microsoft.Extensions.DependencyInjection;
 using Salon.Mobile.Core.Demo;
 using Salon.Mobile.Core.Screens.Code;
@@ -293,4 +292,3 @@ internal sealed class ShotWalk(Window window, string folder)
 #endif
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if DEBUG
 using System.Diagnostics;
 using System.Globalization;
 
@@ -140,4 +139,3 @@ internal static class ShotRun
         return null;
     }
 }
-#endif

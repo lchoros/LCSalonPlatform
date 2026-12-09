@@ -1,4 +1,3 @@
-#if DEBUG
 using System.Diagnostics;
 using Salon.Api.Contracts.Booking;
 using Salon.Mobile.Core.Api;
@@ -68,4 +67,3 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
         }
     }
 }
-#endif
