@@ -56,20 +56,21 @@ start nothing is remembered yet and the salon has not answered.
 ## On a phone set to dark (`dark/`)
 
 Since ADR 0127 the app follows the phone's light or dark setting, and changes while it is open when the phone switches.
-`dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is Tailwind's
-stone-950 with stone-900 cards and stone-800 fields, chips and tiles. No large area is bright: the purple's buttons are
-a matt, greyed purple with near-white words; the chosen day, time and face are its deep tint with a lavender edge and
-near-white words; links, rings, the Book tag and other small marks are lavender. The light set above is unchanged.
+`dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is not black but a
+deep navy-slate taken from a dark look the owner chose (cards a little lighter, fields, chips and tiles a step
+lighter again, thin quiet edges), with cool off-white words to match. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
+words; the chosen day, time, face and chip are a deep purple with a lavender edge and near-white words; links, rings,
+the Book tag and other small marks are lavender. The light set above is unchanged.
 
 | Picture | What it shows |
 |---|---|
 | `dark/01-services-offline.png` … `dark/24-done.png` | Every screen and state of the list above, dark |
 | `dark/19-details-filled.png` | The ticked box (lavender, small) with a deep purple tick on Windows, and the matt Continue now allowed |
-| `dark/15-time-chosen.png`, `dark/16-time-who-with.png` | The chosen day and time: deep purple with a lavender edge, not a pale block |
-| `dark/17-details.png` | Continue waiting (slate, grey words) beside the matt ready button of `dark/19-details-filled.png` |
+| `dark/15-time-chosen.png`, `dark/16-time-who-with.png` | The chosen day, time and face: deep purple with a lavender edge, not a pale block |
+| `dark/11-time.png` | Continue waiting (slate, grey words), beside the matt ready Continue of `dark/15-time-chosen.png` |
 | `dark/large-text/03-services.png`, `15-time-chosen.png`, `18-details-errors.png`, `22-code.png` | Dark with every word 1.3 times larger |
 | `dark/colours/sage/03-services.png`, `15-time-chosen.png`, `16-time-who-with.png`, `24-done.png` | Dark, the demo salon in sage: matt grey-green buttons with near-white words, chosen things deep green with a pale sage edge |
-| `dark/colours/charcoal/…` (the same four) | Dark in charcoal, the hard one: mid-grey buttons (3.5 to 1 on the page, so no extra edge was needed); the chosen chip, day, time and done circle stand out by their light edge and tick |
+| `dark/colours/charcoal/…` (the same four) | Dark in charcoal, the hard one: mid-grey buttons (3.5 to 1 on the page, so no extra edge was needed); the chosen chip, day, time and face a mid grey, lighter than the tiles, with a light grey edge |
 
 `large-text/22-code.png` above was made again for ADR 0127: the masked number "•••• ••• 123" now stays on one line.
 
