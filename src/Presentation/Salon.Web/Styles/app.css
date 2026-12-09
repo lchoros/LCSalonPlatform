@@ -1672,16 +1672,25 @@
     @apply aspect-[4/3] h-auto w-full object-cover;
   }
 
-  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its words and buttons. */
+  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its words, the buttons in
+     one row under both, narrower than usual so the three fit across a phone. */
   .salon-photo-item {
-    @apply flex items-start gap-3 rounded-xl border border-stone-200 bg-white p-2;
+    @apply space-y-2 rounded-xl border border-stone-200 bg-white p-2;
   }
 
   .salon-photo-thumb {
     @apply h-18 w-24 shrink-0 rounded-lg bg-brand-soft object-cover;
   }
 
-  .salon-photo-item .btn:disabled {
+  .salon-photo-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .salon-photo-actions .btn {
+    @apply px-3;
+  }
+
+  .salon-photo-actions .btn:disabled {
     @apply cursor-not-allowed opacity-50;
   }
 

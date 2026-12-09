@@ -169,7 +169,7 @@ public partial class SalonPhotoTests(SalonWebApplicationFactory factory) : IAsyn
 
         var settings = await GetOkAsync(owner, SettingsPath);
         Items(settings).ShouldBe(["Basins", "Reception", "Chairs"]);
-        settings.ShouldContain("Move up<span class=\"sr-only\">: Reception</span>", customMessage: "each button says which photo it moves");
+        settings.ShouldContain("Move up<span class=\"sr-only\">– Reception</span>", customMessage: "each button says which photo it moves");
         using var visitor = factory.ClientFor(HostA);
         Gallery(await GetOkAsync(visitor, "/about")).Select(p => p.Alt).ShouldBe(["Basins", "Reception", "Chairs"]);
     }

@@ -20,18 +20,18 @@
             @foreach (var photo in Model.Photos)
             {
                 <li class="salon-photo-item" data-testid="salon-photo-item">
-                    <img src="@photo.PhotoPath" alt="" width="96" height="72" loading="lazy" class="salon-photo-thumb" data-testid="salon-photo-thumb" />
-                    <div class="min-w-0 flex-1 space-y-2">
-                        <p class="text-sm break-words" data-testid="salon-photo-description">@photo.Description</p>
-                        <div class="flex flex-wrap gap-2">
-                            <form method="post" action="@photo.MovePath" asp-antiforgery="true" class="flex gap-2">
-                                <button type="submit" name="direction" value="Up" disabled="@(!photo.CanMoveUp)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveUp"]<span class="sr-only">: @photo.Description</span></button>
-                                <button type="submit" name="direction" value="Down" disabled="@(!photo.CanMoveDown)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveDown"]<span class="sr-only">: @photo.Description</span></button>
-                            </form>
-                            <form method="post" action="@photo.RemovePath" asp-antiforgery="true">
-                                <button type="submit" class="btn btn-compact btn-danger">@T["Settings.SalonPhotos.Remove"]<span class="sr-only">: @photo.Description</span></button>
-                            </form>
-                        </div>
+                    <div class="flex items-start gap-3">
+                        <img src="@photo.PhotoPath" alt="" width="96" height="72" loading="lazy" class="salon-photo-thumb" data-testid="salon-photo-thumb" />
+                        <p class="min-w-0 flex-1 text-sm break-words" data-testid="salon-photo-description">@photo.Description</p>
+                    </div>
+                    <div class="salon-photo-actions">
+                        <form method="post" action="@photo.MovePath" asp-antiforgery="true" class="flex gap-2">
+                            <button type="submit" name="direction" value="Up" disabled="@(!photo.CanMoveUp)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveUp"]<span class="sr-only">– @photo.Description</span></button>
+                            <button type="submit" name="direction" value="Down" disabled="@(!photo.CanMoveDown)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveDown"]<span class="sr-only">– @photo.Description</span></button>
+                        </form>
+                        <form method="post" action="@photo.RemovePath" asp-antiforgery="true">
+                            <button type="submit" class="btn btn-compact btn-danger">@T["Settings.SalonPhotos.Remove"]<span class="sr-only">– @photo.Description</span></button>
+                        </form>
                     </div>
                 </li>
             }
