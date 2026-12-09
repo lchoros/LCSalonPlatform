@@ -59,6 +59,8 @@
                     {
                         <a href="/admin" data-testid="nav-dashboard" aria-current="@onDashboard" class="nav-link">@T["Layout.Nav.Dashboard"]</a>
                     }
+                    @* A login that belongs to a person has their own day (ADR 0125). *@
+                    @await Component.InvokeAsync("MyDayLink", new { place = "Sidebar" })
                     @if (canDiary)
                     {
                         <a href="/admin/appointments" data-testid="nav-appointments" aria-current="@(onCalendar ? null : Context.Request.Current("/admin/appointments"))" class="nav-link">@T["Layout.Nav.Appointments"]</a>
@@ -128,6 +130,7 @@
                     {
                         <a href="/admin" aria-current="@onDashboard" class="bottom-link" data-testid="bottom-dashboard">@T["Layout.Nav.Dashboard"]</a>
                     }
+                    @await Component.InvokeAsync("MyDayLink", new { place = "Bottom" })
                     @if (canDiary)
                     {
                         <a href="/admin/appointments" aria-current="@(onCalendar ? null : Context.Request.Current("/admin/appointments"))" class="bottom-link" data-testid="bottom-appointments">@T["Layout.Nav.Appointments"]</a>
