@@ -11,7 +11,7 @@ namespace Salon.Tests.E2E.Appointments;
 /// <summary>
 /// The desk on a phone sees on the diary a time kept for a waiting client (ADR 0069). Somebody cancelled and the
 /// first client waiting was told; the calendar of that day marks the time with the client's first name, a tap leads
-/// to the day's list, which says for whom and until when, and one button there lets the time go: the same day comes
+/// through the time's card (ADR 0126) to the day's list, which says for whom and until when, and one button there lets the time go: the same day comes
 /// back without the mark. The day's list is captured for the PR, passes axe and never scrolls sideways at 390 px.
 /// </summary>
 public class KeptTimeOnDiaryE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
@@ -48,8 +48,11 @@ public class KeptTimeOnDiaryE2ETests(KestrelAppFixture app) : IClassFixture<Kest
             await Assertions.Expect(mark.First).ToContainTextAsync("Kept for Willa");
             await Assertions.Expect(mark.First).ToContainTextAsync(local.TimeOfDay.ToString("HH:mm", CultureInfo.InvariantCulture));
 
-            // 2. A tap leads to the day's list: for whom, which service, until when, and the button.
+            // 2. A tap opens the kept time's card (ADR 0126), which leads to the day's list: for whom, which service,
+            //    until when, and the button.
             await mark.First.ClickAsync();
+            await page.ReachAsync("**/admin/appointments/calendar/kept/*");
+            await page.GetByTestId("kept-day-list").ClickAsync();
             await page.ReachAsync($"**/admin/appointments?date={day}");
             var kept = page.GetByTestId("kept-time");
             await Assertions.Expect(kept).ToHaveCountAsync(1);

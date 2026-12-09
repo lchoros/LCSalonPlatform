@@ -1,0 +1,48 @@
+@using System.Globalization
+@using Salon.Web.Features.Appointments.Calendar
+@model KeptTimeCardViewModel
+@{
+    var card = Model.Card;
+    var culture = CultureInfo.CurrentCulture;
+    ViewData["Title"] = T["Appointments.Calendar.KeptCard.Title"];
+    const string actionClass = "btn btn-compact btn-secondary px-3";
+}
+@* A time kept for a waiting client, opened from its block on the calendar (ADR 0126) the way a visit opens its card:
+   a page of its own, so the question has the phone's whole width whatever the block's size. Letting it go asks first,
+   with the same no-script confirm as cancelling a visit (ADR 0092); the "Yes" comes back to the calendar as it was. *@
+<section class="mx-auto max-w-lg space-y-6">
+    <a href="@Model.BackPath" data-testid="back" class="back-link">&larr; @T["Appointments.Calendar.Back"]</a>
+    <h1 class="page-title">@T["Appointments.Calendar.KeptCard.Title"]</h1>
+
+    <section class="space-y-3 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-4" data-testid="kept-card" data-offer-id="@card.OfferId">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold" data-testid="kept-card-client">@card.ClientName</h2>
+            <span class="rounded px-1.5 py-0.5 text-xs font-medium @Badges.KeptTime">@T["Appointments.Day.Kept.Badge"]</span>
+        </div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
+            <dt class="text-sm text-stone-600">@T["Appointments.Calendar.Card.When"]</dt>
+            <dd data-testid="kept-card-when"><time datetime="@card.Day.ToIso()">@card.Day.ToDayHeading(culture)</time>, <span class="tabular-nums">@card.Start.ToShortTime(culture)–@card.End.ToShortTime(culture)</span></dd>
+            <dt class="text-sm text-stone-600">@T["Appointments.Calendar.Card.Service"]</dt>
+            <dd data-testid="kept-card-service">@card.ServiceName</dd>
+            <dt class="text-sm text-stone-600">@T["Appointments.Calendar.Card.Staff"]</dt>
+            <dd data-testid="kept-card-staff">@card.StaffName</dd>
+        </dl>
+        <p class="text-sm" data-testid="kept-card-text">@T.Format("Appointments.Day.Kept", card.ClientName, card.ServiceName, card.Until(culture))</p>
+        <div class="flex flex-col items-start gap-2 border-t border-amber-200 pt-3">
+            <details class="confirm" data-testid="confirm-release-kept">
+                <summary class="@actionClass" data-testid="release-kept">@T["Appointments.Waitlist.Held.Release"]<span class="sr-only">: @card.ClientName</span></summary>
+                <form method="post" action="@Model.ReleasePath" asp-antiforgery="true" class="confirm-panel" data-testid="release-kept-form">
+                    <input type="hidden" name="view" value="@Model.ViewSegment" />
+                    <input type="hidden" name="date" value="@Model.Day.ToIso()" />
+                    @if (Model.StaffId is { } staff)
+                    {
+                        <input type="hidden" name="staff" value="@staff" />
+                    }
+                    <p>@T.Format("Appointments.Calendar.Kept.ReleaseSure", card.ClientName)</p>
+                    <button type="submit" class="btn btn-compact btn-danger" data-testid="release-kept-yes">@T["Appointments.Calendar.Kept.ReleaseYes"]</button>
+                </form>
+            </details>
+            <a href="@Model.DayListPath" data-testid="kept-day-list" class="btn-link">@T["Appointments.Calendar.Kept.DayList"]</a>
+        </div>
+    </section>
+</section>

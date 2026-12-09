@@ -530,12 +530,12 @@ public class WaitlistHoldTests(SalonWebApplicationFactory factory) : IAsyncLifet
         day.ShouldContain($"name=\"day\" value=\"{Day.ToIso()}\"");
         (await GetAsync(desk, $"/admin/appointments?date={Day.PlusDays(1).ToIso()}")).ShouldNotContain("data-testid=\"kept-time\"");
 
-        // The calendar places it on Anna's column, by day and by week, and sends the desk to that day's list.
+        // The calendar places it on Anna's column, by day and by week, and opens its own card (ADR 0126).
         var calendar = await GetAsync(desk, $"/admin/appointments/calendar?view=day&date={Day.ToIso()}");
         calendar.ShouldContain("data-testid=\"calendar-kept\"");
         calendar.ShouldContain($"data-offer-id=\"{offer.Id}\"");
         calendar.ShouldContain("Kept for Noah");
-        calendar.ShouldContain($"href=\"/admin/appointments?date={Day.ToIso()}\"");
+        calendar.ShouldContain($"href=\"/admin/appointments/calendar/kept/{offer.Id}?view=day&date={Day.ToIso()}\"");
         calendar.ShouldContain("data-testid=\"calendar-list-kept\"");
         (await GetAsync(desk, $"/admin/appointments/calendar?view=week&date={Day.ToIso()}&staff={_anna}")).ShouldContain($"data-offer-id=\"{offer.Id}\"");
 
