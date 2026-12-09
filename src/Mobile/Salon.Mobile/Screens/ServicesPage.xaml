@@ -38,10 +38,10 @@
                     </DataTrigger>
                 </Border.Triggers>
                 <HorizontalStackLayout Spacing="6">
-                    <Label Text="{Binding Label}" FontSize="14" TextColor="{DynamicResource InkSoft}" VerticalOptions="Center">
+                    <Label Text="{Binding Label}" Style="{StaticResource ChipLabel}">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label" Binding="{Binding IsSecondRow}" Value="True">
-                                <Setter Property="FontSize" Value="13" />
+                                <Setter Property="FontSize" Value="{StaticResource TextSmall}" />
                             </DataTrigger>
                             <DataTrigger TargetType="Label" Binding="{Binding IsPale}" Value="True">
                                 <Setter Property="TextColor" Value="{DynamicResource PaleInk}" />
@@ -58,7 +58,7 @@
                                 <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
                             </DataTrigger>
                         </Border.Triggers>
-                        <Label Text="{Binding Count}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{DynamicResource CountInk}" HorizontalTextAlignment="Center">
+                        <Label Text="{Binding Count}" Style="{StaticResource ChipCount}">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
                                     <Setter Property="TextColor" Value="{DynamicResource Brand}" />
@@ -159,8 +159,8 @@
                                             <Label Text="{Binding Name}" Style="{StaticResource RowName}" />
                                             <Label Text="{Binding OptionsSummary}" Style="{StaticResource Small}" IsVisible="{Binding OptionsSummary, Converter={StaticResource HasValue}}" />
                                         </VerticalStackLayout>
-                                        <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
-                                            <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
+                                        <VerticalStackLayout Grid.Column="2" Style="{StaticResource RowFigures}">
+                                            <Label Text="{Binding PriceText}" Style="{StaticResource RowPrice}" />
                                             <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
                                         </VerticalStackLayout>
                                         <Border Grid.Column="3" Style="{StaticResource BookTag}" IsVisible="{Binding IsGroup, Converter={StaticResource Not}}">
@@ -197,7 +197,7 @@
                                             <TapGestureRecognizer Tapped="OnReadMore" />
                                         </Grid.GestureRecognizers>
                                         <Label Text="{Binding Description}" Style="{StaticResource Small}" MaxLines="2" LineBreakMode="TailTruncation" VerticalOptions="Center" />
-                                        <Label Grid.Column="1" Style="{StaticResource LinkLabel}" FontSize="13" Text="{l:AppWord ReadMore}" VerticalOptions="End" />
+                                        <Label Grid.Column="1" Style="{StaticResource LinkLabel}" FontSize="{StaticResource TextSmall}" Text="{l:AppWord ReadMore}" VerticalOptions="End" />
                                     </Grid>
 
                                     <!-- The options of one service, under its row: each pressed as a whole. -->
@@ -211,8 +211,8 @@
                                                             CommandParameter="{Binding .}" />
                                                     </Grid.GestureRecognizers>
                                                     <Label Text="{Binding Label}" Style="{StaticResource RowName}" VerticalOptions="Center" />
-                                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                                                        <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
+                                                    <VerticalStackLayout Grid.Column="1" Style="{StaticResource RowFigures}">
+                                                        <Label Text="{Binding PriceText}" Style="{StaticResource RowPrice}" />
                                                         <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
                                                     </VerticalStackLayout>
                                                     <Border Grid.Column="2" Style="{StaticResource BookTag}">
@@ -263,7 +263,7 @@
         <!-- A passing message at the top, over the list (the visit is full). -->
         <Border Style="{StaticResource Problem}" Margin="16,8" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="{Binding Message}" TextColor="{DynamicResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <Label Text="{Binding Message}" TextColor="{DynamicResource Danger}" FontSize="{StaticResource TextLabel}" VerticalOptions="Center" />
                 <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{DynamicResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>

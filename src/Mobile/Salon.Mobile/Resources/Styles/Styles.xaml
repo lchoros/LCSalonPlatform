@@ -3,7 +3,8 @@
      never black and bold. No bundled fonts: each platform's own sans-serif, with its medium face where there is one.
 
      One type scale: Title 22 (every page's heading, the sheets' too), Heading 17, Strong and Body 15 (names, values,
-     sentences), FieldLabel and Muted 14, Small 13 (lengths, hints, captions), FieldError 13. One spacing rhythm: 16 at
+     sentences), FieldLabel, Muted and a service row's name and price 14 (ADR 0134), Small 13 (lengths, hints, captions),
+     FieldError 13, and 12 for marks (a circle's letter, a chip's count). One spacing rhythm: 16 at
      the page's edges and between blocks, 12 inside a block, 6 between a label and its field. One set of corners: 10 on
      things pressed or typed into (buttons, fields, times), 14 on cards and day tiles, round for chips and faces.
      Every control a finger presses is at least 44 high; a row that books is pressed as a whole. -->
@@ -23,6 +24,15 @@
 
     <x:Double x:Key="TapSize">44</x:Double>
     <x:Double x:Key="FaceSize">72</x:Double>
+
+    <!-- The type scale's steps by name (Salon.Mobile.Core/Look/TypeScale.cs holds the same values; a test keeps them
+         together). A page that needs a size of its own names a step, never a number (ADR 0134). -->
+    <x:Double x:Key="TextTitle">22</x:Double>
+    <x:Double x:Key="TextHeading">17</x:Double>
+    <x:Double x:Key="TextBody">15</x:Double>
+    <x:Double x:Key="TextLabel">14</x:Double>
+    <x:Double x:Key="TextSmall">13</x:Double>
+    <x:Double x:Key="TextMark">12</x:Double>
 
     <!-- Icons: 24 x 24 strokes, drawn here (no icon font, no third-party artwork). -->
     <PathGeometry x:Key="IconChevronLeft" Figures="M15,18 L9,12 L15,6" />
@@ -89,9 +99,41 @@
         <Setter Property="TextColor" Value="{DynamicResource Ink}" />
     </Style>
 
+    <!-- A service row's name and price (ADR 0134, the web's .service-rows): the same size and weight, a step under a
+         sentence, so the price does not out-shout the name. A long name takes two lines and ends in "…". The price
+         and the length sit at the right in a column no wider than RowFigures says, so at a large text size a long
+         price breaks at its space ("£55.00 –" over "£147.00", "from" over "£38.00") instead of squeezing the name. -->
     <Style x:Key="RowName" TargetType="Label" BasedOn="{StaticResource Strong}">
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
         <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
+        <Setter Property="MaxLines" Value="2" />
+        <Setter Property="LineBreakMode" Value="TailTruncation" />
+    </Style>
+
+    <Style x:Key="RowPrice" TargetType="Label" BasedOn="{StaticResource Strong}">
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
         <Setter Property="LineBreakMode" Value="WordWrap" />
+        <Setter Property="HorizontalTextAlignment" Value="End" />
+    </Style>
+
+    <Style x:Key="RowFigures" TargetType="VerticalStackLayout">
+        <Setter Property="MaximumWidthRequest" Value="128" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+
+    <!-- A filter chip's words and its count. -->
+    <Style x:Key="ChipLabel" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="ChipCount" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource TextMark}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+        <Setter Property="TextColor" Value="{DynamicResource CountInk}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
     </Style>
 
     <Style x:Key="Small" TargetType="Label">
@@ -217,8 +259,8 @@
         <Setter Property="Stroke" Value="{DynamicResource BrandLine}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="Padding" Value="12,2" />
+        <Setter Property="MinimumHeightRequest" Value="32" />
         <Setter Property="MinimumWidthRequest" Value="56" />
         <Setter Property="VerticalOptions" Value="Center" />
         <Setter Property="InputTransparent" Value="True" />
