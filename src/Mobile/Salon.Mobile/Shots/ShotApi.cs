@@ -8,7 +8,8 @@ namespace Salon.Mobile.Shots;
 /// <summary>
 /// The demo salon as a picture run sees it: always the same morning (<see cref="ShotClock"/>), so the pictures do not
 /// change with the day they are taken, and the first service list "offline", so the screen that says so and offers
-/// Try again is pictured too. Every other call is the demo's own answer.
+/// Try again is pictured too. Every other call is the demo's own answer; with <c>--colour</c>, the salon in it names
+/// that button colour.
 /// </summary>
 internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
 {
@@ -27,7 +28,12 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
             return ApiResult.Offline<ServiceList>();
         }
 
-        return await demo.GetServicesAsync(cancellationToken).ConfigureAwait(false);
+        var answer = await demo.GetServicesAsync(cancellationToken).ConfigureAwait(false);
+
+        // --colour: the demo salon has picked another button colour (ADR 0122); the default set stays in the purple.
+        return ShotRun.Colour is { } colour && answer.IsOk
+            ? ApiResult.Ok(answer.Value with { Salon = answer.Value.Salon with { ButtonColour = colour } })
+            : answer;
     }
 
     public Task<ApiResult<Availability>> GetAvailabilityAsync(AvailabilityRequest request, CancellationToken cancellationToken = default)
