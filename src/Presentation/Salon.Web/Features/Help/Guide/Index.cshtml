@@ -29,7 +29,15 @@
                         <li>@T[step]</li>
                     }
                 </ol>
-                <a href="@part.Path" class="btn btn-compact btn-secondary" data-testid="guide-open">@T["Guide.Open"]<span class="sr-only">: @T[part.TitleKey]</span></a>
+                @if (part.CanOpen)
+                {
+                    <a href="@part.Path" class="btn btn-compact btn-secondary" data-testid="guide-open">@T["Guide.Open"]<span class="sr-only">: @T[part.TitleKey]</span></a>
+                }
+                else
+                {
+                    @* The steps still explain the product; only the way onto a page this login is refused is left out. *@
+                    <p class="text-sm text-stone-600" data-testid="guide-not-yours">@T["Guide.NotYours"]</p>
+                }
             </div>
             @* A picture of the screen, of a made-up salon; the words beside it say everything the picture shows. *@
             <a href="@part.Image" class="guide-shot" aria-hidden="true" tabindex="-1"><img src="@part.Image" alt="" loading="lazy" width="1200" height="800" /></a>

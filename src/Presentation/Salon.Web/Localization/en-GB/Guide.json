@@ -1,8 +1,9 @@
 {
   "Guide.Title": "Guide",
-  "Guide.Lead": "How to run your salon here, one job at a time. Each part has a picture of the screen, the steps, and a button that takes you to that page. The pictures show a made-up salon.",
+  "Guide.Lead": "How to run your salon here, one job at a time. Each part has a picture of the screen, the steps, and a button to that page when your login opens it. The pictures show a made-up salon.",
   "Guide.Contents": "What is in this guide",
   "Guide.Open": "Open this page",
+  "Guide.NotYours": "Not part of your login: the salon's owner or manager looks after this.",
   "Guide.Foot": "Something missing or unclear? Tell us and we will add it.",
   "Guide.Nav": "Guide",
 

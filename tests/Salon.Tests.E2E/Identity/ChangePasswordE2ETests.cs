@@ -59,7 +59,7 @@ public class ChangePasswordE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
 
         // 3. Back at the desk they sign out from the menu; the new password is the one that works.
         await page.GetByTestId("back-to-admin").ClickAsync();
-        await page.ReachAsync("**/admin/appointments*");
+        await page.ReachAsync("**/admin");
         await page.OpenNavAsync("sign-out");
         await page.ReachAsync(url => new Uri(url).AbsolutePath == "/");
         await page.GotoAsync($"{app.TenantUrl(Slug)}/admin/appointments");
