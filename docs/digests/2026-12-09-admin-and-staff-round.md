@@ -24,6 +24,7 @@ merged.
 ## Decisions
 - **Owner:** My day shows the client's **full name** to the person treating them, on their own visits only. No
   phone, email, notes or prices.
+- **Owner:** a linked Staff login lands on the **dashboard** after signing in, as every login does, not on My day.
 - **Owner, "do what's best":** whether recording the return of a deposit should ask first. **Orchestrator:** it
   should — the ledger is append-only and a return recorded by mistake cannot be taken back. It is a payments page, so
   the change comes as its own tier:2 PR for the owner.
@@ -36,17 +37,25 @@ merged.
 - **#187 — tier:1 — counts on the admin tiles; a kept time let go from the calendar** (ADR 0126). Brought up to date
   with main after #183; the card now uses the day list's own question wording. It changes the voucher list's counting
   in `GiftVoucherService` (the list only, nothing that moves money).
-- One question left from #185: a linked Staff login lands on My day after signing in, as built. The owner's answer
-  could be read either way and is being asked again.
+- **#189 — tier:2, needs-owner — recording the return of a deposit asks first** (ADR 0123, follow-up). The view only;
+  nothing that writes to the ledger changed.
+- **#190 — tier:0** — three browser walks fixed for runs late in the afternoon (below).
+- **#191 — tier:1 — the client app follows the phone's light or dark setting** (ADR 0127). App only.
+- **Tier:2, needs-owner — every login lands on the dashboard** (ADR 0125, changed by the owner). #185 sent a linked
+  Staff login to My day after signing in; the owner chose the dashboard, with My day one tap away in the menu.
 
 ## In flight
-- Recording the return of a deposit asks first (follow-up to ADR 0123, tier:2).
-- The client app follows the phone's dark setting (ADR 0127, app only).
+- Nothing.
 - Held, no PR: a service for someone with you (ADR 0112) — it needs several services, which is off.
 
 ## Seen on the way
 - One browser test (`CodeNotSentE2ETests`, from #178) timed out once in a full run while other suites were running on
   the same machine; it passed alone and in the next full run. Cause not proven.
+- Three browser walks (`CalendarE2ETests` at a desk, `DesktopBookingE2ETests`, `SeveralServicesE2ETests`) fail on
+  main when run after about 15:00: each took the first free time of the day shown first, which is near closing by
+  then, and the next step had no room. #190 makes them pick a day with room; no assertion was loosened. Two product
+  questions came out of it and are not decided: a calendar block dropped below the last hour gets no message, and the
+  booking page opens on today even when today has no times left.
 
 ## Still between the pilot salon and using it
 - **Nothing was published today.** The live site is at the 2026-12-08 build. The next publish applies three additive
