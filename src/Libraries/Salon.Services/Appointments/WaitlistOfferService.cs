@@ -112,6 +112,12 @@ public interface IWaitlistOfferService
     Task<IReadOnlyList<KeptTime>> KeptBetweenAsync(Instant windowStart, Instant windowEnd, Instant now, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// One time kept for a waiting client at <paramref name="now"/>, for its card on the calendar (ADR 0126); null when
+    /// this salon has no such offer still kept, by the same rule as <see cref="KeptBetweenAsync"/>.
+    /// </summary>
+    Task<KeptTime?> FindKeptAsync(Guid offerId, Instant now, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Ends the offers whose hold ran out or whose client stopped waiting, and offers each time to the next client in
     /// line. Returns how many clients were told.
     /// </summary>
@@ -280,6 +286,13 @@ internal sealed class WaitlistOfferService(
             .OrderBy(x => x.o.Start)
             .Select(x => new KeptTime(x.o.Id, x.o.StaffMemberId, x.ClientId, x.o.ServiceId, x.o.Start, x.o.End, x.o.HeldUntil))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<KeptTime?> FindKeptAsync(Guid offerId, Instant now, CancellationToken cancellationToken = default)
+        => await db.WaitlistOffers.AsNoTracking()
+            .Where(o => o.Id == offerId && o.EndedAt == null && o.HeldUntil > now)
+            .Join(db.WaitlistEntries, o => o.WaitlistEntryId, e => e.Id, (o, e) => new { o, e.ClientId })
+            .Select(x => new KeptTime(x.o.Id, x.o.StaffMemberId, x.ClientId, x.o.ServiceId, x.o.Start, x.o.End, x.o.HeldUntil))
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<int> PassOnDueAsync(Instant now, CancellationToken cancellationToken = default)
     {

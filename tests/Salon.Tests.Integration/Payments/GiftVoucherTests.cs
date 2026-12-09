@@ -260,7 +260,7 @@ public partial class GiftVoucherTests(SalonWebApplicationFactory factory) : IAsy
 
         var list = await GetAsync(desk, ListPath);
         list.ShouldContain("data-testid=\"vouchers-outstanding\">£50.00<");
-        list.ShouldContain("Can be used (1)");
+        list.ShouldContain(">Can be used<span class=\"tile-count\" data-count=\"1\"");
     }
 
     [Fact]

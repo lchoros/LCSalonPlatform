@@ -43,6 +43,15 @@ public sealed record VoucherCard(VoucherSummary Voucher, PaymentMethod SoldWith,
 public sealed record VoucherList(Paged<VoucherSummary> Vouchers, bool IncludesSpent, string? Search, Money Outstanding, int ActiveCount)
 {
     public const int PageSize = 20;
+
+    /// <summary>
+    /// How many vouchers the "can be used" filter would list under the search (ADR 0126): those that can be used, or
+    /// with a typed code every voucher it finds, whatever became of it.
+    /// </summary>
+    public int UsableShownCount { get; init; }
+
+    /// <summary>How many vouchers the "all" filter would list under the search (ADR 0126).</summary>
+    public int AllShownCount { get; init; }
 }
 
 /// <param name="Amount">What went onto the bill.</param>
@@ -324,16 +333,23 @@ internal sealed class GiftVoucherService(
             .ToList();
         var active = all.Where(v => v.CanBeUsed).ToList();
         var typed = string.IsNullOrWhiteSpace(search) ? null : new string([.. search.Where(c => c is not (' ' or '-')).Select(char.ToUpperInvariant)]);
-        var shown = (includeSpent || typed is not null ? all : active)
+        var found = all
             .Where(v => typed is null || v.Code.Replace("-", string.Empty, StringComparison.Ordinal).StartsWith(typed, StringComparison.Ordinal))
             .ToList();
+        // A typed code finds a voucher whatever became of it; without one the default list is the vouchers that can be used.
+        var usable = typed is null ? active : found;
+        var shown = includeSpent ? found : usable;
 
         return new VoucherList(
             Pages.Cut(shown, page, VoucherList.PageSize),
             includeSpent,
             typed,
             new Money(active.Sum(v => v.Left.Amount), tenant.Currency),
-            active.Count);
+            active.Count)
+        {
+            UsableShownCount = usable.Count,
+            AllShownCount = found.Count,
+        };
     }
 
     public async Task<VoucherApplied> ApplyAsync(Guid appointmentId, string? code, Guid? byUserId, CancellationToken cancellationToken = default)

@@ -144,6 +144,8 @@
   "Catalog.List.Search": "Szukaj usługi",
   "Catalog.List.AllCategories": "Wszystkie",
   "Catalog.List.FilterLabel": "Filtruj według kategorii",
+  "Catalog.List.TileCount.One": "{1}, {0} usługa",
+  "Catalog.List.TileCount.Many": "{1}, usługi: {0}",
   "Catalog.List.NoMatch": "Żadna usługa nie pasuje.",
   "Catalog.List.ShowAll": "Pokaż wszystkie usługi",
   "Catalog.List.VariantOf": "Wariant: {0}",
