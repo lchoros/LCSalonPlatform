@@ -57,7 +57,9 @@ public class DarkSweepE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
             if (c[3] >= 128 && luminance(c) > 0.3) { found.push(`${what} ${name(el)} ${colour}`); }
           };
           for (const el of document.querySelectorAll('body *')) {
-            if (el.closest('.look-swatch, .guide-shot, :has(> [data-testid=salon-logo-current])')) { continue; }
+            // Light on purpose: the colour swatches, the guide's pictures of light pages, and the salon's logo, which sits on white
+            // in the preview and on a light plate in the menu (ADR 0132), so a dark logo stays visible.
+            if (el.closest('.look-swatch, .guide-shot, .salon-logo-plate, :has(> [data-testid=salon-logo-current])')) { continue; }
             const box = el.getBoundingClientRect();
             const style = getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden' || box.width * box.height < 400) { continue; }
