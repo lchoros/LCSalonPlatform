@@ -161,7 +161,8 @@
                 <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
                     @if (salonName is not null)
                     {
-                        <a href="/" data-testid="header-salon-name" class="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight">@salonName</a>
+                        @* Its own logo when it has one, else its name as text (ADR 0132). *@
+                        @await Component.InvokeAsync("SalonBrand", new { name = salonName })
                     }
                     else
                     {

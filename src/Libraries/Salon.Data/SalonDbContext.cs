@@ -77,6 +77,9 @@ public class SalonDbContext : DbContext
     /// <summary>Photos of the salon on its "About us" page, bytes and all (ADR 0117); the gallery lists them without the bytes.</summary>
     public DbSet<SalonPhoto> SalonPhotos => Set<SalonPhoto>();
 
+    /// <summary>The salon's own logo, one per salon, bytes and all (ADR 0132); the header reads its size and version only.</summary>
+    public DbSet<SalonLogo> SalonLogos => Set<SalonLogo>();
+
     /// <summary>Booked visits (ADR 0012); Postgres refuses overlapping active appointments of one staff member.</summary>
     public DbSet<Appointment> Appointments => Set<Appointment>();
 

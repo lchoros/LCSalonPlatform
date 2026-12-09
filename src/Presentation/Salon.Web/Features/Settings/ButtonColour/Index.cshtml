@@ -35,4 +35,11 @@
         </fieldset>
         <button type="submit" class="btn btn-compact btn-primary w-full sm:w-auto" data-testid="save-button-colour">@T["Settings.Look.Submit"]</button>
     </form>
+
+    @* The logo has its own posts (the SalonLogo slice, ADR 0132); a view component shows it here. *@
+    @await Component.InvokeAsync("SalonLogoForm")
 </section>
+@* A large logo is made smaller in the browser before it is sent, keeping its clear parts (ADR 0121, ADR 0132). *@
+@section Scripts {
+    <script type="module" src="~/js/shrink-picture.js" asp-append-version="true"></script>
+}

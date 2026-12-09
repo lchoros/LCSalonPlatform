@@ -27,6 +27,9 @@ public enum PictureUse
 
     /// <summary>A photo of the salon on "About us", which a client may open whole.</summary>
     Gallery,
+
+    /// <summary>The salon's own logo at the top of its pages (ADR 0132), which keeps its see-through parts.</summary>
+    Logo,
 }
 
 /// <summary>
@@ -64,6 +67,12 @@ public static class PictureRules
     public const int GalleryLongestSide = 1600;
 
     /// <summary>
+    /// The longest side of a logo made smaller: the header shows it at most 240 CSS pixels wide (ADR 0132), and two and a
+    /// half times that keeps it sharp on a phone's screen.
+    /// </summary>
+    public const int LogoLongestSide = 600;
+
+    /// <summary>
     /// The longest side a browser scales a photo down to before sending it, when the photo is over <see cref="MaxBytes"/>
     /// (ADR 0121). A picture already under the cap is sent as chosen, whatever its size in pixels.
     /// </summary>
@@ -72,6 +81,7 @@ public static class PictureRules
         PictureUse.Face => FaceLongestSide,
         PictureUse.Service => ServiceLongestSide,
         PictureUse.Gallery => GalleryLongestSide,
+        PictureUse.Logo => LogoLongestSide,
         _ => throw new ArgumentOutOfRangeException(nameof(use), use, "Not a use of a picture."),
     };
 

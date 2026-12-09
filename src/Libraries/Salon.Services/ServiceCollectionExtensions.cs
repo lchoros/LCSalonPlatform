@@ -59,6 +59,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Staff.IStaffLoginService, Staff.StaffLoginService>();
         services.AddScoped<IServicePhotoService, ServicePhotoService>();
         services.AddScoped<ISalonPhotoService, SalonPhotoService>();
+        services.AddScoped<ISalonLogoService, SalonLogoService>();
         // Needs IClientService (registered by the host next to the field encryptor) and IPublicUrlBuilder (Web.Framework) at resolve time.
         services.AddScoped<IPublicBookingService, PublicBookingService>();
         services.AddScoped<IPublicWaitlistService, PublicWaitlistService>();
