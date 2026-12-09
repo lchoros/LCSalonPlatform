@@ -52,15 +52,20 @@ public static class ProductFilterSegments
 /// <param name="Show">The filter as it was applied.</param>
 /// <param name="Search">The search as it was applied; null without one.</param>
 /// <param name="Total">Products before any filter, in use or not; 0 shows the empty state.</param>
-/// <param name="LowCount">Products in use that are low, whatever the filter.</param>
-/// <param name="NotInUseCount">Products no longer in use, whatever the filter.</param>
-public sealed record ProductListPage(Paged<ProductListItem> Products, ProductFilter Show, string? Search, int Total, int LowCount, int NotInUseCount)
+/// <param name="NotInUseCount">Products no longer in use, whatever the filter and the search: the tile is offered while there are any.</param>
+public sealed record ProductListPage(Paged<ProductListItem> Products, ProductFilter Show, string? Search, int Total, int NotInUseCount)
 {
     public const int PageSize = 24;
 
     /// <summary>What the shelves hold in money (ADR 0049); null without products, and for people who may not see costs.</summary>
     public ShelfWorth? Worth { get; init; }
+
+    /// <summary>How many products each tile would list under the search, whichever tile is chosen (ADR 0126).</summary>
+    public ProductTileCounts Counts { get; init; } = new(0, 0, 0);
 }
+
+/// <summary>How many products each filter would list under the current search (ADR 0126).</summary>
+public sealed record ProductTileCounts(int InUse, int Low, int NotInUse);
 
 /// <param name="WithoutCost">Products on the shelves that have no cost yet and so are missing from <paramref name="AtCost"/>.</param>
 public sealed record ShelfWorth(Money AtCost, Money AtRetail, int WithoutCost);

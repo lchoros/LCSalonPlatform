@@ -241,8 +241,8 @@ public partial class ProductsTests(SalonWebApplicationFactory factory) : IAsyncL
         var all = WebUtility.HtmlDecode(await GetAsync(staff, ListPath));
         Names(all).ShouldBe(["Colour tube 6.0", "Conditioner 250 ml", "Shampoo 250 ml"], "by name, without the product no longer used");
         Regex.Count(all, "data-testid=\"badge-low\"").ShouldBe(2);
-        all.ShouldContain(">Low stock (2)<", Case.Sensitive, "a product no longer used is not low");
-        all.ShouldContain(">No longer used (1)<");
+        all.ShouldContain(">Low stock<span class=\"tile-count\" data-count=\"2\"", Case.Sensitive, "a product no longer used is not low");
+        all.ShouldContain(">No longer used<span class=\"tile-count\" data-count=\"1\"");
         all.ShouldContain("data-testid=\"product-on-hand\">9<");
         all.ShouldContain("Salon use only");
         all.ShouldContain("£12.50");
