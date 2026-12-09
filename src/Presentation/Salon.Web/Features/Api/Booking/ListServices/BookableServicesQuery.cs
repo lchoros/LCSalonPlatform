@@ -5,6 +5,7 @@ using Salon.Core.Cqrs;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Catalog;
+using Salon.Services.Notifications;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
 
@@ -12,14 +13,17 @@ namespace Salon.Web.Features.Api.Booking.ListServices;
 
 /// <summary>
 /// GET services of the booking API (ADR 0097): the salon and every active service, in the catalogue's own order, with
-/// the price as <c>/book</c> shows it. No paging and no filter: the app has the whole list and searches on the phone. A query.
+/// the price as <c>/book</c> shows it, the parent of a subcategory and the address of a picture (ADR 0119). No paging
+/// and no filter: the app has the whole list and searches on the phone. A query.
 /// </summary>
 public sealed record BookableServicesQuery : IQuery<ServiceList>;
 
-/// <summary>Reads through the tenant filter only, like the booking page: another salon's services are not there to find.</summary>
+/// <summary>Reads through the tenant filter only, like the booking page: another salon's services and pictures are not there to find.</summary>
 public sealed class BookableServicesHandler(
     SalonDbContext db,
     IServiceOfferingResolver offerings,
+    IServicePhotoService photos,
+    IPublicUrlBuilder urls,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IVisitBasket basket) : IRequestHandler<BookableServicesQuery, ServiceList>
@@ -34,6 +38,9 @@ public sealed class BookableServicesHandler(
 
         // What the people who offer a service charge for it (ADR 0018): one price when they agree, "from" the cheapest when not.
         var spans = await offerings.PriceSpansAsync(services.Select(s => s.Id).ToList(), cancellationToken);
-        return ServiceListMapper.Map(tenant, basket.IsOpen, ServiceCatalogue.Entries(services, categories), spans);
+
+        // Which services have a picture (ADR 0100), as /book asks it: the versions in one query, never the bytes.
+        var versions = await photos.VersionsAsync(cancellationToken);
+        return ServiceListMapper.Map(tenant, basket.IsOpen, ServiceCatalogue.Entries(services, categories), spans, versions, path => urls.SalonUrl(tenant.Slug, path));
     }
 }
