@@ -4,6 +4,7 @@ using Salon.Core.Domain;
 using Salon.Core.Paging;
 using Salon.Core.Staff;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Ui;
 
 namespace Salon.Web.Features.Booking.ChooseService;
 
@@ -149,6 +150,12 @@ public sealed record BookableEntry(
 {
     /// <summary>The picture of the row (ADR 0100): the service's own, or for options of one service the first option's that has one; null shows the letter.</summary>
     public string? Photo => Services.Select(s => s.Photo).FirstOrDefault(p => p is not null);
+
+    /// <summary>
+    /// Which variation of the salon's colour the row's letter tile wears without a picture (ADR 0133), 1 to <see cref="ServiceTint.Count"/>:
+    /// its category's, so the rows of one category share it; its own title's without a category.
+    /// </summary>
+    public int Tint { get; init; } = 1;
 }
 
 /// <summary>One bookable service; the price carries its currency so the view formats it for the reader.</summary>

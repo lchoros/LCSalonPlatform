@@ -94,7 +94,11 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
             e.IsVariantGroup,
             e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
             new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
-            new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency));
+            new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency))
+        {
+            // Which variation of the salon's colour the letter tile wears (ADR 0133): its category's, so a category reads as a group.
+            Tint = ServiceTint.For(e.Category?.Name, e.Title),
+        };
         var sections = (bySubcategory ? CatalogueSections.BySubcategory(page.Items) : CatalogueSections.Whole(page.Items))
             .Select(s => new BookableSection(s.Subcategory?.Name, [.. s.Entries.Select(Entry)]))
             .ToList();

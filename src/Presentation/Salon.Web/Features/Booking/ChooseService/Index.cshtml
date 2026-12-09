@@ -114,7 +114,8 @@
                                     }
                                     else
                                     {
-                                        <span class="service-dot" aria-hidden="true">@Monogram.For(service.Name)</span>
+                                        @* The letter on its category's variation of the salon's colour (ADR 0133); the name is beside it. *@
+                                        <span class="service-dot" aria-hidden="true" data-tint="@entry.Tint">@Monogram.For(service.Name)</span>
                                     }
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-semibold leading-snug">@service.Name</span>
@@ -160,7 +161,7 @@
                                             }
                                             else
                                             {
-                                                <span class="service-dot" aria-hidden="true">@Monogram.For(entry.Title)</span>
+                                                <span class="service-dot" aria-hidden="true" data-tint="@entry.Tint">@Monogram.For(entry.Title)</span>
                                             }
                                             <span class="min-w-0 flex-1">
                                                 <span class="block font-semibold leading-snug" data-testid="variant-title">@entry.Title</span>
