@@ -7,7 +7,6 @@ using Salon.Core.Identity;
 using Salon.Core.Tenancy;
 using Salon.Services.Identity;
 using Salon.Services.Localization;
-using Salon.Services.Staff;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Identity;
 using Salon.Web.Framework.Mvc;
@@ -16,18 +15,12 @@ namespace Salon.Web.Features.Identity.Login;
 
 /// <summary>
 /// Sign-in form at <c>/account/login</c> on a salon's own host (ADR 0009); the platform domain has no login. A valid post
-/// issues the cookie and follows a <em>local</em> return URL, otherwise lands on the dashboard (ADR 0084) — or, for a
-/// Staff login that belongs to a person, on that person's own day (ADR 0125). A failed post re-renders with one generic
-/// message; only a lockout reads differently. The POST is rate-limited per address.
+/// issues the cookie and follows a <em>local</em> return URL, otherwise lands on the dashboard (ADR 0084). A failed post
+/// re-renders with one generic message; only a lockout reads differently. The POST is rate-limited per address.
 /// </summary>
 [RequireTenant]
 [Route("account")]
-public sealed class LoginController(
-    IDispatcher dispatcher,
-    ITenantContext tenantContext,
-    IStaffLoginService people,
-    ICurrentStaffMember currentStaffMember,
-    ILocalizationService localizer) : SalonControllerBase
+public sealed class LoginController(IDispatcher dispatcher, ITenantContext tenantContext, ILocalizationService localizer) : SalonControllerBase
 {
     /// <summary>
     /// Today at a glance, which every role may open; the Dashboard slice owns the route. Only staff sign in here, so
@@ -35,16 +28,12 @@ public sealed class LoginController(
     /// </summary>
     private const string DefaultLanding = "/admin";
 
-    /// <summary>The day of the person a Staff login belongs to (ADR 0125); the MyDay slice owns the route.</summary>
-    private const string MyDayLanding = "/admin/my-day";
-
     [HttpGet("login")]
-    public async Task<IActionResult> Login(string? returnUrl, CancellationToken cancellationToken)
+    public IActionResult Login(string? returnUrl)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            var ownDay = User.HasClaim(UserClaimTypes.Role, nameof(Role.Staff)) && await currentStaffMember.GetAsync(cancellationToken) is not null;
-            return LocalRedirect(SafeReturnUrl(returnUrl, ownDay));
+            return LocalRedirect(SafeReturnUrl(returnUrl));
         }
 
         return View(new LoginForm(string.Empty, string.Empty, returnUrl));
@@ -57,7 +46,6 @@ public sealed class LoginController(
     {
         ArgumentNullException.ThrowIfNull(form);
         var redacted = form with { Password = string.Empty };
-        bool ownDay;
 
         try
         {
@@ -78,9 +66,6 @@ public sealed class LoginController(
                 SalonAuthenticationDefaults.Scheme,
                 ClaimsFactory.Create(result.User!, tenantId),
                 new AuthenticationProperties { IsPersistent = false });
-
-            // This request carries no principal yet, so the link is asked of the login that has just signed in.
-            ownDay = result.User!.Role == Role.Staff && await people.FindForLoginAsync(result.User.Id, cancellationToken) is not null;
         }
         catch (ValidationException ex)
         {
@@ -88,13 +73,10 @@ public sealed class LoginController(
             return View(redacted);
         }
 
-        return LocalRedirect(SafeReturnUrl(form.ReturnUrl, ownDay));
+        return LocalRedirect(SafeReturnUrl(form.ReturnUrl));
     }
 
-    /// <summary>
-    /// Only a path on this host is followed; anything absolute, protocol-relative or odd goes to the landing: a Staff
-    /// login that belongs to a person starts on its own day, everybody else on the dashboard.
-    /// </summary>
-    private string SafeReturnUrl(string? returnUrl, bool ownDay)
-        => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : ownDay ? MyDayLanding : DefaultLanding;
+    /// <summary>Only a path on this host is followed; anything absolute, protocol-relative or odd goes to the default landing.</summary>
+    private string SafeReturnUrl(string? returnUrl)
+        => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : DefaultLanding;
 }

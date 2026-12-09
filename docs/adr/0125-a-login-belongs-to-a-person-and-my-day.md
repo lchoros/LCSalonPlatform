@@ -60,10 +60,12 @@ booked with them.
   - A login that belongs to nobody gets a 200 page: "Your login is not linked to a person yet. Ask the salon's owner
     to link it in Settings → Team.", with a way back to the dashboard.
 - **The way in.** "My day" sits under "Dashboard" in the side menu and on the phone's bottom bar, for a linked login
-  only (a view component asks `ICurrentStaffMember`; the layout holds no query, ADR 0043). After signing in without a
-  return address, a **Staff** login that belongs to a person lands on `/admin/my-day`; every other role, linked or not,
-  and an unlinked Staff login land on `/admin` as before; a safe local return address is followed as before, and
-  opening the sign-in page while signed in goes to the same landing.
+  only (a view component asks `ICurrentStaffMember`; the layout holds no query, ADR 0043).
+- **Where a login lands: the dashboard, for everybody** (changed by the owner on 2026-12-09). The first version sent a
+  Staff login that belongs to a person to `/admin/my-day` after signing in. The owner chose the dashboard instead, so
+  every role lands on `/admin` as before ADR 0125, linked or not; My day is one tap away in the menu and the phone's
+  bar. `LoginController` is back to what it was: it asks nothing about the link, a safe local return address is
+  followed, and opening the sign-in page while signed in goes to the dashboard.
 - **The role hint tells the truth** in both languages: a manager can do everything but the salon's settings (the
   messages to clients excepted), team logins, commission rates and erasing or exporting clients — what
   `RolePermissions` and the controllers' attributes actually grant; staff see the salon's day without names and, once

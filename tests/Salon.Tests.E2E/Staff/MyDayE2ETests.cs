@@ -16,8 +16,9 @@ namespace Salon.Tests.E2E.Staff;
 
 /// <summary>
 /// A login belongs to a person, and that person has their own day (ADR 0125), on a phone: the owner adds a login for
-/// the stylist Anna and says it is hers; Anna signs in, lands on My day, sees her own visit with the client's name and
-/// not Ben's, moves to tomorrow and back. Both pages fit 390 px and are axe clean.
+/// the stylist Anna and says it is hers; Anna signs in, lands on the dashboard as everybody does, opens My day from the
+/// bar, sees her own visit with the client's name and not Ben's, moves to tomorrow and
+/// back. Both pages fit 390 px and are axe clean.
 /// </summary>
 public class MyDayE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
 {
@@ -28,7 +29,7 @@ public class MyDayE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixt
     private static readonly DateTimeZone London = DateTimeZoneProviders.Tzdb["Europe/London"];
 
     [Fact]
-    public async Task The_owner_links_a_login_to_a_stylist_who_then_lands_on_her_own_day()
+    public async Task The_owner_links_a_login_to_a_stylist_who_then_opens_her_own_day()
     {
         var tenantId = await app.EnsureTenantAsync(Slug, "My Day Studio", [("Cut & blow-dry", 45, 45m)]);
         await app.EnsureUserAsync(tenantId, OwnerEmail, "Studio Owner", Role.Owner, OwnerPassword);
@@ -71,13 +72,17 @@ public class MyDayE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixt
         var axe = await owner.RunAxe();
         axe.Violations.ShouldBeEmpty(string.Join("; ", axe.Violations.Select(v => $"{v.Id}: {v.Help}")));
 
-        // 2. Anna signs in with what she was handed and starts on her own day: her client, not Ben's.
+        // 2. Anna signs in with what she was handed and starts on the dashboard, as everybody does (owner 2026-12-09);
+        //    My day is one tap away in the phone's bar: her client, not Ben's.
         await using var annaContext = await app.Browser.NewContextAsync(phone);
         var anna = await annaContext.NewPageAsync();
         (await anna.GotoAsync($"{app.TenantUrl(Slug)}/account/login")).ShouldNotBeNull().Ok.ShouldBeTrue();
         await anna.GetByLabel("Email").FillAsync(annaEmail);
         await anna.GetByLabel("Password").FillAsync("Anna-chair-9");
         await anna.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await anna.ReachAsync(url => new Uri(url).AbsolutePath == "/admin");
+        await Assertions.Expect(anna.GetByTestId("dashboard")).ToBeVisibleAsync();
+        await anna.GetByTestId("bottom-my-day").ClickAsync();
         await anna.ReachAsync(url => new Uri(url).AbsolutePath == "/admin/my-day");
 
         await Assertions.Expect(anna.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "My day", Level = 1 })).ToBeVisibleAsync();
