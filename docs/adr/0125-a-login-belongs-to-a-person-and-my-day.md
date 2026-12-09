@@ -50,7 +50,7 @@ booked with them.
     time, length, service, status and **the client's first and last name**. No phone, email, notes, health notes,
     prices or link to the client card. A login that holds `Clients.View` (as the dashboard decides it, ADR 0084) gets
     each row as a link to the visit's card, which holds the rest under that page's own rules.
-  - **Decision for the owner to veto:** the full name is shown to the person treating the client, on their own
+  - **Confirmed by the owner on 2026-12-09:** the full name is shown to the person treating the client, on their own
     visits only. The salon-wide dashboard keeps hiding names from the Staff role exactly as ADR 0084 decided.
   - Previous day, next day and today, **14 days back and 60 ahead** of the salon's today; an address beyond the
     window shows its edge, which has no arrow further; an unreadable date is today.
