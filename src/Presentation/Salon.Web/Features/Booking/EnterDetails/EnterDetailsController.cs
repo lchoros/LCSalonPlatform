@@ -130,6 +130,13 @@ public sealed class EnterDetailsController(
         {
             return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath });
         }
+        catch (VerificationCodeNotSentException notSent)
+        {
+            // The provider failed for a moment (ADR 0120): the same form, what was typed, and the button again.
+            await CodeNotSentReply.MarkAsync(HttpContext, notSent);
+            ModelState.AddModelError(string.Empty, localizer[CodeNotSentReply.MessageKey]);
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
+        }
 
         // Valid details: remember them on this device only (what the client just typed, nothing from the salon's records).
         if (tenantContext.TenantId is { } tenantId)

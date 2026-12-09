@@ -42,6 +42,7 @@
   "Booking.Public.Validation.PhoneInvalid": "Podaj prawidłowy numer telefonu; dla numerów zagranicznych dodaj kod kraju.",
   "Booking.Public.Validation.EmailInvalid": "Podaj prawidłowy adres e-mail.",
   "Booking.Public.Validation.TooManyCodes": "Na ten numer wysłaliśmy już kilka kodów. Odczekaj godzinę i spróbuj ponownie.",
+  "Booking.Public.CodeNotSent": "Nie udało nam się teraz wysłać kodu. Spróbuj ponownie za chwilę.",
   "Booking.Public.Validation.CodeInvalid": "Wpisz 6-cyfrowy kod.",
   "Booking.Public.Verify.Title": "Wpisz kod z SMS-a",
   "Booking.Public.Verify.Sent": "Wysłaliśmy 6-cyfrowy kod SMS-em na numer {0}. Kod jest ważny 10 minut.",
