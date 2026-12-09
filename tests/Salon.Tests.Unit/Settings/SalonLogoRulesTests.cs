@@ -40,5 +40,42 @@ public class SalonLogoRulesTests
     {
         Should.Throw<ArgumentOutOfRangeException>(() => SalonLogoRules.Box(new PictureSize(0, 10)));
         Should.Throw<ArgumentOutOfRangeException>(() => SalonLogoRules.Box(new PictureSize(10, -1)));
+        Should.Throw<ArgumentOutOfRangeException>(() => SalonLogoRules.MenuBox(new PictureSize(0, 10)));
+    }
+
+    /// <summary>The back office's side menu and the phone's top bar (ADR 0132, follow-up): smaller than the public header.</summary>
+    [Theory]
+    [InlineData(400, 100, 128, 32)]
+    [InlineData(300, 600, 16, 32)]
+    [InlineData(1200, 120, 160, 16)]
+    [InlineData(1, 1, 32, 32)]
+    [InlineData(640, 128, 160, 32)]
+    public void The_menu_box_is_smaller_and_keeps_the_shape(int width, int height, int boxWidth, int boxHeight)
+    {
+        var box = SalonLogoRules.MenuBox(new PictureSize(width, height));
+
+        box.ShouldBe(new PictureSize(boxWidth, boxHeight));
+        box.Height.ShouldBeLessThanOrEqualTo(SalonLogoRules.MenuHeight);
+        box.Width.ShouldBeLessThanOrEqualTo(SalonLogoRules.MenuMaxWidth);
+    }
+
+    [Fact]
+    public void The_menu_box_fits_the_menu_and_stays_sharp()
+    {
+        SalonLogoRules.MenuHeight.ShouldBeInRange(28, 32);
+        SalonLogoRules.MenuHeight.ShouldBeLessThan(SalonLogoRules.ShownHeight);
+        // The side menu is 256 px with 16 px either side; a phone's top bar at 320 px has about 230 px beside its button.
+        SalonLogoRules.MenuMaxWidth.ShouldBeLessThanOrEqualTo(224);
+        SalonLogoRules.RecommendedMinHeight.ShouldBeGreaterThanOrEqualTo(2 * SalonLogoRules.MenuHeight);
+    }
+
+    [Fact]
+    public void The_services_path_of_the_logo_is_the_address_the_web_serves()
+    {
+        var id = Guid.Parse("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b");
+
+        Salon.Services.Settings.SalonLogoPaths.For(id, "1700000000000").ShouldBe(Salon.Web.Framework.Ui.SalonLogoAddress.For(id, "1700000000000"));
+        Salon.Services.Settings.SalonLogoPaths.For(id, "1700000000000").ShouldBe($"/salon-logo/{id}?v=1700000000000");
+        Salon.Services.Settings.SalonLogoPaths.VersionParameter.ShouldBe(Salon.Web.Framework.Ui.PictureCaching.VersionParameter);
     }
 }

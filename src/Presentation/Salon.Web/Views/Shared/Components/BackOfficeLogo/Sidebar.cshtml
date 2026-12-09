@@ -1,0 +1,12 @@
+@using Salon.Web.Components
+@model BackOfficeLogo
+@* The top of the side menu (ADR 0132, follow-up): the salon's logo in the same link, named by the salon's name, on a
+   quiet light plate in the dark look only; without one, the platform's name exactly as before. *@
+@if (Model.Logo is { } logo)
+{
+    <a href="/admin" data-testid="brand-link" class="brand-line flex min-h-14 items-center border-b border-stone-200 px-4"><span class="salon-logo-plate inline-flex max-w-full"><img src="@logo.Path" alt="@Model.Name" width="@logo.Width" height="@logo.Height" class="object-contain object-left" data-testid="menu-salon-logo" /></span></a>
+}
+else
+{
+    <a href="/admin" data-testid="brand-link" class="brand-line flex min-h-14 items-center border-b border-stone-200 px-4 text-lg font-semibold tracking-tight">@T["Layout.Brand"]</a>
+}

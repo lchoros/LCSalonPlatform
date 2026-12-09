@@ -1,0 +1,8 @@
+@using Salon.Web.Components
+@model BackOfficeLogo
+@* The top of a receipt (ADR 0132, follow-up). The salon's name is written just under it, so the picture is not read
+   out twice; it prints on the white of the page, as the plate is the dark look's and the dark look is the screen's. *@
+@if (Model.Logo is { } logo)
+{
+    <div class="salon-logo-plate inline-flex"><img src="@logo.Path" alt="" width="@logo.Width" height="@logo.Height" class="object-contain object-left" data-testid="receipt-salon-logo" /></div>
+}

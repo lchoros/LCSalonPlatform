@@ -79,7 +79,8 @@ without moving the menu.
 ## Not done here
 
 - The back office's side menu and top bar, emails and their footers, receipts and printouts, the client and staff apps
-  (and `/api/v1`), the browser tab's icon, and the platform's own pages keep their text or the platform brand.
+  (and `/api/v1`), the browser tab's icon, and the platform's own pages keep their text or the platform brand. (The
+  side menu, the top bar, the emails to clients and the receipt came later: see "Follow-up" below.)
 - No cropping or editing of the logo, no separate logo for a dark background (the dark layer for the back office is its
   own lane), no SVG.
 
@@ -97,6 +98,58 @@ without moving the menu.
   up, the entry can be cached per tenant beside the settings and cleared on upload and remove.
 - **Not verified:** Safari (WebP encoding from a canvas is missing in older Safari; the PNG is tried first, and a
   browser that cannot write the kind asked for is skipped by the type check), Firefox, and real camera files.
+
+## Follow-up: the logo in more places
+
+Date: 2026-12-09. No migration, no new setting, no new resource key (the only words are the salon's name and the
+platform's name, both already there).
+
+- **The back office's side menu and the phone's top bar.** The salon's logo stands at the top of the side menu (in the
+  same link to `/admin`) and of the phone's top bar (beside the menu button, no link, as before) in place of the
+  platform's name, with **the salon's name** as its alt text: the picture is the salon's, so the menu's link is now
+  named by the salon. Its box is `SalonLogoRules.MenuBox`: **32 px** tall (`MenuHeight`) and at most **160 px** wide
+  (`MenuMaxWidth`; the menu is 256 px), written as the image's `width` and `height` so nothing moves while it loads;
+  the 80 px the owner is asked for stays twice the height shown. The top bar is as tall with the logo as with the name.
+  A view component (`BackOfficeLogo`, places `Sidebar`, `TopBar`, `Receipt`) draws it from the layout; without a logo
+  it writes the very same elements as before, character for character (an integration test pins both). Every role sees
+  it; it changes nothing about who may open what.
+- **A quiet light plate in the dark only.** A logo is chosen to be seen on white (the owner sees it on white on the Look
+  tab, clients on white on the public pages). On the dark side menu (ADR 0128) a dark logo on a clear background would
+  vanish, so the logo sits in a `.salon-logo-plate`: in the light look it draws nothing (no colour, no padding: the
+  light look is unchanged); in the dark one it is a small rounded near-white plate (`--dark-ink`, 2 × 6 px of padding),
+  so the logo looks as it does on the public page. It is one small rule set inside the dark layer, placed after the
+  side menu's own dark rule, and like the whole layer it is for screens only. A light logo made for dark backgrounds
+  would be faint on the plate, but it would already be invisible on the white public header, so an owner would not
+  upload one; a separate logo for dark backgrounds stays out of scope.
+- **Emails to clients.** The emails have no layout of their own: each template is plain text and one shared function
+  (`EmailBodies.ToHtml`, ADR 0025) makes the HTML part. The logo is added there and nowhere else, through one service
+  (`IClientEmailHtml`) that every email to a client now passes through: the confirmation, the reminders, the moved and
+  cancelled messages (all via `AppointmentNotifier`), the personal link (ADR 0113) and the receipt (ADR 0070). (A
+  waitlist offer is a text only.) None of the templates changed. The HTML part starts with
+  `<p><img src="https://<slug>.<domain>/salon-logo/{id}?v={version}" alt="<salon name>" width height></p>`, the public
+  header's box (40 px tall, at most 240 wide), the address built by `IPublicUrlBuilder` from the existing public route
+  (its path is now named once in `SalonLogoPaths` in Services, which the web's `SalonLogoAddress` uses too); an address
+  that is not an absolute http(s) one is refused. The plain-text part is untouched. Without a logo the HTML part is
+  byte for byte what it was. The owner's daily summary is not a client email and is unchanged; an architecture test
+  keeps `EmailBodies.ToHtml` to the shared composer and that summary. A mail program that blocks pictures shows the
+  salon's name instead.
+- **The receipt** (`/admin/payments/receipt/{id}`): the logo at the top of the receipt, above the salon's name, which
+  stays in words; its alt text is empty because the name is written right under it. It prints on white: the plate and
+  the whole dark layer are for screens only.
+- **One query per page.** `ISalonLogoService.CurrentAsync` now remembers what it read for the rest of the scope (a
+  request, a job's salon), per salon, and forgets it when it changes the logo: the side menu, the top bar, the receipt
+  and the Look tab's form share one indexed read, and a reminder pass reads it once for all its emails.
+- **Still not done:** the client and staff apps (and `/api/v1`) — showing the logo there is a change to the API
+  contract and so **Tier 2**, owner only; the browser tab's icon; the platform's own pages; SMS (text only).
+- **Verified:** integration (`SalonLogoInMorePlacesTests`: the menu and the bar with and without a logo for every role,
+  a very wide logo, another salon's back office, emails and receipt; one read per scope and afresh after a change;
+  reminder, personal link and receipt emails with the absolute address; without a logo the email is exactly as before;
+  another salon's email; the receipt with and without), unit (`MenuBox`, `EmailBodies` with a logo, the shared path),
+  architecture (one composer; the plate in the dark only), browser (`SalonLogoBackOfficeE2ETests`: 390 and 1280 px,
+  light and dark, the dashboard, the phone's drawer and the receipt, axe clean, the plate drawn in the dark only, the
+  receipt printed from the dark look on white; screenshots `admin-logo-*` and `receipt-logo-*`).
+- **Not verified:** how real mail programs (Gmail, Outlook, Apple Mail) show the picture and its proxying; "Same as this
+  device" in a browser set to dark (the plate follows the same variant, checked by the markup only).
 
 ## Rollback
 

@@ -21,6 +21,8 @@
 
     <article class="space-y-4 panel print:border-0 print:shadow-none" data-testid="receipt">
         <header class="space-y-1">
+            @* The salon's own logo at the top when it has one (ADR 0132, follow-up). *@
+            @await Component.InvokeAsync("BackOfficeLogo", new { place = "Receipt" })
             <h2 class="text-lg font-semibold" data-testid="receipt-salon">@receipt.SalonName</h2>
             @if (receipt.Location is { } location)
             {

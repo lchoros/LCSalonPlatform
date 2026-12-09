@@ -9,7 +9,10 @@ namespace Salon.Services.Settings;
 /// </summary>
 public interface ISalonLogoService
 {
-    /// <summary>The logo's id, version and size, never the bytes; null when the salon has none.</summary>
+    /// <summary>
+    /// The logo's id, version and size, never the bytes; null when the salon has none. Read once per scope and salon (a
+    /// request asks from several places), and afresh after <see cref="SetAsync"/> or <see cref="RemoveAsync"/>.
+    /// </summary>
     Task<SalonLogoEntry?> CurrentAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The logo itself; null when this salon has none with that id.</summary>

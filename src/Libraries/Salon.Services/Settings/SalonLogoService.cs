@@ -19,12 +19,27 @@ internal sealed class SalonLogoService(SalonDbContext db, ITenantContext tenantC
     /// <summary>The first half of the advisory lock's key: "the logo of a salon"; the second half names the salon.</summary>
     private const int LogoLockClass = 132;
 
+    /// <summary>
+    /// What <see cref="CurrentAsync"/> read in this scope (a request, a job's salon), and for which salon: the side menu,
+    /// the top bar, the receipt and each email of a pass ask for it, and one query answers them all. Forgotten when this
+    /// service changes the logo; another salon in scope reads its own.
+    /// </summary>
+    private (Guid? TenantId, SalonLogoEntry? Entry)? _current;
+
     public async Task<SalonLogoEntry?> CurrentAsync(CancellationToken cancellationToken = default)
     {
+        var tenantId = tenantContext.TenantId;
+        if (_current is { } known && known.TenantId == tenantId)
+        {
+            return known.Entry;
+        }
+
         var logo = await db.SalonLogos.AsNoTracking()
             .Select(l => new { l.Id, l.Width, l.Height, l.UpdatedAt })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return logo is null ? null : new SalonLogoEntry(logo.Id, PictureRules.VersionOf(logo.UpdatedAt), new PictureSize(logo.Width, logo.Height));
+        var entry = logo is null ? null : new SalonLogoEntry(logo.Id, PictureRules.VersionOf(logo.UpdatedAt), new PictureSize(logo.Width, logo.Height));
+        _current = (tenantId, entry);
+        return entry;
     }
 
     public async Task<SalonLogoFile?> FindAsync(Guid logoId, CancellationToken cancellationToken = default)
@@ -53,6 +68,7 @@ internal sealed class SalonLogoService(SalonDbContext db, ITenantContext tenantC
         }
 
         await LockLogoAsync(cancellationToken).ConfigureAwait(false);
+        _current = null;
         var contentType = PictureRules.SniffContentType(content.Span)!;
         var now = clock.GetCurrentInstant();
         var logo = await db.SalonLogos.FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
@@ -79,6 +95,7 @@ internal sealed class SalonLogoService(SalonDbContext db, ITenantContext tenantC
     public async Task<bool> RemoveAsync(CancellationToken cancellationToken = default)
     {
         await LockLogoAsync(cancellationToken).ConfigureAwait(false);
+        _current = null;
         // Deleted, not hidden: there is no history of logos.
         var removed = await db.SalonLogos.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Salon logo removed: {Rows} row(s) deleted", removed);
