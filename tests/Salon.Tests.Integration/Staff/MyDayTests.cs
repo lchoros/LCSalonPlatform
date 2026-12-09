@@ -20,7 +20,7 @@ namespace Salon.Tests.Integration.Staff;
 /// day — time, length, service, status and the client's name — and nothing to reach the client by, no money and
 /// nobody else's day, whatever the address says. The person comes from the link alone, read on every request, so a
 /// link the owner changes applies at once. Below the day: the person's hours for that week and their coming time off,
-/// read only. A linked Staff login lands here after signing in; everybody else lands where they did.
+/// read only. Every login lands on the dashboard after signing in, linked or not (owner 2026-12-09); My day is in the menu.
 /// </summary>
 [Collection(SharedDatabase.Name)]
 public partial class MyDayTests(SalonWebApplicationFactory factory) : IAsyncLifetime
@@ -261,7 +261,7 @@ public partial class MyDayTests(SalonWebApplicationFactory factory) : IAsyncLife
     }
 
     [Fact]
-    public async Task Where_each_login_lands_after_signing_in()
+    public async Task Every_login_lands_on_the_dashboard_after_signing_in_linked_or_not()
     {
         await factory.CreateUserAsync(_studio.Id, "anna@studio-20.test", Role.Staff);
         await LinkAsync(_studio.Id, _day.Anna, "anna@studio-20.test");
@@ -270,17 +270,17 @@ public partial class MyDayTests(SalonWebApplicationFactory factory) : IAsyncLife
         await LinkAsync(_studio.Id, _day.Ben, "owner@studio-20.test");
         await factory.CreateUserAsync(_studio.Id, "desk@studio-20.test", Role.Receptionist);
 
-        (await LandingAsync("anna@studio-20.test")).ShouldBe(MyDayPath, "a linked Staff login starts on its own day");
-        (await LandingAsync("nobody@studio-20.test")).ShouldBe("/admin", "an unlinked one starts where it did");
-        (await LandingAsync("owner@studio-20.test")).ShouldBe("/admin", "other roles land where they did, linked or not");
+        (await LandingAsync("anna@studio-20.test")).ShouldBe("/admin", "a linked Staff login starts on the dashboard too; My day is one tap away in the menu");
+        (await LandingAsync("nobody@studio-20.test")).ShouldBe("/admin", "an unlinked one as well");
+        (await LandingAsync("owner@studio-20.test")).ShouldBe("/admin", "other roles, linked or not");
         (await LandingAsync("desk@studio-20.test")).ShouldBe("/admin");
         (await LandingAsync("anna@studio-20.test", "/admin/products")).ShouldBe("/admin/products", "a safe return address is still followed");
-        (await LandingAsync("anna@studio-20.test", "https://evil.example/")).ShouldBe(MyDayPath, "an unsafe one is not");
+        (await LandingAsync("anna@studio-20.test", "https://evil.example/")).ShouldBe("/admin", "an unsafe one is not");
 
         // Opening the sign-in page while signed in sends the person to the same place.
         using var anna = factory.ClientFor(HostA);
         (await IdentityTestClient.LoginAsync(anna, "anna@studio-20.test", IdentityTestClient.Password)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        (await anna.GetAsync(new Uri(IdentityTestClient.LoginPath, UriKind.Relative))).Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(MyDayPath);
+        (await anna.GetAsync(new Uri(IdentityTestClient.LoginPath, UriKind.Relative))).Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/admin");
     }
 
     [Fact]
