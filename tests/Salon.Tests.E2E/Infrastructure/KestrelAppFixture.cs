@@ -589,12 +589,20 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
 
     /// <summary>
     /// Delivers the events waiting in the outbox, as the scheduled task would (jobs are off in the test host): the
-    /// confirmation of a booking that was just made, for a walk that reads it from the recording sender.
+    /// confirmation of a booking that was just made, for a walk that reads it from the recording sender. Batch after
+    /// batch until none is due: earlier walks leave their events undelivered, oldest first, and one batch would stop
+    /// short of the booking just made.
     /// </summary>
     public async Task DispatchEventsAsync()
     {
-        using var scope = _factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<Salon.Services.Events.IOutboxDispatcher>().DispatchPendingAsync();
+        for (var pass = 0; pass < 50; pass++)
+        {
+            using var scope = _factory.Services.CreateScope();
+            if (await scope.ServiceProvider.GetRequiredService<Salon.Services.Events.IOutboxDispatcher>().DispatchPendingAsync() == 0)
+            {
+                return;
+            }
+        }
     }
 
     /// <summary>The name of the salon's first person who takes bookings, as a diary file from the old system would write it.</summary>
