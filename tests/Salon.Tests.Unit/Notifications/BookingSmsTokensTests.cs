@@ -26,7 +26,9 @@ public class BookingSmsTokensTests
         var tokens = BookingSmsTokens.Confirmation("Studio 20", "Olivia", "Cut & blow-dry", "Anna Kowalska", Start, London, CultureInfo.GetCultureInfo("en-GB"), "https://studio-20.salon.example/book/cancel/tok");
 
         var definition = MessageTemplateCatalog.Get(MessageTemplateCatalog.BookingConfirmation);
-        tokens.Names.Order(StringComparer.Ordinal).ShouldBe(definition.TokenNames.Order(StringComparer.Ordinal));
+
+        // The personal link (ADR 0113) is the notifier's to add, and only when the wording uses it: it makes a link.
+        tokens.Names.Order(StringComparer.Ordinal).ShouldBe(definition.TokenNames.Where(n => n != MessageTemplateCatalog.MyBookingsUrlToken).Order(StringComparer.Ordinal));
         tokens.TryGet("AppointmentStart", out var start).ShouldBeTrue();
         start.ShouldBe("Tue 17 Nov, 10:00");
         tokens.TryGet("CancelUrl", out var url).ShouldBeTrue();

@@ -1,0 +1,29 @@
+@using Salon.Web.Features.ClientPortal.RequestLink
+@model RequestLinkViewModel
+@{
+    ViewData["Title"] = T["ClientPortal.Link.Title"];
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["ClientPortal.Link.Title"]</h1>
+        <p class="text-stone-700">@T["ClientPortal.Link.Lead"]</p>
+    </header>
+
+    @if (Model.Flash is not null)
+    {
+        <p role="status" data-testid="portal-flash" class="notice notice-ok">@Model.Flash</p>
+    }
+
+    <form method="post" action="@Model.FormPath" asp-antiforgery="true" class="space-y-5" novalidate data-testid="portal-link-form">
+        <div class="space-y-1.5">
+            <label for="EmailOrPhone" class="field-label">@T["ClientPortal.Link.Label"]</label>
+            <input id="EmailOrPhone" name="EmailOrPhone" value="@Model.EmailOrPhone" type="text" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="contact-hint contact-error" class="field @ViewData.ModelState.InvalidClass("EmailOrPhone")" data-testid="portal-contact" autofocus />
+            <p id="contact-hint" class="field-hint">@T["ClientPortal.Link.Hint"]</p>
+            <span data-valmsg-for="EmailOrPhone" id="contact-error" class="field-error" data-testid="portal-contact-error">@string.Join(" ", ViewData.ModelState.ErrorsFor("EmailOrPhone"))</span>
+        </div>
+        <button type="submit" data-testid="portal-send-link" class="btn btn-primary w-full">@T["ClientPortal.Link.Submit"]</button>
+    </form>
+
+    <p class="text-sm text-stone-700"><a href="@Model.TextCodePath" data-testid="portal-text-code" class="font-medium underline underline-offset-2">@T["ClientPortal.Link.TextCode"]</a></p>
+    <p class="text-sm text-stone-700">@T["ClientPortal.SignIn.NoBooking"] <a href="@Model.BookPath" data-testid="portal-book" class="font-medium underline underline-offset-2">@T["ClientPortal.SignIn.Book"]</a></p>
+</section>

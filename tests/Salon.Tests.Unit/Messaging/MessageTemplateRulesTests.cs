@@ -44,9 +44,11 @@ public class MessageTemplateRulesTests
     }
 
     [Fact]
-    public void Other_messages_have_nothing_they_must_keep()
+    public void Other_messages_have_nothing_they_must_keep_but_the_link_email_its_link()
     {
-        MessageTemplateCatalog.All.Where(d => d.Key != MessageTemplateCatalog.BookingCode).ShouldAllBe(d => d.RequiredTokenNames.Count == 0);
+        // The email that only carries a client's personal link (ADR 0113) is as useless without it as a code text without its code.
+        MessageTemplateCatalog.All.Where(d => d.Key is not MessageTemplateCatalog.BookingCode and not MessageTemplateCatalog.ClientPortalLink).ShouldAllBe(d => d.RequiredTokenNames.Count == 0);
+        MessageTemplateCatalog.Get(MessageTemplateCatalog.ClientPortalLink).RequiredTokenNames.ShouldBe(["MyBookingsUrl"]);
         MessageTemplateRules.MissingRequired(Confirmation, "See you soon.").ShouldBeEmpty();
     }
 

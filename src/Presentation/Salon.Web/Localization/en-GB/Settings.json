@@ -336,5 +336,8 @@
   "Settings.StartTimes.Tidy": "Offer start times that suit the diary",
   "Settings.StartTimes.TidyHint": "Clients are offered the time straight after another appointment, and no time that would leave a gap shorter than your shortest service.",
   "Settings.StartTimes.Submit": "Save",
-  "Settings.StartTimes.Saved": "The start times setting has been saved."
+  "Settings.StartTimes.Saved": "The start times setting has been saved.",
+  "Settings.Messages.Token.MyBookingsUrl": "Link to all their bookings",
+  "Settings.Messages.Name.ClientPortal.Link": "Your link to your bookings",
+  "Settings.Messages.When.ClientPortal.Link": "Sent when a client asks for their link under My bookings, while My bookings is switched on."
 }

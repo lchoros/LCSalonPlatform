@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Salon.Core.Messaging;
 using Salon.Core.Settings;
+using Salon.Services.ClientPortal;
 using Salon.Services.Locations;
 using Salon.Services.Messaging;
 using Salon.Services.Settings;
@@ -14,11 +15,15 @@ namespace Salon.Services.Notifications;
 /// never a phone number or an address.
 /// An email ends with where the salon is and its phone number once the salon has entered them (ADR 0027); a text stays
 /// as short as its template.
+/// A message whose wording uses the tag of the client's personal link (ADR 0113) gets a new link for that client;
+/// where there can be none (the feature is off, the card cannot sign in) the tag renders nothing, and in an email the
+/// line that holds it is left out. A wording without the tag makes no link.
 /// </summary>
 public sealed class AppointmentNotifier(
     IMessageTemplateService templates,
     ISettingService settings,
     ILocationService locations,
+    IClientAccessLinkService links,
     ISmsSender sms,
     IEmailSender email,
     ILogger<AppointmentNotifier> logger)
@@ -46,7 +51,7 @@ public sealed class AppointmentNotifier(
             return false;
         }
 
-        var rendered = await templates.RenderAsync(templateKey, channel, data.Tenant.Culture, tokens, cancellationToken).ConfigureAwait(false);
+        var rendered = await RenderAsync(channel, templateKey, data, tokens, cancellationToken).ConfigureAwait(false);
         if (!rendered.IsComplete)
         {
             logger.LogWarning("Template {Template} ({Channel}) of tenant {TenantId} has unresolved tokens: {Tokens}", templateKey, ChannelName(channel), data.Tenant.Id, string.Join(", ", rendered.MissingTokens));
@@ -65,6 +70,29 @@ public sealed class AppointmentNotifier(
         }
 
         return true;
+    }
+
+    /// <summary>The template with the client's personal link put in where the wording asks for it (ADR 0113).</summary>
+    private async Task<RenderedTemplate> RenderAsync(MessageChannel channel, string templateKey, AppointmentMessageData data, MessageTokens tokens, CancellationToken cancellationToken)
+    {
+        const string tag = MessageTemplateCatalog.MyBookingsUrlToken;
+        var text = await templates.GetAsync(templateKey, channel, data.Tenant.Culture, cancellationToken).ConfigureAwait(false);
+        var subject = text.Subject;
+        var body = text.Body;
+        if (MessageTemplateCatalog.Get(templateKey).AllowsToken(tag) && (MessageTemplateRenderer.Uses(body, tag) || (subject is not null && MessageTemplateRenderer.Uses(subject, tag))))
+        {
+            var link = await links.IssueForMessageAsync(data.ClientId, channel, cancellationToken).ConfigureAwait(false);
+            tokens = tokens.Add(tag, link ?? string.Empty);
+            if (link is null && channel == MessageChannel.Email)
+            {
+                body = MessageTemplateRenderer.WithoutLinesUsing(body, tag);
+            }
+        }
+
+        var renderedSubject = subject is null ? null : MessageTemplateRenderer.Render(subject, tokens);
+        var renderedBody = MessageTemplateRenderer.Render(body, tokens);
+        var missing = (renderedSubject?.MissingTokens ?? []).Concat(renderedBody.MissingTokens).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return new RenderedTemplate(renderedSubject?.Text, renderedBody.Text, missing.AsReadOnly());
     }
 
     /// <summary>

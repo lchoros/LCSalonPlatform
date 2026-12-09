@@ -42,6 +42,32 @@
         </ul>
     }
 
+    @if (Model.PastVisits.Count > 0)
+    {
+        <section class="space-y-3" aria-labelledby="portal-past-title">
+            <h2 id="portal-past-title" class="text-lg font-semibold" data-testid="portal-past-title">@T["ClientPortal.Visits.Past"]</h2>
+            <ul class="list-card" data-testid="portal-past">
+                @foreach (var visit in Model.PastVisits)
+                {
+                    <li class="flex flex-wrap items-start justify-between gap-3 p-4" data-testid="portal-past-visit">
+                        <div class="min-w-0 space-y-1">
+                            <p class="font-semibold" data-testid="portal-past-service">@visit.ServiceName</p>
+                            <p class="text-sm text-stone-700">
+                                <time datetime="@visit.StartIso" class="tabular-nums">@visit.Day, @visit.Time</time>
+                                <span data-testid="portal-past-staff">· @T.Format("ClientPortal.Visits.With", visit.StaffName)</span>
+                            </p>
+                            <p class="text-sm text-stone-700" data-testid="portal-past-state">@(visit.StateKey is null ? string.Empty : T[visit.StateKey])</p>
+                        </div>
+                        @if (visit.BookAgainPath is not null)
+                        {
+                            <a href="@visit.BookAgainPath" data-testid="portal-past-book-again" class="btn btn-compact btn-secondary px-3">@T["ClientPortal.Visits.BookAgain"]<span class="sr-only">: @visit.ServiceName</span></a>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     <div class="flex flex-col gap-3">
         <a href="@Model.BookPath" data-testid="portal-book-another" class="btn btn-primary w-full">@T["ClientPortal.Visits.BookAnother"]</a>
         <form method="post" action="@Model.SignOutPath" asp-antiforgery="true">

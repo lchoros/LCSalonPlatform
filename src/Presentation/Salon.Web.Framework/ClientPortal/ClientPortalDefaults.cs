@@ -29,6 +29,16 @@ public static class ClientPortalDefaults
 
     public const string SignOutPath = VisitsPath + "/sign-out";
 
+    /// <summary>
+    /// The page that emails a client their personal link (ADR 0113), where "My bookings" sends a visitor without a
+    /// session; every link is under it: <c>/my-bookings/link/{secret}</c>. Written once, in the service layer that puts
+    /// links into messages.
+    /// </summary>
+    public const string LinkPagePath = Salon.Services.ClientPortal.ClientAccessLinkPaths.LinkPrefix;
+
+    /// <summary>The short address of a personal link in a text (ADR 0113): <c>/m/{secret}</c>, which forwards to the link.</summary>
+    public const string ShortLinkPrefix = Salon.Services.ClientPortal.ClientAccessLinkPaths.ShortPrefix;
+
     /// <summary>The session ends after this long without a visit to the pages.</summary>
     public static Duration IdleLifetime { get; } = Duration.FromMinutes(30);
 

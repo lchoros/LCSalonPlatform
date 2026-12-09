@@ -101,7 +101,10 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeHiddenAsync();
         await page.GetByTestId("slot").First.TapAsync();
         // Continue stays grey until who with is answered too (the owner, 2026-11-25): a tap does not go on, it points
-        // at the staff line, which lights up; the button there opens the sheet.
+        // at the staff line, which lights up; the button there opens the sheet. The tapped time is swapped into the
+        // page in place, so the walk waits until Continue points at the staff line before tapping it: tapped a moment
+        // too soon it still pointed at "choose a time first", and this step failed now and then on a busy machine.
+        await Assertions.Expect(page.GetByTestId("continue-off")).ToHaveAttributeAsync("href", "#staff-line-0");
         await page.GetByTestId("continue-off").TapAsync();
         (await page.EvaluateAsync<bool>("() => document.getElementById(\"staff-line-0\").matches(\":target\")")).ShouldBeTrue();
         page.Url.ShouldNotContain("/details");

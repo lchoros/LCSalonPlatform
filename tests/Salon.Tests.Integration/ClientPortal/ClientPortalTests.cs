@@ -38,6 +38,10 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
     private const string VisitsPath = "/my-bookings";
     private const string SignInPath = "/my-bookings/sign-in";
     private const string SignOutPath = "/my-bookings/sign-out";
+
+    // Where "My bookings" sends a visitor without a session, and a client who signed out: the page that emails the
+    // personal link (ADR 0113). The text-code sign-in stays at SignInPath for a client with no email.
+    private const string LinkPagePath = "/my-bookings/link";
     private const string CookieName = "salon.client";
     private const string Phone = "07700 900123";
     private const string PhoneE164 = "+447700900123";
@@ -85,10 +89,10 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         var polishVisit = await VisitAsync(_polish.Id, polishCard, polishStaff, polishService, _now + Duration.FromDays(2));
         using var client = factory.ClientFor(HostA);
 
-        // Without a session the page sends the visitor to the sign-in.
+        // Without a session the page sends the visitor to the page that sends their link (ADR 0113).
         var before = await client.GetAsync(new Uri(VisitsPath, UriKind.Relative));
         before.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        before.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        before.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
 
         var asked = await RequestCodeAsync(client, Phone);
         asked.StatusCode.ShouldBe(HttpStatusCode.Redirect);
@@ -359,7 +363,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         using var elsewhere = factory.ClientFor(HostB, handleCookies: false);
         var refused = await SendWithCookieAsync(elsewhere, HttpMethod.Get, VisitsPath, cookie);
         refused.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        refused.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        refused.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
         SetCookie(refused, CookieName).ShouldNotBeNull().ShouldStartWith(CookieName + "=;", Case.Sensitive, "the foreign cookie is dropped");
         // Refused as a session before anything is looked up: the sign-in shows its form instead of sending "them" on.
         (await SendWithCookieAsync(elsewhere, HttpMethod.Get, SignInPath, cookie)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -404,7 +408,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
         var asOwner = await owner.GetAsync(new Uri(VisitsPath, UriKind.Relative));
         asOwner.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        asOwner.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        asOwner.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
 
         // The staff cookie's value under the client's name is not a session either.
         await factory.CreateUserAsync(_studio.Id, $"manager@{HostA}", Role.Manager);
@@ -413,18 +417,18 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         var staffValue = staffCookie[(IdentityTestClient.CookieName.Length + 1)..];
         var disguised = await SendWithCookieAsync(raw, HttpMethod.Get, VisitsPath, $"{CookieName}={staffValue}");
         disguised.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        disguised.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        disguised.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
 
         // Signing the client out leaves the staff login alone.
         var visits = await GetAsync(client, VisitsPath);
         var left = await client.PostAsync(new Uri(SignOutPath, UriKind.Relative), new FormUrlEncodedContent(
             [new("__RequestVerificationToken", IdentityTestClient.AntiForgeryToken(visits))]));
         left.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        left.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        left.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
         SetCookie(left, CookieName).ShouldNotBeNull().ShouldStartWith(CookieName + "=;");
         SetCookie(left, IdentityTestClient.CookieName).ShouldBeNull();
-        (await GetAsync(client, SignInPath)).ShouldContain("data-testid=\"portal-flash\" class=\"notice notice-ok\">You have signed out.<");
-        (await client.GetAsync(new Uri(VisitsPath, UriKind.Relative))).Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        (await GetAsync(client, LinkPagePath)).ShouldContain("data-testid=\"portal-flash\" class=\"notice notice-ok\">You have signed out.<");
+        (await client.GetAsync(new Uri(VisitsPath, UriKind.Relative))).Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
         (await owner.GetAsync(new Uri("/admin/appointments", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -450,7 +454,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         clock.Advance(Duration.FromMinutes(30));
         var idle = await client.GetAsync(new Uri(VisitsPath, UriKind.Relative));
         idle.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        idle.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        idle.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
         SetCookie(idle, CookieName).ShouldNotBeNull().ShouldStartWith(CookieName + "=;");
 
         // Absolute: a visit every 25 minutes keeps it alive for twelve hours and not a minute longer.
@@ -465,7 +469,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
         clock.Advance(Duration.FromMinutes(20));
         var old = await client.GetAsync(new Uri(VisitsPath, UriKind.Relative));
         old.StatusCode.ShouldBe(HttpStatusCode.Redirect, "twelve hours after the code, twenty minutes after the last visit");
-        old.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        old.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
     }
 
     [Fact]
@@ -485,7 +489,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
 
         var changed = await client.GetAsync(new Uri(VisitsPath, UriKind.Relative));
         changed.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        changed.Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        changed.Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
         SetCookie(changed, CookieName).ShouldNotBeNull().ShouldStartWith(CookieName + "=;");
 
         // The old number opens nothing any more; the new one does.
@@ -497,7 +501,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
 
         // A card without a number, as after an erasure, opens nothing either.
         await InScopeAsync(_studio.Id, db => db.Clients.Where(c => c.Id == _olivia).ExecuteUpdateAsync(s => s.SetProperty(c => c.Phone, (string?)null)));
-        (await client.GetAsync(new Uri(VisitsPath, UriKind.Relative))).Headers.Location!.OriginalString.ShouldBe(SignInPath);
+        (await client.GetAsync(new Uri(VisitsPath, UriKind.Relative))).Headers.Location!.OriginalString.ShouldBe(LinkPagePath);
     }
 
     [Fact]

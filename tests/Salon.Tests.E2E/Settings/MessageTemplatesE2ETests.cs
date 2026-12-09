@@ -46,7 +46,7 @@ public class MessageTemplatesE2ETests(KestrelAppFixture app) : IClassFixture<Kes
         await page.GetByTestId("settings-nav-messages").ClickAsync();
         await page.ReachAsync("**/admin/settings/messages");
         var styled = await StylesheetLoadedAsync(page);
-        (await page.GetByTestId("message").CountAsync()).ShouldBe(7, "four booking messages, the code and the two waitlist messages (ADR 0056, ADR 0065)");
+        (await page.GetByTestId("message").CountAsync()).ShouldBe(8, "four booking messages, the code, the two waitlist messages (ADR 0056, ADR 0065) and the personal link (ADR 0113)");
         await CheckPageAsync(page, styled, "edit-Booking.Confirmation-Sms", "messages-mobile-390.png");
         await page.GetByTestId("edit-Booking.Confirmation-Sms").ClickAsync();
         await page.ReachAsync("**/admin/settings/messages/Booking.Confirmation/sms");

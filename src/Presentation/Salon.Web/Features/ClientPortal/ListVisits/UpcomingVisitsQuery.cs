@@ -20,3 +20,18 @@ public sealed class UpcomingVisitsHandler(IClientPortalService portal) : IReques
         return portal.GetUpcomingVisitsAsync(request.ClientId, request.SignedInAt, cancellationToken);
     }
 }
+
+/// <summary>
+/// The visits of the last year that have begun, newest first (ADR 0113); null when the session no longer stands. A
+/// query, like the one above.
+/// </summary>
+public sealed record PastVisitsQuery(Guid ClientId, Instant SignedInAt) : IQuery<IReadOnlyList<ClientPortalPastVisit>?>;
+
+public sealed class PastVisitsHandler(IClientPortalService portal) : IRequestHandler<PastVisitsQuery, IReadOnlyList<ClientPortalPastVisit>?>
+{
+    public Task<IReadOnlyList<ClientPortalPastVisit>?> HandleAsync(PastVisitsQuery request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return portal.GetPastVisitsAsync(request.ClientId, request.SignedInAt, cancellationToken);
+    }
+}

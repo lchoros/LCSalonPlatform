@@ -44,7 +44,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
 
         html.ShouldContain("Messages to clients");
         html.ShouldContain("href=\"/admin/settings/messages\" data-testid=\"settings-nav-messages\" aria-current=\"page\"");
-        foreach (var name in new[] { "Booking confirmation", "Reminder", "Visit cancelled", "New time for a visit", "Verification code", "A time has come up", "A time is kept for you" })
+        foreach (var name in new[] { "Booking confirmation", "Reminder", "Visit cancelled", "New time for a visit", "Verification code", "A time has come up", "A time is kept for you", "Your link to your bookings" })
         {
             html.ShouldContain($">{name}</h2>");
         }
@@ -53,7 +53,9 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
         html.ShouldContain($"href=\"{ConfirmationEmail}\" data-testid=\"edit-Booking.Confirmation-Email\"");
         html.ShouldContain($"href=\"{CodeSms}\" data-testid=\"edit-Booking.Code-Sms\"");
         html.ShouldNotContain("data-testid=\"edit-Booking.Code-Email\"", Case.Sensitive, "the code goes out by text only");
-        Count(html, ">Standard wording<").ShouldBe(11, "four messages on two channels, the code and the two waitlist messages on one");
+        Count(html, ">Standard wording<").ShouldBe(12, "four messages on two channels, the code, the two waitlist messages and the personal link (ADR 0113) on one");
+        html.ShouldContain("data-testid=\"edit-ClientPortal.Link-Email\"");
+        html.ShouldNotContain("data-testid=\"edit-ClientPortal.Link-Sms\"", Case.Sensitive, "the personal link goes out by email only");
         html.ShouldContain("data-testid=\"edit-Waitlist.TimeFreed-Sms\"");
         html.ShouldNotContain("data-testid=\"edit-Waitlist.TimeFreed-Email\"", Case.Sensitive, "the waitlist message goes out by text only");
         html.ShouldContain("data-testid=\"edit-Waitlist.TimeHeld-Sms\"");
@@ -147,7 +149,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
     [Theory]
     [InlineData(ConfirmationSms, "", "", "body-error", "Write the message.")]
     [InlineData(ConfirmationSms, "", "   ", "body-error", "Write the message.")]
-    [InlineData(ConfirmationSms, "", "Your {{ServiceName}} costs {{Price}}.", "body-error", "This message cannot use {{Price}}. It can use: {{SalonName}}, {{ClientFirstName}}, {{ServiceName}}, {{StaffName}}, {{AppointmentStart}}, {{CancelUrl}}.")]
+    [InlineData(ConfirmationSms, "", "Your {{ServiceName}} costs {{Price}}.", "body-error", "This message cannot use {{Price}}. It can use: {{SalonName}}, {{ClientFirstName}}, {{ServiceName}}, {{StaffName}}, {{AppointmentStart}}, {{CancelUrl}}, {{MyBookingsUrl}}.")]
     [InlineData(CodeSms, "", "Welcome to {{SalonName}}!", "body-error", "Keep {{Code}} in the message. Without it the message is of no use to the client.")]
     [InlineData(ConfirmationEmail, "", "See you soon.", "subject-error", "Write the subject.")]
     [InlineData(ConfirmationEmail, "Code {{Code}}", "See you soon.", "subject-error", "This message cannot use {{Code}}.")]
