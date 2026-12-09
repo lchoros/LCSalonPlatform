@@ -248,19 +248,17 @@ public partial class ServiceListFilteringTests(SalonWebApplicationFactory factor
     }
 
     [Fact]
-    public async Task Search_as_you_type_is_on_for_book_and_the_admin_list_and_counts_for_book_only()
+    public async Task Search_as_you_type_is_on_for_book_and_the_admin_list_and_both_count()
     {
         using var visitor = factory.ClientFor(HostA);
         var book = await GetAsync(visitor, "/book");
         book.ShouldContain("class=\"search-box is-live\" data-testid=\"search-form\" data-swap>");
 
-        // The admin service list searches as you type too since ADR 0116; its tiles still carry no counts.
+        // The admin service list searches as you type too since ADR 0116, and its tiles count since ADR 0126.
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
         var admin = await GetAsync(owner, "/admin/services");
         admin.ShouldContain("class=\"search-box is-live\" data-testid=\"search-form\" data-swap>");
-        admin.ShouldNotContain("tile-count");
-        admin.ShouldNotContain("aria-label=\"All");
-        admin.ShouldContain("data-key=\"all\">All</a>", Case.Sensitive, "an admin tile is as it was");
+        TileCount(admin, "all").ShouldBe((17, "All, 17 services"));
         admin.ShouldNotContain("data-swap-summary");
     }
 

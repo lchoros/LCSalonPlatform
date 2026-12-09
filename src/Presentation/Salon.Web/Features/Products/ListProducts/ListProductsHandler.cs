@@ -33,15 +33,19 @@ public sealed class ListProductsHandler(SalonDbContext db) : IRequestHandler<Lis
             .Select(p => new ProductListItem(p.Id, p.Name, p.Brand, p.Price, p.StockOnHand, IsLow(p), p.IsActive))
             .ToList();
 
+        // Each tile counts what it would list under the search, whichever tile is chosen (ADR 0126), over the products
+        // already read and with the list's own rules, so a count never disagrees with the list.
+        var found = products.Where(p => ProductRules.Matches(p, words)).ToList();
+
         return new ProductListPage(
             Pages.Cut(rows, request.Page, ProductListPage.PageSize),
             show,
             words.Count == 0 ? null : string.Join(' ', words),
             products.Count,
-            products.Count(IsLow),
             products.Count(p => !p.IsActive))
         {
             Worth = Worth(products),
+            Counts = new ProductTileCounts(found.Count(p => p.IsActive), found.Count(IsLow), found.Count(p => !p.IsActive)),
         };
     }
 

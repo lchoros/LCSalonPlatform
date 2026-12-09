@@ -41,8 +41,9 @@ public sealed class ListServicesController(IDispatcher dispatcher, ILocalization
             .Select(g => new ServiceGroupItem(g.Key.CategoryName, g.Key.CategoryIsActive, g.ToList()))
             .ToList();
 
-        var tiles = new List<FilterTile> { new("all", localizer["Catalog.List.AllCategories"], ListAddress(null, list.Search), list.CategoryId is null) };
-        tiles.AddRange(list.Categories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id, list.Search), c.Id == list.CategoryId)));
+        // Each tile says how many services it would list under the search (ADR 0126); one with none stays in its place.
+        var tiles = new List<FilterTile> { Counted(new("all", localizer["Catalog.List.AllCategories"], ListAddress(null, list.Search), list.CategoryId is null), list.AllCount) };
+        tiles.AddRange(list.Categories.Select(c => Counted(new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id, list.Search), c.Id == list.CategoryId), c.Count)));
 
         return View(new ListServicesViewModel(
             list,
@@ -52,6 +53,9 @@ public sealed class ListServicesController(IDispatcher dispatcher, ILocalization
             PagerModel.For(list.Services, number => ListAddress(list.CategoryId, list.Search, number)),
             TakeFlash()));
     }
+
+    /// <summary>A tile with its count, and a name that says it for a screen reader ("Hair, 12 services").</summary>
+    private FilterTile Counted(FilterTile tile, int count) => tile with { Count = count, CountLabel = localizer.Plural("Catalog.List.TileCount", count, tile.Label) };
 
     private static string ListAddress(Guid? categoryId, string? search, int page = 1)
         => ListUrl.Build(

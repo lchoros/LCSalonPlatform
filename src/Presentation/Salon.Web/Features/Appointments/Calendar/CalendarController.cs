@@ -21,7 +21,9 @@ namespace Salon.Web.Features.Appointments.Calendar;
 /// is server-rendered: navigation is plain links, the free times are small POST forms. Tenant only, for signed-in users with
 /// <see cref="Permissions.BookingsManage"/> and <see cref="Permissions.ClientsView"/> (the grid shows client names,
 /// ADR 0009, ADR 0011). A successful move lands on the calendar of the new day with a confirmation; a slot taken meanwhile
-/// re-renders the card with a message and fresh times (ADR 0012).
+/// re-renders the card with a message and fresh times (ADR 0012). A time kept for a waiting client opens its own card at
+/// <c>.../kept/{offerId}</c>, whose question lets it go with <c>POST .../kept/{offerId}/release</c> and comes back to the
+/// same view of the calendar (ADR 0126); another salon's offer is a missing one.
 /// </summary>
 [RequireTenant]
 [RequirePermission(Permissions.BookingsManage)]
@@ -54,6 +56,37 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
             // Another salon's id looks the same as a missing one (tenant filter).
             return NotFound();
         }
+    }
+
+    /// <summary>
+    /// A kept time's card (ADR 0126), opened from its block with the calendar's view in the address so that the back link
+    /// and the release return to it. Another salon's offer, one let go and one whose minutes ran out are all a 404.
+    /// </summary>
+    [HttpGet("kept/{offerId:guid}")]
+    public async Task<IActionResult> Kept(Guid offerId, string? view, string? date, Guid? staff, CancellationToken cancellationToken)
+    {
+        var card = await dispatcher.SendAsync(new KeptTimeCardQuery(offerId), cancellationToken);
+        return card is null ? NotFound() : View(new KeptTimeCardViewModel(card, ParseView(view), ParseDate(date) ?? card.Day, staff));
+    }
+
+    /// <summary>
+    /// The "Yes" of the kept time's question (ADR 0126): the time is on the booking pages again, and the desk is back on
+    /// the calendar as it was. Only a well-formed day and person are put in the address, so the form cannot send the
+    /// desk anywhere else.
+    /// </summary>
+    [HttpPost("kept/{offerId:guid}/release")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReleaseKept(Guid offerId, [FromForm] string? view, [FromForm] string? date, [FromForm] string? staff, CancellationToken cancellationToken)
+    {
+        if (!await dispatcher.SendAsync(new ReleaseKeptTimeCommand(offerId, CurrentUserId()), cancellationToken))
+        {
+            return NotFound();
+        }
+
+        SetFlash(localizer["Appointments.Waitlist.Held.Released"]);
+        var calendarView = ParseView(view);
+        Guid? person = Guid.TryParse(staff, out var staffId) ? staffId : null;
+        return Redirect(ParseDate(date) is { } day ? Path(calendarView, day, person) : TodayPath(calendarView, person));
     }
 
     [HttpPost("{id:guid}/move")]
@@ -156,11 +189,18 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     public static string Path(CalendarView view, LocalDate day, Guid? staff)
         => $"{CalendarPath}?view={ViewSegment(view)}&date={LocalDatePattern.Iso.Format(day)}{StaffQuery(staff)}";
 
-    /// <summary>The calendar for <paramref name="view"/> on today in the salon's zone (the handler decides what "today" is).</summary>
     /// <summary>The day list of one day, where a kept time says until when and can be let go (ADR 0069).</summary>
     public static string DayListDayPath(LocalDate day) => $"{DayListPath}?date={day.ToIso()}";
 
+    /// <summary>The calendar for <paramref name="view"/> on today in the salon's zone (the handler decides what "today" is).</summary>
     public static string TodayPath(CalendarView view, Guid? staff) => $"{CalendarPath}?view={ViewSegment(view)}{StaffQuery(staff)}";
+
+    /// <summary>A kept time's card (ADR 0126), with the view of the calendar it is opened from.</summary>
+    public static string KeptPath(Guid offerId, CalendarView view, LocalDate day, Guid? staff)
+        => $"{CalendarPath}/kept/{offerId}?view={ViewSegment(view)}&date={day.ToIso()}{StaffQuery(staff)}";
+
+    /// <summary>Where the kept time's question posts its "Yes" (ADR 0126).</summary>
+    public static string ReleaseKeptPath(Guid offerId) => $"{CalendarPath}/kept/{offerId}/release";
 
     /// <summary>The appointment card, optionally with the move form set to another person and day.</summary>
     public static string CardPath(Guid appointmentId, Guid? staffId = null, LocalDate? date = null)
