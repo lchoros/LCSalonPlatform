@@ -6,9 +6,9 @@ namespace Salon.Mobile.Core.Demo;
 
 /// <summary>
 /// The booking API answered from memory, so the screens can be looked at without a web host ("Demo": true,
-/// docs/mobile/RUNNING.md). A made-up salon, Studio Lumen in London, with four people and six services, answering by the
-/// server's rules (docs/mobile/BOOKING-API.md): two weeks of days a window, Sundays closed, each person on their own
-/// hours and with other clients in the diary; "who with" owed until answered where more than one person offers the
+/// docs/mobile/RUNNING.md). A made-up salon, Studio Lumen in London, with four people and seven services, answering by
+/// the server's rules (docs/mobile/BOOKING-API.md): two weeks of days a window, Sundays closed, each person on their
+/// own hours and with other clients in the diary; "who with" owed until answered where more than one person offers the
 /// service, "anyone" where one person does; with a time tapped, each service's sheet lists only who is free for
 /// its own part of the visit; Continue once a time is chosen and every answer is in. The code is always
 /// <see cref="RightCode"/>; any other costs an attempt, and five wrong ones end the code. A booked visit takes its
@@ -67,6 +67,9 @@ public sealed class DemoBookingApi : IBookingApi
 
     public static StaffItem Daniel { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000004"), "Daniel Price", null);
 
+    // The catalogue as the salon files it (ADR 0101, ADR 0119): Hair holds the colour options itself and two
+    // subcategories, Women and Men; then Nails and Brows. The list comes in that order, as the server sends it.
+    // Chloe charges £7 more for what is priced "from" (PriceBy), which HighestPrice says.
     public static ServiceItem Cut { get; } = new(
         new Guid("0193a0c0-0000-7000-8000-000000000101"),
         "Ladies' cut and blow-dry",
@@ -75,16 +78,20 @@ public sealed class DemoBookingApi : IBookingApi
         45,
         38m,
         PriceIsFrom: true,
-        "Hair",
+        "Women",
         VariantGroup: null,
         VariantLabel: null,
-        IsPopular: true);
+        IsPopular: true,
+        ParentCategoryName: "Hair",
+        HighestPrice: 45m);
+
+    public static ServiceItem MensCut { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000105"), "Men's cut", "A cut with clippers and scissors, finished with a wash.", 30, 24m, false, "Men", null, null, false, ParentCategoryName: "Hair");
 
     public static ServiceItem RootColour { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000102"), "Colour: root touch-up", "Roots only, matched to your colour.", 60, 55m, false, "Hair", "Colour", "Root touch-up", false);
 
-    public static ServiceItem FullColour { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000103"), "Colour: full head", null, 120, 85m, true, "Hair", "Colour", "Full head", false);
+    public static ServiceItem FullColour { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000103"), "Colour: full head", null, 120, 85m, true, "Hair", "Colour", "Full head", false, HighestPrice: 92m);
 
-    public static ServiceItem Balayage { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000104"), "Colour: balayage", null, 180, 140m, true, "Hair", "Colour", "Balayage", false);
+    public static ServiceItem Balayage { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000104"), "Colour: balayage", null, 180, 140m, true, "Hair", "Colour", "Balayage", false, HighestPrice: 147m);
 
     public static ServiceItem Manicure { get; } = new(
         new Guid("0193a0c0-0000-7000-8000-000000000201"),
@@ -96,11 +103,13 @@ public sealed class DemoBookingApi : IBookingApi
         "Nails",
         null,
         null,
-        IsPopular: true);
+        IsPopular: true,
+        PhotoUrl: DemoPictures.Mint,
+        HighestPrice: 23m);
 
-    public static ServiceItem Brows { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000301"), "Brow shape and tint", null, 20, 18m, false, "Brows", null, null, false);
+    public static ServiceItem Brows { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000301"), "Brow shape and tint", null, 20, 18m, false, "Brows", null, null, false, PhotoUrl: DemoPictures.Rose);
 
-    public static IReadOnlyList<ServiceItem> Services { get; } = [Cut, RootColour, FullColour, Balayage, Manicure, Brows];
+    public static IReadOnlyList<ServiceItem> Services { get; } = [RootColour, FullColour, Balayage, Cut, MensCut, Manicure, Brows];
 
     private static IReadOnlyList<StaffItem> Staff { get; } = [Anna, Beth, Chloe, Daniel];
 
