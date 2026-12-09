@@ -1,8 +1,9 @@
 {
   "Guide.Title": "Przewodnik",
-  "Guide.Lead": "Jak prowadzić tutaj salon, krok po kroku. Każda część ma zdjęcie ekranu, kolejne kroki i przycisk, który otwiera tę stronę. Zdjęcia pokazują zmyślony salon.",
+  "Guide.Lead": "Jak prowadzić tutaj salon, krok po kroku. Każda część ma zdjęcie ekranu, kolejne kroki i przycisk, który otwiera tę stronę, jeśli Twoje konto ją obejmuje. Zdjęcia pokazują zmyślony salon.",
   "Guide.Contents": "Co jest w przewodniku",
   "Guide.Open": "Otwórz tę stronę",
+  "Guide.NotYours": "Nie należy do Twojego konta: tym zajmuje się właściciel salonu albo menedżer.",
   "Guide.Foot": "Czegoś brakuje albo coś jest niejasne? Daj nam znać, a to dopiszemy.",
   "Guide.Nav": "Przewodnik",
 
