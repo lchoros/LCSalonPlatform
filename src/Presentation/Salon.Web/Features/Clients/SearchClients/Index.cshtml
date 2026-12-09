@@ -58,7 +58,10 @@
                             }
                         </span>
                         <span class="flex flex-wrap gap-x-4 text-sm text-stone-600">
-                            <span data-testid="client-phone"><span class="sr-only">@T["Clients.Search.Phone"]: </span>@(client.Phone ?? "—")</span>
+                            @if (client.Phone is { } phone)
+                            {
+                                <span data-testid="client-phone"><span class="sr-only">@T["Clients.Search.Phone"]: </span>@phone</span>
+                            }
                             <span data-testid="client-last-visit">@T["Clients.Search.LastVisit"]: @(client.LastVisitOn is { } lastVisit ? lastVisit.ToString("d", culture) : "—")</span>
                         </span>
                     </a>

@@ -56,6 +56,7 @@ public partial class ClientListTests(SalonWebApplicationFactory factory) : IAsyn
         Names(first).ShouldBe(FortyFive.Take(PageSize).Select(l => "Ann " + l));
         Pager(first).ShouldBe(("1 to 20 of 45", "/admin/clients?page=2"));
         first.ShouldNotContain("data-testid=\"pager-previous\"");
+        first.ShouldNotContain("data-testid=\"client-phone\"", Case.Sensitive, "no number, no bare dash beside the last visit");
 
         var second = await GetAsync(owner, ListPath + "?page=2");
         Names(second).ShouldBe(FortyFive.Skip(PageSize).Take(PageSize).Select(l => "Ann " + l));
