@@ -28,9 +28,16 @@ public sealed record ServiceListPage(
     int TotalServices)
 {
     public const int PageSize = 24;
+
+    /// <summary>How many services the "All" tile would list under the search (ADR 0126).</summary>
+    public int AllCount { get; init; }
 }
 
-public sealed record ServiceCategoryOption(Guid Id, string Name);
+public sealed record ServiceCategoryOption(Guid Id, string Name)
+{
+    /// <summary>How many services the category's tile would list under the search, its subcategories' included (ADR 0126).</summary>
+    public int Count { get; init; }
+}
 
 /// <param name="CategoryName">Null for the uncategorised group; the view localizes its heading.</param>
 /// <param name="CategoryIsActive">False shows a badge next to the heading so the owner knows why the category is missing from the pickers.</param>

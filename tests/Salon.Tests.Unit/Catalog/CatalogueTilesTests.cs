@@ -52,6 +52,19 @@ public class CatalogueTilesTests
     }
 
     [Fact]
+    public void The_admin_list_counts_services_so_each_variant_counts_as_the_card_it_is()
+    {
+        var counts = CatalogueCounts.CountServices(ServiceCatalogue.Entries(Services, Categories));
+        var colour = CatalogueCounts.CountServices(ServiceCatalogue.Entries(Services, Categories, search: "colour"));
+
+        counts.Total.ShouldBe(7);
+        counts.For(Hair.Id).ShouldBe(5);
+        counts.For(Women.Id).ShouldBe(3);
+        counts.For(Brows.Id).ShouldBe(1);
+        (colour.Total, colour.For(Hair.Id), colour.For(Brows.Id)).ShouldBe((2, 2, 0));
+    }
+
+    [Fact]
     public void Under_its_subcategories_a_category_lists_what_is_filed_directly_under_it_first_without_a_heading()
     {
         // Out of the catalogue's order on purpose: the rule, not the input order, puts the parent's own services first.

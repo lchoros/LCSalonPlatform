@@ -159,7 +159,7 @@
                                 }
                                 @foreach (var kept in column.Kept)
                                 {
-                                    <a href="@CalendarController.DayListDayPath(column.Date)"
+                                    <a href="@CalendarController.KeptPath(kept.OfferId, board.View, board.Day, board.SelectedStaffId)"
                                        data-testid="calendar-kept"
                                        data-offer-id="@kept.OfferId"
                                        data-staff-id="@column.Staff.Id"
@@ -194,7 +194,7 @@
                                 @foreach (var kept in column.Kept)
                                 {
                                     <li>
-                                        <a href="@CalendarController.DayListDayPath(column.Date)" data-testid="calendar-list-kept" class="flex min-h-11 items-center gap-3 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-2 py-2">
+                                        <a href="@CalendarController.KeptPath(kept.OfferId, board.View, board.Day, board.SelectedStaffId)" data-testid="calendar-list-kept" class="flex min-h-11 items-center gap-3 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-2 py-2">
                                             <span class="w-24 shrink-0 font-semibold tabular-nums">@kept.Start.ToShortTime(culture)–@kept.End.ToShortTime(culture)</span>
                                             <span class="min-w-0 flex-1">
                                                 <span class="block truncate">@T.Format("Appointments.Calendar.Kept", kept.ClientFirstName)</span>
