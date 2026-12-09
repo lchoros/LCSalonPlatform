@@ -1,0 +1,257 @@
+#if DEBUG
+using Microsoft.Extensions.DependencyInjection;
+using Salon.Mobile.Core.Demo;
+using Salon.Mobile.Core.Screens.Code;
+using Salon.Mobile.Core.Screens.Details;
+using Salon.Mobile.Core.Screens.Done;
+using Salon.Mobile.Core.Screens.Services;
+using Salon.Mobile.Core.Screens.Staff;
+using Salon.Mobile.Core.Screens.Time;
+using Salon.Mobile.Screens;
+
+namespace Salon.Mobile.Shots;
+
+/// <summary>
+/// One booking on the demo salon, step by step, the way a client's taps would make it: through the same screen models
+/// and the same navigation the pages use (no pixel clicks), with a picture after each step (<see cref="ShotRun"/>).
+/// Each wait has its own limit, so a screen that never comes ends the run instead of hanging it.
+/// </summary>
+internal sealed class ShotWalk(Window window, string folder)
+{
+    private static readonly TimeSpan StepLimit = TimeSpan.FromSeconds(20);
+
+    /// <summary>Long enough for a page to slide in, a sheet to rise and the text to be laid out.</summary>
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>How soon after a tap the "on its way" state is pictured (the demo answers after ShotRun.Latency).</summary>
+    private static readonly TimeSpan InFlight = TimeSpan.FromMilliseconds(120);
+
+    private readonly IServiceProvider _services = IPlatformApplication.Current?.Services ?? throw new InvalidOperationException("The app has no services yet.");
+    private int _count;
+
+    public async Task<int> RunAsync()
+    {
+        var services = Get<ServicesScreen>();
+        var staff = Get<StaffScreen>();
+        var time = Get<TimeScreen>();
+        var details = Get<DetailsScreen>();
+        var code = Get<CodeScreen>();
+        var done = Get<DoneScreen>();
+
+        // The service list: the first answer is "offline" (ShotApi), then Try again, the list, the search, the options.
+        await UntilAsync("the service list to fail", () => Shell.Current?.CurrentPage is ServicesPage && services.HasError);
+        await FitWindowAsync();
+        await ShootAsync("services-offline");
+
+        var retry = services.RetryAsync();
+        await Task.Delay(InFlight);
+        await ShootAsync("services-loading", settle: false);
+        await retry;
+        await UntilAsync("the service list", () => services.Rows.Count > 0 && !services.IsBusy);
+        await ShootAsync("services");
+
+        services.SearchText = "colour";
+        await ShootAsync("services-search");
+        services.SearchText = "henna";
+        await UntilAsync("no match", () => services.HasNoMatch);
+        await ShootAsync("services-no-match");
+        services.ClearFilters();
+
+        var colour = services.Rows.First(r => r.IsGroup);
+        await services.TapRowAsync(colour);
+        await ShootAsync("services-options");
+        await services.TapRowAsync(colour);
+
+        var cut = services.Rows.First(r => r.OnlyOption?.ServiceId == DemoBookingApi.Cut.Id);
+        var servicesPage = (ServicesPage)Shell.Current!.CurrentPage;
+        await servicesPage.ShowDescriptionAsync(cut);
+        await ShootAsync("services-description");
+        await servicesPage.HideDescriptionAsync();
+
+        // Who with: faces, no prices (ADR 0104).
+        await services.ChooseServiceAsync(cut.OnlyOption!);
+        await UntilAsync("the staff step", () => Shell.Current?.CurrentPage is StaffPage && !staff.IsBusy && staff.Choices.Count > 1);
+        await ShootAsync("staff");
+
+        // The time, with Chloe, who charges more.
+        await staff.ChooseAsync(staff.Choices.First(c => c.Name.StartsWith("Chloe", StringComparison.Ordinal)));
+        await UntilTimeAsync(time);
+        await ShootAsync("time");
+
+        var closed = time.Days.First(d => !d.HasTimes);
+        var picking = time.PickDayAsync(closed);
+        await Task.Delay(InFlight);
+        await ShootAsync("time-loading", settle: false);
+        await picking;
+        await UntilTimeAsync(time);
+        await ShootAsync("time-closed-day");
+
+        await time.PickDayAsync(time.Days.First(d => d.HasTimes));
+        await UntilTimeAsync(time);
+        await time.PickTimeAsync(time.Times[Math.Min(2, time.Times.Count - 1)]);
+        await UntilTimeAsync(time);
+        await UntilAsync("a chosen time", () => time.CanContinue);
+        await ShootAsync("time-chosen");
+
+        time.OpenStaffChoice(time.Cards[0]);
+        await ShootAsync("time-who-with");
+        time.CloseStaffChoice();
+        await Task.Delay(Settle);
+
+        // Adding a second service, and straight back.
+        await time.AddServiceAsync();
+        await UntilAsync("the list that adds", () => Shell.Current?.CurrentPage is ServicesPage && services.IsAdding && services.Rows.Count > 0);
+        await ShootAsync("add-service");
+        await services.BackToBookingAsync();
+        await UntilTimeAsync(time);
+        await UntilAsync("the time page again", () => Shell.Current?.CurrentPage is TimePage && time.CanContinue);
+
+        // Your details: empty, with what is missing, filled in, and on its way.
+        await time.ContinueAsync();
+        await UntilAsync("the details", () => Shell.Current?.CurrentPage is DetailsPage && !details.IsBusy && !string.IsNullOrEmpty(details.ConsentWording));
+        await ShootAsync("details");
+
+        await details.SubmitAsync();
+        await UntilAsync("the field errors", () => details.FirstNameError is not null);
+        await ShootAsync("details-errors");
+
+        details.FirstName = "Jane";
+        details.LastName = "Smith";
+        details.Phone = "07700 900123";
+        details.Email = "jane.smith@example.com";
+        details.MarketingConsent = true;
+        await ShootAsync("details-filled");
+        await ScrollToEndAsync();
+        await ShootAsync("details-filled-end");
+
+        var submit = details.SubmitAsync();
+        await Task.Delay(InFlight);
+        await ShootAsync("details-sending", settle: false);
+        await submit;
+
+        // The code: empty, wrong, right.
+        await UntilAsync("the code", () => Shell.Current?.CurrentPage is CodePage && !code.IsBusy);
+        await ShootAsync("code");
+
+        code.Code = "111111";
+        await code.VerifyAsync();
+        await UntilAsync("the wrong code", () => code.CodeError is not null);
+        await ShootAsync("code-wrong");
+
+        code.Code = DemoBookingApi.RightCode;
+        await code.VerifyAsync();
+        await UntilAsync("the confirmation", () => Shell.Current?.CurrentPage is DonePage && done.HasVisit && !done.IsBusy);
+        await ShootAsync("done");
+
+        return _count;
+    }
+
+    private T Get<T>()
+        where T : notnull
+    {
+        return _services.GetRequiredService<T>();
+    }
+
+    private static Task UntilTimeAsync(TimeScreen time)
+    {
+        return UntilAsync("the times", () => Shell.Current?.CurrentPage is TimePage && time.HasAnswer && !time.IsBusy);
+    }
+
+    private static async Task UntilAsync(string what, Func<bool> ready)
+    {
+        var limit = DateTime.UtcNow + StepLimit;
+        while (!ready())
+        {
+            if (DateTime.UtcNow > limit)
+            {
+                throw new TimeoutException($"Waited more than {StepLimit.TotalSeconds} s for {what}.");
+            }
+
+            await Task.Delay(50);
+        }
+    }
+
+    /// <summary>
+    /// The window was asked for the phone's size, frame and title bar included; grow it by what they take, so the page
+    /// itself is the phone's size.
+    /// </summary>
+    private async Task FitWindowAsync()
+    {
+        var page = CurrentPage();
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            if (page.Width <= 0 || page.Height <= 0)
+            {
+                await Task.Delay(200);
+                continue;
+            }
+
+            var wider = ShotRun.PhoneWidth - page.Width;
+            var taller = ShotRun.PhoneHeight - page.Height;
+            if (Math.Abs(wider) < 1 && Math.Abs(taller) < 1)
+            {
+                break;
+            }
+
+            window.Width += wider;
+            window.Height += taller;
+            await Task.Delay(400);
+        }
+
+        ShotRun.Log($"Page {page.Width:0} x {page.Height:0} in a window of {window.Width:0} x {window.Height:0}.");
+    }
+
+    /// <summary>
+    /// The page's own scrolling area, moved to its end: the part of a long form below the first screen. WinUI never
+    /// finishes a scroll that has nowhere to go, so a scroll with nothing to move is skipped and any other is given a
+    /// moment, not waited for.
+    /// </summary>
+    private static async Task ScrollToEndAsync()
+    {
+        var page = CurrentPage();
+        var scroller = Descendants(page).OfType<ScrollView>().FirstOrDefault(s => s.Orientation == ScrollOrientation.Vertical && s.IsVisible)
+            ?? throw new InvalidOperationException($"{page.GetType().Name} has no scrolling area.");
+        var end = scroller.ContentSize.Height - scroller.Height;
+        if (end > 1)
+        {
+            await Task.WhenAny(scroller.ScrollToAsync(0, end, animated: false), Task.Delay(1500));
+        }
+    }
+
+    private static Page CurrentPage()
+    {
+        return Shell.Current?.CurrentPage ?? throw new InvalidOperationException("No page is shown.");
+    }
+
+    private static IEnumerable<Element> Descendants(Element element)
+    {
+        foreach (var child in ((IVisualTreeElement)element).GetVisualChildren().OfType<Element>())
+        {
+            yield return child;
+            foreach (var below in Descendants(child))
+            {
+                yield return below;
+            }
+        }
+    }
+
+    private async Task ShootAsync(string name, bool settle = true)
+    {
+        if (settle)
+        {
+            await Task.Delay(Settle);
+        }
+
+        var picture = await CurrentPage().CaptureAsync() ?? throw new InvalidOperationException($"Nothing was captured for {name}.");
+        _count++;
+        var file = Path.Combine(folder, $"{_count:00}-{name}.png");
+        await using (var png = await picture.OpenReadAsync(ScreenshotFormat.Png))
+        await using (var target = File.Create(file))
+        {
+            await png.CopyToAsync(target);
+        }
+
+        ShotRun.Log($"Saved {Path.GetFileName(file)} ({picture.Width} x {picture.Height}).");
+    }
+}
+#endif

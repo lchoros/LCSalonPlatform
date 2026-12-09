@@ -52,6 +52,13 @@ public static class MauiProgram
     /// </summary>
     private static void AddBookingApi(IServiceCollection services, AppSettings settings)
     {
+#if DEBUG
+        if (Shots.ShotRun.IsOn)
+        {
+            services.AddSingleton<IBookingApi>(Shots.ShotApi.Create());
+            return;
+        }
+#endif
         if (settings.Demo)
         {
             services.AddSingleton<IBookingApi>(new DemoBookingApi(TimeProvider.System, DemoLatency));

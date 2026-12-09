@@ -46,17 +46,28 @@ public partial class ServicesPage : ContentPage
         return base.OnBackButtonPressed();
     }
 
+    /// <summary>What the salon wrote about a service, all of it, in the white sheet ("More" under its row).</summary>
+    internal Task ShowDescriptionAsync(ServiceRow row)
+    {
+        return Sheet.ShowAsync(ReadingSheet, row);
+    }
+
+    internal Task HideDescriptionAsync()
+    {
+        return Sheet.HideAsync(ReadingSheet);
+    }
+
     private async void OnReadMore(object? sender, EventArgs e)
     {
         if ((sender as BindableObject)?.BindingContext is ServiceRow row)
         {
-            await Sheet.ShowAsync(ReadingSheet, row);
+            await ShowDescriptionAsync(row);
         }
     }
 
     private async void OnCloseReading(object? sender, TappedEventArgs e)
     {
-        await Sheet.HideAsync(ReadingSheet);
+        await HideDescriptionAsync();
     }
 
     private async void OnChooseFromReading(object? sender, EventArgs e)
