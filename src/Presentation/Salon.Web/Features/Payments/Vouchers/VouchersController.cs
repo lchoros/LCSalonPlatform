@@ -82,8 +82,9 @@ public sealed class VouchersController(IDispatcher dispatcher, ILocalizationServ
             list,
             new FilterTilesModel(localizer["Payments.Vouchers.FilterLabel"],
             [
-                new("active", localizer.Format("Payments.Vouchers.Filter.Active", list.ActiveCount), ListAddress(false, list.Search), !list.IncludesSpent),
-                new(ShowAll, localizer["Payments.Vouchers.Filter.All"], ListAddress(true, list.Search), list.IncludesSpent, 3),
+                // Each tile says how many vouchers it would list under the search (ADR 0126).
+                Counted(new("active", localizer["Payments.Vouchers.Filter.Active"], ListAddress(false, list.Search), !list.IncludesSpent), list.UsableShownCount),
+                Counted(new(ShowAll, localizer["Payments.Vouchers.Filter.All"], ListAddress(true, list.Search), list.IncludesSpent, 3), list.AllShownCount),
             ]),
             new SearchBoxModel(Path, list.Search, localizer["Payments.Vouchers.Search"], [(ShowParameter, list.IncludesSpent ? ShowAll : null)], ListAddress(list.IncludesSpent, null)) { Live = true },
             PagerModel.For(list.Vouchers, number => ListAddress(list.IncludesSpent, list.Search, number)),
@@ -123,6 +124,9 @@ public sealed class VouchersController(IDispatcher dispatcher, ILocalizationServ
     public static string RefundPath(Guid id) => $"{Path}/{id}/refund";
 
     public static string VisitPath(Guid appointmentId) => $"{CheckoutPath}/{appointmentId}";
+
+    /// <summary>A tile with its count, and a name that says it for a screen reader ("Can be used, 2 vouchers").</summary>
+    private FilterTile Counted(FilterTile tile, int count) => tile with { Count = count, CountLabel = localizer.Plural("Payments.Vouchers.TileCount", count, tile.Label) };
 
     private static string ListAddress(bool all, string? search, int page = 1)
         => ListUrl.Build(

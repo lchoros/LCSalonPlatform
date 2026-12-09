@@ -47,14 +47,15 @@ public sealed class ListProductsController(IDispatcher dispatcher, ILocalization
             list = list with { Worth = null };
         }
 
+        // Each tile says how many products it would list under the search (ADR 0126); one with none stays in its place.
         var tiles = new List<FilterTile>
         {
-            new("in-use", localizer["Products.List.Filter.InUse"], ListAddress(ProductFilter.InUse, list.Search), list.Show == ProductFilter.InUse),
-            new(ProductFilterSegments.Low, localizer.Format("Products.List.Filter.Low", list.LowCount), ListAddress(ProductFilter.Low, list.Search), list.Show == ProductFilter.Low, 1),
+            Counted(new("in-use", localizer["Products.List.Filter.InUse"], ListAddress(ProductFilter.InUse, list.Search), list.Show == ProductFilter.InUse), list.Counts.InUse),
+            Counted(new(ProductFilterSegments.Low, localizer["Products.List.Filter.Low"], ListAddress(ProductFilter.Low, list.Search), list.Show == ProductFilter.Low, 1), list.Counts.Low),
         };
         if (list.NotInUseCount > 0 || list.Show == ProductFilter.NotInUse)
         {
-            tiles.Add(new(ProductFilterSegments.NotInUse, localizer.Format("Products.List.Filter.NotInUse", list.NotInUseCount), ListAddress(ProductFilter.NotInUse, list.Search), list.Show == ProductFilter.NotInUse, 3));
+            tiles.Add(Counted(new(ProductFilterSegments.NotInUse, localizer["Products.List.Filter.NotInUse"], ListAddress(ProductFilter.NotInUse, list.Search), list.Show == ProductFilter.NotInUse, 3), list.Counts.NotInUse));
         }
 
         return View(new ListProductsViewModel(
@@ -71,6 +72,9 @@ public sealed class ListProductsController(IDispatcher dispatcher, ILocalization
 
     /// <summary>A product's own page; the ProductCard slice owns the route.</summary>
     public static string CardPath(Guid id) => $"{Path}/{id}";
+
+    /// <summary>A tile with its count, and a name that says it for a screen reader ("Low stock, 2 products").</summary>
+    private FilterTile Counted(FilterTile tile, int count) => tile with { Count = count, CountLabel = localizer.Plural("Products.List.TileCount", count, tile.Label) };
 
     private static string ListAddress(ProductFilter show, string? search, int page = 1)
         => ListUrl.Build(

@@ -324,5 +324,7 @@
   "Appointments.Import.Result.RemindersNone": "Od teraz to my wysyłamy przypomnienia. Żadna dodana wizyta nie zaczyna się przed {0}.",
   "Appointments.Day.Kept.Badge": "Trzymany",
   "Appointments.Day.Kept": "Trzymany dla: {0} z listy oczekujących ({1}) do {2}. Do tego czasu nikt inny nie może go zarezerwować, ani tutaj, ani online.",
-  "Appointments.Calendar.Kept": "Trzymany dla: {0}"
+  "Appointments.Calendar.Kept": "Trzymany dla: {0}",
+  "Appointments.Calendar.KeptCard.Title": "Trzymany termin",
+  "Appointments.Calendar.Kept.DayList": "Zobacz na liście dnia"
 }

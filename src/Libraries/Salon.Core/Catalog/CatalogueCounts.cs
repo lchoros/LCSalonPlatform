@@ -21,7 +21,15 @@ public sealed class CatalogueCounts
     /// <summary>The entries filed under <paramref name="categoryId"/> or one of its subcategories; 0 for none.</summary>
     public int For(Guid categoryId) => _byCategory.GetValueOrDefault(categoryId);
 
-    public static CatalogueCounts Count(IEnumerable<CatalogueEntry> entries)
+    public static CatalogueCounts Count(IEnumerable<CatalogueEntry> entries) => Count(entries, _ => 1);
+
+    /// <summary>
+    /// The same, counting services instead of entries (ADR 0126): the admin list shows every variant as a card of its
+    /// own, so its tiles count what its pager counts.
+    /// </summary>
+    public static CatalogueCounts CountServices(IEnumerable<CatalogueEntry> entries) => Count(entries, entry => entry.Services.Count);
+
+    private static CatalogueCounts Count(IEnumerable<CatalogueEntry> entries, Func<CatalogueEntry, int> weight)
     {
         ArgumentNullException.ThrowIfNull(entries);
 
@@ -29,15 +37,16 @@ public sealed class CatalogueCounts
         var total = 0;
         foreach (var entry in entries)
         {
-            total++;
+            var rows = weight(entry);
+            total += rows;
             if (entry.Category is { } category)
             {
-                byCategory[category.Id] = byCategory.GetValueOrDefault(category.Id) + 1;
+                byCategory[category.Id] = byCategory.GetValueOrDefault(category.Id) + rows;
             }
 
             if (entry.Parent is { } parent)
             {
-                byCategory[parent.Id] = byCategory.GetValueOrDefault(parent.Id) + 1;
+                byCategory[parent.Id] = byCategory.GetValueOrDefault(parent.Id) + rows;
             }
         }
 

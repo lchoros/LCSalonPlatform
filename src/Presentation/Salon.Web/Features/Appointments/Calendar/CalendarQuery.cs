@@ -61,7 +61,7 @@ public sealed record CalendarBlock(
 
 /// <summary>
 /// A freed time kept off the booking pages for the waiting client who was told about it (ADR 0065, ADR 0069), placed on
-/// the grid like a visit. Its day's list says until when and lets it go.
+/// the grid like a visit. Its own card says until when and lets it go (ADR 0126).
 /// </summary>
 public sealed record CalendarKeptBlock(
     Guid OfferId,
