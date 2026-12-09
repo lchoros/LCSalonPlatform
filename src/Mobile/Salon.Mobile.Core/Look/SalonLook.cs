@@ -26,8 +26,9 @@ public sealed class ColourMemoryForThisRun : IColourMemory
 /// The colour the app wears (ADR 0122): the salon's own button colour (<see cref="SalonInfo.ButtonColour"/>), as its web
 /// pages wear it. Before the salon has answered, the colour remembered from the last start, else the purple; once it
 /// answers, its colour, remembered for the next start, and again whenever its answer changes. A colour the app does not
-/// know, or an older server that does not say, is the purple. The app puts <see cref="Palette"/> on its brand resources
-/// at start-up and again on <see cref="Changed"/>.
+/// know, or an older server that does not say, is the purple. It follows the phone's light or dark setting too
+/// (<see cref="FollowPhone"/>, ADR 0127): the page's colours and the salon's colour in its shades for that setting. The
+/// app puts <see cref="Resources"/> on its own at start-up and again on <see cref="Changed"/>.
 /// </summary>
 public sealed class SalonLook
 {
@@ -38,13 +39,23 @@ public sealed class SalonLook
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(memory);
         _memory = memory;
-        Palette = BrandPalettes.For(memory.Recall());
+        Palette = BrandPalettes.For(memory.Recall(), Theme);
         session.SalonChanged += (_, _) => Follow(session.Salon);
     }
 
+    /// <summary>The salon's colour in the shades of <see cref="Theme"/>.</summary>
     public BrandPalette Palette { get; private set; }
 
-    /// <summary>The palette changed; raised on the thread that set the salon (the screens' own, the UI thread).</summary>
+    /// <summary>The phone's setting being followed; light until the app says otherwise.</summary>
+    public PhoneTheme Theme { get; private set; } = PhoneTheme.Light;
+
+    /// <summary>The page's own colours for <see cref="Theme"/>.</summary>
+    public PagePalette Page => PagePalettes.For(Theme);
+
+    /// <summary>Every colour the app wears, under its resource key: the page's, then the salon's.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Resources => [.. Page.Resources, .. Palette.Resources];
+
+    /// <summary>The colours changed; raised on the thread that set the salon or the setting (the UI thread).</summary>
     public event EventHandler? Changed;
 
     /// <summary>Wears the salon's colour and remembers it for the next start. Nothing changes until a salon has answered.</summary>
@@ -55,7 +66,7 @@ public sealed class SalonLook
             return;
         }
 
-        var palette = BrandPalettes.For(salon.ButtonColour);
+        var palette = BrandPalettes.For(salon.ButtonColour, Theme);
         if (!string.Equals(_memory.Recall(), palette.Name, StringComparison.Ordinal))
         {
             _memory.Remember(palette.Name);
@@ -67,6 +78,19 @@ public sealed class SalonLook
         }
 
         Palette = palette;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The phone switched to light or dark (or the app started): the same salon colour in that setting's shades.</summary>
+    public void FollowPhone(PhoneTheme theme)
+    {
+        if (theme == Theme)
+        {
+            return;
+        }
+
+        Theme = theme;
+        Palette = BrandPalettes.For(Palette.Name, theme);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
