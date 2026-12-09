@@ -603,7 +603,7 @@ public partial class ServicePhotoTests(SalonWebApplicationFactory factory) : IAs
         return (long)(await command.ExecuteScalarAsync())!;
     }
 
-    [GeneratedRegex("<img src=\"(?<src>[^\"]+)\"[^>]*class=\"service-dot service-photo\"|<span class=\"service-dot\" aria-hidden=\"true\">(?<letter>[^<]*)</span>")]
+    [GeneratedRegex("<img src=\"(?<src>[^\"]+)\"[^>]*class=\"service-dot service-photo\"|<span class=\"service-dot\" aria-hidden=\"true\"(?: data-tint=\"\\d\")?>(?<letter>[^<]*)</span>")]
     private static partial Regex DotPattern();
 
     [GeneratedRegex("<img src=\"(?<src>[^\"]+)\"[^>]*data-testid=\"service-sheet-photo\"")]

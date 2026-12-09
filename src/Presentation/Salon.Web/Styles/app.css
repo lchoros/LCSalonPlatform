@@ -220,6 +220,23 @@
     @apply object-cover;
   }
 
+  /* A letter tile with a little texture (ADR 0133): a service without a picture wears one of four quiet variations of
+     the salon's own button colour, picked by its category (ServiceTint), so the rows of a category match. Each is a
+     soft fade between two of the colour's light shades with a light sheen at the top left; the letter is a deeper
+     shade at 4.5:1 or more on both ends in every colour on offer (ServiceTintStylesheetTests). Brand shades only, so
+     the default salon stays all purple. Only colours change: size, shape and letter are .service-dot's. */
+  .service-dot[data-tint] {
+    background-color: var(--tint-from);
+    background-image: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.6), transparent 55%), linear-gradient(var(--tint-angle), var(--tint-from), var(--tint-to));
+    box-shadow: inset 0 0 0 1px var(--tint-ring);
+    color: var(--tint-ink);
+  }
+
+  .service-dot[data-tint="1"] { --tint-angle: 135deg; --tint-from: var(--color-brand-mist); --tint-to: var(--color-brand-edge); --tint-ring: var(--color-brand-line); --tint-ink: var(--color-brand-strong); }
+  .service-dot[data-tint="2"] { --tint-angle: 160deg; --tint-from: var(--color-brand-soft); --tint-to: var(--color-brand-edge); --tint-ring: var(--color-brand-mist); --tint-ink: var(--color-brand-strong); }
+  .service-dot[data-tint="3"] { --tint-angle: 135deg; --tint-from: var(--color-brand-edge); --tint-to: var(--color-brand-line); --tint-ring: var(--color-brand-edge); --tint-ink: var(--color-brand-deep); }
+  .service-dot[data-tint="4"] { --tint-angle: 180deg; --tint-from: var(--color-brand-line); --tint-to: var(--color-brand-soft); --tint-ring: var(--color-brand-soft); --tint-ink: var(--color-brand-deep); }
+
   /* The picture of a service, larger, at the top of its "More" sheet (ADR 0100). */
   .sheet-photo {
     @apply size-60 rounded-2xl bg-brand-soft object-cover;
