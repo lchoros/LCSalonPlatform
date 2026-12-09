@@ -17,7 +17,11 @@
         <Grid RowDefinitions="Auto,*,Auto">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
-                <Label Grid.Column="1" Margin="4,0,0,0" Text="{l:Word Details.Title}" Style="{StaticResource Title}" VerticalOptions="Center" />
+                <!-- "Step 3 of 3" in a few small words over the title, as on the web's phone page (ADR 0118). -->
+                <VerticalStackLayout Grid.Column="1" Margin="4,0,0,0" Spacing="0" VerticalOptions="Center">
+                    <Label Text="{Binding StepText}" Style="{StaticResource Small}" />
+                    <Label Text="{l:Word Details.Title}" Style="{StaticResource Title}" />
+                </VerticalStackLayout>
             </Grid>
 
             <ScrollView Grid.Row="1">
@@ -25,11 +29,16 @@
 
                     <!-- The visit. -->
                     <Border Style="{StaticResource Card}">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
                             <Label Grid.ColumnSpan="2" Text="{l:Word Details.Summary}" Style="{StaticResource Small}" Margin="0,0,0,4" />
                             <Label Grid.Row="1" Text="{Binding ServicesText}" Style="{StaticResource Strong}" LineBreakMode="WordWrap" />
                             <Label Grid.Row="1" Grid.Column="1" Text="{Binding TotalText}" Style="{StaticResource Strong}" />
                             <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding WhenText}" Style="{StaticResource Muted}" />
+                            <!-- Who with, as the web's summary says it: "With Chloe Evans", or "With Anyone available" (ADR 0118). -->
+                            <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                <Label Text="{l:Word Details.Staff}" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" Text="{Binding StaffText}" Style="{StaticResource Muted}" TextColor="{StaticResource Ink}" FontFamily="{StaticResource FontMedium}" FontAttributes="{StaticResource MediumAttributes}" LineBreakMode="WordWrap" />
+                            </Grid>
                         </Grid>
                     </Border>
 

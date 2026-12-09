@@ -62,14 +62,18 @@ public static class MauiProgram
     /// </summary>
     private static void AddBookingApi(IServiceCollection services, AppSettings settings)
     {
+        var demo = settings.Demo;
 #if DEBUG
-        if (Shots.ShotRun.IsOn)
+        // A picture run walks the demo, or with --live the salon at BaseAddress over HTTP, whatever "Demo" says.
+        if (Shots.ShotRun.IsOn && !Shots.ShotRun.IsLive)
         {
             services.AddSingleton<IBookingApi>(Shots.ShotApi.Create());
             return;
         }
+
+        demo = demo && !Shots.ShotRun.IsLive;
 #endif
-        if (settings.Demo)
+        if (demo)
         {
             services.AddSingleton<IBookingApi>(new DemoBookingApi(TimeProvider.System, DemoLatency));
             return;

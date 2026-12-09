@@ -66,6 +66,19 @@ Windows, `10.0.2.2` from the Android emulator) and sends `studio-20.localhost:52
 is found as it is from the desk's browser. Release builds never do this.
 
 The code text goes to the log (`LogSmsProvider`) and to Mailpit (`http://localhost:8025`), as for the web booking.
+**Start Mailpit first**: without it the host's text mirror cannot reach SMTP on port 1025, the code is never saved and
+Send code ends in "Something went wrong" (the web booking fails the same way; ADR 0118).
+
+### On a database of its own
+
+To leave your own dev database alone, point the host at an empty one; Development migrates it and seeds `studio-20`
+when it starts (`Database:MigrateOnStartup` and `Database:SeedDemo` in `appsettings.Development.json`):
+
+```
+ConnectionStrings__Default="Host=localhost;Port=5433;Database=salon_dev_maui;Username=postgres;Password=<yours>" \
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5227 \
+dotnet run --no-launch-profile --project src/Presentation/Salon.Web > host.log 2>&1
+```
 
 ## Windows
 
@@ -95,6 +108,26 @@ PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exi
 draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
 pictures "Add another service" and saves into a `several-services` folder inside the one named. The kept set, and
 what each picture shows, is in `docs/mobile/screens/`.
+
+### Pictures against your local web host (`--live`)
+
+`--live` with `--shots` walks the salon at the app's `BaseAddress` instead of the demo (ADR 0118): the web host and
+Mailpit running as above, `{ "BaseAddress": "http://studio-20.localhost:5227" }` in `appsettings.Local.json`, a
+Debug build made after the file was written, then:
+
+```
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-live --live --sms-log host.log
+```
+
+It pictures what the real answers hold, as far as they go: the list, its end, up to four category chips, the first
+group opened, a description if any service has one, the staff step where the first single service has one (it
+chooses the first person), the time page, a day with no times if the window has one, a time, the details (with a
+made-up client: Jane Smith, a random Ofcom drama number 07700 900xxx, jane.smith@example.com), the code, and done.
+The texted code is read from Mailpit's API (`http://localhost:8025`) or, failing that, from the host's log named by
+`--sms-log` (the `SMS to +44...: ... your code is 123456` line `LogSmsProvider` writes); with neither the walk stops
+at the code screen and says so in `shots.log`. Wherever the salon's answer stops the booking (offline, no free time,
+the details refused) it pictures that screen, writes why in `shots.log` and ends with exit code 0. A run makes a real
+booking on that database, and up to 4 minutes are allowed. A Release build has none of this.
 
 ## Android (emulator)
 

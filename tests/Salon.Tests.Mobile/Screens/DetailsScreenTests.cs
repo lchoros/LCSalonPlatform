@@ -52,6 +52,33 @@ public class DetailsScreenTests
     }
 
     [Fact]
+    public async Task A_salon_with_no_free_window_and_no_fee_shows_no_terms_as_on_the_web()
+    {
+        // The seeded demo salon answers 0 hours: the app read "Free up to 0 hours before the visit." (ADR 0118).
+        var app = new Harness();
+        app.Server.Terms = new BookingTerms(true, "Yes please.", "/privacy", 0, 0m, 0m);
+        await app.ReadyForDetailsAsync();
+        var screen = app.DetailsScreen();
+
+        await screen.LoadAsync();
+
+        screen.TermsLines.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_a_free_window_the_late_fee_is_not_said_but_the_no_show_fee_is()
+    {
+        var app = new Harness();
+        app.Server.Terms = new BookingTerms(true, "Yes please.", "/privacy", 0, 50m, 100m);
+        await app.ReadyForDetailsAsync();
+        var screen = app.DetailsScreen();
+
+        await screen.LoadAsync();
+
+        screen.TermsLines.ShouldBe(["Missing the visit without cancelling may cost 100% of the price."]);
+    }
+
+    [Fact]
     public async Task Without_a_chosen_time_it_goes_back_to_the_time_screen()
     {
         var app = new Harness();

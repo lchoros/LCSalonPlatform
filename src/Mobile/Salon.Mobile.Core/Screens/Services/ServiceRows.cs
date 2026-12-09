@@ -33,6 +33,7 @@ public sealed class ServiceRow : ObservableObject
 
     public string Name { get; }
 
+    /// <summary>What the salon wrote about a single service; always null on a group's row, as on the web (ADR 0118).</summary>
     public string? Description { get; }
 
     /// <summary>The service's price; for a group the lowest, with "from" unless every option costs the same.</summary>
