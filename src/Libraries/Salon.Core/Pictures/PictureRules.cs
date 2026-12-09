@@ -16,11 +16,25 @@ public enum PictureProblem
     NotAPicture,
 }
 
+/// <summary>What a picture is for; it decides how large a browser makes a big photo before sending it (ADR 0121).</summary>
+public enum PictureUse
+{
+    /// <summary>A staff member's face, shown in a small circle.</summary>
+    Face,
+
+    /// <summary>The picture of a service, shown in a circle and in the service's sheet.</summary>
+    Service,
+
+    /// <summary>A photo of the salon on "About us", which a client may open whole.</summary>
+    Gallery,
+}
+
 /// <summary>
 /// What counts as a picture a salon may upload (ADR 0088, ADR 0100): a JPEG, PNG or WebP of at most 512 KB, told by
 /// the first bytes of the file and never by its name or by what the browser says it is. The face of a staff member
 /// and the picture of a service follow the same rule; neither is resized or re-encoded, so the cap is what keeps the
-/// booking page light.
+/// booking page light. A browser with script makes a larger photo smaller before sending it (ADR 0121); the server
+/// still judges whatever arrives by this rule.
 /// </summary>
 public static class PictureRules
 {
@@ -39,6 +53,27 @@ public static class PictureRules
 
     /// <summary>The types a file may be found to be; the list a file picker is given.</summary>
     public static IReadOnlyList<string> ContentTypes { get; } = [Jpeg, Png, WebP];
+
+    /// <summary>The longest side, in pixels, a browser gives a face it makes smaller: about three times its largest circle and room to spare.</summary>
+    public const int FaceLongestSide = 640;
+
+    /// <summary>The longest side of a service picture made smaller: three times the 240 pixels of the service's sheet, rounded up.</summary>
+    public const int ServiceLongestSide = 960;
+
+    /// <summary>The longest side of a salon photo made smaller: it may be opened whole on a phone or a laptop.</summary>
+    public const int GalleryLongestSide = 1600;
+
+    /// <summary>
+    /// The longest side a browser scales a photo down to before sending it, when the photo is over <see cref="MaxBytes"/>
+    /// (ADR 0121). A picture already under the cap is sent as chosen, whatever its size in pixels.
+    /// </summary>
+    public static int LongestSide(PictureUse use) => use switch
+    {
+        PictureUse.Face => FaceLongestSide,
+        PictureUse.Service => ServiceLongestSide,
+        PictureUse.Gallery => GalleryLongestSide,
+        _ => throw new ArgumentOutOfRangeException(nameof(use), use, "Not a use of a picture."),
+    };
 
     /// <summary>The content type the first bytes say the file is, or null when it is none of the three.</summary>
     public static string? SniffContentType(ReadOnlySpan<byte> content)

@@ -127,3 +127,7 @@
         </div>
     </form>
 </section>
+@* A large photo is made smaller in the browser before it is sent (ADR 0121); without script the server answers as before. *@
+@section Scripts {
+    <script type="module" src="~/js/shrink-picture.js" asp-append-version="true"></script>
+}

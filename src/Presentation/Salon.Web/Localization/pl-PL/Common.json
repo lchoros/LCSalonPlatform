@@ -20,5 +20,9 @@
   "Common.Pager.Summary": "{0}–{1} z {2}",
   "Common.Search.Submit": "Szukaj",
   "Common.Search.Clear": "Wyczyść",
-  "Common.Swap.Updated": "Zaktualizowano."
+  "Common.Swap.Updated": "Zaktualizowano.",
+  "Common.Picture.Shrinking": "Zmniejszanie zdjęcia…",
+  "Common.Picture.Shrunk": "Zdjęcie zmniejszone: {0} → {1}.",
+  "Common.Picture.Kilobytes": "{0} KB",
+  "Common.Picture.Megabytes": "{0} MB"
 }

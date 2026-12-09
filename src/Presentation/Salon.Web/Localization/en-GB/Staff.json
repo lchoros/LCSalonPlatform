@@ -121,7 +121,7 @@
   "Staff.Photo.Lead": "Clients see this face when they choose who to book with.",
   "Staff.Photo.None": "No photo yet. Clients see the first letter of the name until you add one.",
   "Staff.Photo.File": "Choose a picture",
-  "Staff.Photo.FileHint": "A JPEG, PNG or WebP picture of at most {0} KB. It is shown in a circle, so a square picture of the face works best.",
+  "Staff.Photo.FileHint": "A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most {0} KB as it is sent. It is shown in a circle, so a square picture of the face works best.",
   "Staff.Photo.Upload": "Upload photo",
   "Staff.Photo.Remove": "Remove photo",
   "Staff.Photo.Saved": "Photo saved.",
