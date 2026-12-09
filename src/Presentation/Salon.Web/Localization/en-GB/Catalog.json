@@ -237,7 +237,7 @@
   "Catalog.Photo.Lead": "Clients see this picture beside the service on the booking page.",
   "Catalog.Photo.None": "No picture yet. Clients see the first letter of the name until you add one.",
   "Catalog.Photo.File": "Choose a picture",
-  "Catalog.Photo.FileHint": "A JPEG, PNG or WebP picture of at most {0} KB. It is shown in a circle, so a square picture works best.",
+  "Catalog.Photo.FileHint": "A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most {0} KB as it is sent. It is shown in a circle, so a square picture works best.",
   "Catalog.Photo.Upload": "Upload picture",
   "Catalog.Photo.Remove": "Remove picture",
   "Catalog.Photo.Saved": "Picture saved.",

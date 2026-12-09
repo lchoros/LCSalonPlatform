@@ -91,6 +91,36 @@ public partial class ServicePhotoTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
+    public async Task The_file_input_asks_the_browser_to_make_a_large_picture_smaller_in_the_salons_language()
+    {
+        // ADR 0121: the cap and the longest side come from PictureRules, the words from the resource files.
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        var html = await GetOkAsync(owner, EditPath(_cutId));
+        var input = InputTag(html, "service-photo-file");
+
+        PictureRules.LongestSide(PictureUse.Service).ShouldBe(960);
+        input.ShouldContain("data-shrink-picture=\"service\"");
+        input.ShouldContain($"data-shrink-max-bytes=\"{PictureRules.MaxBytes}\"");
+        input.ShouldContain($"data-shrink-side=\"{PictureRules.LongestSide(PictureUse.Service)}\"");
+        input.ShouldContain("data-shrink-status=\"service-photo-shrunk\"");
+        input.ShouldContain("aria-describedby=\"service-photo-hint service-photo-shrunk\"");
+        input.ShouldContain("data-shrink-working=\"Making the photo smaller…\"");
+        input.ShouldContain("data-shrink-said=\"Photo made smaller: {0} → {1}.\"");
+        input.ShouldContain("data-shrink-kb=\"{0} KB\"");
+        input.ShouldContain("data-shrink-mb=\"{0} MB\"");
+        html.ShouldContain("<p id=\"service-photo-shrunk\" role=\"status\"");
+        html.ShouldContain("<script type=\"module\" src=\"/js/shrink-picture.js");
+        html.ShouldContain("A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most 512 KB as it is sent.");
+
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        var form = await GetOkAsync(polish, EditPath(_strzyzenieId));
+        var polishInput = InputTag(form, "service-photo-file");
+        polishInput.ShouldContain("data-shrink-working=\"Zmniejszanie zdjęcia…\"");
+        polishInput.ShouldContain("data-shrink-said=\"Zdjęcie zmniejszone: {0} → {1}.\"");
+        form.ShouldContain("Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej 512 KB.");
+    }
+
+    [Fact]
     public async Task An_uploaded_picture_shows_on_the_booking_list_in_the_more_sheet_and_on_the_admin_list()
     {
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
@@ -476,6 +506,15 @@ public partial class ServicePhotoTests(SalonWebApplicationFactory factory) : IAs
 
     private static List<string> Thumbs(string html)
         => ThumbPattern().Matches(html).Select(m => WebUtility.HtmlDecode(m.Groups["src"].Value)).ToList();
+
+    /// <summary>The whole start tag of the input with this id, its attribute values decoded (the host writes an arrow as &amp;#x2192;).</summary>
+    private static string InputTag(string html, string id)
+    {
+        var at = html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        at.ShouldBeGreaterThan(0, $"no element with id {id}");
+        var start = html.LastIndexOf("<input", at, StringComparison.Ordinal);
+        return WebUtility.HtmlDecode(html[start..(html.IndexOf('>', at) + 1)]);
+    }
 
     private static async Task<string> GetOkAsync(HttpClient client, string path)
     {

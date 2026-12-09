@@ -121,7 +121,7 @@
   "Staff.Photo.Lead": "Klienci widzą tę twarz, gdy wybierają, do kogo się umówić.",
   "Staff.Photo.None": "Nie ma jeszcze zdjęcia. Dopóki go nie dodasz, klienci widzą pierwszą literę imienia.",
   "Staff.Photo.File": "Wybierz zdjęcie",
-  "Staff.Photo.FileHint": "Zdjęcie JPEG, PNG lub WebP, najwyżej {0} KB. Jest pokazywane w kółku, więc najlepiej sprawdza się kwadratowe zdjęcie twarzy.",
+  "Staff.Photo.FileHint": "Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej {0} KB. Jest pokazywane w kółku, więc najlepiej sprawdza się kwadratowe zdjęcie twarzy.",
   "Staff.Photo.Upload": "Prześlij zdjęcie",
   "Staff.Photo.Remove": "Usuń zdjęcie",
   "Staff.Photo.Saved": "Zdjęcie zapisane.",

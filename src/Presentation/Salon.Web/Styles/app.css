@@ -122,6 +122,11 @@
     @apply bg-red-700 text-white hover:bg-red-800;
   }
 
+  /* A button whose form is still getting ready (ADR 0121: a photo being made smaller): it looks held and a press waits. */
+  .btn[aria-busy="true"] {
+    @apply cursor-progress opacity-60;
+  }
+
   /* A step that asks first (ADR 0092): the button is the summary of a disclosure; the question and the red button
      that really does it open beneath. No script; a second tap on the button closes it again. */
   .confirm > summary {
@@ -1692,6 +1697,15 @@
 
   .salon-photo-actions .btn:disabled {
     @apply cursor-not-allowed opacity-50;
+  }
+
+  /* The line under a picture input that says a large photo was made smaller (ADR 0121); not there while empty. */
+  .picture-shrunk {
+    @apply text-sm text-stone-700;
+  }
+
+  .picture-shrunk:empty {
+    @apply hidden;
   }
 
   /* A section of a page: a white surface with the thin border and glow; give it an accent to make it stand out. */

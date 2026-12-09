@@ -19,8 +19,10 @@
     <form method="post" action="@Model.UploadPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3" data-testid="service-photo-form">
         <div class="space-y-1">
             <label for="service-photo-file" class="field-label">@T["Catalog.Photo.File"]</label>
-            <input id="service-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="service-photo-hint" class="photo-file" data-testid="service-photo-file" />
+            <input id="service-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="service-photo-hint service-photo-shrunk" shrink-picture="Service" shrink-status="service-photo-shrunk" class="photo-file" data-testid="service-photo-file" />
             <p id="service-photo-hint" class="text-sm text-stone-500">@T.Format("Catalog.Photo.FileHint", Model.MaxKilobytes)</p>
+            @* Says what the browser did with a large photo (ADR 0121); empty, and so hidden, until it did something. *@
+            <p id="service-photo-shrunk" role="status" class="picture-shrunk" data-testid="service-photo-shrunk"></p>
         </div>
         <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="service-photo-upload">@T["Catalog.Photo.Upload"]</button>
     </form>
