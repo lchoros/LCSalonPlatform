@@ -8,6 +8,7 @@ namespace Salon.Tests.E2E.Infrastructure;
 public sealed partial class RecordingSmsSender : ISmsSender
 {
     private readonly ConcurrentQueue<SmsMessage> _messages = new();
+    private int _failures;
 
     public string SystemName => "Sms.Recording";
 
@@ -15,9 +16,17 @@ public sealed partial class RecordingSmsSender : ISmsSender
 
     public IReadOnlyList<SmsMessage> Messages => [.. _messages];
 
+    /// <summary>The next <paramref name="count"/> texts throw, as a provider that is down for a moment does (ADR 0120).</summary>
+    public void FailNext(int count = 1) => Interlocked.Exchange(ref _failures, count);
+
     public Task SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (Volatile.Read(ref _failures) > 0 && Interlocked.Decrement(ref _failures) >= 0)
+        {
+            throw new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.ConnectionRefused);
+        }
+
         _messages.Enqueue(message);
         return Task.CompletedTask;
     }

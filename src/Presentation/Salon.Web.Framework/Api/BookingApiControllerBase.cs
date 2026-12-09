@@ -2,10 +2,13 @@ using System.Net.Mime;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Salon.Api.Contracts.Booking;
+using Salon.Services.Booking;
 using Salon.Services.Localization;
+using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -57,6 +60,34 @@ public abstract class BookingApiControllerBase : SalonControllerBase
 
     /// <summary>429: the number has had all the codes it may have this hour.</summary>
     protected ObjectResult TooManyCodes() => Refusal(StatusCodes.Status429TooManyRequests, ApiProblemCodes.TooManyCodes, Localizer["Booking.Public.Validation.TooManyCodes"]);
+
+    /// <summary>
+    /// 503 for a code the text provider could not take (ADR 0120). Caught here for every action, so a slice that sends
+    /// a code needs no handling of its own. The contract has no word for it yet: the answer carries "tooManyCodes", the
+    /// one whose handling in the app is "show the sentence, keep the form, let the client press again"; the status
+    /// tells it from a real 429.
+    /// </summary>
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+
+        OnActionExecuting(context);
+        if (context.Result is not null)
+        {
+            return;
+        }
+
+        var executed = await next();
+        if (executed.Exception is VerificationCodeNotSentException notSent && !executed.ExceptionHandled)
+        {
+            await CodeNotSentReply.MarkAsync(HttpContext, notSent);
+            executed.Result = Refusal(StatusCodes.Status503ServiceUnavailable, ApiProblemCodes.TooManyCodes, Localizer[CodeNotSentReply.MessageKey]);
+            executed.ExceptionHandled = true;
+        }
+
+        OnActionExecuted(executed);
+    }
 
     private static ObjectResult Refusal(int status, string code, string message, IReadOnlyDictionary<string, string[]>? fields = null)
         => new(new ApiProblem(code, message, fields)) { StatusCode = status };

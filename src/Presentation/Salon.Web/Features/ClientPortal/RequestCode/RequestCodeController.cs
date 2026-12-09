@@ -62,6 +62,12 @@ public sealed class RequestCodeController(
         {
             ModelState.AddModelError(nameof(RequestCodeCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
         }
+        catch (VerificationCodeNotSentException notSent)
+        {
+            // The provider failed for a moment (ADR 0120): the number stays in the field and the button works again.
+            await CodeNotSentReply.MarkAsync(HttpContext, notSent);
+            ModelState.AddModelError(string.Empty, localizer[CodeNotSentReply.MessageKey]);
+        }
 
         return View(new RequestCodeViewModel(command.Phone, null, PublicBookingDefaults.BookPath, back));
     }

@@ -42,6 +42,7 @@
   "Booking.Public.Validation.PhoneInvalid": "Enter a valid mobile number; use the country code for numbers from abroad.",
   "Booking.Public.Validation.EmailInvalid": "Enter a valid email address.",
   "Booking.Public.Validation.TooManyCodes": "We have already sent several codes to this number. Please wait an hour and try again.",
+  "Booking.Public.CodeNotSent": "We could not send your code just now. Please try again in a moment.",
   "Booking.Public.Validation.CodeInvalid": "Enter the 6-digit code.",
   "Booking.Public.Verify.Title": "Enter the code we texted you",
   "Booking.Public.Verify.Sent": "We've texted a 6-digit code to {0}. It is valid for 10 minutes.",

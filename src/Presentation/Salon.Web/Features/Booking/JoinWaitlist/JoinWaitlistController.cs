@@ -64,6 +64,13 @@ public sealed class JoinWaitlistController(IDispatcher dispatcher, ILocalization
             ModelState.AddModelError(nameof(JoinWaitlistCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
             return View(new JoinWaitlistViewModel(summary, command));
         }
+        catch (VerificationCodeNotSentException notSent)
+        {
+            // The provider failed for a moment (ADR 0120): the same form, what was typed, and the button again.
+            await CodeNotSentReply.MarkAsync(HttpContext, notSent);
+            ModelState.AddModelError(string.Empty, localizer[CodeNotSentReply.MessageKey]);
+            return View(new JoinWaitlistViewModel(summary, command));
+        }
 
         return result.RequiresVerification
             ? Redirect($"/book/waitlist/verify/{result.VerificationId}")

@@ -87,11 +87,13 @@ internal sealed class PublicBookingService(
         pending.CodeHash = PhoneVerificationRules.Hash(pending.CodeSalt, code);
         pending.CreatedAt = now;
         pending.ExpiresAt = now.Plus(PhoneVerificationRules.Lifetime);
+
+        // Texted first, stored after (ADR 0120): a code the provider could not take leaves no row to count against the
+        // number or to wait for, and nothing holds the time; the client presses the button again.
+        var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Sms, tenant.Culture, BookingSmsTokens.Code(tenant.Name, code), cancellationToken).ConfigureAwait(false);
+        await sms.SendCodeAsync(new SmsMessage(phone, rendered.Body), tenant.Id, PhoneVerificationPurpose.Booking, logger, cancellationToken).ConfigureAwait(false);
         db.PhoneVerifications.Add(pending);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Sms, tenant.Culture, BookingSmsTokens.Code(tenant.Name, code), cancellationToken).ConfigureAwait(false);
-        await sms.SendAsync(new SmsMessage(phone, rendered.Body), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Verification {VerificationId} created for tenant {TenantId}; code handed to {Provider}", pending.Id, tenant.Id, sms.SystemName);
 
         return new PublicBookingStart(pending.Id, null);
