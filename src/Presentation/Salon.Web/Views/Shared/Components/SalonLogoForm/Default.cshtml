@@ -1,0 +1,52 @@
+@using Salon.Web.Components
+@model SalonLogoFormModel
+@* The addresses belong to the SalonLogo slice; a shared view may only post to them (ADR 0132). *@
+<section id="@SalonLogoFormModel.Anchor" class="panel space-y-4 scroll-mt-4" aria-labelledby="salon-logo-title" data-testid="salon-logo">
+    <div class="space-y-1">
+        <h2 id="salon-logo-title" class="text-lg font-semibold">@T["Settings.SalonLogo.Title"]</h2>
+        <p class="text-sm text-stone-600">@T["Settings.SalonLogo.Lead"]</p>
+    </div>
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="salon-logo-flash" class="notice notice-ok">@flash</p>
+    }
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" data-testid="salon-logo-problem" class="notice notice-error">@problem</p>
+    }
+
+    @if (Model.Current is { } logo)
+    {
+        @* As clients see it at the top of the page, on the header's white. *@
+        <div class="flex min-h-14 items-center rounded-lg border border-stone-200 bg-white px-3">
+            <img src="@logo.Path" alt="@Model.Name" width="@logo.Width" height="@logo.Height" class="max-w-40 object-contain object-left sm:max-w-60" data-testid="salon-logo-current" />
+        </div>
+    }
+    else
+    {
+        <p class="text-sm text-stone-600" data-testid="salon-logo-none">@T["Settings.SalonLogo.None"]</p>
+    }
+
+    <form method="post" action="@SalonLogoFormModel.UploadPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3" data-testid="salon-logo-form">
+        <div class="space-y-1">
+            <label for="salon-logo-file" class="field-label">@T["Settings.SalonLogo.File"]</label>
+            <input id="salon-logo-file" name="logo" type="file" accept="@Model.Accept" required aria-describedby="salon-logo-hint salon-logo-shrunk" shrink-picture="Logo" shrink-status="salon-logo-shrunk" class="photo-file" data-testid="salon-logo-file" />
+            <p id="salon-logo-hint" class="text-sm text-stone-500">@T.Format("Settings.SalonLogo.FileHint", SalonLogoFormModel.MaxKilobytes, SalonLogoFormModel.RecommendedMinHeight, SalonLogoFormModel.LongestSide)</p>
+            @* Says what the browser did with a large logo (ADR 0121); empty, and so hidden, until it did something. *@
+            <p id="salon-logo-shrunk" role="status" class="picture-shrunk" data-testid="salon-logo-shrunk"></p>
+        </div>
+        <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="salon-logo-upload">@T["Settings.SalonLogo.Upload"]</button>
+    </form>
+
+    @if (Model.Current is not null)
+    {
+        @* Removing deletes the logo for good, so it asks first (ADR 0092, ADR 0123): the button only opens the question. *@
+        <details class="confirm" data-testid="confirm-salon-logo-remove">
+            <summary class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="salon-logo-remove">@T["Settings.SalonLogo.Remove"]</summary>
+            <form method="post" action="@SalonLogoFormModel.RemovePath" asp-antiforgery="true" class="confirm-panel" data-testid="salon-logo-remove-form">
+                <p>@T["Settings.SalonLogo.RemoveSure"]</p>
+                <button type="submit" class="btn btn-compact btn-danger" data-testid="salon-logo-remove-yes">@T["Settings.SalonLogo.RemoveYes"]</button>
+            </form>
+        </details>
+    }
+</section>
