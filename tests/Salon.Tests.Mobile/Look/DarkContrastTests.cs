@@ -85,7 +85,7 @@ public class DarkContrastTests
         Contrast.Luminance(fills.ButtonFill).ShouldBeLessThan(0.2, $"{name}: the button is a mid tone, not a pale block");
         Contrast.Luminance(fills.ButtonFillBusy).ShouldBeLessThan(Contrast.Luminance(fills.ButtonFill), $"{name}: busy is a step darker");
         // A chosen thing is a deep tone of the colour: darker than the button, yet lighter than an unchosen tile so that
-        // it does not sink into the blue-slate (the first deep tint was 1.0 to 1 against a tile in blue and charcoal).
+        // it does not sink into the dark page (the first deep tint was 1.0 to 1 against a tile in blue and charcoal).
         Contrast.Luminance(fills.ChosenFill).ShouldBeLessThan(Contrast.Luminance(fills.ButtonFill), $"{name}: a chosen thing is darker than the button");
         Contrast.Luminance(fills.ChosenFill).ShouldBeGreaterThan(Contrast.Luminance(PagePalettes.Dark.Surface), $"{name}: a chosen thing is lighter than a tile");
         Contrast.Ratio(fills.ChosenFill, PagePalettes.Dark.Surface).ShouldBeGreaterThanOrEqualTo(1.5, $"{name}: a chosen thing stands off a tile by its fill too");
@@ -168,36 +168,40 @@ public class DarkContrastTests
     }
 
     /// <summary>
-    /// Pairs the dark set keeps that the light set (ADR 0115, unchanged) does not quite: grey words in a grey card (light
-    /// 4.3), the waiting button (light 3.9), the edges of fields (light 1.4) and the green mark (light 2.5). ADR 0127.
-    /// </summary>
-    /// <summary>
-    /// The owner, 2026-12-09: "maybe different color than full black … text that nice match it". The dark page is a
-    /// deep navy-slate (after a dark look he chose), the same for every salon colour, and its words are a cool
-    /// off-white, not pure white.
+    /// The owner, 2026-12-09: first "maybe different color than full black … text that nice match it", then, later that
+    /// day, "on dark theme try to use purple for all". The dark page is a deep, quiet purple-slate in the hue of the
+    /// purple brand (the light look's purple, unchanged), the same for every salon colour: calm, not violet, so its
+    /// surfaces stay low in saturation; its words and hints carry the same faint cast and are not pure white.
     /// </summary>
     [Fact]
-    public void The_dark_page_is_blue_slate_not_black_and_its_words_a_light_blue_white()
+    public void The_dark_page_is_a_quiet_purple_slate_not_black_and_its_words_match_it()
     {
         var page = PagePalettes.Dark;
+        var (purple, _, _) = Hsl(BrandPalettes.For("purple", PhoneTheme.Light).Brand);
 
         foreach (var (ground, what) in new[] { (page.Page, "the page"), (page.CardFill, "a grey card"), (page.Surface, "a tile") })
         {
-            var (hue, saturation, _) = Hsl(ground);
-            hue.ShouldBeInRange(200, 235, $"{what} is blue-grey");
-            saturation.ShouldBeGreaterThan(0.2, $"{what} carries a blue cast");
+            var (hue, saturation, lightness) = Hsl(ground);
+            HueApart(hue, purple).ShouldBeLessThanOrEqualTo(10, $"{what} is in the purple brand's hue");
+            saturation.ShouldBeInRange(0.1, 0.3, $"{what} carries a quiet purple cast, not violet");
+            lightness.ShouldBeLessThan(0.2, $"{what} is dark");
             Contrast.Ratio(ground, "#000000").ShouldBeGreaterThanOrEqualTo(1.12, $"{what} is not black (stone-950 was 1.07)");
         }
 
-        foreach (var (ink, what) in new[] { (page.Ink, "titles"), (page.InkSoft, "sentences") })
+        foreach (var (ink, what) in new[] { (page.Ink, "titles"), (page.InkSoft, "sentences"), (page.MutedInk, "hints") })
         {
             ink.ShouldNotBe("#FFFFFF", what);
-            var (hue, _, lightness) = Hsl(ink);
-            hue.ShouldBeInRange(200, 235, $"{what} are a blue-white");
+            var (hue, saturation, lightness) = Hsl(ink);
+            HueApart(hue, purple).ShouldBeLessThanOrEqualTo(10, $"{what} carry the page's faint cast");
+            saturation.ShouldBeInRange(0.05, 0.2, $"{what} are a grey or white with a faint cast");
             lightness.ShouldBeLessThan(0.95, $"{what} are not pure white");
         }
     }
 
+    /// <summary>
+    /// Pairs the dark set keeps that the light set (ADR 0115, unchanged) does not quite: grey words in a grey card (light
+    /// 4.3), the waiting button (light 3.9), the edges of fields (light 1.4) and the green mark (light 2.5). ADR 0127.
+    /// </summary>
     [Fact]
     public void The_dark_page_keeps_what_the_light_one_falls_short_of()
     {

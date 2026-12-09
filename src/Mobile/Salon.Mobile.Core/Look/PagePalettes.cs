@@ -5,10 +5,12 @@ namespace Salon.Mobile.Core.Look;
 /// </summary>
 /// <remarks>
 /// The light set is the app's look since ADR 0115, unchanged. The web has no dark page yet (ADR 0105 left it for later),
-/// so the dark set follows a dark look the owner chose (2026-12-09, a picture of a back office; colours sampled from it):
-/// a deep navy-slate page <c>#0D1420</c> rather than black, grey cards <c>#131B2A</c>, the things on them a step lighter
-/// (lighter is nearer, as a dark page shows depth), thin low edges <c>#243049</c>; words off-white with a cool cast
-/// (Tailwind gray-200 and -300) and slate-400 for hints; field edges slate-500; the red of an error red-400 on red-950.
+/// so the dark set follows a dark look the owner chose (2026-12-09, a picture of a back office): its structure — a deep
+/// page rather than black, cards a step lighter, the things on them a step lighter again (lighter is nearer, as a dark
+/// page shows depth), thin low edges, off-white words and grey hints — in the hue of the purple brand at low saturation,
+/// as he asked later that day ("on dark theme try to use purple for all"): page <c>#14131D</c>, cards <c>#1C1928</c>,
+/// tiles <c>#262336</c>, edges <c>#312D46</c>, words <c>#E8E6ED</c>, hints <c>#A3A0B4</c>. Each is the earlier
+/// navy-slate value's luminance at hue 250, so every contrast stays where it was. The red of an error red-400 on red-950.
 /// One page for every salon colour. Every pair a page draws is checked in
 /// <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.
 /// </remarks>
@@ -40,22 +42,22 @@ public static class PagePalettes
 
     public static PagePalette Dark { get; } = new(
         "dark",
-        Surface: "#1B2537",
-        Page: "#0D1420",
-        CardFill: "#131B2A",
-        Line: "#243049",
-        LineStrong: "#64748B",
-        Ink: "#E5E7EB",
-        InkSoft: "#D1D5DB",
-        MutedInk: "#94A3B8",
-        Faint: "#64748B",
-        Disabled: "#475569",
-        WaitingFill: "#263247",
-        WaitingInk: "#94A3B8",
-        CountFill: "#334155",
-        CountInk: "#CBD5E1",
-        PaleInk: "#94A3B8",
-        PaleLine: "#243049",
+        Surface: "#262336",
+        Page: "#14131D",
+        CardFill: "#1C1928",
+        Line: "#312D46",
+        LineStrong: "#756F8E",
+        Ink: "#E8E6ED",
+        InkSoft: "#D5D4DF",
+        MutedInk: "#A3A0B4",
+        Faint: "#756F8E",
+        Disabled: "#555268",
+        WaitingFill: "#332F49",
+        WaitingInk: "#A3A0B4",
+        CountFill: "#413C5D",
+        CountInk: "#D4D3DC",
+        PaleInk: "#A3A0B4",
+        PaleLine: "#312D46",
         Free: "#10B981",
         Danger: "#F87171",
         DangerSoft: "#450A0A",

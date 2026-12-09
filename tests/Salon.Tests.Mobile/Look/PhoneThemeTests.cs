@@ -143,7 +143,7 @@ public partial class PhoneThemeTests
             dark.BrandLine.ShouldBe(light.BrandPale, light.Name);
         }
 
-        BrandPalettes.For("purple", PhoneTheme.Dark).BrandMist.ShouldBe("#191A46");
+        BrandPalettes.For("purple", PhoneTheme.Dark).BrandMist.ShouldBe("#1C1944");
     }
 
     /// <summary>The light look is the one since ADR 0115 and 0122: Colors.xaml starts in it, key for key.</summary>

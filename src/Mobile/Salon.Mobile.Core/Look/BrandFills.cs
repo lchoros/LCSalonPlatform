@@ -19,7 +19,7 @@ public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string
     public const string DarkWords = "#F8FAFC";
 
     /// <summary>
-    /// Each colour's fills on the dark (blue-slate) page, all in the hue of the web's brand shade. The button and its busy
+    /// Each colour's fills on the dark (purple-slate) page, all in the hue of the web's brand shade. The button and its busy
     /// step: saturation halved and no more than 30 %, lightness set so that slate-50 words read at about 4.9 to 1 (busy
     /// 5.5) and the button stands off the page at about 3.5 to 1 (busy 3.1). The chosen tint: the colour's own saturation
     /// up to 40 %, a deep tone (luminance 0.065) that is lighter than a tile, so it stands off one at about 1.6 to 1, and
