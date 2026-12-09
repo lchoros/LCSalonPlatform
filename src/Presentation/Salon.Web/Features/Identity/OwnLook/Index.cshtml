@@ -25,9 +25,9 @@
             @foreach (var (value, nameKey, hintKey, chosen) in Model.Choices)
             {
                 <label class="colour-choice">
-                    <input id="Look-@value" name="Look" type="radio" value="@value" checked="@chosen" aria-describedby="Look-@value-hint" data-testid="own-look-option" class="size-5 shrink-0 accent-brand" />
+                    <input id="Look-@value" name="Look" type="radio" value="@value" checked="@chosen" aria-labelledby="Look-@value-name" aria-describedby="Look-@value-hint" data-testid="own-look-option" class="size-5 shrink-0 accent-brand" />
                     <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="font-medium">@T[nameKey]</span>
+                        <span id="Look-@value-name" class="font-medium">@T[nameKey]</span>
                         <span id="Look-@value-hint" class="field-hint">@T[hintKey]</span>
                     </span>
                     @* A small picture of the look itself; the stylesheet paints each one. *@
