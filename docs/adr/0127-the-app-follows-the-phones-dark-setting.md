@@ -14,8 +14,14 @@ Every colour of the app lived in `Resources/Styles/Colors.xaml`. Since ADR 0122 
 The brief was to take the dark colours from the web's dark palette. **The web has none**: ADR 0105 lists "a dark page
 for clients" and dark mode in the back office as not done, and `Styles/app.css` has no dark block. So the dark page here
 is built from what the web's pages do use, Tailwind's stone, slate and red scales and each button colour's own nine
-web shades, and nothing else. When the web gets a dark page, the two should be compared and one made to follow the
-other.
+web shades, plus a matt button per colour (below). The owner said the same day that the app and the website may differ
+where one needs to, so the app's dark page does not wait for the web's and need not match it.
+
+**Owner feedback on the first version (2026-12-09)**, on its dark pictures: "for dark theme we may need to change that
+purple color differently, I think there is some nice technique for that, also maybe we don't need that strong purple,
+more matt or something, as this looks overwhelming a bit". The first version put the colour's pale tint on the full-width
+buttons and the chosen day, time and face, with dark words: large bright areas on a near-black page. That is what was
+overwhelming. It was changed the same day (below, "The salon's colour on the dark page").
 
 ## Decision
 
@@ -30,9 +36,10 @@ other.
   holds two fixed values in the XAML; the brand keys change at run time with the salon's answer, so they would have
   needed a binding per key per colour, or a second mechanism beside the first. Instead:
   - `Salon.Mobile.Core/Look/PagePalettes.cs` holds the page's 21 colours for light and dark; `BrandPalettes.For(name,
-    theme)` gives a salon colour's ten shades for either. `SalonLook` (Core, tested) follows both the salon's answer
-    and the phone (`FollowPhone`), and says every colour under its key (`Resources`, 31 keys).
-  - `Look/SalonColours.cs` reads `Application.RequestedTheme` at start-up, writes the 31 keys into the application's
+    theme)` gives a salon colour's ten shades for either, and `BrandFills.For` its five fills (below). `SalonLook`
+    (Core, tested) follows both the salon's answer and the phone (`FollowPhone`), and says every colour under its key
+    (`Resources`, 36 keys).
+  - `Look/SalonColours.cs` reads `Application.RequestedTheme` at start-up, writes the 36 keys into the application's
     resources, and again on `SalonLook.Changed` and on `RequestedThemeChanged`, on the UI thread.
   - **Every colour in every page and style is now a `{DynamicResource ...}`**; `White` is renamed `Surface` (a white
     field on a dark page is not white). The three unused brushes in `Colors.xaml` are gone. `Colors.xaml` still starts
@@ -61,31 +68,60 @@ the day is a `Surface` tab raised out of the `CardFill` bar, as the white tab is
 
 ### The salon's colour on the dark page
 
-The six colours themselves are too dark to read on near-black (purple 3.0 to 1, charcoal 1.9), and one value cannot
-be both a fill with white words (needs to be dark) and words on the dark page (needs to be light). So on the dark page
-each colour **turns its own web shades end for end**, the way Material's dark theme does ("a light colour with dark
-words"): buttons, links, rings, the chosen day, time and face take the colour's light `line` shade, with the colour's
-`deep` shade as the words on them; `edge` when pressed or busy; the dark `deep` shade becomes the soft wash (a chosen
-chip, the letter's circle, the offline and done circles) with the pale `soft` shade as words on it; resting and warmed
-edges take the `pale` shade. The one shade not on the web is the misty wash behind a row's options, half way from
-`deep` to the page (`BrandPalettes.OnDark`). The light shades are untouched.
+**The rule: on the dark page no large area is bright. Large fills are matt, chosen states are tonal, and the light tint
+is kept for small ink.** The six colours themselves are too dark to read as words on near-black (purple 3.0 to 1,
+charcoal 1.9), and a light tint is too bright to fill a full-width button. So the colour has two jobs on the dark page,
+under separate keys:
 
-So a purple salon's dark app has lavender buttons with dark purple words; a charcoal salon's has light grey buttons with
-near-black words. **The owner may prefer the colour itself kept on the buttons with white words**: that needs one more
-key (the colour as ink, separate from the colour as a fill) and a deeper shade per colour that passes 3 to 1 against the
-page, roughly each colour's `pale` shade; it was not taken because it splits every use of `Brand` in the pages in two.
+- **Small ink: the light tint.** Links ("More", "Privacy notice", "Manage this booking"), the Book tag's words and
+  edge, rings round faces, the letter in its circle, the arrows, the spinners, the done and offline marks, the box of a
+  ticked box: `Brand`, which on the dark page is the colour's light `line` shade. Resting and warmed edges take its
+  `pale` shade; the dark `deep` shade is the soft wash (a chosen chip, the letter's, done and offline circles) with the
+  pale `soft` shade as words on it; the misty wash behind a row's options is half way from `deep` to the page, the one
+  shade not on the web (`BrandPalettes.OnDark`).
+- **Large fills: a matt mid tone** (`ButtonFill`, `ButtonFillBusy`; `Salon.Mobile.Core/Look/BrandFills.cs`): the main
+  button of each step (Continue, Send code, Confirm booking, Try again, Book, Book another appointment). Each colour's
+  own hue (its web brand shade's), its saturation halved and no more than 30 %, its lightness set so that near-white
+  words (slate-50, the new dark `OnBrand`) read at about 5.4 to 1 and the button stands off the page at about 3.5 to 1;
+  busy is a step darker. Every colour reaches 3 to 1 against the page this way, charcoal included, so no button needed
+  an extra edge.
+- **Chosen states: tonal** (`ChosenFill`, `ChosenEdge`): the chosen day, time and face are the colour's deep tint with
+  the light tint as their edge and near-white words, as a chosen chip already was, not a pale filled block.
+- **In the light all of these are the colour itself**, value for value as before: `ButtonFill` and `ChosenFill` and
+  `ChosenEdge` are `Brand`, `ButtonFillBusy` is `BrandStrong`, `OnBrand` and `TickMark` white.
+
+The waiting (not yet allowed) Continue stays slate-800 with slate-400 words, so it is darker and greyer than the ready
+button (2.6 to 1 between the two fills) and its words are grey, not near-white.
+
+| Key, purple | Light (unchanged) | Dark, first version | Dark, now |
+|---|---|---|---|
+| `Brand` (small ink) | `#5B3FE0` | `#A19AF3` (also the button) | `#A19AF3` |
+| `OnBrand` (words on a fill) | `#FFFFFF` | `#241F6B` | `#F8FAFC` |
+| `ButtonFill` / `ButtonFillBusy` | `#5B3FE0` / `#4A30C4` | (the button was `Brand` / `BrandStrong`: `#A19AF3` / `#C6C1F9`) | `#6A5CA7` / `#61559E` |
+| `ChosenFill` / `ChosenEdge` | `#5B3FE0` / `#5B3FE0` | (`#A19AF3` / `#A19AF3`) | `#241F6B` / `#A19AF3` |
+| `TickMark` | `#FFFFFF` | (`OnBrand`, `#241F6B`) | `#241F6B` |
+
+The matt buttons of the others: lavender `#6A6286` / `#625B7C`, sage `#546D61` / `#4D655A`, blue `#536A7F` /
+`#4D6276`, rose `#845C69` / `#7A5562`, charcoal `#63676F` / `#5C6066`.
+
+**First version, changed:** the first version gave buttons, the chosen day, time and face the light tint with the
+colour's deep shade as words ("a light colour with dark words", as Material's dark theme does). It read well (5.7 to 1
+and up) but made large bright areas, which the owner found overwhelming.
 
 **Contrast, by calculation, in `tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs`**, every colour in both settings
-(WCAG AA: 4.5 to 1 for words, 3 to 1 for edges and large marks). Dark figures:
+(WCAG AA: 4.5 to 1 for words, 3 to 1 for edges and large marks; no floor lowered). Dark figures:
 
-| Colour | Words on a button / busy | The colour as words on the page / a field / its soft wash / the options' wash | Softer edges on the page / a field / a grey card |
-|---|---|---|---|
-| purple | 5.68 / 8.36 | 7.93 / 6.09 / 5.68 / 6.98 | 4.09 / 3.14 / 3.62 |
-| lavender | 7.10 / 9.83 | 9.31 / 7.15 / 7.10 / 8.35 | 4.07 / 3.13 / 3.61 |
-| sage | 7.09 / 9.86 | 9.20 / 7.07 / 7.09 / 8.25 | 4.08 / 3.13 / 3.61 |
-| blue | 7.09 / 9.77 | 9.34 / 7.17 / 7.09 / 8.36 | 4.03 / 3.09 / 3.57 |
-| rose | 6.99 / 9.76 | 9.09 / 6.98 / 6.99 / 8.17 | 4.06 / 3.12 / 3.59 |
-| charcoal | 6.77 / 10.38 | 7.52 / 5.78 / 6.77 / 7.18 | 4.08 / 3.14 / 3.62 |
+| Colour | Words on the button / busy | Button / busy against the page | Ready against waiting | Words on a chosen thing | The tint as words on the page / a field / its soft wash | Chosen edge on its deep fill |
+|---|---|---|---|---|---|---|
+| purple | 5.42 / 6.08 | 3.48 / 3.11 | 2.58 | 13.53 | 7.93 / 6.09 / 5.68 | 5.68 |
+| lavender | 5.42 / 6.07 | 3.48 / 3.11 | 2.58 | 14.41 | 9.31 / 7.15 / 7.10 | 7.10 |
+| sage | 5.37 / 6.04 | 3.52 / 3.13 | 2.60 | 14.55 | 9.20 / 7.07 / 7.09 | 7.09 |
+| blue | 5.37 / 6.04 | 3.51 / 3.13 | 2.60 | 14.35 | 9.34 / 7.17 / 7.09 | 7.09 |
+| rose | 5.40 / 6.08 | 3.50 / 3.11 | 2.59 | 14.53 | 9.09 / 6.98 / 6.99 | 6.99 |
+| charcoal | 5.42 / 6.05 | 3.48 / 3.12 | 2.58 | 16.99 | 7.52 / 5.78 / 6.77 | 6.77 |
+
+Softer edges (outlined buttons, day tiles, the Book tag) on the page / a field / a grey card: 4.03 to 4.09 / 3.09 to
+3.14 / 3.57 to 3.62 for all six. The tick on its box: 5.68 (purple) and up.
 
 The same tests check the light setting for the pairs it has always kept (words on a button, the colour as words, the
 ring against the page), and the page's own words in both. **Four light pairs fall short and were left as they are**,
@@ -96,15 +132,24 @@ edges of fields, chips and times (slate-300, 1.4), and the green mark of a free 
 
 Other tests: `PhoneThemeTests` (a new look is light; dark puts on both dark sets and raises one change; the same
 setting again changes nothing and light again is the light exactly; a salon's answer on a dark phone is worn dark and
-remembered by name; the 31 keys once each in both settings; the dark shades are the light ones turned round; the light
-page's 21 values written out; `Colors.xaml` starts as the light page under every key; no page or style names a colour
-key as a `StaticResource` or writes a colour of its own). The two XAML checks failed before the pages were changed.
+remembered by name; the 36 keys once each in both settings; the dark shades are the light ones turned round; in the
+light every fill is the colour itself for all six; the purple's dark fills written out; the light page's 21 values
+written out; `Colors.xaml` starts as the light page and the fills under every key; no page or style names a colour key
+as a `StaticResource`, writes a colour of its own, or fills a background with `Brand` or `BrandStrong`). The XAML checks
+failed before the pages were changed. `DarkContrastTests` also checks, for all six, that the dark button is matt (its
+web hue within 4 degrees, saturation no more than half the web's and 30 %), a mid tone (luminance under 0.2), busy a
+step darker, a chosen thing the deep tint (luminance under 0.05) with an edge at 3 to 1 on it.
+
+While the PR was open, three of these tests (all new in it) were changed for the owner's feedback: words on a button
+are now checked on `ButtonFill` and `ButtonFillBusy` (and on `ChosenFill`) instead of on `Brand` and `BrandStrong`; the
+dark `OnBrand` is slate-50, no longer the deep shade; the list of keys has the five fills.
 
 ### Things that were wrong in the first dark pictures
 
 - **The tick in a ticked box** was WinUI's own near-white on the pale purple, 2.3 to 1. On Windows the tick now takes
-  `OnBrand` (`Look/WindowsTick.cs`: one brush for every box, recoloured with the rest), dark on the dark page and
-  white, as before, on the light one. Android and iOS draw their own ticks; not seen.
+  `TickMark` (`Look/WindowsTick.cs`: one brush for every box, recoloured with the rest), the deep tint on the dark page
+  and white, as before, on the light one. The box itself is small and keeps the light tint. Android and iOS draw their
+  own ticks; not seen.
 - Nothing else: no white box was left behind, no edge vanished, no light icon sat on light.
 
 ### Android's bars
@@ -128,6 +173,10 @@ bars over the page with the system's own icons and needs nothing.
   sheet's and wash's fade finishing a frame apart. The cause was not pinned down; nothing that size can be seen, and
   none of the kept pictures was replaced.
 - `large-text/22-code.png` was replaced: it changed for the reason below.
+- **After the owner's feedback** the dark sets were made again and the kept ones replaced where the change shows (every
+  picture with a main button or a chosen day, time or face: 26 of 36). `02`, `07` and `08` were kept as they were: they
+  differed only in the spinner's frame and by one or two levels in 255 in a few pixels. A light run with the same build
+  again matched the kept light set (spinner frames, and one level in 255 in one or two pixels of `17` to `20`).
 
 ### The masked number on one line (ADR 0115, "Not done")
 
@@ -142,8 +191,14 @@ minutes."`; a new theory covers both forms of mask. No words changed in either l
 - A client on a dark phone gets a dark app in the salon's own colour, and it follows the phone at once.
 - A new colour key needs a light and a dark value in `PagePalettes`, and the tests then check its pairs. A seventh
   button colour gets its dark shades from its own web shades without a line of its own.
-- In charcoal on the dark page, the chosen chip and the done circle stand out by their edge and tick more than by their
-  fill: charcoal has no hue, and its deep shade is close to the page (1.1 to 1). Readable; plainer than the others.
+- In charcoal on the dark page, the chosen chip, day, time and face and the done circle stand out by their light grey
+  edge more than by their fill: charcoal has no hue, and its deep shade is close to the page (1.1 to 1) and darker than
+  an unchosen tile. Readable (the edge is 5.8 to 1 on a tile); quieter than the others.
+- A seventh button colour also needs its matt button in `BrandFills` (a missing one falls back to the purple's, and the
+  tests over `BrandPalettes.All` would fail on its hue).
+- The light theme and the dark theme now use the salon's colour differently on purpose: in the light one value is both
+  fill and ink; in the dark the fill is matt and the ink is the light tint. The app and the website may differ where
+  one needs to (owner, 2026-12-09).
 
 ## Not verified
 
@@ -154,7 +209,8 @@ minutes."`; a new theory covers both forms of mask. No words changed in either l
 - The splash screen and the app icon stay purple in both settings (ADR 0122).
 - **Windows following the desk's own setting** without `--dark` was not tried by switching the desk; the picture runs
   set `UserAppTheme` and so prove the colours, not the following.
-- The web's dark page, which does not exist yet.
+- Whether the matt buttons are calm enough to the owner's eye: chosen by rule and calculation, looked at in the
+  pictures, not yet seen by him on a phone.
 
 ## Rollback
 
