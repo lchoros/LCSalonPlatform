@@ -24,7 +24,7 @@ internal sealed class ShotWalk(Window window, string folder)
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(900);
 
     /// <summary>How soon after a tap the "on its way" state is pictured (the demo answers after ShotRun.Latency).</summary>
-    private static readonly TimeSpan InFlight = TimeSpan.FromMilliseconds(120);
+    private static readonly TimeSpan InFlight = TimeSpan.FromMilliseconds(400);
 
     private readonly IServiceProvider _services = IPlatformApplication.Current?.Services ?? throw new InvalidOperationException("The app has no services yet.");
     private int _count;
@@ -77,6 +77,12 @@ internal sealed class ShotWalk(Window window, string folder)
         await staff.ChooseAsync(staff.Choices.First(c => c.Name.StartsWith("Chloe", StringComparison.Ordinal)));
         await UntilTimeAsync(time);
         await ShootAsync("time");
+
+        // Continue before a time is chosen: the message at the top says what is missing.
+        await time.ContinueAsync();
+        await UntilAsync("the message", () => time.Message is not null);
+        await ShootAsync("time-too-early");
+        time.DismissMessageCommand.Execute(null);
 
         var closed = time.Days.First(d => !d.HasTimes);
         var picking = time.PickDayAsync(closed);
