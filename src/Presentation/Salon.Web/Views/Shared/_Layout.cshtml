@@ -167,8 +167,8 @@
                     }
                     @if (signedIn)
                     {
-                        @* Staff looking at the client's pages: one quiet way back to the desk. *@
-                        <a href="/admin/appointments" data-testid="back-to-admin" class="btn btn-compact btn-secondary px-3 text-sm">@T["Layout.Nav.Admin"]</a>
+                        @* Staff looking at the client's pages: one quiet way back to the dashboard, which every role opens (ADR 0084). *@
+                        <a href="/admin" data-testid="back-to-admin"class="btn btn-compact btn-secondary px-3 text-sm">@T["Layout.Nav.Admin"]</a>
                     }
                     @if (TenantContext.TenantId is not null)
                     {
