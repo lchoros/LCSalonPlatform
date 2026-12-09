@@ -47,8 +47,10 @@
         <form method="post" action="@Model.AddPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3 border-t border-stone-200 pt-4" data-testid="salon-photo-form">
             <div class="space-y-1">
                 <label for="salon-photo-file" class="field-label">@T["Settings.SalonPhotos.File"]</label>
-                <input id="salon-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="salon-photo-file-hint" class="photo-file" data-testid="salon-photo-file" />
+                <input id="salon-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="salon-photo-file-hint salon-photo-shrunk" shrink-picture="Gallery" shrink-status="salon-photo-shrunk" class="photo-file" data-testid="salon-photo-file" />
                 <p id="salon-photo-file-hint" class="text-sm text-stone-500">@T.Format("Settings.SalonPhotos.FileHint", Salon.Web.Components.SalonPhotosFormModel.MaxKilobytes)</p>
+                @* Says what the browser did with a large photo (ADR 0121); empty, and so hidden, until it did something. *@
+                <p id="salon-photo-shrunk" role="status" class="picture-shrunk" data-testid="salon-photo-shrunk"></p>
             </div>
             <div class="space-y-1">
                 <label for="salon-photo-description" class="field-label">@T["Settings.SalonPhotos.Description"]</label>

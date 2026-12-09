@@ -334,7 +334,7 @@
   "Settings.SalonPhotos.Lead": "Klienci widzą je na stronie „O nas” w tej kolejności, najwyżej {0}. Pokaż wnętrze, stanowiska i wejście.",
   "Settings.SalonPhotos.None": "Nie ma jeszcze zdjęć. Dopóki nie dodasz pierwszego, strona nie pokazuje żadnych zdjęć.",
   "Settings.SalonPhotos.File": "Wybierz zdjęcie",
-  "Settings.SalonPhotos.FileHint": "Zdjęcie JPEG, PNG lub WebP, najwyżej {0} KB. Najlepiej sprawdza się zdjęcie poziome.",
+  "Settings.SalonPhotos.FileHint": "Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej {0} KB. Najlepiej sprawdza się zdjęcie poziome.",
   "Settings.SalonPhotos.Description": "Co widać na zdjęciu",
   "Settings.SalonPhotos.DescriptionHint": "Kilka słów dla osób, które go nie widzą, na przykład „Recepcja”. Do {0} znaków.",
   "Settings.SalonPhotos.Add": "Dodaj zdjęcie",

@@ -69,6 +69,36 @@ public partial class SalonPhotoTests(SalonWebApplicationFactory factory) : IAsyn
     }
 
     [Fact]
+    public async Task The_file_input_asks_the_browser_to_make_a_large_photo_smaller_in_the_salons_language()
+    {
+        // ADR 0121: the cap and the longest side come from PictureRules, the words from the resource files.
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        var html = await GetOkAsync(owner, SettingsPath);
+        var input = InputTag(html, "salon-photo-file");
+
+        PictureRules.LongestSide(PictureUse.Gallery).ShouldBe(1600);
+        input.ShouldContain("data-shrink-picture=\"gallery\"");
+        input.ShouldContain($"data-shrink-max-bytes=\"{PictureRules.MaxBytes}\"");
+        input.ShouldContain($"data-shrink-side=\"{PictureRules.LongestSide(PictureUse.Gallery)}\"");
+        input.ShouldContain("data-shrink-status=\"salon-photo-shrunk\"");
+        input.ShouldContain("aria-describedby=\"salon-photo-file-hint salon-photo-shrunk\"");
+        input.ShouldContain("data-shrink-working=\"Making the photo smaller…\"");
+        input.ShouldContain("data-shrink-said=\"Photo made smaller: {0} → {1}.\"");
+        input.ShouldContain("data-shrink-kb=\"{0} KB\"");
+        input.ShouldContain("data-shrink-mb=\"{0} MB\"");
+        html.ShouldContain("<p id=\"salon-photo-shrunk\" role=\"status\"");
+        html.ShouldContain("<script type=\"module\" src=\"/js/shrink-picture.js");
+        html.ShouldContain("A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most 512 KB as it is sent.");
+
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        var form = await GetOkAsync(polish, SettingsPath);
+        var polishInput = InputTag(form, "salon-photo-file");
+        polishInput.ShouldContain("data-shrink-working=\"Zmniejszanie zdjęcia…\"");
+        polishInput.ShouldContain("data-shrink-said=\"Zdjęcie zmniejszone: {0} → {1}.\"");
+        form.ShouldContain("Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej 512 KB.");
+    }
+
+    [Fact]
     public async Task Without_photos_the_public_page_has_no_gallery_at_all()
     {
         using var visitor = factory.ClientFor(HostA);
@@ -486,6 +516,15 @@ public partial class SalonPhotoTests(SalonWebApplicationFactory factory) : IAsyn
     /// <summary>The descriptions in the owner's list, in order.</summary>
     private static List<string> Items(string html)
         => ItemPattern().Matches(html).Select(m => WebUtility.HtmlDecode(m.Groups["text"].Value)).ToList();
+
+    /// <summary>The whole start tag of the input with this id, its attribute values decoded (the host writes an arrow as &amp;#x2192;).</summary>
+    private static string InputTag(string html, string id)
+    {
+        var at = html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        at.ShouldBeGreaterThan(0, $"no element with id {id}");
+        var start = html.LastIndexOf("<input", at, StringComparison.Ordinal);
+        return WebUtility.HtmlDecode(html[start..(html.IndexOf('>', at) + 1)]);
+    }
 
     private static async Task<string> GetOkAsync(HttpClient client, string path)
     {

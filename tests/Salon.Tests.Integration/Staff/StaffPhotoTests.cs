@@ -8,6 +8,7 @@ using NodaTime;
 using Npgsql;
 using Salon.Core.Catalog;
 using Salon.Core.Identity;
+using Salon.Core.Pictures;
 using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -93,6 +94,36 @@ public partial class StaffPhotoTests(SalonWebApplicationFactory factory) : IAsyn
         html.ShouldNotContain("data-avatar=\"photo\"");
         html.ShouldNotContain("data-testid=\"staff-photo-remove\"", customMessage: "there is nothing to remove yet");
         html.ShouldContain("data-testid=\"edit-staff-form\"", customMessage: "the details form is still there");
+    }
+
+    [Fact]
+    public async Task The_file_input_asks_the_browser_to_make_a_large_face_smaller_in_the_salons_language()
+    {
+        // ADR 0121: the cap and the longest side come from PictureRules, the words from the resource files.
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        var html = await GetOkAsync(owner, EditPath(_annaId));
+        var input = InputTag(html, "staff-photo-file");
+
+        PictureRules.LongestSide(PictureUse.Face).ShouldBe(640);
+        input.ShouldContain("data-shrink-picture=\"face\"");
+        input.ShouldContain($"data-shrink-max-bytes=\"{PictureRules.MaxBytes}\"");
+        input.ShouldContain($"data-shrink-side=\"{PictureRules.LongestSide(PictureUse.Face)}\"");
+        input.ShouldContain("data-shrink-status=\"staff-photo-shrunk\"");
+        input.ShouldContain("aria-describedby=\"staff-photo-hint staff-photo-shrunk\"");
+        input.ShouldContain("data-shrink-working=\"Making the photo smaller…\"");
+        input.ShouldContain("data-shrink-said=\"Photo made smaller: {0} → {1}.\"");
+        input.ShouldContain("data-shrink-kb=\"{0} KB\"");
+        input.ShouldContain("data-shrink-mb=\"{0} MB\"");
+        html.ShouldContain("<p id=\"staff-photo-shrunk\" role=\"status\"");
+        html.ShouldContain("<script type=\"module\" src=\"/js/shrink-picture.js");
+        html.ShouldContain("A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most 512 KB as it is sent.");
+
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        var form = await GetOkAsync(polish, EditPath(_ewaId));
+        var polishInput = InputTag(form, "staff-photo-file");
+        polishInput.ShouldContain("data-shrink-working=\"Zmniejszanie zdjęcia…\"");
+        polishInput.ShouldContain("data-shrink-said=\"Zdjęcie zmniejszone: {0} → {1}.\"");
+        form.ShouldContain("Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej 512 KB.");
     }
 
     [Fact]
@@ -461,6 +492,15 @@ public partial class StaffPhotoTests(SalonWebApplicationFactory factory) : IAsyn
         => AvatarPattern().Matches(html)
             .Select(m => m.Groups["src"].Success ? "photo:" + WebUtility.HtmlDecode(m.Groups["src"].Value) : "letter:" + m.Groups["letter"].Value)
             .ToList();
+
+    /// <summary>The whole start tag of the input with this id, its attribute values decoded (the host writes an arrow as &amp;#x2192;).</summary>
+    private static string InputTag(string html, string id)
+    {
+        var at = html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        at.ShouldBeGreaterThan(0, $"no element with id {id}");
+        var start = html.LastIndexOf("<input", at, StringComparison.Ordinal);
+        return WebUtility.HtmlDecode(html[start..(html.IndexOf('>', at) + 1)]);
+    }
 
     private static async Task<string> GetOkAsync(HttpClient client, string path)
     {

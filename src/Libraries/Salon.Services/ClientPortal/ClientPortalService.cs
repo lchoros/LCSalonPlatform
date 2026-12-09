@@ -81,15 +81,15 @@ internal sealed class ClientPortalService(
             CreatedAt = now,
             ExpiresAt = now.Plus(PhoneVerificationRules.Lifetime),
         };
-        db.PhoneVerifications.Add(pending);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
+        // Texted first, stored after (ADR 0120): a code the provider could not take leaves no row behind.
         var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Sms, tenant.Culture, BookingSmsTokens.Code(tenant.Name, code), cancellationToken).ConfigureAwait(false);
         if (known)
         {
-            await sms.SendAsync(new SmsMessage(number, rendered.Body), cancellationToken).ConfigureAwait(false);
+            await sms.SendCodeAsync(new SmsMessage(number, rendered.Body), tenant.Id, PhoneVerificationPurpose.ClientPortal, logger, cancellationToken).ConfigureAwait(false);
         }
 
+        db.PhoneVerifications.Add(pending);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Client portal verification {VerificationId} created for tenant {TenantId}; code handed to a provider: {Sent}", pending.Id, tenant.Id, known);
         return pending.Id;
     }

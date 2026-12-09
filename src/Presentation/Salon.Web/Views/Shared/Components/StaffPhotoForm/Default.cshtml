@@ -19,8 +19,10 @@
     <form method="post" action="@Model.UploadPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3" data-testid="staff-photo-form">
         <div class="space-y-1">
             <label for="staff-photo-file" class="field-label">@T["Staff.Photo.File"]</label>
-            <input id="staff-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="staff-photo-hint" class="block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-brand-edge file:bg-brand-mist file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-deep hover:file:border-brand-line hover:file:bg-brand-soft" data-testid="staff-photo-file" />
+            <input id="staff-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="staff-photo-hint staff-photo-shrunk" shrink-picture="Face" shrink-status="staff-photo-shrunk" class="block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-brand-edge file:bg-brand-mist file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-deep hover:file:border-brand-line hover:file:bg-brand-soft" data-testid="staff-photo-file" />
             <p id="staff-photo-hint" class="text-sm text-stone-500">@T.Format("Staff.Photo.FileHint", Model.MaxKilobytes)</p>
+            @* Says what the browser did with a large photo (ADR 0121); empty, and so hidden, until it did something. *@
+            <p id="staff-photo-shrunk" role="status" class="picture-shrunk" data-testid="staff-photo-shrunk"></p>
         </div>
         <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="staff-photo-upload">@T["Staff.Photo.Upload"]</button>
     </form>

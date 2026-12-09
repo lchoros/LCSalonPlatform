@@ -334,7 +334,7 @@
   "Settings.SalonPhotos.Lead": "Clients see them on your “About us” page in this order, up to {0}. Show the room, the chairs and the way in.",
   "Settings.SalonPhotos.None": "No photos yet. The page shows no photos until you add one.",
   "Settings.SalonPhotos.File": "Choose a photo",
-  "Settings.SalonPhotos.FileHint": "A JPEG, PNG or WebP picture of at most {0} KB. A landscape photo works best.",
+  "Settings.SalonPhotos.FileHint": "A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most {0} KB as it is sent. A landscape photo works best.",
   "Settings.SalonPhotos.Description": "What the photo shows",
   "Settings.SalonPhotos.DescriptionHint": "A few words for people who cannot see it, for example “The reception desk”. Up to {0} characters.",
   "Settings.SalonPhotos.Add": "Add photo",
