@@ -241,8 +241,7 @@ bars over the page with the system's own icons and needs nothing.
 - **After the owner's second feedback** (not black; then the reference picture) every dark picture changed and all 36 were replaced; a blue run
   was also looked at, not kept. A light run with that build matched the kept light set again (one level in 255 in 1
   to 28 pixels of `07` to `10` and `14`).
-- **After the owner's third feedback** (purple, not blue) every dark picture changed again and all 36 were replaced,
-  made with the build that also has whole days in the row of days (ADR 0129).
+- **After the owner's third feedback** (purple, not blue) every dark picture changed again and all 36 were replaced.
 
 ### The masked number on one line (ADR 0115, "Not done")
 
