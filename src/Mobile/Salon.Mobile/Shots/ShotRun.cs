@@ -9,10 +9,18 @@ namespace Salon.Mobile.Shots;
 /// (<see cref="ShotWalk"/>), saves a PNG of each screen and state into the folder and exits. Anything that throws, a
 /// step that waits too long, or a run that takes too long ends the app with exit code 1 and a line in
 /// <c>shots.log</c> in the folder, so a run never hangs. Debug builds only: none of this is in a Release build.
+/// With <c>--live</c> it walks the salon at the app's BaseAddress instead (a local web host, ADR 0118), as far as the
+/// real answers allow (<see cref="ShotWalk.RunLiveAsync"/>).
 /// </summary>
 internal static class ShotRun
 {
     public const string Argument = "--shots";
+
+    /// <summary>With <see cref="Argument"/>: walk the salon at BaseAddress (appsettings.Local.json) instead of the demo.</summary>
+    public const string LiveArgument = "--live";
+
+    /// <summary>With <see cref="LiveArgument"/>: the web host's log, to read the texted code from when Mailpit has none.</summary>
+    public const string SmsLogArgument = "--sms-log";
 
     /// <summary>The phone the pictures are of, in logical units (an iPhone 12 to 15).</summary>
     public const double PhoneWidth = 390;
@@ -21,8 +29,9 @@ internal static class ShotRun
 
     private const string LogName = "shots.log";
 
-    /// <summary>The whole walk; a watchdog on its own thread ends the app after this, even if the UI thread hangs.</summary>
-    private static readonly TimeSpan WholeRun = TimeSpan.FromMinutes(2);
+    /// <summary>The whole walk; a watchdog on its own thread ends the app after this, even if the UI thread hangs. A live
+    /// walk asks a real host, which is slower to answer the first time.</summary>
+    private static TimeSpan WholeRun => TimeSpan.FromMinutes(IsLive ? 4 : 2);
 
     private static readonly Lock Gate = new();
     private static int _ended;
@@ -32,6 +41,12 @@ internal static class ShotRun
     public static string? Folder { get; } = ReadFolder(Environment.GetCommandLineArgs());
 
     public static bool IsOn => Folder is not null;
+
+    /// <summary>A picture run against the real booking API at the app's BaseAddress (<c>--shots &lt;folder&gt; --live</c>).</summary>
+    public static bool IsLive => IsOn && Environment.GetCommandLineArgs().Any(a => string.Equals(a, LiveArgument, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The file after <c>--sms-log</c>, or null.</summary>
+    public static string? SmsLog => ReadValue(Environment.GetCommandLineArgs(), SmsLogArgument);
 
     /// <summary>How long each answer of the demo takes in a run: long enough to catch the "on its way" states.</summary>
     public static TimeSpan Latency { get; } = TimeSpan.FromMilliseconds(900);
@@ -67,7 +82,8 @@ internal static class ShotRun
             {
                 try
                 {
-                    var count = await new ShotWalk(window, Folder).RunAsync();
+                    var walk = new ShotWalk(window, Folder);
+                    var count = IsLive ? await walk.RunLiveAsync() : await walk.RunAsync();
                     End(0, $"Done: {count} pictures.");
                 }
                 catch (Exception ex)
@@ -128,9 +144,15 @@ internal static class ShotRun
 
     private static string? ReadFolder(string[] args)
     {
+        return ReadValue(args, Argument);
+    }
+
+    /// <summary>The full path after an argument, or null.</summary>
+    private static string? ReadValue(string[] args, string argument)
+    {
         for (var i = 0; i < args.Length - 1; i++)
         {
-            if (string.Equals(args[i], Argument, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(args[i], argument, StringComparison.OrdinalIgnoreCase))
             {
                 return Path.GetFullPath(args[i + 1]);
             }

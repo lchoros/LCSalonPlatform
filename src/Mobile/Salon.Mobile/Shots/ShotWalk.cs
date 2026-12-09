@@ -18,7 +18,7 @@ namespace Salon.Mobile.Shots;
 /// one service a visit (SalonAppOptions.SeveralServices off); with the switch on (<c>--several-services</c>) the walk also
 /// pictures "Add another service" and saves into a <c>several-services</c> folder inside the one named.
 /// </summary>
-internal sealed class ShotWalk(Window window, string folder)
+internal sealed partial class ShotWalk(Window window, string folder)
 {
     private static readonly TimeSpan StepLimit = TimeSpan.FromSeconds(20);
 
