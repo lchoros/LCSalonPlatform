@@ -78,8 +78,8 @@
                                             <Setter Property="StrokeDashArray" Value="4,3" />
                                         </DataTrigger>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource ChosenFill}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource ChosenEdge}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <VerticalStackLayout VerticalOptions="Center" Spacing="4">
@@ -185,8 +185,8 @@
                                     </Border.GestureRecognizers>
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource ChosenFill}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource ChosenEdge}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Label Text="{Binding LocalTime}" Style="{StaticResource Strong}" TextColor="{DynamicResource Ink}" HorizontalTextAlignment="Center" VerticalOptions="Center">
@@ -383,7 +383,7 @@
                                 <Border Style="{StaticResource Face}">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource ChosenFill}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Grid>

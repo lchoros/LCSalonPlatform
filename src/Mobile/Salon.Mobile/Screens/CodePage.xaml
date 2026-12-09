@@ -58,7 +58,7 @@
                                     <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
                                 </DataTrigger>
                                 <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{DynamicResource BrandStrong}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource ButtonFillBusy}" />
                                     <Setter Property="InputTransparent" Value="True" />
                                 </DataTrigger>
                             </Button.Triggers>

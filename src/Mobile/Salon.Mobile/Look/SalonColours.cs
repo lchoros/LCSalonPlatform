@@ -56,7 +56,7 @@ internal static class SalonColours
         }
 
 #if WINDOWS
-        WindowsTick.Colour((Color)resources[nameof(BrandPalette.OnBrand)]);
+        WindowsTick.Colour((Color)resources[nameof(BrandFills.TickMark)]);
 #endif
     }
 }

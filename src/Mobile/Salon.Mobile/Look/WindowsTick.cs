@@ -5,9 +5,9 @@ using WinBrush = Microsoft.UI.Xaml.Media.SolidColorBrush;
 namespace Salon.Mobile.Look;
 
 /// <summary>
-/// The tick inside a ticked box on Windows takes <c>OnBrand</c>, as words on a button do (ADR 0127). MAUI colours the
-/// box with the brand but leaves WinUI's own tick, which stays near-white: fine on the purple, 2.3 to 1 on the pale
-/// purple of the dark page. One brush for every box, recoloured with the rest of the app's colours.
+/// The tick inside a ticked box on Windows takes <c>TickMark</c> (ADR 0127): white on the purple, the deep tint on the
+/// dark page's lavender box. MAUI colours the box with the brand but leaves WinUI's own tick, which stays near-white:
+/// 2.3 to 1 on the lavender. One brush for every box, recoloured with the rest of the app's colours.
 /// </summary>
 internal static class WindowsTick
 {
