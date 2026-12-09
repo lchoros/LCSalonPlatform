@@ -115,12 +115,17 @@ public partial class CalendarE2ETests(KestrelAppFixture app) : IClassFixture<Kes
             (await page.GetByTestId("move-step").IsVisibleAsync()).ShouldBeTrue();
 
             // The visit's own day usually has free times; if not (a full day, the notice rule), the next days within a week do.
+            // A day with only a few times left is passed over as well: run late in the afternoon, the first free time is
+            // near closing, and the drag an hour down further on would end below the last hour of the grid, where a drop
+            // posts nothing and no answer comes. Eight start times a quarter of an hour apart leave that hour.
+            const int roomForTheDrag = 8;
             var slots = page.GetByTestId("move-slot");
             var today = SystemClock.Instance.GetCurrentInstant().InZone(London).Date;
-            for (var offset = 1; offset <= 7 && await slots.CountAsync() == 0; offset++)
+            for (var offset = 1; offset <= 7 && await slots.CountAsync() < roomForTheDrag; offset++)
             {
-                await page.GetByTestId("move-date").FillAsync(LocalDatePattern.Iso.Format(today.PlusDays(offset))); // the change submits the form (auto-submit.js)
-                await page.ReachAsync($"**/admin/appointments/calendar/{appointmentId}?*date=*");
+                var later = LocalDatePattern.Iso.Format(today.PlusDays(offset));
+                await page.GetByTestId("move-date").FillAsync(later); // the change submits the form (auto-submit.js)
+                await page.ReachAsync($"**/admin/appointments/calendar/{appointmentId}?*date={later}*");
             }
 
             (await slots.CountAsync()).ShouldBeGreaterThanOrEqualTo(1, "no free time to move the visit to within a week");

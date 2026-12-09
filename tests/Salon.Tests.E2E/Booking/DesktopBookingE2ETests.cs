@@ -111,6 +111,13 @@ public class DesktopBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
         await page.ReachAsync(url => url.Contains("staff=any", StringComparison.Ordinal));
         await Assertions.Expect(page.GetByTestId("staff-option").First).ToBeHiddenAsync();
 
+        // The booking goes on a later day, which is open from its first hour. Run late in the afternoon, the day shown
+        // first has only its last times left, and the longer visit of two services further on would find none there.
+        var laterDay = page.Locator("[data-testid='day'][data-has-slots='true']:not([aria-current])").First;
+        var laterDayAddress = (await laterDay.GetAttributeAsync("href")).ShouldNotBeNull();
+        await laterDay.ClickAsync();
+        await Assertions.Expect(page.Locator($"[data-testid='day'][aria-current='date'][href='{laterDayAddress}']")).ToHaveCountAsync(1);
+
         // A tapped time leaves the days and the times as they are on a desk too: the card is one element of the page,
         // and only it and the mark on the time change.
         await page.EvaluateAsync("() => { document.querySelector('.day-strip').dataset.kept = 'yes'; document.querySelector('.vt-times').dataset.kept = 'yes'; }");
