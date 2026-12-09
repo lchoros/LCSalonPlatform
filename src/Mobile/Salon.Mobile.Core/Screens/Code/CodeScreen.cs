@@ -115,7 +115,16 @@ public sealed class CodeScreen : ObservableObject
             Message = null;
         }
 
-        SentText = Text.Format(TextKeys.CodeSent, _session.MaskedPhone ?? string.Empty);
+        SentText = Text.Format(TextKeys.CodeSent, OnOneLine(_session.MaskedPhone));
+    }
+
+    /// <summary>
+    /// The masked number as the server sent it, its spaces made non-breaking so it never splits across two lines at a
+    /// large text size ("•••• •••" on one, "123." on the next; ADR 0127).
+    /// </summary>
+    private static string OnOneLine(string? maskedPhone)
+    {
+        return (maskedPhone ?? string.Empty).Replace(' ', '\u00A0');
     }
 
     public async Task VerifyAsync()

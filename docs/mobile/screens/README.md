@@ -53,6 +53,29 @@ start nothing is remembered yet and the salon has not answered.
 | `colours/sage/16-time-who-with.png` | The faces' rings and the chosen face |
 | `colours/sage/24-done.png` | The tick, Manage this booking, Book another appointment |
 
+## On a phone set to dark (`dark/`)
+
+Since ADR 0127 the app follows the phone's light or dark setting, and changes while it is open when the phone switches.
+`dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is not black but a
+deep, quiet purple-slate: the structure of a dark look the owner chose (cards a little lighter, fields, chips and
+tiles a step lighter again, thin quiet edges) in the purple's hue at low saturation, with off-white words of the same
+faint cast. It is the same for every salon colour. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
+words; the chosen day, time, face and chip are one look, a deep purple with a two-wide lavender edge and near-white
+words; links, rings, the Book tag, the mark under a day with free times and other small marks are lavender. In both
+settings that mark is the salon's colour, not green (ADR 0127); the light set is otherwise unchanged.
+
+| Picture | What it shows |
+|---|---|
+| `dark/01-services-offline.png` … `dark/24-done.png` | Every screen and state of the list above, dark |
+| `dark/19-details-filled.png` | The ticked box (lavender, small) with a deep purple tick on Windows, and the matt Continue now allowed |
+| `dark/15-time-chosen.png`, `dark/16-time-who-with.png` | The chosen day, time and face: deep purple with a lavender edge, not a pale block |
+| `dark/11-time.png` | Continue waiting (slate, grey words), beside the matt ready Continue of `dark/15-time-chosen.png` |
+| `dark/large-text/03-services.png`, `15-time-chosen.png`, `18-details-errors.png`, `22-code.png` | Dark with every word 1.3 times larger |
+| `dark/colours/sage/03-services.png`, `15-time-chosen.png`, `16-time-who-with.png`, `24-done.png` | Dark, the demo salon in sage: matt grey-green buttons with near-white words, chosen things deep green with a pale sage edge |
+| `dark/colours/charcoal/…` (the same four) | Dark in charcoal, the hard one: mid-grey buttons (3.5 to 1 on the page, so no extra edge was needed); the chosen chip, day, time and face a mid grey, lighter than the tiles, with a light grey edge |
+
+`large-text/22-code.png` above was made again for ADR 0127: the masked number "•••• ••• 123" now stays on one line.
+
 ## Against a real booking API (`live/`)
 
 The same app walking the real `/api/v1/booking` of a local web host in Development, on the seeded demo salon
@@ -93,6 +116,10 @@ pictures) and saves them into a `several-services` folder inside the one named. 
 Add `--colour <name>` (`lavender`, `sage`, `blue`, `rose`, `charcoal`) to have the demo salon answer with that button
 colour; the `colours/sage/` set is five pictures of `--shots shots-sage --colour sage`. A picture run never remembers a
 colour, so a run without `--colour` is always the purple.
+
+A run is always light, whatever the desk is set to. Add `--dark` for the phone set to dark (ADR 0127); it combines with
+`--large-text`, `--colour <name>` and `--live`. The `dark/` set is `--shots shots-dark --dark`; `dark/large-text/` is
+four of `--dark --large-text`; `dark/colours/<name>/` four of `--dark --colour <name>`.
 
 The `live/` set comes from `--shots <folder> --live` against a local web host: see `docs/mobile/RUNNING.md`, "Pictures
 against your local web host".

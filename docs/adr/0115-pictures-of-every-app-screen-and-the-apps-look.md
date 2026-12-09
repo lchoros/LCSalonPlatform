@@ -94,5 +94,5 @@ manner, not their every pixel.
 - **The details card does not say who with**, where the web's does ("With Anyone available"). The screen model has
   no such line; adding it is a small feature, not a look change.
 - **The masked number in "We've texted a 6-digit code to •••• ••• 123"** can break across lines at large text sizes;
-  non-breaking spaces would change a sentence a test checks.
+  non-breaking spaces would change a sentence a test checks. Done in ADR 0127.
 - The step count ("Step 2 of 3") the web shows on a phone, and the "Change service" link on the time card.

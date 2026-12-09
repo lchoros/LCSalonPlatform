@@ -164,6 +164,7 @@ public static class MauiProgram
 
 #if WINDOWS
         CheckBoxHandler.Mapper.AppendToMapping("SquareTick", (handler, _) => handler.PlatformView.MinWidth = 0);
+        CheckBoxHandler.Mapper.PrependToMapping(nameof(ICheckBox.Foreground), (handler, _) => WindowsTick.Wear(handler.PlatformView));
 #endif
     }
 }

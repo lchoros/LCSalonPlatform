@@ -14,7 +14,8 @@ namespace Salon.Mobile.Core.Look;
 /// <param name="BrandSoft">Filled chips and circles (a chosen chip, the letter's circle, the tick's circle).</param>
 /// <param name="BrandMist">The wash behind a row's opened options.</param>
 /// <param name="BrandPale">Words as pale as they go on the page and still read.</param>
-/// <param name="OnBrand">Words and marks on a <paramref name="Brand"/> fill (white in every colour on offer).</param>
+/// <param name="OnBrand">Words and marks on a filled button or a chosen day, time or face (white in every colour on offer,
+/// on the colour itself; slate-50 on the dark page, on its <see cref="BrandFills"/>, ADR 0127).</param>
 public sealed record BrandPalette(
     string Name,
     string Brand,

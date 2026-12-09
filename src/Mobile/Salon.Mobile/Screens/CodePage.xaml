@@ -18,7 +18,7 @@
         <Grid RowDefinitions="Auto,*">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <!-- The title may take two lines (it is long in Polish): the arrow stays level with its first line. -->
-                <p:IconButton x:Name="BackButton" VerticalOptions="Start" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
+                <p:IconButton x:Name="BackButton" VerticalOptions="Start" Icon="{StaticResource IconBack}" Color="{DynamicResource Ink}" Description="{l:AppWord Back}" />
                 <Label Grid.Column="1" Margin="4,7,0,0" Text="{l:Word Code.Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
             </Grid>
 
@@ -31,7 +31,7 @@
                         <Border Style="{StaticResource Field}" MinimumHeightRequest="60">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding CodeError, Converter={StaticResource HasValue}}" Value="True">
-                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
                             <Entry
@@ -54,11 +54,11 @@
                         <Button Text="{l:Word Code.Submit}" Command="{Binding VerifyCommand}">
                             <Button.Triggers>
                                 <DataTrigger TargetType="Button" Binding="{Binding CanVerify}" Value="False">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
-                                    <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource WaitingFill}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
                                 </DataTrigger>
                                 <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{DynamicResource BrandStrong}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource ButtonFillBusy}" />
                                     <Setter Property="InputTransparent" Value="True" />
                                 </DataTrigger>
                             </Button.Triggers>
@@ -72,8 +72,8 @@
         <!-- A passing message at the top: offline, too many codes, something unexpected. -->
         <Border Style="{StaticResource Problem}" Margin="16,60,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <Label Text="{Binding Message}" TextColor="{DynamicResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{DynamicResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
     </Grid>

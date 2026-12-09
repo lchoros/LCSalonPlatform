@@ -3,7 +3,8 @@
      never black and bold. No bundled fonts: each platform's own sans-serif, with its medium face where there is one.
 
      One type scale: Title 22 (every page's heading, the sheets' too), Heading 17, Strong and Body 15 (names, values,
-     sentences), FieldLabel and Muted 14, Small 13 (lengths, hints, captions), FieldError 13. One spacing rhythm: 16 at
+     sentences), FieldLabel, Muted and a service row's name and price 14 (ADR 0134), Small 13 (lengths, hints, captions),
+     FieldError 13, and 12 for marks (a circle's letter, a chip's count). One spacing rhythm: 16 at
      the page's edges and between blocks, 12 inside a block, 6 between a label and its field. One set of corners: 10 on
      things pressed or typed into (buttons, fields, times), 14 on cards and day tiles, round for chips and faces.
      Every control a finger presses is at least 44 high; a row that books is pressed as a whole. -->
@@ -24,6 +25,15 @@
     <x:Double x:Key="TapSize">44</x:Double>
     <x:Double x:Key="FaceSize">72</x:Double>
 
+    <!-- The type scale's steps by name (Salon.Mobile.Core/Look/TypeScale.cs holds the same values; a test keeps them
+         together). A page that needs a size of its own names a step, never a number (ADR 0134). -->
+    <x:Double x:Key="TextTitle">22</x:Double>
+    <x:Double x:Key="TextHeading">17</x:Double>
+    <x:Double x:Key="TextBody">15</x:Double>
+    <x:Double x:Key="TextLabel">14</x:Double>
+    <x:Double x:Key="TextSmall">13</x:Double>
+    <x:Double x:Key="TextMark">12</x:Double>
+
     <!-- Icons: 24 x 24 strokes, drawn here (no icon font, no third-party artwork). -->
     <PathGeometry x:Key="IconChevronLeft" Figures="M15,18 L9,12 L15,6" />
     <PathGeometry x:Key="IconChevronRight" Figures="M9,18 L15,12 L9,6" />
@@ -38,15 +48,15 @@
 
     <!-- Pages -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
-        <Setter Property="BackgroundColor" Value="{StaticResource Page}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Page}" />
         <Setter Property="Shell.NavBarIsVisible" Value="False" />
         <Setter Property="Padding" Value="0" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Page}" />
+        <Setter Property="Shell.BackgroundColor" Value="{DynamicResource Page}" />
         <Setter Property="Shell.ForegroundColor" Value="{DynamicResource Brand}" />
-        <Setter Property="Shell.TitleColor" Value="{StaticResource Ink}" />
+        <Setter Property="Shell.TitleColor" Value="{DynamicResource Ink}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
         <Setter Property="Shell.FlyoutBehavior" Value="Disabled" />
         <Setter Property="Shell.TabBarIsVisible" Value="False" />
@@ -61,7 +71,7 @@
 
     <!-- Text -->
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="FontSize" Value="15" />
     </Style>
 
@@ -69,7 +79,7 @@
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level1" />
     </Style>
@@ -78,7 +88,7 @@
         <Setter Property="FontSize" Value="17" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
     </Style>
 
@@ -86,40 +96,72 @@
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
     </Style>
 
+    <!-- A service row's name and price (ADR 0134, the web's .service-rows): the same size and weight, a step under a
+         sentence, so the price does not out-shout the name. A long name takes two lines and ends in "…". The price
+         and the length sit at the right in a column no wider than RowFigures says, so at a large text size a long
+         price breaks at its space ("£55.00 –" over "£147.00", "from" over "£38.00") instead of squeezing the name. -->
     <Style x:Key="RowName" TargetType="Label" BasedOn="{StaticResource Strong}">
-        <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
+        <Setter Property="MaxLines" Value="2" />
+        <Setter Property="LineBreakMode" Value="TailTruncation" />
+    </Style>
+
+    <Style x:Key="RowPrice" TargetType="Label" BasedOn="{StaticResource Strong}">
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
         <Setter Property="LineBreakMode" Value="WordWrap" />
+        <Setter Property="HorizontalTextAlignment" Value="End" />
+    </Style>
+
+    <Style x:Key="RowFigures" TargetType="VerticalStackLayout">
+        <Setter Property="MaximumWidthRequest" Value="128" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+
+    <!-- A filter chip's words and its count. -->
+    <Style x:Key="ChipLabel" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource TextLabel}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="ChipCount" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource TextMark}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+        <Setter Property="TextColor" Value="{DynamicResource CountInk}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
     </Style>
 
     <Style x:Key="Small" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{StaticResource MutedInk}" />
+        <Setter Property="TextColor" Value="{DynamicResource MutedInk}" />
     </Style>
 
     <Style x:Key="Body" TargetType="Label">
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
         <Setter Property="LineHeight" Value="1.3" />
     </Style>
 
     <Style x:Key="Muted" TargetType="Label" BasedOn="{StaticResource Body}">
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="TextColor" Value="{StaticResource MutedInk}" />
+        <Setter Property="TextColor" Value="{DynamicResource MutedInk}" />
     </Style>
 
     <Style x:Key="FieldLabel" TargetType="Label">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
     </Style>
 
     <Style x:Key="FieldError" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor" Value="{DynamicResource Danger}" />
     </Style>
 
     <Style x:Key="LinkLabel" TargetType="Label">
@@ -135,7 +177,7 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="TextColor" Value="{DynamicResource InkSoft}" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
         <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="MaxLines" Value="3" />
@@ -147,7 +189,7 @@
 
     <!-- Buttons: one solid purple thing to press per screen; the rest are outlines or links (ADR 0080). -->
     <Style TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource ButtonFill}" />
         <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
@@ -164,8 +206,8 @@
                     <VisualState x:Name="Normal" />
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters>
-                            <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
-                            <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
+                            <Setter Property="BackgroundColor" Value="{DynamicResource WaitingFill}" />
+                            <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -177,12 +219,12 @@
     <!-- Continue before it is allowed: grey with readable words, yet still tappable so the screen can say what is
          missing. -->
     <Style x:Key="Waiting" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
-        <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource WaitingFill}" />
+        <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
     </Style>
 
     <Style x:Key="Outline" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
         <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="BorderColor" Value="{DynamicResource BrandEdge}" />
         <Setter Property="BorderWidth" Value="1" />
@@ -199,7 +241,7 @@
 
     <!-- A small white button inside a card ("Change" who with), as the web's: 36 to the eye, 44 to the finger. -->
     <Style x:Key="SmallOutline" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
         <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="BorderColor" Value="{DynamicResource BrandEdge}" />
         <Setter Property="BorderWidth" Value="1" />
@@ -213,12 +255,12 @@
     <!-- "Book" at the right of a row: a word in a pale pill, not a button of its own. The row around it is what is
          pressed, as on the web (.row-book), so the pill can stay small and the target stays large. -->
     <Style x:Key="BookTag" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
         <Setter Property="Stroke" Value="{DynamicResource BrandLine}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="Padding" Value="12,2" />
+        <Setter Property="MinimumHeightRequest" Value="32" />
         <Setter Property="MinimumWidthRequest" Value="56" />
         <Setter Property="VerticalOptions" Value="Center" />
         <Setter Property="InputTransparent" Value="True" />
@@ -235,16 +277,16 @@
 
     <!-- Fields -->
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource Faint}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Faint}" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapSize}" />
     </Style>
 
     <Style x:Key="Field" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="Stroke" Value="{StaticResource LineStrong}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource LineStrong}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Padding" Value="8,2" />
@@ -282,7 +324,7 @@
 
     <!-- A page's own state over its content: loading, or what went wrong and Try again. -->
     <Style x:Key="StatePanel" TargetType="VerticalStackLayout">
-        <Setter Property="BackgroundColor" Value="{StaticResource Page}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Page}" />
         <Setter Property="Padding" Value="32,0" />
         <Setter Property="Spacing" Value="16" />
         <Setter Property="VerticalOptions" Value="Center" />
@@ -290,7 +332,7 @@
 
     <!-- Shapes -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource CardFill}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource CardFill}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Padding" Value="16" />
@@ -298,24 +340,24 @@
 
     <!-- A white card with a hairline, for something to read or tick among fields (the web's bordered boxes). -->
     <Style x:Key="WhiteCard" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="Stroke" Value="{StaticResource Line}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource Line}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Padding" Value="12" />
     </Style>
 
     <Style x:Key="Problem" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
-        <Setter Property="Stroke" Value="{StaticResource DangerEdge}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource DangerSoft}" />
+        <Setter Property="Stroke" Value="{DynamicResource DangerEdge}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Padding" Value="12,4" />
     </Style>
 
     <Style x:Key="Chip" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="Stroke" Value="{StaticResource LineStrong}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource LineStrong}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 22" />
         <Setter Property="Padding" Value="16,0" />
@@ -346,7 +388,7 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource CountInk}" />
+        <Setter Property="TextColor" Value="{DynamicResource CountInk}" />
         <Setter Property="TextTransform" Value="Uppercase" />
         <Setter Property="CharacterSpacing" Value="0.5" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
@@ -354,7 +396,7 @@
 
     <Style x:Key="Rule" TargetType="BoxView">
         <Setter Property="HeightRequest" Value="1" />
-        <Setter Property="Color" Value="{StaticResource Line}" />
+        <Setter Property="Color" Value="{DynamicResource Line}" />
     </Style>
 
     <!-- A face to tap: a brand ring with a photo, an initial or the people icon inside. -->
@@ -365,19 +407,19 @@
         <Setter Property="StrokeShape" Value="Ellipse" />
         <Setter Property="StrokeThickness" Value="2" />
         <Setter Property="Stroke" Value="{DynamicResource Brand}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
     </Style>
 
     <!-- The bar fixed at the bottom of a step: a hairline over it, the one solid button in it. -->
     <Style x:Key="Footer" TargetType="Grid">
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
         <Setter Property="Padding" Value="16,12,16,16" />
         <Setter Property="RowSpacing" Value="12" />
     </Style>
 
     <!-- A full-screen sheet over the page (who with, a service's description): solid, never a veil. -->
     <Style x:Key="Sheet" TargetType="Grid">
-        <Setter Property="BackgroundColor" Value="{StaticResource Page}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Page}" />
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
