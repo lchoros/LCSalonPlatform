@@ -13,9 +13,22 @@ public class CodeScreenTests
     {
         var (_, screen) = await LoadedAsync();
 
-        screen.SentText.ShouldBe("We've texted a 6-digit code to +44 •••• ••• 789. It is valid for 10 minutes.");
+        // The number is held together by non-breaking spaces (ADR 0127), so it never breaks across two lines.
+        screen.SentText.ShouldBe("We've texted a 6-digit code to +44\u00A0••••\u00A0•••\u00A0789. It is valid for 10 minutes.");
         screen.Code.ShouldBeEmpty();
         screen.CanVerify.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("+44 •••• ••• 789", "+44\u00A0••••\u00A0•••\u00A0789")]
+    [InlineData("+44•••••••789", "+44•••••••789")]
+    public async Task The_masked_number_is_kept_on_one_line_and_otherwise_as_the_server_sent_it(string sent, string shown)
+    {
+        var app = new Harness();
+        app.Api.OnStart = _ => ApiResult.Ok(new StartBookingResponse(Sample.VerificationId, null, sent));
+        var (_, screen) = await LoadedAsync(app);
+
+        screen.SentText.ShouldBe($"We've texted a 6-digit code to {shown}. It is valid for 10 minutes.");
     }
 
     [Fact]
@@ -239,9 +252,9 @@ public class CodeScreenTests
         screen.Code.ShouldBeEmpty();
     }
 
-    private static async Task<(Harness App, CodeScreen Screen)> LoadedAsync()
+    private static async Task<(Harness App, CodeScreen Screen)> LoadedAsync(Harness? harness = null)
     {
-        var app = new Harness();
+        var app = harness ?? new Harness();
         await app.ReadyForDetailsAsync();
         var details = app.DetailsScreen();
         await details.LoadAsync();
