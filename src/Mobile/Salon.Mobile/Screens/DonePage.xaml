@@ -13,8 +13,8 @@
     <Grid>
         <ScrollView>
             <VerticalStackLayout Padding="16,48,16,32" Spacing="16" IsVisible="{Binding HasVisit}">
-                <Border WidthRequest="72" HeightRequest="72" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
-                    <Path Data="{StaticResource IconCheck}" Stroke="{StaticResource Brand}" StrokeThickness="2.5" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.5" HorizontalOptions="Center" VerticalOptions="Center" />
+                <Border WidthRequest="72" HeightRequest="72" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{DynamicResource BrandSoft}">
+                    <Path Data="{StaticResource IconCheck}" Stroke="{DynamicResource Brand}" StrokeThickness="2.5" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.5" HorizontalOptions="Center" VerticalOptions="Center" />
                 </Border>
                 <VerticalStackLayout Spacing="6">
                     <Label Text="{l:Word Done.Title}" Style="{StaticResource Title}" HorizontalTextAlignment="Center" />

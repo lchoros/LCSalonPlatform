@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- The app's colours in one place. The brand and its shades are the web's own (Salon.Web/Styles/app.css, @theme,
-     ADR 0080); the greys are Tailwind's slate and stone that the booking pages use. Light theme only for now. -->
+     ADR 0080); the greys are Tailwind's slate and stone that the booking pages use. Light theme only for now.
+
+     The Brand* keys and OnBrand are the purple every app starts in. Once the salon has answered, Look/SalonColours.cs
+     puts the salon's own button colour over them (ADR 0122; the shades are Salon.Mobile.Core/Look/BrandPalettes.cs), so
+     every page and style names them as {DynamicResource ...}, never {StaticResource ...}. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
@@ -13,6 +17,9 @@
     <Color x:Key="BrandEdge">#C6C1F9</Color>
     <Color x:Key="BrandSoft">#E7E5FD</Color>
     <Color x:Key="BrandMist">#F4F3FE</Color>
+    <Color x:Key="BrandPale">#6D5CE8</Color>
+    <!-- Words and marks on a Brand fill (a button, the chosen day, time and face). -->
+    <Color x:Key="OnBrand">#FFFFFF</Color>
 
     <Color x:Key="White">#FFFFFF</Color>
     <!-- The booking pages sit on stone-50, with white fields and cards on it (the web's body and .field). -->
@@ -40,7 +47,6 @@
     <Color x:Key="DangerEdge">#FCA5A5</Color>
     <Color x:Key="DangerStrike">#EF4444</Color>
 
-    <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource Brand}" />
     <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}" />
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardFill}" />
     <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}" />

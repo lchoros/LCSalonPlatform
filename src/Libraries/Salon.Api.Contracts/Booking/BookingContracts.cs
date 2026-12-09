@@ -26,7 +26,12 @@ public static class BookingApi
 /// <summary>The salon the host belongs to, as far as booking needs to know it.</summary>
 /// <param name="SeveralServices">Whether a booking may hold more than one service here (ADR 0095).</param>
 /// <param name="MaxServices">The most services one booking may hold.</param>
-public sealed record SalonInfo(string Name, string Culture, string Currency, string TimeZoneId, bool SeveralServices, int MaxServices);
+/// <param name="ButtonColour">
+/// The colour the salon gave its buttons on the web (ADR 0105), by name: "purple", "lavender", "sage", "blue", "rose" or
+/// "charcoal"; "purple" for a salon that never chose. The shades are the app's own copy of the web's, so a name the app
+/// does not know reads as purple. Added by ADR 0122: a server from before it does not send it (null).
+/// </param>
+public sealed record SalonInfo(string Name, string Culture, string Currency, string TimeZoneId, bool SeveralServices, int MaxServices, string? ButtonColour = null);
 
 /// <summary>One bookable service. Options of one service share <see cref="VariantGroup"/> and differ by <see cref="VariantLabel"/>.</summary>
 /// <param name="PriceIsFrom">The people who offer it charge differently; <see cref="Price"/> is the lowest.</param>

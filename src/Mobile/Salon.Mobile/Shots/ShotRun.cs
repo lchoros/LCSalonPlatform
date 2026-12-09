@@ -45,8 +45,14 @@ internal static class ShotRun
     /// <summary>A picture run against the real booking API at the app's BaseAddress (<c>--shots &lt;folder&gt; --live</c>).</summary>
     public static bool IsLive => IsOn && Environment.GetCommandLineArgs().Any(a => string.Equals(a, LiveArgument, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>With <see cref="Argument"/>: the demo salon answers with this button colour ("sage"), for a set of pictures in it (ADR 0122).</summary>
+    public const string ColourArgument = "--colour";
+
     /// <summary>The file after <c>--sms-log</c>, or null.</summary>
     public static string? SmsLog => ReadValue(Environment.GetCommandLineArgs(), SmsLogArgument);
+
+    /// <summary>The colour after <c>--colour</c>, or null: the demo's own purple.</summary>
+    public static string? Colour => ReadWord(Environment.GetCommandLineArgs(), ColourArgument);
 
     /// <summary>How long each answer of the demo takes in a run: long enough to catch the "on its way" states.</summary>
     public static TimeSpan Latency { get; } = TimeSpan.FromMilliseconds(900);
@@ -150,11 +156,17 @@ internal static class ShotRun
     /// <summary>The full path after an argument, or null.</summary>
     private static string? ReadValue(string[] args, string argument)
     {
+        return ReadWord(args, argument) is { } value ? Path.GetFullPath(value) : null;
+    }
+
+    /// <summary>The word after an argument, as typed, or null.</summary>
+    private static string? ReadWord(string[] args, string argument)
+    {
         for (var i = 0; i < args.Length - 1; i++)
         {
             if (string.Equals(args[i], argument, StringComparison.OrdinalIgnoreCase))
             {
-                return Path.GetFullPath(args[i + 1]);
+                return args[i + 1];
             }
         }
 

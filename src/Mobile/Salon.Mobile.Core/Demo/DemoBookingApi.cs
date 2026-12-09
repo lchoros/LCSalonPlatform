@@ -57,7 +57,7 @@ public sealed class DemoBookingApi : IBookingApi
         _zone = TimeZoneInfo.TryFindSystemTimeZoneById(Salon.TimeZoneId, out var zone) ? zone : TimeZoneInfo.Utc;
     }
 
-    public static SalonInfo Salon { get; } = new("Studio Lumen", "en-GB", "GBP", "Europe/London", SeveralServices: true, MaxServices: 3);
+    public static SalonInfo Salon { get; } = new("Studio Lumen", "en-GB", "GBP", "Europe/London", SeveralServices: true, MaxServices: 3, ButtonColour: "purple");
 
     public static StaffItem Anna { get; } = new(new Guid("0193a0c0-0000-7000-8000-000000000001"), "Anna Kowalska", null);
 

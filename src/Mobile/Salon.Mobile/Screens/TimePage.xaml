@@ -25,8 +25,8 @@
                 <p:IconButton
                     Grid.Column="1"
                     Icon="{StaticResource IconChevronLeft}"
-                    Color="{StaticResource Brand}"
-                    Ring="{StaticResource BrandEdge}"
+                    Color="{DynamicResource Brand}"
+                    Ring="{DynamicResource BrandEdge}"
                     Disc="{StaticResource White}"
                     Description="{l:Word Time.Earlier}"
                     Command="{Binding EarlierCommand}"
@@ -34,8 +34,8 @@
                 <p:IconButton
                     Grid.Column="2"
                     Icon="{StaticResource IconChevronRight}"
-                    Color="{StaticResource Brand}"
-                    Ring="{StaticResource BrandEdge}"
+                    Color="{DynamicResource Brand}"
+                    Ring="{DynamicResource BrandEdge}"
                     Disc="{StaticResource White}"
                     Description="{l:Word Time.Later}"
                     Command="{Binding LaterCommand}"
@@ -65,7 +65,7 @@
                                     HeightRequest="72"
                                     StrokeShape="RoundRectangle 14"
                                     StrokeThickness="1"
-                                    Stroke="{StaticResource BrandEdge}"
+                                    Stroke="{DynamicResource BrandEdge}"
                                     BackgroundColor="{StaticResource White}">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer
@@ -78,15 +78,15 @@
                                             <Setter Property="StrokeDashArray" Value="4,3" />
                                         </DataTrigger>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
-                                            <Setter Property="Stroke" Value="{StaticResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Brand}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <VerticalStackLayout VerticalOptions="Center" Spacing="4">
                                         <Label Text="{Binding WeekdayText}" FontSize="13" TextColor="{StaticResource MutedInk}" HorizontalTextAlignment="Center">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                    <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
@@ -97,7 +97,7 @@
                                                         <Setter Property="TextColor" Value="{StaticResource MutedInk}" />
                                                     </DataTrigger>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                        <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
                                                     </DataTrigger>
                                                 </Label.Triggers>
                                             </Label>
@@ -108,7 +108,7 @@
                                         <BoxView WidthRequest="20" HeightRequest="4" CornerRadius="2" Color="{StaticResource Free}" HorizontalOptions="Center">
                                             <BoxView.Triggers>
                                                 <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="Color" Value="{StaticResource White}" />
+                                                    <Setter Property="Color" Value="{DynamicResource OnBrand}" />
                                                 </DataTrigger>
                                                 <DataTrigger TargetType="BoxView" Binding="{Binding HasTimes}" Value="False">
                                                     <Setter Property="Color" Value="Transparent" />
@@ -185,14 +185,14 @@
                                     </Border.GestureRecognizers>
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
-                                            <Setter Property="Stroke" Value="{StaticResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Brand}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Label Text="{Binding LocalTime}" Style="{StaticResource Strong}" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center" VerticalOptions="Center">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
-                                                <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
                                             </DataTrigger>
                                         </Label.Triggers>
                                     </Label>
@@ -235,10 +235,10 @@
                                                 </Border.Triggers>
                                                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
                                                     <Label Text="{l:Word Time.Staff}" Style="{StaticResource Small}" FontSize="14" VerticalOptions="Center" />
-                                                    <Border Grid.Column="1" WidthRequest="32" HeightRequest="32" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}" VerticalOptions="Center" IsVisible="{Binding StaffRequired, Converter={StaticResource Not}}">
+                                                    <Border Grid.Column="1" WidthRequest="32" HeightRequest="32" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{DynamicResource BrandSoft}" VerticalOptions="Center" IsVisible="{Binding StaffRequired, Converter={StaticResource Not}}">
                                                         <Grid>
-                                                            <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="Uniform" Margin="7" IsVisible="{Binding StaffIsPerson, Converter={StaticResource Not}}" />
-                                                            <Label Text="{Binding StaffText, Converter={StaticResource Initials}}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding StaffIsPerson}" />
+                                                            <Path Data="{StaticResource IconPeople}" Stroke="{DynamicResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="Uniform" Margin="7" IsVisible="{Binding StaffIsPerson, Converter={StaticResource Not}}" />
+                                                            <Label Text="{Binding StaffText, Converter={StaticResource Initials}}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{DynamicResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding StaffIsPerson}" />
                                                             <Image Source="{Binding StaffPhotoUrl}" Aspect="AspectFill" IsVisible="{Binding StaffPhotoUrl, Converter={StaticResource HasValue}}" />
                                                         </Grid>
                                                     </Border>
@@ -342,8 +342,8 @@
 
         <!-- The first answer never came: say why, and try again. -->
         <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding HasError}">
-            <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
-                <Path Data="{StaticResource IconOffline}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.3" HorizontalOptions="Center" VerticalOptions="Center" />
+            <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{DynamicResource BrandSoft}">
+                <Path Data="{StaticResource IconOffline}" Stroke="{DynamicResource Brand}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.3" HorizontalOptions="Center" VerticalOptions="Center" />
             </Border>
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
             <Button HorizontalOptions="Fill" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
@@ -383,21 +383,21 @@
                                 <Border Style="{StaticResource Face}">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Grid>
-                                        <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="22" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}">
+                                        <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="22" TextColor="{DynamicResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
-                                                    <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                    <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
-                                        <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.3" IsVisible="{Binding IsAnyone}">
+                                        <Path Data="{StaticResource IconPeople}" Stroke="{DynamicResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.3" IsVisible="{Binding IsAnyone}">
                                             <Path.Triggers>
                                                 <DataTrigger TargetType="Path" Binding="{Binding IsChosen}" Value="True">
-                                                    <Setter Property="Stroke" Value="{StaticResource White}" />
+                                                    <Setter Property="Stroke" Value="{DynamicResource OnBrand}" />
                                                 </DataTrigger>
                                             </Path.Triggers>
                                         </Path>
@@ -407,7 +407,7 @@
                                 <Label Text="{Binding Name}" Style="{StaticResource FaceName}">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
-                                            <Setter Property="TextColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="TextColor" Value="{DynamicResource Brand}" />
                                         </DataTrigger>
                                     </Label.Triggers>
                                 </Label>

@@ -15,6 +15,11 @@ this page says how they are used. Three lanes build against it at once: the API 
 - **The server decides**, the app shows. Prices, durations, who is free, whether Continue is allowed: all come back in
   the answers. The app holds only what the client chose (`VisitPartRequest` list, the day, the tapped time).
 - **Refusals** are `ApiProblem` with status 400 (`validation`), 404 (`notFound`), 409 (`slotTaken`), 429 (`tooManyCodes`).
+- **A code that could not be texted**: `start` may answer 503 with `Retry-After` and `tooManyCodes` with a sentence
+  ("We could not send your code just now. Please try again in a moment."). The app reads every 5xx, with or without
+  a body of ours, as "not just now": the form keeps everything typed, the server's sentence (or the app's own "Something
+  went wrong. Please try again.") shows over it, and Send code can be pressed again. A 5xx is never read as the 429's
+  hourly limit (ADR 0122).
 - Nothing personal is logged; phone and email never appear in an address.
 
 ## Endpoints
@@ -30,7 +35,7 @@ this page says how they are used. Three lanes build against it at once: the API 
 
 ## The flow in the app
 
-1. **Services.** `GET /services` once. Show the list (name, description, price with "from", duration under the price,
+1. **Services.** `GET /services` once. Put on the salon's `buttonColour` (see "The salon" below). Show the list (name, description, price with "from", duration under the price,
    the picture or the letter), a search box and filter chips: All, Popular (when any `isPopular`), then the top-level
    categories; a category with subcategories adds a second row ("All Hair", then each subcategory). Options of one
    service (`variantGroup`) sit under one row that opens. See "The service list" below.
@@ -48,6 +53,29 @@ this page says how they are used. Three lanes build against it at once: the API 
    `slotTaken`, `expired`, `tooManyAttempts` lead back to the time screen.
 6. **Done.** `GET /visits/{id}`: what was booked, when, who with, and "Manage this booking" opening `manageUrl` in the
    browser.
+
+## The salon (`SalonInfo`)
+
+`GET /services` starts with the salon the host belongs to.
+
+| Field | Meaning |
+|---|---|
+| `name`, `culture`, `currency`, `timeZoneId` | The salon's name, its language (the app's words follow it), its currency and its zone |
+| `severalServices`, `maxServices` | Whether one booking may hold more than one service, and how many (ADR 0095) |
+| `buttonColour` | The colour the salon's owner gave its buttons on the web (ADR 0105), **by name**: `purple`, `lavender`, `sage`, `blue`, `rose` or `charcoal`; `purple` for a salon that never chose (ADR 0122) |
+
+```json
+{"name":"Studio 20","culture":"en-GB","currency":"GBP","timeZoneId":"Europe/London","severalServices":false,
+ "maxServices":1,"buttonColour":"sage"}
+```
+
+- **A name, not shades.** The app keeps its own copy of each colour's shades (`Salon.Mobile.Core/Look/BrandPalettes.cs`,
+  copied from the `[data-accent]` blocks of the web's `Styles/app.css`). A name the app does not know, or none, wears the
+  purple. A seventh colour needs both places: the web's list and stylesheet, and the app's palettes.
+- It is the value the web's layout puts on `<html data-accent>`: a saved colour no longer on offer is sent as `purple`.
+  It comes from the salon's cached settings, so it costs no query of its own.
+- **Older servers** do not send it: the app wears the purple (or the colour it remembered from this salon's last
+  answer). **Older apps** skip it and wear the purple they were built with.
 
 ## The service list (`ServiceItem`)
 

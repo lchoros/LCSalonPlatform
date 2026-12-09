@@ -58,11 +58,15 @@ public sealed class BookingSession
     /// <summary>Room for one more service: the app is built to allow several (<see cref="SalonAppOptions.SeveralServices"/>), the salon allows several, and the visit is not full.</summary>
     public bool CanHoldAnotherService => _options.SeveralServices && Salon is { SeveralServices: true } salon && _parts.Count < salon.MaxServices;
 
+    /// <summary>The salon's answer came (again): its colour may have changed (<c>Look.SalonLook</c>, ADR 0122).</summary>
+    public event EventHandler? SalonChanged;
+
     public void SetServices(ServiceList list)
     {
         ArgumentNullException.ThrowIfNull(list);
         Salon = list.Salon;
         Services = list.Services;
+        SalonChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A new visit of one service, nobody chosen: the window, the day and the time start again.</summary>
