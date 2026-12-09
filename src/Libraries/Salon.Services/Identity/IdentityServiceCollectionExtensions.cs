@@ -13,6 +13,7 @@ public static class IdentityServiceCollectionExtensions
     {
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ISignInService, SignInService>();
+        services.AddScoped<IOwnLookService, OwnLookService>();
         return services;
     }
 }

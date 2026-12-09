@@ -1,0 +1,42 @@
+@using Salon.Web.Features.Identity.OwnLook
+@model OwnLookViewModel
+@{
+    ViewData["Title"] = T["Identity.Look.Title"];
+}
+<section class="mx-auto max-w-xl space-y-6">
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Identity.Look.Title"]</h1>
+        <p class="text-stone-600">@T["Identity.Look.Lead"]</p>
+    </header>
+
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+
+    @if (Model.Error is { } error)
+    {
+        <p role="alert" data-testid="error" class="notice notice-error">@error</p>
+    }
+
+    <form method="post" asp-action="Index" class="space-y-6 panel" novalidate data-testid="own-look-form">
+        <fieldset class="space-y-2">
+            <legend class="field-label">@T["Identity.Look.Legend"]</legend>
+            @foreach (var (value, nameKey, hintKey, chosen) in Model.Choices)
+            {
+                <label class="colour-choice">
+                    <input id="Look-@value" name="Look" type="radio" value="@value" checked="@chosen" aria-describedby="Look-@value-hint" data-testid="own-look-option" class="size-5 shrink-0 accent-brand" />
+                    <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="font-medium">@T[nameKey]</span>
+                        <span id="Look-@value-hint" class="field-hint">@T[hintKey]</span>
+                    </span>
+                    @* A small picture of the look itself; the stylesheet paints each one. *@
+                    <span class="look-swatch" data-look="@value" aria-hidden="true"></span>
+                </label>
+            }
+        </fieldset>
+        <button type="submit" class="btn btn-compact btn-primary w-full sm:w-auto" data-testid="save-own-look">@T["Identity.Look.Submit"]</button>
+    </form>
+
+    <a href="@OwnLookController.PasswordPath" data-testid="own-look-password" class="back-link">@T["Identity.Look.Password"]</a>
+</section>

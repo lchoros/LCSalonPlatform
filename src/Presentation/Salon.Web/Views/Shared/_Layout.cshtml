@@ -17,6 +17,8 @@
     // The dashboard shell belongs to the salon's back office only (the owner, 2026-11-20): a signed-in person on the
     // public pages sees them exactly as a client does, plus one quiet way back into the admin.
     var adminShell = signedIn && Context.Request.Path.StartsWithSegments("/admin");
+    // The same test decides whether the page wears the person's own light or dark (ADR 0128): the <html> tag helper
+    // writes it on the first byte, in the back office only. The public pages, the sign-in pages included, stay light.
     // Inside a booking (ADR 0094) the page is only the booking: no salon bar, no other way to wander off than its own
     // close button. The footer stays — the privacy notice must always be one tap away (ADR 0063).
     var focused = ViewData["Focused"] is true;
@@ -37,7 +39,7 @@
     var accent = TenantContext.TenantId is null ? ButtonColours.Default : ButtonColours.Normalize((await Settings.LoadAsync<LookSettings>()).ButtonColour);
     var myBookings = Features.CurrentValue.ClientPortal && TenantContext.TenantId is not null;
 }
-<html lang="@lang" class="h-full bg-stone-50" data-accent="@accent">
+<html lang="@lang" class="h-full bg-stone-50" data-accent="@accent" own-look="@adminShell">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -103,6 +105,8 @@
                 @* The guide sits at the foot of the menu, above the person's own name (the owner, 2026-11-27). *@
                 <div class="border-t border-stone-200 px-3 pt-3">
                     <a href="/admin/guide" data-testid="nav-guide" aria-current="@Context.Request.Current("/admin/guide")" class="nav-link">@T["Guide.Nav"]</a>
+                    @* Light or dark, each person for themselves (ADR 0128): one tap at a desk, two on a phone (Menu, then this). *@
+                    <a href="/admin/look" data-testid="nav-look" aria-current="@Context.Request.Current("/admin/look")" class="nav-link">@T["Layout.Nav.Look"]</a>
                 </div>
                 <form method="post" action="/account/logout" asp-antiforgery="true" class="flex items-center justify-between gap-3 border-t border-stone-200 p-3 text-sm">
                     @* The person's own name opens their own login: today that is the password page (ADR 0077). *@
