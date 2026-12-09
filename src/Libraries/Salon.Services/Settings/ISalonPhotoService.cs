@@ -24,6 +24,13 @@ public interface ISalonPhotoService
     /// </summary>
     Task<SalonPhotoOutcome> AddAsync(ReadOnlyMemory<byte> content, string? description, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Changes what the photo is said to show, by the same rule as on adding (<see cref="SalonPhotoRules.IsDescription"/>).
+    /// Only the words change: the bytes, the place and the version stay, so the address a browser keeps still holds.
+    /// <see cref="SalonPhotoOutcome.NoSuchPhoto"/> when the salon has no such photo. Call it inside a transaction.
+    /// </summary>
+    Task<SalonPhotoOutcome> DescribeAsync(Guid photoId, string? description, CancellationToken cancellationToken = default);
+
     /// <summary>Moves the photo one place. False when the salon has no such photo; true also at either end, where it stays.</summary>
     Task<bool> MoveAsync(Guid photoId, SalonPhotoMove move, CancellationToken cancellationToken = default);
 
@@ -58,4 +65,7 @@ public enum SalonPhotoOutcome
 
     /// <summary>The gallery already has <see cref="SalonPhotoRules.MaxPhotos"/> photos.</summary>
     Full,
+
+    /// <summary>The salon has no photo with that id (another salon's id included).</summary>
+    NoSuchPhoto,
 }

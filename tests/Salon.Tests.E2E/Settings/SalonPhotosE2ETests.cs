@@ -68,12 +68,15 @@ public class SalonPhotosE2ETests(KestrelAppFixture app) : IClassFixture<KestrelA
         descriptions.ShouldBe(["The reception desk with flowers", "Two styling chairs by the window"]);
         (await photos.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Move up – The reception desk with flowers" }).IsDisabledAsync()).ShouldBeTrue("the first cannot go higher");
         (await photos.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Move down – The reception desk with flowers" }).IsEnabledAsync()).ShouldBeTrue();
-        (await photos.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Remove – Two styling chairs by the window" }).IsEnabledAsync()).ShouldBeTrue();
+        // "Remove" is the summary of the ADR 0092 confirm (follow-up 2026-12-09): there, and only asking until answered.
+        (await RemoveOf(photos, "Two styling chairs by the window").IsVisibleAsync()).ShouldBeTrue();
+        (await RemoveYesOf(photos, "Two styling chairs by the window").CountAsync()).ShouldBe(0);
         await WaitForPicturesAsync(owner, "[data-testid=salon-photo-thumb]");
         if (await StylesheetLoadedAsync(owner))
         {
-            // The three buttons of a photo sit in one row across a phone, each a full touch target.
-            var buttons = owner.GetByTestId("salon-photo-item").First.GetByRole(AriaRole.Button);
+            // The three buttons of a photo (move up, move down, remove) sit in one row across a phone, each a full touch
+            // target. Its description's Save sits with the field above them (follow-up 2026-12-09).
+            var buttons = owner.GetByTestId("salon-photo-item").First.GetByTestId("salon-photo-actions").Locator(":is(button, summary):visible");
             var boxes = new List<LocatorBoundingBoxResult>();
             for (var i = 0; i < await buttons.CountAsync(); i++)
             {
@@ -133,6 +136,86 @@ public class SalonPhotosE2ETests(KestrelAppFixture app) : IClassFixture<KestrelA
         await gallery.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "The reception desk with flowers" }).TapAsync();
         await visitor.ReachAsync(url => url.EndsWith(src.ShouldNotBeNull(), StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task The_owner_corrects_a_description_starts_to_remove_a_photo_keeps_it_then_removes_it()
+    {
+        const string slug = "gallery-edit-studio";
+        const string email = "gallery-editor@gallery-edit-studio.example";
+        var tenantId = await app.EnsureTenantAsync(slug, "Gallery Edit Studio", [("Cut & blow-dry", 45, 45m)]);
+        await app.UseDefaultSettingsAsync(tenantId);
+        await app.EnsureUserAsync(tenantId, email, "Gallery Editor", Role.Owner, Password);
+        await app.InTenantAsync(tenantId, services => services.GetRequiredService<SalonDbContext>().SalonPhotos.ExecuteDeleteAsync());
+
+        await using var ownerContext = await app.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = Width, Height = 844 } });
+        var owner = await ownerContext.NewPageAsync();
+        await owner.GotoAsync(app.TenantUrl(slug) + "/admin/settings/about-us");
+        await owner.GetByLabel("Email").FillAsync(email);
+        await owner.GetByLabel("Password").FillAsync(Password);
+        await owner.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await owner.ReachAsync("**/admin/settings/about-us");
+        await AddPhotoAsync(owner, await PictureAsync(owner, "#fde68a", "#f472b6"), "The reception desk with flowers");
+        await AddPhotoAsync(owner, await PictureAsync(owner, "#bae6fd", "#6d28d9"), "Two chairs by the windwo");
+        var photos = owner.GetByRole(AriaRole.Region, new PageGetByRoleOptions { Name = "Photos of the salon" });
+        var src = await photos.GetByTestId("salon-photo-thumb").Nth(1).GetAttributeAsync("src");
+
+        // A typo, corrected in place: the field is named by the photo's place, and the save is announced.
+        var field = photos.GetByLabel("Description of photo 2", new LocatorGetByLabelOptions { Exact = true });
+        (await field.InputValueAsync()).ShouldBe("Two chairs by the windwo");
+        await field.FillAsync("Two styling chairs by the window");
+        await photos.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Save – Description of photo 2" }).ClickAsync();
+        await Assertions.Expect(owner.GetByRole(AriaRole.Status).Filter(new LocatorFilterOptions { HasText = "Description saved." })).ToBeVisibleAsync();
+        await Assertions.Expect(photos.GetByLabel("Description of photo 2", new LocatorGetByLabelOptions { Exact = true })).ToHaveValueAsync("Two styling chairs by the window");
+        (await photos.GetByTestId("salon-photo-thumb").Nth(1).GetAttributeAsync("src")).ShouldBe(src, "the words changed, not the picture");
+
+        // "Remove" only asks; the keyboard reaches the answer; a second press on "Remove" keeps the photo.
+        var remove = RemoveOf(photos, "The reception desk with flowers");
+        var yes = RemoveYesOf(photos, "The reception desk with flowers"); (await yes.CountAsync()).ShouldBe(0, "the question is closed until asked");
+        await remove.FocusAsync();
+        await owner.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(yes).ToBeVisibleAsync();
+        (await photos.GetByText("Remove this photo?").First.IsVisibleAsync()).ShouldBeTrue();
+        await owner.Keyboard.PressAsync("Tab");
+        (await yes.EvaluateAsync<bool>("e => e === document.activeElement")).ShouldBeTrue("the answer is the next stop for the keyboard");
+        await WaitForPicturesAsync(owner, "[data-testid=salon-photo-thumb]");
+        await CheckPageAsync(owner, "settings-about-us-photo-edit-mobile-390.png");
+
+        await remove.ClickAsync();
+        await Assertions.Expect(yes).ToBeHiddenAsync();
+        (await photos.GetByTestId("salon-photo-item").CountAsync()).ShouldBe(2, "kept: nothing was removed");
+
+        await remove.ClickAsync();
+        await yes.ClickAsync();
+        await Assertions.Expect(owner.GetByRole(AriaRole.Status).Filter(new LocatorFilterOptions { HasText = "Photo removed." })).ToBeVisibleAsync();
+        (await photos.GetByTestId("salon-photo-item").CountAsync()).ShouldBe(1);
+        (await photos.GetByLabel("Description of photo 1", new LocatorGetByLabelOptions { Exact = true }).InputValueAsync()).ShouldBe("Two styling chairs by the window");
+
+        // A client reads the corrected words; the removed photo is gone.
+        await using var visitorContext = await app.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            ViewportSize = new ViewportSize { Width = Width, Height = 844 },
+            IsMobile = true,
+            HasTouch = true,
+        });
+        var visitor = await visitorContext.NewPageAsync();
+        await visitor.GotoAsync(app.TenantUrl(slug) + "/about");
+        await visitor.ReachAsync("**/about");
+        var images = visitor.GetByRole(AriaRole.Region, new PageGetByRoleOptions { Name = "Photos" }).GetByRole(AriaRole.Img);
+        (await images.CountAsync()).ShouldBe(1);
+        (await images.Nth(0).GetAttributeAsync("alt")).ShouldBe("Two styling chairs by the window");
+        (await images.Nth(0).GetAttributeAsync("src")).ShouldBe(src);
+    }
+
+    /// <summary>
+    /// A photo's "Remove": the summary of the no-script confirm (ADR 0092). Playwright gives a summary no role, so it is
+    /// found as the other confirms are, by its test id, and told apart by the photo its hidden words name.
+    /// </summary>
+    private static ILocator RemoveOf(ILocator photos, string description)
+        => photos.GetByTestId("salon-photo-remove").Filter(new LocatorFilterOptions { HasText = description });
+
+    /// <summary>The answer inside the question: a real button, found by its name.</summary>
+    private static ILocator RemoveYesOf(ILocator photos, string description)
+        => photos.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = $"Yes, remove the photo – {description}" });
 
     private static async Task AddPhotoAsync(IPage page, byte[] picture, string description)
     {

@@ -87,3 +87,27 @@ beside a name), so it needs words for people who cannot see it.
 - **Photos in the settings (`AboutSettings`)**: settings are small typed values; bytes there would be loaded with every
   read of the page's words.
 - **Files under `wwwroot` or object storage**: rejected for the reasons in ADR 0088.
+
+## Follow-up 2026-12-09
+
+- **A description is edited in place.** Each photo on the tab now has its description in a field labelled by its place
+  ("Description of photo 2") with its own Save: a plain form posting to `…/photos/{id}/description`
+  (`DescribeSalonPhotoCommand`, `ISalonPhotoService.DescribeAsync`), behind `Settings.Manage` and anti-forgery like
+  the other posts; another salon's id, or one that does not exist, is a 404. The rule is the one for adding: required,
+  trimmed, every run of spaces and line breaks one space, at most 150 characters. Only the words change: `UpdatedAt`,
+  and so the photo's version and its cached address, stay as they were. The change takes the gallery's advisory lock
+  like the others, so an edit that meets a removal in another tab waits and then answers 404 instead of failing.
+  A saved change is said in the photos' own `role="status"` line ("Description saved."), as their other answers are.
+  A refusal comes back beside that photo only, with the words as typed (at most 1,000 characters of them carried
+  back), the reason under the field, `aria-invalid` and `autofocus` on it. The answer travels in TempData as one
+  `string[]`, because the cookie TempData serializer turns a lone string that reads as a Guid or a date into one.
+  No script: `swap-part.js` swaps GET links and forms only (ADR 0103), and the tab's other forms post and come back,
+  so this one does too.
+- **Removing asks first**, with the back office's existing no-script confirm (ADR 0092, as on the day list's and the
+  card's "Cancel" and the message editor's "Put back the standard text", `Features/Settings/MessageTemplates/Edit.cshtml`):
+  "Remove" is the summary of a `<details class="confirm">`, which opens "Remove this photo? …" with a red "Yes, remove
+  the photo"; a second press on "Remove" closes it and keeps the photo. Reused rather than a new pattern so the
+  whole back office asks in one way; it needs no script, is reached by the keyboard (the answer is the next Tab stop)
+  and the browser tells a screen reader whether it is open. No browser dialog. The post itself is unchanged; a GET of
+  any photo address changes nothing.
+- No migration: the table already had everything.

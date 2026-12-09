@@ -12,7 +12,7 @@ namespace Salon.Services.Settings;
 /// <summary>
 /// Reads and writes through the tenant filter, so another salon's photo is simply not there. The log gets ids and sizes
 /// only: the file's name is never read. Every change holds the salon's gallery for the rest of the caller's transaction,
-/// so two tabs adding, moving or removing at once queue up instead of passing the limit or numbering two photos alike.
+/// so two tabs adding, describing, moving or removing at once queue up instead of passing the limit or numbering two photos alike.
 /// </summary>
 internal sealed class SalonPhotoService(SalonDbContext db, ITenantContext tenantContext, IClock clock, ILogger<SalonPhotoService> logger) : ISalonPhotoService
 {
@@ -77,6 +77,34 @@ internal sealed class SalonPhotoService(SalonDbContext db, ITenantContext tenant
         db.SalonPhotos.Add(photo);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Salon photo {PhotoId} added at place {Place}: {Bytes} bytes of {ContentType}", photo.Id, photo.SortOrder, content.Length, contentType);
+        return SalonPhotoOutcome.Saved;
+    }
+
+    public async Task<SalonPhotoOutcome> DescribeAsync(Guid photoId, string? description, CancellationToken cancellationToken = default)
+    {
+        var text = SalonPhotoRules.Description(description);
+        if (text is null)
+        {
+            return SalonPhotoOutcome.NoDescription;
+        }
+
+        if (!SalonPhotoRules.IsDescription(text))
+        {
+            return SalonPhotoOutcome.DescriptionTooLong;
+        }
+
+        // Held like every other change, so an edit that meets a removal in another tab waits for it and then finds nothing.
+        await LockGalleryAsync(cancellationToken).ConfigureAwait(false);
+        var photo = await db.SalonPhotos.FirstOrDefaultAsync(p => p.Id == photoId, cancellationToken).ConfigureAwait(false);
+        if (photo is null)
+        {
+            return SalonPhotoOutcome.NoSuchPhoto;
+        }
+
+        // The words only: UpdatedAt versions the picture, and the picture has not changed.
+        photo.Description = text;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Salon photo {PhotoId} described in {Characters} characters", photoId, text.Length);
         return SalonPhotoOutcome.Saved;
     }
 

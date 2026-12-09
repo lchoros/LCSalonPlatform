@@ -493,7 +493,185 @@ public partial class SalonPhotoTests(SalonWebApplicationFactory factory) : IAsyn
         reader.GetString(1).ShouldBe("tenant_isolation");
     }
 
+    [Fact]
+    public async Task The_owner_corrects_a_description_in_place_and_the_public_page_reads_it_under_the_same_address()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Reception")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await UploadAsync(owner, Jpeg, "Two chairs by the windwo")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var before = await PhotosAsync(_studio.Id);
+        var chairs = before[1];
+        var tab = await GetOkAsync(owner, SettingsPath);
+        var item = ItemHtml(tab, 1);
+        item.ShouldContain($"action=\"{PhotosPath}/{chairs.Id}/description\"", customMessage: "each photo has a form of its own");
+        item.ShouldContain("Description of photo 2</label>", customMessage: "the label names the photo's place");
+        item.ShouldContain("maxlength=\"150\"");
+        item.ShouldContain("Save<span class=\"sr-only\">– Description of photo 2</span></button>");
+        item.ShouldContain(">Two chairs by the windwo</textarea>");
+
+        var response = await DescribeAsync(owner, chairs.Id, "  Two styling chairs\r\n  by the window  ");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(BackToGallery);
+        var after = await PhotosAsync(_studio.Id);
+        after.Select(p => (p.Description, p.SortOrder)).ShouldBe([("Reception", 1), ("Two styling chairs by the window", 2)], "trimmed and kept on one line, as on adding");
+        after[1].UpdatedAt.ShouldBe(chairs.UpdatedAt, "only the words changed, so the picture's version does not");
+        after[1].Bytes.ShouldBe(Jpeg);
+        Address(after[1]).ShouldBe(Address(chairs));
+
+        var settings = await GetOkAsync(owner, SettingsPath);
+        settings.ShouldContain("<p role=\"status\" data-testid=\"salon-photo-flash\" class=\"notice notice-ok\">Description saved.</p>", customMessage: "announced as the tab's other saves are");
+        Items(settings).ShouldBe(["Reception", "Two styling chairs by the window"]);
+        using var visitor = factory.ClientFor(HostA);
+        Gallery(await GetOkAsync(visitor, "/about")).ShouldBe([(Address(before[0]), "Reception"), (Address(chairs), "Two styling chairs by the window")], "a new alt text under the address a browser already keeps");
+    }
+
+    [Fact]
+    public async Task A_description_too_long_or_blank_is_refused_beside_its_photo_with_the_typed_text_kept()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Reception")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await UploadAsync(owner, Png, "Chairs")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var chairs = (await PhotosAsync(_studio.Id))[1];
+        var tooLong = "Two chairs " + new string('a', 141);
+
+        var response = await DescribeAsync(owner, chairs.Id, tooLong);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(BackToGallery);
+        (await OrderAsync(_studio.Id)).ShouldBe(["Reception", "Chairs"], "nothing is stored");
+        var settings = await GetOkAsync(owner, SettingsPath);
+        var refused = ItemHtml(settings, 1);
+        refused.ShouldContain($">{tooLong}</textarea>", customMessage: "the typed text is kept");
+        refused.ShouldContain("aria-invalid=\"true\"");
+        refused.ShouldContain("Use at most 150 characters to describe the photo.", customMessage: "the reason is beside that photo");
+        refused.ShouldContain("autofocus", customMessage: "the field to correct takes the focus when the page comes back");
+        var other = ItemHtml(settings, 0);
+        other.ShouldContain(">Reception</textarea>");
+        other.ShouldContain("aria-invalid=\"false\"");
+        other.ShouldNotContain("Use at most 150 characters");
+        settings.ShouldNotContain("Description saved.");
+        settings.ShouldNotContain("data-testid=\"salon-photo-problem\"", customMessage: "not at the top of the photos as well");
+
+        // The next visit shows what is stored again.
+        ItemHtml(await GetOkAsync(owner, SettingsPath), 1).ShouldContain(">Chairs</textarea>");
+
+        (await DescribeAsync(owner, chairs.Id, "  \r\n ")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var blank = ItemHtml(await GetOkAsync(owner, SettingsPath), 1);
+        blank.ShouldContain("Say in a few words what the photo shows", customMessage: "a description is required, as on adding");
+        blank.ShouldContain("aria-invalid=\"true\"");
+        (await OrderAsync(_studio.Id)).ShouldBe(["Reception", "Chairs"]);
+
+        (await DescribeAsync(owner, chairs.Id, new string('b', 150))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await OrderAsync(_studio.Id)).ShouldBe(["Reception", new string('b', 150)], "exactly 150 is allowed");
+    }
+
+    [Fact]
+    public async Task Another_salons_photo_cannot_be_described_and_a_photo_the_salon_does_not_have_is_not_found()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Reception")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var photo = (await PhotosAsync(_studio.Id)).Single();
+        using var polishOwner = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+
+        var token = await TokenAsync(polishOwner);
+        var response = await polishOwner.PostAsync(new Uri($"{PhotosPath}/{photo.Id}/description", UriKind.Relative), Fields(token, ("description", "Nie wasze")));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = (await PhotosAsync(_studio.Id)).Single();
+        stored.Description.ShouldBe("Reception");
+        stored.UpdatedAt.ShouldBe(photo.UpdatedAt);
+        (await DescribeAsync(owner, Guid.NewGuid(), "Nothing")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Describing_needs_settings_manage_a_sign_in_and_the_anti_forgery_token()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Reception")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var photo = (await PhotosAsync(_studio.Id)).Single();
+        var path = new Uri($"{PhotosPath}/{photo.Id}/description", UriKind.Relative);
+
+        foreach (var role in new[] { Role.Manager, Role.Receptionist, Role.Staff })
+        {
+            using var other = await factory.SignedInClientAsync(HostA, _studio.Id, role);
+            var token = IdentityTestClient.AntiForgeryToken(await GetOkAsync(other, "/account/password"));
+
+            var response = await other.PostAsync(path, Fields(token, ("description", "Not theirs")));
+
+            response.StatusCode.ShouldBe(HttpStatusCode.Redirect, role.ToString());
+            response.Headers.Location.ShouldNotBeNull().AbsolutePath.ShouldBe("/account/denied", role.ToString());
+        }
+
+        (await owner.PostAsync(path, new FormUrlEncodedContent([new("description", "No token")]))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var anonymous = factory.ClientFor(HostA);
+        var noSignIn = await anonymous.PostAsync(path, new FormUrlEncodedContent([new("description", "No sign-in")]));
+        noSignIn.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        noSignIn.Headers.Location.ShouldNotBeNull().AbsolutePath.ShouldBe("/account/login");
+
+        (await PhotosAsync(_studio.Id)).Single().Description.ShouldBe("Reception");
+    }
+
+    [Fact]
+    public async Task Removing_asks_first_on_the_tab_and_a_plain_visit_to_an_address_never_changes_a_photo()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Reception")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var photo = (await PhotosAsync(_studio.Id)).Single();
+
+        var item = ItemHtml(await GetOkAsync(owner, SettingsPath), 0);
+
+        // The no-script confirm of ADR 0092: "Remove" only opens the question; the post is the answer inside it.
+        var ask = RemoveAskPattern().Match(item);
+        ask.Success.ShouldBeTrue("the remove form sits inside a confirm disclosure");
+        ask.Groups["summary"].Value.ShouldBe("Remove<span class=\"sr-only\">– Reception</span>");
+        ask.Groups["panel"].Value.ShouldContain($"<form method=\"post\" action=\"{PhotosPath}/{photo.Id}/remove\"");
+        ask.Groups["panel"].Value.ShouldContain("Remove this photo?");
+        ask.Groups["panel"].Value.ShouldContain("Yes, remove the photo<span class=\"sr-only\">– Reception</span></button>");
+        item.Replace(ask.Value, string.Empty, StringComparison.Ordinal).ShouldNotContain("/remove\"", customMessage: "no remove form outside the question");
+
+        foreach (var segment in new[] { "remove", "description", "move" })
+        {
+            var visit = await owner.GetAsync(new Uri($"{PhotosPath}/{photo.Id}/{segment}", UriKind.Relative));
+            ((int)visit.StatusCode).ShouldBeGreaterThanOrEqualTo(400, $"GET …/{segment}");
+        }
+
+        var stored = (await PhotosAsync(_studio.Id)).Single();
+        stored.Description.ShouldBe("Reception");
+        stored.UpdatedAt.ShouldBe(photo.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task The_description_form_and_the_question_are_in_the_salons_language()
+    {
+        using var owner = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        (await UploadAsync(owner, Png, "Recepcja")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var photo = (await PhotosAsync(_polish.Id)).Single();
+
+        var item = ItemHtml(await GetOkAsync(owner, SettingsPath), 0);
+        item.ShouldContain("Opis zdjęcia 1</label>");
+        item.ShouldContain("Zapisz<span class=\"sr-only\">– Opis zdjęcia 1</span></button>");
+        item.ShouldContain("Usunąć to zdjęcie?");
+        item.ShouldContain("Tak, usuń zdjęcie<span class=\"sr-only\">– Recepcja</span></button>");
+
+        (await DescribeAsync(owner, photo.Id, "Recepcja z kwiatami")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await GetOkAsync(owner, SettingsPath)).ShouldContain("Opis zapisany.");
+        (await DescribeAsync(owner, photo.Id, new string('a', 151))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        ItemHtml(await GetOkAsync(owner, SettingsPath), 0).ShouldContain("Opisz zdjęcie najwyżej 150 znakami.");
+    }
+
     private static string Address(SalonPhoto photo) => $"/salon-photo/{photo.Id}?v={PictureRules.VersionOf(photo.UpdatedAt)}";
+
+    /// <summary>The markup of the photo at <paramref name="index"/> in the owner's list.</summary>
+    private static string ItemHtml(string html, int index)
+    {
+        var items = ItemBlockPattern().Matches(html);
+        items.Count.ShouldBeGreaterThan(index, "not that many photos in the list");
+        return items[index].Value;
+    }
+
+    private static async Task<HttpResponseMessage> DescribeAsync(HttpClient client, Guid photoId, string description)
+        => await client.PostAsync(new Uri($"{PhotosPath}/{photoId}/description", UriKind.Relative), Fields(await TokenAsync(client), ("description", description)));
 
     /// <summary>The picture with zero bytes after it up to <paramref name="length"/>: still that kind of file by its first bytes.</summary>
     private static byte[] Padded(byte[] start, int length)
@@ -590,4 +768,10 @@ public partial class SalonPhotoTests(SalonWebApplicationFactory factory) : IAsyn
 
     [GeneratedRegex("data-testid=\"salon-photo-description\">(?<text>[^<]*)<")]
     private static partial Regex ItemPattern();
+
+    [GeneratedRegex("<li class=\"salon-photo-item\".*?</li>", RegexOptions.Singleline)]
+    private static partial Regex ItemBlockPattern();
+
+    [GeneratedRegex("<details class=\"confirm\" data-testid=\"confirm-remove\">\\s*<summary[^>]*>(?<summary>.*?)</summary>(?<panel>.*?)</details>", RegexOptions.Singleline)]
+    private static partial Regex RemoveAskPattern();
 }

@@ -1677,8 +1677,8 @@
     @apply aspect-[4/3] h-auto w-full object-cover;
   }
 
-  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its words, the buttons in
-     one row under both, narrower than usual so the three fit across a phone. */
+  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its description field, the
+     buttons in one row under both, narrower than usual so the three fit across a phone. */
   .salon-photo-item {
     @apply space-y-2 rounded-xl border border-stone-200 bg-white p-2;
   }
@@ -1697,6 +1697,16 @@
 
   .salon-photo-actions .btn:disabled {
     @apply cursor-not-allowed opacity-50;
+  }
+
+  /* The thumbnail beside its description field and that field's Save (follow-up 2026-12-09). */
+  .salon-photo-describe {
+    @apply flex items-start gap-3;
+  }
+
+  /* "Remove" asked (ADR 0092 confirm): the question takes a line of its own under the move buttons. */
+  .salon-photo-actions .confirm[open] {
+    @apply basis-full;
   }
 
   /* The line under a picture input that says a large photo was made smaller (ADR 0121); not there while empty. */

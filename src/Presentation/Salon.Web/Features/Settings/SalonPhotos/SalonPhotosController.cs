@@ -14,7 +14,7 @@ namespace Salon.Web.Features.Settings.SalonPhotos;
 /// <summary>
 /// The photos of the salon (ADR 0117), behind <see cref="Permissions.SettingsManage"/> like the "About us" tab they sit
 /// on: <c>POST /admin/settings/about-us/photos</c> adds one, <c>…/photos/{id}/move</c> moves one a place up or down and
-/// <c>…/photos/{id}/remove</c> deletes one. The form itself is on that tab (the <c>SalonPhotosForm</c> view component),
+/// <c>…/photos/{id}/remove</c> deletes one (asked first on the tab), <c>…/photos/{id}/description</c> changes its words. The form itself is on that tab (the <c>SalonPhotosForm</c> view component),
 /// so every answer goes back there, to the photos, with a confirmation or with the reason a file was refused.
 /// </summary>
 [RequireTenant]
@@ -52,6 +52,33 @@ public sealed class SalonPhotosController(IDispatcher dispatcher, ILocalizationS
         return outcome == SalonPhotoOutcome.Saved
             ? Answer(flash: localizer["Settings.SalonPhotos.Added"])
             : Answer(problem: Refusal(outcome));
+    }
+
+    /// <summary>
+    /// Changes a photo's description in place (follow-up 2026-12-09). A refusal goes back beside that photo with the words
+    /// as typed and the reason; the picture's version is untouched, so its cached copies stay good.
+    /// </summary>
+    [HttpPost("{id:guid}/description")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Describe(Guid id, string? description, CancellationToken cancellationToken)
+    {
+        var outcome = await dispatcher.SendAsync(new DescribeSalonPhotoCommand(id, description), cancellationToken);
+        switch (outcome)
+        {
+            case SalonPhotoOutcome.NoSuchPhoto:
+                return NotFound();
+            case SalonPhotoOutcome.Saved:
+                return Answer(flash: localizer["Settings.SalonPhotos.DescriptionSaved"]);
+        }
+
+        var typed = description ?? string.Empty;
+        TempData[SalonPhotoForm.RefusedKey] = new[]
+        {
+            id.ToString(),
+            typed.Length > SalonPhotoForm.RefusedTextMaxLength ? typed[..SalonPhotoForm.RefusedTextMaxLength] : typed,
+            Refusal(outcome),
+        };
+        return Redirect(SalonPhotoForm.ReturnPath);
     }
 
     [HttpPost("{id:guid}/move")]

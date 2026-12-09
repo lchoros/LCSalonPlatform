@@ -19,19 +19,32 @@
         <ol class="space-y-3" data-testid="salon-photo-list">
             @foreach (var photo in Model.Photos)
             {
+                var fieldLabel = T.Format("Settings.SalonPhotos.DescriptionOf", photo.Place);
                 <li class="salon-photo-item" data-testid="salon-photo-item">
-                    <div class="flex items-start gap-3">
+                    @* The words can be corrected in place; the picture, and so its address, stays (follow-up 2026-12-09). *@
+                    <form method="post" action="@photo.DescribePath" asp-antiforgery="true" class="salon-photo-describe" data-testid="salon-photo-describe">
                         <img src="@photo.PhotoPath" alt="" width="96" height="72" loading="lazy" class="salon-photo-thumb" data-testid="salon-photo-thumb" />
-                        <p class="min-w-0 flex-1 text-sm break-words" data-testid="salon-photo-description">@photo.Description</p>
-                    </div>
-                    <div class="salon-photo-actions">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <label for="@photo.FieldId" class="field-label">@fieldLabel</label>
+                            <textarea id="@photo.FieldId" name="description" rows="3" required maxlength="@Salon.Web.Components.SalonPhotosFormModel.DescriptionMaxLength" autocomplete="off"
+                                      aria-describedby="@photo.ErrorId" aria-invalid="@photo.Invalid" autofocus="@photo.TakesFocus" class="field field-compact aria-[invalid=true]:border-red-600" data-testid="salon-photo-description">@photo.Typed</textarea>
+                            <p id="@photo.ErrorId" class="text-sm text-red-700 empty:hidden" data-testid="salon-photo-description-error">@photo.Problem</p>
+                            <button type="submit" class="btn btn-compact btn-secondary" data-testid="salon-photo-save">@T["Settings.SalonPhotos.SaveDescription"]<span class="sr-only">– @fieldLabel</span></button>
+                        </div>
+                    </form>
+                    <div class="salon-photo-actions" data-testid="salon-photo-actions">
                         <form method="post" action="@photo.MovePath" asp-antiforgery="true" class="flex gap-2">
                             <button type="submit" name="direction" value="Up" disabled="@(!photo.CanMoveUp)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveUp"]<span class="sr-only">– @photo.Description</span></button>
                             <button type="submit" name="direction" value="Down" disabled="@(!photo.CanMoveDown)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveDown"]<span class="sr-only">– @photo.Description</span></button>
                         </form>
-                        <form method="post" action="@photo.RemovePath" asp-antiforgery="true">
-                            <button type="submit" class="btn btn-compact btn-danger">@T["Settings.SalonPhotos.Remove"]<span class="sr-only">– @photo.Description</span></button>
-                        </form>
+                        @* Removing asks first (the no-script confirm of ADR 0092): the button only opens the question. *@
+                        <details class="confirm" data-testid="confirm-remove">
+                            <summary class="btn btn-compact btn-danger" data-testid="salon-photo-remove">@T["Settings.SalonPhotos.Remove"]<span class="sr-only">– @photo.Description</span></summary>
+                            <form method="post" action="@photo.RemovePath" asp-antiforgery="true" class="confirm-panel" data-testid="salon-photo-remove-form">
+                                <p>@T["Settings.SalonPhotos.RemoveSure"]</p>
+                                <button type="submit" class="btn btn-compact btn-danger" data-testid="salon-photo-remove-yes">@T["Settings.SalonPhotos.RemoveYes"]<span class="sr-only">– @photo.Description</span></button>
+                            </form>
+                        </details>
                     </div>
                 </li>
             }
