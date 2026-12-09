@@ -119,7 +119,7 @@
                     <!-- What the details are for, and the notice. -->
                     <VerticalStackLayout Spacing="0">
                         <Label Text="{l:AppWord PrivacyAtForm}" Style="{StaticResource Small}" />
-                        <Label Text="{l:Word Details.Privacy}" Style="{StaticResource LinkLabel}" FontSize="13" MinimumHeightRequest="44" VerticalTextAlignment="Center" SemanticProperties.Description="{l:Word Details.Privacy}" IsVisible="{Binding PrivacyUrl, Converter={StaticResource HasValue}}">
+                        <Label Text="{l:Word Details.Privacy}" Style="{StaticResource LinkLabel}" FontSize="13" Padding="0,6,0,14" SemanticProperties.Description="{l:Word Details.Privacy}" IsVisible="{Binding PrivacyUrl, Converter={StaticResource HasValue}}">
                             <Label.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding OpenPrivacyCommand}" />
                             </Label.GestureRecognizers>

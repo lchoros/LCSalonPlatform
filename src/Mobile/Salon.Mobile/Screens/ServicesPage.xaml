@@ -233,7 +233,7 @@
                     Icon="{StaticResource IconBack}"
                     Color="{StaticResource Brand}"
                     Description="{l:AppWord BackToList}" />
-                <Label Grid.Column="1" Margin="4,0,0,0" Text="{l:AppWord BackToList}" Style="{StaticResource LinkLabel}" TextDecorations="None" VerticalOptions="Center" MinimumHeightRequest="44" VerticalTextAlignment="Center">
+                <Label Grid.Column="1" Margin="4,0,0,0" Text="{l:AppWord BackToList}" Style="{StaticResource LinkLabel}" TextDecorations="None" VerticalOptions="Center" Padding="0,12">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnCloseReading" />
                     </Label.GestureRecognizers>

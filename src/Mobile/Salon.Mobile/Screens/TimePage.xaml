@@ -283,7 +283,7 @@
                         Style="{StaticResource LinkLabel}"
                         FontSize="15"
                         TextDecorations="None"
-                        MinimumHeightRequest="44"
+                        Padding="0,12"
                         VerticalTextAlignment="Center"
                         SemanticProperties.Description="{l:Word Time.AddService}"
                         IsVisible="{Binding ShowAddService}"

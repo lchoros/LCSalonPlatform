@@ -254,10 +254,43 @@ internal sealed class ShotWalk(Window window, string folder)
         await using (var png = await picture.OpenReadAsync(ScreenshotFormat.Png))
         await using (var target = File.Create(file))
         {
-            await png.CopyToAsync(target);
+            await WriteAtPhoneSizeAsync(png, target);
         }
 
-        ShotRun.Log($"Saved {Path.GetFileName(file)} ({picture.Width} x {picture.Height}).");
+        ShotRun.Log($"Saved {Path.GetFileName(file)} (captured at {picture.Width} x {picture.Height}).");
+    }
+
+    /// <summary>
+    /// The capture is in the desk's pixels (585 wide at 150 %); the picture is kept at the phone's own 390, like the
+    /// web's phone screenshots, and half the bytes. Windows' own imaging does it: no package.
+    /// </summary>
+    private static async Task WriteAtPhoneSizeAsync(Stream png, Stream target)
+    {
+#if WINDOWS
+        using var source = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+        var writer = System.IO.WindowsRuntimeStreamExtensions.AsStreamForWrite(source);
+        await png.CopyToAsync(writer);
+        await writer.FlushAsync();
+        source.Seek(0);
+        var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(source);
+        if (decoder.PixelWidth > ShotRun.PhoneWidth)
+        {
+            using var scaled = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateForTranscodingAsync(scaled, decoder);
+            encoder.BitmapTransform.ScaledWidth = (uint)ShotRun.PhoneWidth;
+            encoder.BitmapTransform.ScaledHeight = (uint)Math.Round(decoder.PixelHeight * ShotRun.PhoneWidth / decoder.PixelWidth);
+            encoder.BitmapTransform.InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant;
+            await encoder.FlushAsync();
+            scaled.Seek(0);
+            await System.IO.WindowsRuntimeStreamExtensions.AsStreamForRead(scaled).CopyToAsync(target);
+            return;
+        }
+
+        source.Seek(0);
+        await System.IO.WindowsRuntimeStreamExtensions.AsStreamForRead(source).CopyToAsync(target);
+#else
+        await png.CopyToAsync(target);
+#endif
     }
 }
 #endif
