@@ -127,7 +127,7 @@ src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobi
 It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 24
 PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
 `shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
-draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
+draws every word 1.3 times larger; `--large-text 1.5` (or another factor up to 3) that much larger (ADR 0134). With several services switched on (`--several-services` or the local file) it also
 pictures "Add another service" and saves into a `several-services` folder inside the one named. `--colour sage` (or
 `lavender`, `blue`, `rose`, `charcoal`) has the demo salon answer with that button colour (ADR 0122). A run is always
 light, whatever the desk is set to; `--dark` pictures the phone set to dark (ADR 0127), and combines with the others:
