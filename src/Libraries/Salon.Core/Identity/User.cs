@@ -40,5 +40,11 @@ public class User : BaseEntity, ITenantEntity
 
     public Instant? LastLoginAt { get; set; }
 
+    /// <summary>
+    /// How the back office looks to this person (ADR 0128); theirs alone, never in the sign-in cookie. Changing it is not
+    /// a security change, so the stamp stays.
+    /// </summary>
+    public Look Look { get; set; }
+
     public static string NewSecurityStamp() => Guid.NewGuid().ToString("N");
 }

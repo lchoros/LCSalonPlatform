@@ -19,6 +19,23 @@
   --color-brand-pale: #6d5ce8; /* text as pale as it goes and still reads (4.6 to 1) */
 }
 
+/* The dark back office (ADR 0128): a page of the back office whose signed-in person chose dark carries
+   data-theme="dark" on <html>, or "device", which is dark only where the device itself is set to dark. The server
+   writes it; no script decides it. Screens only, so a printed page is always light. The layer that uses it is at the
+   end of this file. */
+@custom-variant own-dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+  @media screen and (prefers-color-scheme: dark) {
+    &:where([data-theme="device"], [data-theme="device"] *) {
+      @slot;
+    }
+  }
+}
+
 /* The salon's button colour (ADR 0105): the owner picks one in Settings, the layout puts it on <html> as data-accent,
    and every brand shade above is swapped for that colour's. Purple is the theme itself, repeated here so a sample
    button can wear it on a page that wears another. Each set keeps the checks the purple passes: white on brand and
@@ -193,7 +210,7 @@
   .choice-card, .variant-card, .filter-tile, .panel {
     border: 1.5px solid transparent;
     background:
-      linear-gradient(#fff, #fff) padding-box,
+      linear-gradient(var(--color-white), var(--color-white)) padding-box,
       linear-gradient(110deg, var(--accent-from, var(--color-stone-300)), var(--accent-to, var(--color-stone-300))) border-box;
     box-shadow: 0 14px 26px -20px var(--accent-glow, rgb(28 25 23 / 0.12));
   }
@@ -467,7 +484,7 @@
   .cal-block,
   .cal-kept {
     @apply relative z-10 flex min-w-0 flex-col overflow-hidden rounded-lg px-2 py-1 text-xs leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1;
-    box-shadow: inset 0 0 0 1.5px #fff;
+    box-shadow: inset 0 0 0 1.5px var(--color-white);
     transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, filter 160ms ease;
   }
 
@@ -1632,6 +1649,15 @@
     display: block;
   }
 
+  /* Light or dark (ADR 0128): a circle half filled, the one sign that means both. */
+  [data-testid="nav-look"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 3a9 9 0 0 1 0 18z' fill='black'/%3E%3C/svg%3E");
+  }
+
+  [data-testid="nav-look"]::before {
+    display: block;
+  }
+
   /* My day (ADR 0125): a person with a clock face beside them. */
   [data-testid="nav-my-day"],
   [data-testid="bottom-my-day"] {
@@ -1989,4 +2015,366 @@ p[data-testid="error"] {
     opacity: 0;
     visibility: hidden;
   }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   The dark back office (ADR 0128), one layer as ADR 0080 planned. Every page of the back office already speaks the
+   colour names of the theme (stone and slate for surfaces, edges and words, white for cards, the soft status colours,
+   the brand shades), so the layer gives those names deep, quietly purple-cast values inside the own-dark scope and
+   fixes by hand the few places where one name serves two purposes (white as a card and as words on a button; the
+   brand as a large fill and as small ink). The structure of the owner's reference of 2026-12-09, in purple rather than
+   its blue ("on dark theme try to use purple for all"): the side menu a step darker than the page, cards a step
+   lighter with thin quiet edges and no shadows, off-white words and grey secondary words with a faint purple cast,
+   the accent used sparingly as light ink. The surfaces are the same for every button colour; only the accent changes.
+   Light is untouched: nothing here applies without data-theme, and the public pages never carry it.
+   --------------------------------------------------------------------------------------------------------------------- */
+@layer base {
+  html {
+    @variant own-dark {
+      color-scheme: dark;
+      /* Surfaces, a deep aubergine slate at low saturation: white is the card; stone-50 the page; the side menu and
+         the fields a step darker than both. */
+      --color-white: #1f1a26;
+      --color-stone-50: #18131d;
+      --color-stone-100: #282130;
+      --color-stone-200: #302839;
+      --color-stone-300: #3e3548;
+      --color-stone-400: #5e536a;
+      --dark-sidebar: #110e15;
+      --dark-field: #120f17;
+      /* Words: off-white with a faint purple cast, headings a touch brighter, secondary words a grey of the same cast. */
+      --color-stone-500: #988fa3;
+      --color-stone-600: #aaa2b4;
+      --color-stone-700: #c4bdcb;
+      --color-stone-800: #dbd6e0;
+      --color-stone-900: #edeaf1;
+      --color-stone-950: #f5f2f7;
+      --dark-heading: #f5f2f7;
+      /* Words on a large fill (a button, the chosen day, an arrived visit). */
+      --dark-ink: #f8f7fb;
+      /* The calendar and the booking speak slate: the same steps. */
+      --color-slate-50: #18131d;
+      --color-slate-100: #282130;
+      --color-slate-200: #302839;
+      --color-slate-300: #3e3548;
+      --color-slate-500: #988fa3;
+      --color-slate-600: #aaa2b4;
+      --color-slate-700: #c4bdcb;
+      --color-slate-800: #dbd6e0;
+      --color-slate-900: #edeaf1;
+      /* Soft status colours: a deep tint as the wash, a light tint as the words. */
+      --color-green-50: #0f2a1f;
+      --color-green-100: #123524;
+      --color-green-200: #1d4a35;
+      --color-green-300: #2a6448;
+      --color-green-800: #8ee0b0;
+      --color-green-900: #a7e8c3;
+      --color-emerald-100: #0f3328;
+      --color-emerald-500: #34b383;
+      --color-emerald-600: #3fbf8e;
+      --color-emerald-700: #6fd6ad;
+      --color-emerald-800: #8fe0bf;
+      --color-amber-50: #2a2010;
+      --color-amber-100: #36290f;
+      --color-amber-200: #4a3814;
+      --color-amber-300: #6a4f1a;
+      --color-amber-400: #8a6a24;
+      --color-amber-800: #f0c674;
+      --color-amber-900: #f3d08f;
+      --color-amber-950: #f7ddab;
+      --color-red-50: #2f151b;
+      --color-red-100: #3d1a22;
+      --color-red-200: #5a2430;
+      --color-red-300: #7a3040;
+      --color-red-400: #a8485a;
+      --color-red-500: #d9667a;
+      --color-red-600: #e88596;
+      --color-red-700: #f59aa6;
+      --color-red-800: #f7aab4;
+      --color-red-900: #f9bcc4;
+      --color-sky-100: #12304a;
+      --color-sky-900: #ade0fb;
+      --color-blue-100: #172a4d;
+      --color-blue-900: #b9cff7;
+    }
+  }
+
+  /* Each button colour in the dark: the brand names become light tints (ink, edges, rings) and deep tints (washes,
+     chips), and two names of its own carry the large fill, muted and mid-toned so near-white words sit on it. */
+  [data-accent="purple"] {
+    @variant own-dark {
+      --color-brand: #b3a8fa;
+      --color-brand-strong: #cbc4fc;
+      --color-brand-bright: #8c7ef0;
+      --color-brand-deep: #e2defe;
+      --color-brand-line: #7a6fd6;
+      --color-brand-edge: #3d3680;
+      --color-brand-soft: #252052;
+      --color-brand-mist: #1b1a3a;
+      --color-brand-pale: #a196f5;
+      --dark-fill: #5446b8;
+      --dark-fill-strong: #4a3da3;
+    }
+  }
+
+  [data-accent="lavender"] {
+    @variant own-dark {
+      --color-brand: #c3bae6;
+      --color-brand-strong: #d6cfef;
+      --color-brand-bright: #9a8ccb;
+      --color-brand-deep: #e7e2f6;
+      --color-brand-line: #8577b8;
+      --color-brand-edge: #433c6b;
+      --color-brand-soft: #28243f;
+      --color-brand-mist: #1d1b31;
+      --color-brand-pale: #b2a7de;
+      --dark-fill: #5f5496;
+      --dark-fill-strong: #544a86;
+    }
+  }
+
+  [data-accent="sage"] {
+    @variant own-dark {
+      --color-brand: #9fd0b9;
+      --color-brand-strong: #bce0cf;
+      --color-brand-bright: #6ba88c;
+      --color-brand-deep: #d6eee2;
+      --color-brand-line: #5c937a;
+      --color-brand-edge: #2c5243;
+      --color-brand-soft: #18332b;
+      --color-brand-mist: #132520;
+      --color-brand-pale: #8cc4aa;
+      --dark-fill: #3a6a56;
+      --dark-fill-strong: #335d4b;
+    }
+  }
+
+  [data-accent="blue"] {
+    @variant own-dark {
+      --color-brand: #a5c5ea;
+      --color-brand-strong: #c1d8f2;
+      --color-brand-bright: #6c9bcc;
+      --color-brand-deep: #d9e7f7;
+      --color-brand-line: #5d88b6;
+      --color-brand-edge: #2b4c70;
+      --color-brand-soft: #182c46;
+      --color-brand-mist: #132134;
+      --color-brand-pale: #90b6e0;
+      --dark-fill: #3b638f;
+      --dark-fill-strong: #34587f;
+    }
+  }
+
+  [data-accent="rose"] {
+    @variant own-dark {
+      --color-brand: #e6aec1;
+      --color-brand-strong: #efc6d4;
+      --color-brand-bright: #c97c97;
+      --color-brand-deep: #f6dfe7;
+      --color-brand-line: #a86a80;
+      --color-brand-edge: #5e3243;
+      --color-brand-soft: #3a1e2a;
+      --color-brand-mist: #28171f;
+      --color-brand-pale: #dc9bb1;
+      --dark-fill: #874760;
+      --dark-fill-strong: #783f55;
+    }
+  }
+
+  /* Charcoal in the dark is a grey of the surfaces' own faint purple cast, so it never reads as blue on them. */
+  [data-accent="charcoal"] {
+    @variant own-dark {
+      --color-brand: #cdc8d4;
+      --color-brand-strong: #e0dce5;
+      --color-brand-bright: #a19aab;
+      --color-brand-deep: #ece9f0;
+      --color-brand-line: #857d90;
+      --color-brand-edge: #433b4e;
+      --color-brand-soft: #2c2535;
+      --color-brand-mist: #221c29;
+      --color-brand-pale: #b5aebe;
+      --dark-fill: #534a5e;
+      --dark-fill-strong: #493f53;
+    }
+  }
+}
+
+/* What the names alone cannot carry, fixed by hand. */
+@layer components {
+  /* The one thing to press: the muted fill with near-white words. */
+  .btn-primary,
+  .cal-day[aria-current="date"],
+  .cal-block[data-status="Arrived"],
+  .tile.is-on,
+  .slot.is-chosen,
+  .slot-grid.slot-row .slot.is-chosen,
+  .choice-card:hover .row-book,
+  .variant-link:hover .row-book {
+    @variant own-dark {
+      border-color: var(--dark-fill);
+      background-color: var(--dark-fill);
+      color: var(--dark-ink);
+
+      &:hover {
+        border-color: var(--dark-fill-strong);
+        background-color: var(--dark-fill-strong);
+        color: var(--dark-ink);
+      }
+    }
+  }
+
+  .tile.is-on .tile-day {
+    @variant own-dark {
+      color: var(--dark-ink);
+    }
+  }
+
+  .tile.is-on .tile-bar {
+    @variant own-dark {
+      background-color: var(--dark-ink);
+    }
+  }
+
+  input[type="date"]::-webkit-datetime-edit-day-field:focus,
+  input[type="date"]::-webkit-datetime-edit-month-field:focus,
+  input[type="date"]::-webkit-datetime-edit-year-field:focus {
+    @variant own-dark {
+      background-color: var(--dark-fill);
+      color: var(--dark-ink);
+    }
+  }
+
+  .btn-danger {
+    @variant own-dark {
+      background-color: #a23a4c;
+      color: var(--dark-ink);
+
+      &:hover {
+        background-color: #8f3343;
+      }
+    }
+  }
+
+  /* Headings a touch brighter than the words under them. */
+  .page-title {
+    @variant own-dark {
+      color: var(--dark-heading);
+    }
+  }
+
+  /* Fields a step darker than the card they sit on, with their own chevron in the secondary grey. */
+  .field,
+  .search-input {
+    @variant own-dark {
+      background-color: var(--dark-field);
+    }
+  }
+
+  select.field {
+    @variant own-dark {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23aaa2b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    }
+  }
+
+  /* Cards with thin quiet edges and no glow: a shadow means nothing on a dark page. */
+  .choice-card,
+  .variant-card,
+  .filter-tile,
+  .panel {
+    @variant own-dark {
+      box-shadow: none;
+    }
+  }
+
+  .list-card,
+  .facts,
+  .cal,
+  .summary-bar,
+  .guide-shot {
+    @variant own-dark {
+      box-shadow: none;
+    }
+  }
+
+  /* The side menu a step darker than the page, the phone's bar beneath with it. */
+  .sidebar,
+  .bottom-bar {
+    @variant own-dark {
+      background-color: var(--dark-sidebar);
+    }
+  }
+
+  /* Menu items plain off-white with one-colour line icons; the current one a deep tint of the accent with a thin
+     bright bar at its left edge and brighter words. */
+  .nav-link {
+    @variant own-dark {
+      color: var(--color-stone-900);
+    }
+  }
+
+  .nav-link::before {
+    @variant own-dark {
+      background-color: var(--color-stone-600);
+    }
+  }
+
+  .nav-link[aria-current="true"] {
+    @variant own-dark {
+      background-color: var(--color-brand-soft);
+      color: var(--color-brand-deep);
+      box-shadow: inset 3px 0 0 var(--color-brand);
+
+      &:hover {
+        background-color: var(--color-brand-soft);
+        color: var(--color-brand-deep);
+      }
+    }
+  }
+
+  .nav-link[aria-current="true"]::before {
+    @variant own-dark {
+      background-color: var(--color-brand);
+    }
+  }
+
+  /* What dims the page behind a drawer, a question or a sheet stays dark, not a light veil. */
+  .drawer-overlay,
+  .modal {
+    @variant own-dark {
+      background-color: rgb(8 5 12 / 0.7);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .sheet {
+      @variant own-dark {
+        background-color: rgb(8 5 12 / 0.7);
+      }
+    }
+  }
+
+  /* A visit being pointed at lightens rather than darkens. */
+  .cal-block:hover,
+  .cal-kept:hover {
+    @variant own-dark {
+      filter: brightness(1.15);
+    }
+  }
+}
+
+/* The picture of each look on the "Light or dark" page: fixed colours, whatever the page itself wears. */
+.look-swatch {
+  @apply h-8 w-12 shrink-0 rounded-md border;
+  border-color: #a8a29e;
+  background: linear-gradient(90deg, #fafaf9 0 35%, #ffffff 35% 100%);
+}
+
+.look-swatch[data-look="dark"] {
+  border-color: #5e536a;
+  background: linear-gradient(90deg, #110e15 0 35%, #1f1a26 35% 100%);
+}
+
+.look-swatch[data-look="device"] {
+  border-color: #776b85;
+  background: linear-gradient(135deg, #fafaf9 0 50%, #1f1a26 50% 100%);
 }

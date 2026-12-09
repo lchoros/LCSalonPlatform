@@ -33,6 +33,8 @@ public static class SalonAuthenticationServiceCollectionExtensions
         // Who the signed-in login is in the salon, per request and not in the cookie (ADR 0125).
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentStaffMember, CurrentStaffMember>();
+        // The person's own light or dark back office, per request the same way (ADR 0128).
+        services.AddScoped<ICurrentLook, CurrentLook>();
 
         services.AddScoped<SalonCookieAuthenticationEvents>();
         services.AddAuthentication(SalonAuthenticationDefaults.Scheme)

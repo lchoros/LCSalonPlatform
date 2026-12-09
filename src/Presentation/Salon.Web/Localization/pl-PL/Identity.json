@@ -97,5 +97,20 @@
   "Identity.Password.Validation.NewTooShort": "Hasło musi mieć co najmniej {0} znaków.",
   "Identity.Password.Validation.NewTooLong": "Hasło może mieć najwyżej {0} znaków.",
   "Identity.Password.Validation.SameAsCurrent": "Nowe hasło jest takie samo jak obecne.",
-  "Identity.Password.Validation.ConfirmMismatch": "Nowe hasła nie są takie same."
+  "Identity.Password.Validation.ConfirmMismatch": "Nowe hasła nie są takie same.",
+  "Identity.Look.Title": "Jasny czy ciemny",
+  "Identity.Look.Lead": "Wybierz, jak wygląda dla Ciebie panel salonu. Ten wybór widzisz tylko Ty, na każdym telefonie i komputerze, na którym się zalogujesz. Strony, które widzą klienci, zawsze zostają jasne.",
+  "Identity.Look.Legend": "Jak wyglądają Twoje strony",
+  "Identity.Look.Light": "Jasny",
+  "Identity.Look.Light.Hint": "Jasne strony, takie jak zawsze.",
+  "Identity.Look.Dark": "Ciemny",
+  "Identity.Look.Dark.Hint": "Ciemne strony w spokojnym fioletowym odcieniu, łagodne dla oczu w przyciemnionym wnętrzu lub wieczorem.",
+  "Identity.Look.Device": "Tak jak to urządzenie",
+  "Identity.Look.Device.Hint": "Jasny lub ciemny, tak jak ustawiony jest ten telefon lub komputer.",
+  "Identity.Look.Submit": "Zapisz",
+  "Identity.Look.Saved.Light": "Zapisano. Twój panel jest jasny.",
+  "Identity.Look.Saved.Dark": "Zapisano. Twój panel jest ciemny.",
+  "Identity.Look.Saved.Device": "Zapisano. Twój panel wygląda tak jak to urządzenie.",
+  "Identity.Look.Validation": "Wybierz jasny, ciemny lub tak jak to urządzenie.",
+  "Identity.Look.Password": "Zmień hasło"
 }

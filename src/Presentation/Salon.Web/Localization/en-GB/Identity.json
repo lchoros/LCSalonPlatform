@@ -97,5 +97,20 @@
   "Identity.Password.Validation.NewTooShort": "Use at least {0} characters.",
   "Identity.Password.Validation.NewTooLong": "Use at most {0} characters.",
   "Identity.Password.Validation.SameAsCurrent": "The new password is the same as the current one.",
-  "Identity.Password.Validation.ConfirmMismatch": "The two new passwords do not match."
+  "Identity.Password.Validation.ConfirmMismatch": "The two new passwords do not match.",
+  "Identity.Look.Title": "Light or dark",
+  "Identity.Look.Lead": "Choose how the back office looks to you. Only you see this choice, on every phone or computer you sign in on. The pages your clients see always stay light.",
+  "Identity.Look.Legend": "How your pages look",
+  "Identity.Look.Light": "Light",
+  "Identity.Look.Light.Hint": "Light pages, as they have always been.",
+  "Identity.Look.Dark": "Dark",
+  "Identity.Look.Dark.Hint": "Dark pages with a quiet purple tint, easy on the eyes in a dim room or late in the day.",
+  "Identity.Look.Device": "Same as this device",
+  "Identity.Look.Device.Hint": "Light or dark, as this phone or computer is set.",
+  "Identity.Look.Submit": "Save",
+  "Identity.Look.Saved.Light": "Saved. Your back office is light.",
+  "Identity.Look.Saved.Dark": "Saved. Your back office is dark.",
+  "Identity.Look.Saved.Device": "Saved. Your back office follows this device.",
+  "Identity.Look.Validation": "Choose light, dark or the same as this device.",
+  "Identity.Look.Password": "Change your password"
 }
