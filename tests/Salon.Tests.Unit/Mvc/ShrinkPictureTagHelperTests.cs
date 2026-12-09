@@ -30,6 +30,7 @@ public class ShrinkPictureTagHelperTests
     [InlineData(PictureUse.Face, "face", "640")]
     [InlineData(PictureUse.Service, "service", "960")]
     [InlineData(PictureUse.Gallery, "gallery", "1600")]
+    [InlineData(PictureUse.Logo, "logo", "600")]
     public void The_input_carries_the_cap_the_side_and_the_line_that_says_what_happened(PictureUse use, string name, string side)
     {
         var html = Render(new ShrinkPictureTagHelper(new Words()) { ShrinkPicture = use, ShrinkStatus = "photo-shrunk" });
@@ -39,6 +40,17 @@ public class ShrinkPictureTagHelperTests
         html.ShouldContain($"data-shrink-max-bytes=\"{PictureRules.MaxBytes.ToString(CultureInfo.InvariantCulture)}\"");
         html.ShouldContain($"data-shrink-side=\"{side}\"");
         html.ShouldContain("data-shrink-status=\"photo-shrunk\"");
+    }
+
+    [Fact]
+    public void Only_a_logo_asks_the_browser_to_keep_its_see_through_parts()
+    {
+        // ADR 0132: a logo on a clear background must stay clear; a photo is laid on white as before (ADR 0121).
+        Render(new ShrinkPictureTagHelper(new Words()) { ShrinkPicture = PictureUse.Logo }).ShouldContain("data-shrink-keep-clear=\"true\"");
+        foreach (var use in new[] { PictureUse.Face, PictureUse.Service, PictureUse.Gallery })
+        {
+            Render(new ShrinkPictureTagHelper(new Words()) { ShrinkPicture = use }).ShouldNotContain("data-shrink-keep-clear", customMessage: use.ToString());
+        }
     }
 
     [Fact]

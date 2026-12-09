@@ -9,9 +9,14 @@
 //
 // While it works the form's submit buttons say they are busy, and a press is held until the copy is in place, then
 // carried out. `data-shrink-state` on the input says where it is: working, shrunk or kept.
+//
+// A logo (`data-shrink-keep-clear`, ADR 0132) chosen as a PNG or a WebP keeps its see-through parts: it is drawn on a
+// clear canvas and made a PNG, or a WebP where the PNG is still too large, never a JPEG laid on white.
 const qualities = [0.85, 0.75, 0.65];
 const step = 0.8;
 const smallest = 320;
+const clearKinds = ['image/png', 'image/webp'];
+const extensions = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const choices = new WeakMap();
 const held = new WeakMap();
 
@@ -100,6 +105,7 @@ async function choose(input) {
     const file = input.files?.[0];
     const limit = Number(input.dataset.shrinkMaxBytes);
     const side = Number(input.dataset.shrinkSide);
+    const keepClear = input.dataset.shrinkKeepClear === 'true' && clearKinds.includes(file?.type);
     if (!file || !(limit > 0) || !(side > 0) || file.size <= limit || !input.form) {
         say(input, '');
         release(input, 'kept');
@@ -109,7 +115,7 @@ async function choose(input) {
     hold(input);
     let smaller = null;
     try {
-        smaller = await shrink(file, limit, side);
+        smaller = await shrink(file, limit, side, keepClear);
     } catch {
         smaller = null;
     }
@@ -175,16 +181,20 @@ async function decode(file) {
     return { source: image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(address) };
 }
 
-function encode(canvas, quality) {
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+function encode(canvas, type, quality) {
+    return new Promise(resolve => canvas.toBlob(resolve, type, quality));
 }
 
-function jpegName(name) {
+function renamed(name, type) {
     const stem = name.replace(/\.[^.]*$/, '');
-    return (stem || 'photo') + '.jpg';
+    return (stem || 'photo') + extensions[type];
 }
 
-async function shrink(file, limit, side) {
+async function shrink(file, limit, side, keepClear) {
+    // What is tried at each size, best first: a JPEG for a photo; for a logo that must stay clear, a PNG, then a WebP.
+    const attempts = keepClear
+        ? [['image/png', undefined], ...qualities.map(quality => ['image/webp', quality])]
+        : qualities.map(quality => ['image/jpeg', quality]);
     const picture = await decode(file);
     try {
         const { width, height } = picture;
@@ -203,16 +213,20 @@ async function shrink(file, limit, side) {
                 return null;
             }
 
-            // A JPEG has no see-through parts: what was clear in a PNG is laid on white, like the page behind it.
-            g.fillStyle = '#fff';
-            g.fillRect(0, 0, canvas.width, canvas.height);
+            if (!keepClear) {
+                // A JPEG has no see-through parts: what was clear in a PNG is laid on white, like the page behind it.
+                g.fillStyle = '#fff';
+                g.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
             g.imageSmoothingEnabled = true;
             g.imageSmoothingQuality = 'high';
             g.drawImage(picture.source, 0, 0, canvas.width, canvas.height);
-            for (const quality of qualities) {
-                const blob = await encode(canvas, quality);
-                if (blob && blob.type === 'image/jpeg' && blob.size <= limit) {
-                    return new File([blob], jpegName(file.name), { type: 'image/jpeg', lastModified: file.lastModified });
+            for (const [type, quality] of attempts) {
+                // A browser that cannot write a kind gives a PNG instead; that is not what was asked for here.
+                const blob = await encode(canvas, type, quality);
+                if (blob && blob.type === type && blob.size <= limit) {
+                    return new File([blob], renamed(file.name, type), { type, lastModified: file.lastModified });
                 }
             }
 

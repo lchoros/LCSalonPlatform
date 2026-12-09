@@ -28,10 +28,17 @@ public sealed class ShrinkPictureTagHelper(ILocalizationService localizer) : Tag
         {
             PictureUse.Face => "face",
             PictureUse.Service => "service",
+            PictureUse.Logo => "logo",
             _ => "gallery",
         });
         output.Attributes.SetAttribute("data-shrink-max-bytes", PictureRules.MaxBytes.ToString(CultureInfo.InvariantCulture));
         output.Attributes.SetAttribute("data-shrink-side", PictureRules.LongestSide(ShrinkPicture).ToString(CultureInfo.InvariantCulture));
+        if (ShrinkPicture == PictureUse.Logo)
+        {
+            // A logo keeps its see-through parts (ADR 0132): the script makes a PNG (or a WebP) of it instead of a JPEG on white.
+            output.Attributes.SetAttribute("data-shrink-keep-clear", "true");
+        }
+
         if (!string.IsNullOrEmpty(ShrinkStatus))
         {
             output.Attributes.SetAttribute("data-shrink-status", ShrinkStatus);
