@@ -2252,12 +2252,16 @@ p[data-testid="error"] {
     }
   }
 
-  input[type="date"]::-webkit-datetime-edit-day-field:focus,
-  input[type="date"]::-webkit-datetime-edit-month-field:focus,
-  input[type="date"]::-webkit-datetime-edit-year-field:focus {
+  /* A pseudo-element must come last in a selector, so the dark scope goes on its element and the part is nested
+     under it (a scope written after the part is not a selector at all, and the browser drops the whole rule). */
+  input[type="date"] {
     @variant own-dark {
-      background-color: var(--dark-fill);
-      color: var(--dark-ink);
+      &::-webkit-datetime-edit-day-field:focus,
+      &::-webkit-datetime-edit-month-field:focus,
+      &::-webkit-datetime-edit-year-field:focus {
+        background-color: var(--dark-fill);
+        color: var(--dark-ink);
+      }
     }
   }
 
@@ -2329,9 +2333,11 @@ p[data-testid="error"] {
     }
   }
 
-  .nav-link::before {
+  .nav-link {
     @variant own-dark {
-      background-color: var(--color-stone-600);
+      &::before {
+        background-color: var(--color-stone-600);
+      }
     }
   }
 
@@ -2348,9 +2354,11 @@ p[data-testid="error"] {
     }
   }
 
-  .nav-link[aria-current="true"]::before {
+  .nav-link[aria-current="true"] {
     @variant own-dark {
-      background-color: var(--color-brand);
+      &::before {
+        background-color: var(--color-brand);
+      }
     }
   }
 
@@ -2375,6 +2383,118 @@ p[data-testid="error"] {
   .cal-kept:hover {
     @variant own-dark {
       filter: brightness(1.15);
+    }
+  }
+
+  /* The sweep of the rest of the back office (ADR 0128, follow-up). */
+
+  /* The five coloured edges (stat tiles, money panels, the setup card) at half strength, mixed into the dark card
+     (#1f1a26): on a dark page the full gradient glows. The neutral edge (.accent-0, no accent) is untouched. */
+  .accent-1 {
+    @variant own-dark {
+      --accent-from: color-mix(in oklab, #f43f5e 50%, #1f1a26);
+      --accent-to: color-mix(in oklab, #fb923c 50%, #1f1a26);
+    }
+  }
+
+  .accent-2 {
+    @variant own-dark {
+      --accent-from: color-mix(in oklab, #3b82f6 50%, #1f1a26);
+      --accent-to: color-mix(in oklab, #22d3ee 50%, #1f1a26);
+    }
+  }
+
+  .accent-3 {
+    @variant own-dark {
+      --accent-from: color-mix(in oklab, #10b981 50%, #1f1a26);
+      --accent-to: color-mix(in oklab, #a3e635 50%, #1f1a26);
+    }
+  }
+
+  .accent-4 {
+    @variant own-dark {
+      --accent-from: color-mix(in oklab, #8b5cf6 50%, #1f1a26);
+      --accent-to: color-mix(in oklab, #ec4899 50%, #1f1a26);
+    }
+  }
+
+  .accent-5 {
+    @variant own-dark {
+      --accent-from: color-mix(in oklab, #f59e0b 50%, #1f1a26);
+      --accent-to: color-mix(in oklab, #facc15 50%, #1f1a26);
+    }
+  }
+
+  /* The calendar: hours outside work a clear step darker than the working card, so the two read apart. */
+  .cal-cell.is-off {
+    @variant own-dark {
+      background-color: var(--dark-sidebar);
+    }
+  }
+
+  /* The chosen Day or Week is lifted out of its track: lighter than the track, as in light. */
+  .cal-switch a[aria-current="page"] {
+    @variant own-dark {
+      background-color: var(--color-stone-300);
+    }
+  }
+
+  /* The utilisation bars of the reports are the browser's own meter, which keeps a light track on a dark page. */
+  meter {
+    @variant own-dark {
+      appearance: none;
+      border: 1px solid var(--color-stone-300);
+      border-radius: 9999px;
+      background: var(--color-stone-100);
+
+      &::-webkit-meter-bar {
+        border: 0;
+        border-radius: 9999px;
+        background: var(--color-stone-100);
+      }
+
+      &::-webkit-meter-optimum-value {
+        border-radius: 9999px;
+        background: var(--color-emerald-500);
+      }
+
+      &::-moz-meter-bar {
+        border-radius: 9999px;
+        background: var(--color-emerald-500);
+      }
+    }
+  }
+
+  /* The guide's pictures are of the light pages; a touch dimmer so they do not glare. */
+  .guide-shot img {
+    @variant own-dark {
+      filter: brightness(0.88);
+    }
+  }
+}
+
+/* Two places whose colours are utilities in their views; utilities outrank the components layer, so their dark
+   colours live outside the layers. */
+
+/* The salon's logo is shown as clients see it, on the white of the public header, whatever the back office wears. */
+[data-testid="salon-logo"] div:has(> [data-testid="salon-logo-current"]) {
+  @variant own-dark {
+    border-color: var(--color-stone-400);
+    background-color: #fff;
+  }
+}
+
+/* The file pickers of the imports: the muted fill with near-white words, as a primary button. The picture forms'
+   calmer picker (.photo-file) already speaks the theme's names. */
+input[type="file"]:not(.photo-file) {
+  @variant own-dark {
+    &::file-selector-button {
+      background-color: var(--dark-fill);
+      color: var(--dark-ink);
+    }
+
+    &:hover::file-selector-button {
+      background-color: var(--dark-fill-strong);
     }
   }
 }

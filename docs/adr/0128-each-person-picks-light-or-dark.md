@@ -180,3 +180,53 @@ the light sets still come first so ADR 0105's test still reads the light set.
 
 Revert the PR and run the `UserLook` migration's `Down`, which drops `users.look`. The choices are lost; nothing else
 is. Leaving the column in place after a revert is also harmless: nothing reads it.
+
+## Follow-up: the sweep (2026-12-09)
+
+Every other back-office page was looked at in dark, by eye and by axe, at 390 and 1280 px: reports, services (list,
+edit, staff prices, categories), products (list, card, edit), staff (list, edit, working hours, time off, commission),
+the checkout (before and after a payment), the deposit and fee pages, sales, the counter sale, vouchers, the four
+imports (clients, diary, price list, products), the guide, the waitlist (with a "take off the list" question open),
+visits without an outcome, booking for a client, the visit card, clients (list, new, with the errors of an empty form),
+the consultation form, My day, getting started, team logins (list, new), and every settings tab including "Logo and
+colour" with a logo uploaded. "Change your password" uses the public layout and stays light, as decided above.
+
+Fixed, all inside the dark layer of `Styles/app.css` (no view changed):
+
+- **The menu's icons** were the accent at rest and pure white on the current item: the two rules meant to make them
+  grey and the accent were written with the dark scope after `::before`, which is not a selector, so the browser
+  dropped them. The same mistake made the dark rule for the focused part of a date field dead. All three now put the
+  scope on the element and nest the pseudo-element under it.
+- **The file pickers of the four imports** kept the light tint of the accent as a fill (their colours are utilities
+  in the views, which outrank the components layer): now the muted fill with near-white words, like a primary button,
+  in a small unlayered rule. The picture forms' calmer picker was already right.
+- **The reports' utilisation bars** are the browser's own `<meter>`, which kept a light track: now a dark track
+  (stone-100, a stone-300 edge) with an emerald mark.
+- **The uploaded logo's preview** was a dark box, where a logo of dark words on a clear background disappears: it is
+  shown on white again, as clients see it on the public header.
+- **The coloured gradient edges** of the dashboard's and reports' stat tiles, the money panels and the setup card are
+  mixed half into the dark card, so they hint at their colour without glowing.
+- **The calendar's closed hours** were one step from the working card (`#18131d` on `#1f1a26`); they now take the side
+  menu's `#110e15`, a clear step darker. **The chosen Day or Week** was darker
+  than its track; it is now stone-300, lighter than the track, with the accent's words at 4.5:1 or more in
+  every button colour.
+- **The guide's pictures** (of the light pages) are drawn a touch dimmer so they do not glare.
+
+The compiled light stylesheet is unchanged: compiled before and after from the repository root, the only lines that
+left are the dead dark selectors above, and every added rule is scoped to `data-theme`. No view's markup changed.
+
+Tests: `DarkSweepE2ETests` walks all of the pages above in dark at 390 and 1280 px, runs axe, fails on any visible box
+with a light background (and on the import pickers' button and a browser-drawn meter), checks the logo preview is
+white, the calendar's closed hours and switch, and the menu icon's grey; screenshots `own-look-<page>-dark-*.png`.
+`DarkLookStylesheetTests` adds the calendar's pairs and the meter's.
+
+Left, and why:
+
+- **The reports' daily takings chart** draws its bars in stone-800, which is near-white in dark: light marks on a dark
+  card, as dark marks on white in light. It reads well; dimming it would need a rule against the view's utility.
+- **The amber "sensitive data" panels** of the client and consultation forms are a large deep-amber wash in dark. The
+  colour carries the warning, as in light; the words keep their contrast.
+- **The native checkbox** takes stone-900 as its accent, an off-white box in dark, the mirror of the light look's
+  near-black one.
+- Lavender, sage, blue and rose are still checked by the contrast tests only; "Same as this device", Safari and
+  Firefox as before.
