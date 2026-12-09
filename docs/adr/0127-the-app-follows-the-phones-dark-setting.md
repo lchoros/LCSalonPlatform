@@ -18,7 +18,7 @@ nine web shades, plus a matt button and a chosen tint per colour. The owner said
 website may differ where one needs to, so the app's dark page does not wait for the web's and need not match it. The
 back office is being given the same dark look in another worktree, so the two should feel like one product.
 
-The owner looked at the dark pictures twice on 2026-12-09, and each time the look was changed the same day:
+The owner looked at the dark pictures three times on 2026-12-09, and each time the look was changed the same day:
 
 1. **"for dark theme we may need to change that purple color differently, I think there is some nice technique for
    that, also maybe we don't need that strong purple, more matt or something, as this looks overwhelming a bit".** The
@@ -27,11 +27,15 @@ The owner looked at the dark pictures twice on 2026-12-09, and each time the loo
    (below, "The salon's colour on the dark page").
 2. **"maybe different color than full black … e.g. I had blue menu then color on menu items text wasn't white, just
    kind of blue but light … text that nice match it, let's keep it clear".** The second version's page was Tailwind's
-   stone-950, near-black, with slate-100 words. Now: **not black: a blue-slate page with matching light words** (below,
+   stone-950, near-black, with slate-100 words. Then: **not black: a blue-slate page with matching light words** (below,
    "The dark page"). He then sent a picture of a dark back office he had made: "I did it nicely dark theme so we can get
    similar dark purple I guess and text". The page, cards, edges and words are taken from it (colours sampled from the
    picture, then held to the contrast floors); where it uses blue as its accent, the app uses the salon's colour. He
    also wondered about more colours for icons; the coordinator decided no: icons stay one colour.
+3. **"on dark theme try to use purple for all"** (and the light theme stays the purple it was). The third version's
+   page was that navy-slate, blue in cast. Now: **the reference's structure in a quiet purple** — the same steps from
+   page to card to tile, thin edges, off-white words and grey hints, but each in the purple brand's hue at low
+   saturation, calm and dark, not violet (below, "The dark page"). Still one page for every salon colour.
 
 ## Decision
 
@@ -57,48 +61,55 @@ The owner looked at the dark pictures twice on 2026-12-09, and each time the loo
 - A picture run is always light, whatever the desk is set to, so the kept pictures never change with it; `--dark`
   makes it dark (below). Outside a picture run `UserAppTheme` is left alone, which is "as the phone".
 
-### The dark page: navy-slate, not black
+### The dark page: a quiet purple-slate, not black
 
-The light page is unchanged. The dark one is a deep navy-slate taken from the owner's own dark back office: the same for
-every salon colour (six colours on six tinted pages would be six looks to keep right), with off-white words of a cool
-cast that match it, not pure white, and slate grey for hints. With the light key it replaces, and the second version it
-changed:
+The light page is unchanged. The dark one keeps the structure of the owner's own dark back office (a deep page, cards
+a step lighter, the things on them a step lighter again, thin low edges, off-white words, grey hints) and gives it the
+purple brand's hue (250 degrees) at low saturation, as he asked: about 22 % for the page, cards, tiles and edges,
+12 % for the greys and 15 % for the words. **Each value is the navy-slate one's luminance at the new hue**, so every
+contrast is where it was (to a hundredth or two). The same for every salon colour (six colours on six tinted pages
+would be six looks to keep right). With the light key it replaces and the two versions it changed:
 
-| Key | Light | Dark, second version (stone) | Dark, now (navy-slate) |
-|---|---|---|---|
-| `Page` (behind everything, the sheets) | stone-50 `#FAFAF9` | stone-950 `#0C0A09` | `#0D1420` (the reference's page) |
-| `CardFill` (grey cards, the morning/afternoon bar) | slate-100 `#F1F5F9` | stone-900 `#1C1917` | `#131B2A` (the reference's cards) |
-| `Surface` (fields, chips, tiles, times, faces, white cards, the bottom bar) | white `#FFFFFF` | stone-800 `#292524` | `#1B2537` (a step lighter than a card) |
-| `Line` (hairlines between rows) | slate-200 | slate-700 `#334155` | `#243049` (the reference's thin edges) |
-| `LineStrong` (edges of fields, chips, times) | slate-300 | slate-500 | slate-500 `#64748B` (unchanged) |
-| `Ink` (titles, names, values) | slate-800 | slate-100 `#F1F5F9` | gray-200 `#E5E7EB` |
-| `InkSoft` (sentences, labels) | slate-700 | slate-200 `#E2E8F0` | gray-300 `#D1D5DB` |
-| `MutedInk` / `Faint` / `Disabled` | slate-500 / -400 / -300 | slate-400 / -500 / -600 | slate-400 / -500 / -600 (unchanged) |
-| `WaitingFill` / `WaitingInk` (a button not yet allowed) | slate-200 / -500 | slate-800 `#1E293B` / slate-400 | `#263247` (a step above the bottom bar) / slate-400 |
-| `CountFill` / `CountInk` | stone-100 / -600 | stone-700 `#44403C` / stone-300 `#D6D3D1` | slate-700 `#334155` / slate-300 `#CBD5E1` |
-| `PaleInk` / `PaleLine` | stone-500 / -200 | stone-400 `#A8A29E` / stone-700 `#44403C` | slate-400 `#94A3B8` / `#243049` |
-| `Danger` / `DangerSoft` / `DangerStrike` | red-700 / -50 / -500 | red-400 / -950 / -500 | red-400 / -950 / -500 (unchanged) |
-| `DangerEdge` (the dashed edge of a day with no times) | red-300 | red-700 `#B91C1C` | red-600 `#DC2626` (red-700 is under 3 to 1 on a page that is no longer black) |
-| `Free` (a day with times) | emerald-500 | emerald-500 | emerald-500 (unchanged) |
+| Key | Light | Dark, second version (stone) | Dark, third version (navy-slate) | Dark, now (purple-slate) |
+|---|---|---|---|---|
+| `Page` (behind everything, the sheets) | stone-50 `#FAFAF9` | stone-950 `#0C0A09` | `#0D1420` (the reference's page) | `#14131D` |
+| `CardFill` (grey cards, the morning/afternoon bar) | slate-100 `#F1F5F9` | stone-900 `#1C1917` | `#131B2A` (the reference's cards) | `#1C1928` |
+| `Surface` (fields, chips, tiles, times, faces, white cards, the bottom bar) | white `#FFFFFF` | stone-800 `#292524` | `#1B2537` (a step lighter than a card) | `#262336` |
+| `Line` / `PaleLine` (hairlines between rows, a quiet chip's edge) | slate-200 / stone-200 | slate-700 `#334155` / stone-700 `#44403C` | `#243049` (the reference's thin edges) | `#312D46` |
+| `LineStrong` / `Faint` (edges of fields, chips, times) | slate-300 / -400 | slate-500 | slate-500 `#64748B` | `#756F8E` |
+| `Ink` (titles, names, values) | slate-800 | slate-100 `#F1F5F9` | gray-200 `#E5E7EB` | `#E8E6ED` |
+| `InkSoft` (sentences, labels) | slate-700 | slate-200 `#E2E8F0` | gray-300 `#D1D5DB` | `#D5D4DF` |
+| `MutedInk` / `WaitingInk` / `PaleInk` (hints, a waiting button's words, a quiet chip's words) | slate-500 / slate-500 / stone-500 | slate-400 / slate-400 / stone-400 | slate-400 `#94A3B8` | `#A3A0B4` |
+| `Disabled` | slate-300 | slate-600 | slate-600 `#475569` | `#555268` |
+| `WaitingFill` (a button not yet allowed) | slate-200 | slate-800 `#1E293B` | `#263247` (a step above the bottom bar) | `#332F49` |
+| `CountFill` / `CountInk` | stone-100 / -600 | stone-700 `#44403C` / stone-300 `#D6D3D1` | slate-700 `#334155` / slate-300 `#CBD5E1` | `#413C5D` / `#D4D3DC` |
+| `Danger` / `DangerSoft` / `DangerStrike` | red-700 / -50 / -500 | red-400 / -950 / -500 | red-400 / -950 / -500 | unchanged |
+| `DangerEdge` (the dashed edge of a day with no times) | red-300 | red-700 `#B91C1C` | red-600 `#DC2626` (red-700 is under 3 to 1 on a page that is no longer black) | unchanged |
+| `Free` (a day with times) | emerald-500 | emerald-500 | emerald-500 | unchanged |
 
 Read from the reference picture: page `#0D1420`, cards `#131B2A`, thin edges `#243049`, words `#DEE2E6`, hints
 `#6C757D`, tags `#1B2D48` with light blue words. Two were not taken as they are: the hints are 3.7 to 1 on its cards,
-under the 4.5 floor, so hints stay slate-400 (6.7); and the reference's fields are the card's own colour with an edge,
+under the 4.5 floor, so hints stayed slate-400 (6.7), now its purple-grey twin; and the reference's fields are the card's own colour with an edge,
 where the app keeps fields, chips and tiles a step lighter than a card, because on a dark page nearer is lighter and the
 chosen part of the day is a `Surface` tab raised out of the `CardFill` bar (1.12 to 1; equal colours would hide it). The
 reference's tags, a deep tint with light accent words, are the app's chosen chip (`ChosenChipFill` with the pale `soft`
-words); its blue accent is the salon's colour, the light tint as ink.
+words); its blue accent is the salon's colour, the light tint as ink. Its blue cast is now the purple's.
 
-The page's own words, on the page / a grey card / a tile: `Ink` 14.9 / 13.9 / 12.4, `InkSoft` 12.5 / 11.7 / 10.4,
-`MutedInk` 7.2 / 6.7 / 6.0. The waiting button's words 5.0; a chip's count 7.0; the red message 5.8; a wrong field's
-red edge 5.6; the free-day mark 6.1; the strike 4.1; the closed day's dashed edge 3.8; field edges 3.9 on the page and
-3.2 round a tile. A test says the dark page, cards and tiles are blue-grey (hue 200 to 235, saturation over 20 %), not
-black (at least 1.12 to 1 against black; stone-950 was 1.07), and that `Ink` and `InkSoft` are a cool off-white, not
-pure white.
+The page's own words, on the page / a grey card / a tile: `Ink` 14.9 / 13.9 / 12.3, `InkSoft` 12.6 / 11.7 / 10.4,
+`MutedInk` 7.2 / 6.8 / 6.0. The waiting button's words 5.0; a chip's count 7.0; the red message 5.8; a wrong field's
+red edge 5.5; the free-day mark 6.0; the strike 4.1; the closed day's dashed edge 3.8; field edges 3.9 on the page and
+3.2 round a tile; the chosen part of the day 1.13 out of its bar; the page 1.14 to 1 against black. A test says the
+dark page, cards and tiles are in the purple brand's hue (within 10 degrees), quiet (saturation 10 to 30 %), dark
+(lightness under 20 %) and not black (at least 1.12 to 1 against black; stone-950 was 1.07), and that titles,
+sentences and hints carry the same faint cast (saturation 5 to 20 %) and are not pure white.
 
 **Second version, changed:** the stone-950 near-black page with slate-100 words, which the owner wanted lifted off
 black and given matching, softer words. An in-between slate-900 page (`#0F172A`, slate-800 tiles) was made and looked at
-the same day, then replaced by the reference's colours. Android's status and navigation bars take the `Page` key
+the same day, then replaced by the reference's colours.
+
+**Third version, changed:** the reference's navy-slate as it was (page `#0D1420`, words gray-200, hints slate-400),
+which the owner wanted purple ("on dark theme try to use purple for all"). Its structure and contrasts are kept; only
+the cast moved from blue to the purple brand's. Android's status and navigation bars take the `Page` key
 (`Look/SystemBars.cs`), so they follow with no change of their own.
 
 ### The salon's colour on the dark page
@@ -140,7 +151,7 @@ than the ready button (2.5 to 1 between the two fills), and its words are grey, 
 | `ChosenFill` / `ChosenEdge` | `#5B3FE0` / `#5B3FE0` | `#A19AF3` / `#A19AF3` | `#241F6B` / `#A19AF3` | `#493C8B` / `#A19AF3` |
 | `ChosenChipFill` | `#E7E5FD` | (`BrandSoft`, `#241F6B`) | (`BrandSoft`, `#241F6B`) | `#493C8B` |
 | `BrandEdge` / `BrandLine` | `#C6C1F9` / `#A19AF3` | `#6D5CE8` | `#6D5CE8` | `#6D5CE8` |
-| `BrandMist` (half way from `deep` to the page) | `#F4F3FE` | `#18153A` | `#18153A` | `#191A46` |
+| `BrandMist` (half way from `deep` to the page) | `#F4F3FE` | `#18153A` | `#18153A` | `#1C1944` (on the navy-slate, `#191A46`) |
 | `TickMark` | `#FFFFFF` | (`OnBrand`, `#241F6B`) | `#241F6B` | `#241F6B` |
 
 The others, button / busy / chosen: lavender `#70698F` / `#696185` / `#4B4078`, sage `#597468` / `#536B61` /
@@ -152,19 +163,19 @@ colour's deep shade as words ("a light colour with dark words", as Material's da
 and up) but made large bright areas, which the owner found overwhelming.
 
 **Contrast, by calculation, in `tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs`**, every colour in both settings
-(WCAG AA: 4.5 to 1 for words, 3 to 1 for edges and large marks; no floor lowered). Dark figures, on the navy-slate page:
+(WCAG AA: 4.5 to 1 for words, 3 to 1 for edges and large marks; no floor lowered). Dark figures, on the purple-slate page:
 
 | Colour | Words on the button / busy | Button / busy against the page | Ready against waiting | Words / chip name on a chosen thing | Chosen against a tile | Chosen edge on its fill | The tint as words on the page / a card / a tile / its soft wash / the options' wash | Softer edges on the page / a tile / a card / the options' wash |
 |---|---|---|---|---|---|---|---|---|
-| purple | 4.89 / 5.51 | 3.61 / 3.20 | 2.52 | 8.72 / 7.39 | 1.69 | 3.66 | 7.41 / 6.92 / 6.17 / 5.68 / 6.60 | 3.82 / 3.18 / 3.57 / 3.40 |
-| lavender | 4.89 / 5.50 | 3.61 / 3.21 | 2.52 | 8.71 / 7.52 | 1.69 | 4.29 | 8.69 / 8.12 / 7.24 / 7.10 / 7.94 | 3.80 / 3.17 / 3.55 / 3.47 |
-| sage | 4.87 / 5.51 | 3.62 / 3.20 | 2.53 | 8.69 / 7.51 | 1.69 | 4.24 | 8.60 / 8.03 / 7.16 / 7.09 / 7.85 | 3.81 / 3.17 / 3.56 / 3.48 |
-| blue | 4.85 / 5.51 | 3.64 / 3.20 | 2.54 | 8.66 / 7.47 | 1.70 | 4.28 | 8.72 / 8.15 / 7.26 / 7.09 / 7.94 | 3.76 / 3.14 / 3.52 / 3.43 |
-| rose | 4.89 / 5.51 | 3.60 / 3.20 | 2.52 | 8.69 / 7.47 | 1.69 | 4.18 | 8.49 / 7.93 / 7.07 / 6.99 / 7.84 | 3.79 / 3.16 / 3.54 / 3.50 |
-| charcoal | 4.90 / 5.51 | 3.60 / 3.20 | 2.52 | 8.66 / 7.14 | 1.70 | 3.45 | 7.03 / 6.57 / 5.85 / 6.77 / 6.90 | 3.81 / 3.18 / 3.56 / 3.74 |
+| purple | 4.89 / 5.51 | 3.60 / 3.19 | 2.50 | 8.72 / 7.39 | 1.67 | 3.66 | 7.39 / 6.92 / 6.13 / 5.68 / 6.63 | 3.81 / 3.16 / 3.57 / 3.42 |
+| lavender | 4.89 / 5.50 | 3.60 / 3.20 | 2.50 | 8.71 / 7.52 | 1.67 | 4.29 | 8.67 / 8.12 / 7.19 / 7.10 / 7.90 | 3.80 / 3.15 / 3.55 / 3.46 |
+| sage | 4.87 / 5.51 | 3.61 / 3.19 | 2.51 | 8.69 / 7.51 | 1.68 | 4.24 | 8.58 / 8.02 / 7.11 / 7.09 / 7.88 | 3.80 / 3.15 / 3.55 / 3.49 |
+| blue | 4.85 / 5.51 | 3.63 / 3.19 | 2.52 | 8.66 / 7.47 | 1.68 | 4.28 | 8.70 / 8.14 / 7.21 / 7.09 / 7.91 | 3.76 / 3.11 / 3.51 / 3.41 |
+| rose | 4.89 / 5.51 | 3.60 / 3.20 | 2.49 | 8.69 / 7.47 | 1.68 | 4.18 | 8.47 / 7.92 / 7.02 / 6.99 / 7.76 | 3.78 / 3.14 / 3.54 / 3.47 |
+| charcoal | 4.90 / 5.51 | 3.59 / 3.19 | 2.49 | 8.66 / 7.14 | 1.68 | 3.45 | 7.01 / 6.56 / 5.81 / 6.77 / 6.87 | 3.81 / 3.15 / 3.56 / 3.73 |
 
-The tick on its box: 5.68 (purple) and up. Closest to the 3 to 1 floor: the soft edges round a tile (3.14 in blue to
-3.18) and charcoal's chosen edge (3.45).
+The tick on its box: 5.68 (purple) and up. Closest to the 3 to 1 floor: the soft edges round a tile (3.11 in blue to
+3.16) and charcoal's chosen edge (3.45).
 
 The same tests check the light setting for the pairs it has always kept (words on a button, the colour as words, the
 ring against the page), and the page's own words in both. **Four light pairs fall short and were left as they are**,
@@ -183,14 +194,16 @@ with `Brand` or `BrandStrong`). The XAML checks failed before the pages were cha
 for all six, that the dark button is matt (its web hue within 4 degrees, saturation no more than half the web's and
 30 %), a mid tone (luminance under 0.2), busy a step darker; that a chosen thing is darker than the button, lighter
 than a tile and at least 1.5 to 1 off it, with an edge at 3 to 1 on it, the chip the same; and that the page is
-blue-grey, not black, with cool off-white words.
+a quiet purple-slate, not black, with words of the same faint cast.
 
 While the PR was open, tests new in it were changed for the owner's two rounds of feedback, none of them loosened at a
 contrast floor: words on a button are checked on `ButtonFill` and `ButtonFillBusy` (and on `ChosenFill`) instead of on
 `Brand` and `BrandStrong`; the dark `OnBrand` is slate-50, no longer the deep shade; the list of keys has the six fills;
 the purple's written-out dark values and misty wash follow the new page; "a chosen thing is the deep tint, luminance
 under 0.05" became "darker than the button, lighter than a tile, 1.5 to 1 off it", because the deep tint was lost on a
-blue-grey tile.
+blue-grey tile. For the third round the test "the page is blue-slate, its words a light blue-white" (new in this PR)
+was replaced by "the page is a quiet purple-slate, its words match it" (same not-black floor, 1.12; hints now checked
+too), and the purple's misty wash expected `#1C1944` instead of `#191A46`, as it is half way to the new page.
 
 ### Things that were wrong in the first dark pictures
 
@@ -228,6 +241,8 @@ bars over the page with the system's own icons and needs nothing.
 - **After the owner's second feedback** (not black; then the reference picture) every dark picture changed and all 36 were replaced; a blue run
   was also looked at, not kept. A light run with that build matched the kept light set again (one level in 255 in 1
   to 28 pixels of `07` to `10` and `14`).
+- **After the owner's third feedback** (purple, not blue) every dark picture changed again and all 36 were replaced,
+  made with the build that also has whole days in the row of days (ADR 0129).
 
 ### The masked number on one line (ADR 0115, "Not done")
 
@@ -242,9 +257,9 @@ minutes."`; a new theory covers both forms of mask. No words changed in either l
 - A client on a dark phone gets a dark app in the salon's own colour, and it follows the phone at once.
 - A new colour key needs a light and a dark value in `PagePalettes`, and the tests then check its pairs. A seventh
   button colour gets its dark shades from its own web shades without a line of its own.
-- Charcoal on the navy-slate page: its chosen day, time, face and chip are a mid grey (`#434953`), lighter than a tile
+- Charcoal on the purple-slate page: its chosen day, time, face and chip are a mid grey (`#434953`), lighter than a tile
   with a light grey edge, so they read as chosen by fill and edge. Its letter, done and offline circles keep the
-  near-black `deep` shade, darker spots on the blue page; small, and the letter or mark on them reads (6.8 to 1).
+  near-black `deep` shade, darker spots on the page; small, and the letter or mark on them reads (6.8 to 1).
 - A seventh button colour also needs its button, busy and chosen fills in `BrandFills` (a missing one falls back to
   the purple's, and the tests over `BrandPalettes.All` would fail on its hue).
 - The light theme and the dark theme now use the salon's colour differently on purpose: in the light one value is both
@@ -260,8 +275,8 @@ minutes."`; a new theory covers both forms of mask. No words changed in either l
 - The splash screen and the app icon stay purple in both settings (ADR 0122).
 - **Windows following the desk's own setting** without `--dark` was not tried by switching the desk; the picture runs
   set `UserAppTheme` and so prove the colours, not the following.
-- Whether the matt buttons and the navy-slate page are calm enough to the owner's eye: chosen by rule and calculation,
-  looked at in the pictures, not yet seen by him on a phone. Phone screens (OLED) show a near-black navy differently from the
+- Whether the matt buttons and the purple-slate page are calm enough to the owner's eye: chosen by rule and calculation,
+  looked at in the pictures, not yet seen by him on a phone. Phone screens (OLED) show a near-black purple differently from the
   desk's screen used for the pictures.
 
 ## Rollback

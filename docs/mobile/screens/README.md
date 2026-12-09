@@ -57,8 +57,9 @@ start nothing is remembered yet and the salon has not answered.
 
 Since ADR 0127 the app follows the phone's light or dark setting, and changes while it is open when the phone switches.
 `dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is not black but a
-deep navy-slate taken from a dark look the owner chose (cards a little lighter, fields, chips and tiles a step
-lighter again, thin quiet edges), with cool off-white words to match. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
+deep, quiet purple-slate: the structure of a dark look the owner chose (cards a little lighter, fields, chips and
+tiles a step lighter again, thin quiet edges) in the purple's hue at low saturation, with off-white words of the same
+faint cast. It is the same for every salon colour. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
 words; the chosen day, time, face and chip are a deep purple with a lavender edge and near-white words; links, rings,
 the Book tag and other small marks are lavender. The light set above is unchanged.
 

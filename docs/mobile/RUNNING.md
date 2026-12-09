@@ -52,8 +52,8 @@ screen and Android's own text cursor are set when the app is built and stay purp
 ## Light or dark
 
 The app follows the phone's own light or dark setting, and changes while it is open when the phone switches (ADR
-0127). There is no switch in the app. The dark page is a deep navy-slate, not black, with cool off-white
-words; on it the salon's colour is a matt button with near-white words, chosen days, times, faces and chips
+0127). There is no switch in the app. The dark page is a deep, quiet purple-slate, not black, with off-white
+words of the same faint cast; on it the salon's colour is a matt button with near-white words, chosen days, times, faces and chips
 are a deep tone of it with a light edge, and links and rings are
 its light tint. On Android the status and navigation bars take the page's colour. The
 Windows build should follow the desk's own setting the same way (not tried by switching the desk); to see the dark page
