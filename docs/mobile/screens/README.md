@@ -60,8 +60,9 @@ Since ADR 0127 the app follows the phone's light or dark setting, and changes wh
 deep, quiet purple-slate: the structure of a dark look the owner chose (cards a little lighter, fields, chips and
 tiles a step lighter again, thin quiet edges) in the purple's hue at low saturation, with off-white words of the same
 faint cast. It is the same for every salon colour. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
-words; the chosen day, time, face and chip are a deep purple with a lavender edge and near-white words; links, rings,
-the Book tag and other small marks are lavender. The light set above is unchanged.
+words; the chosen day, time, face and chip are one look, a deep purple with a two-wide lavender edge and near-white
+words; links, rings, the Book tag, the mark under a day with free times and other small marks are lavender. In both
+settings that mark is the salon's colour, not green (ADR 0127); the light set is otherwise unchanged.
 
 | Picture | What it shows |
 |---|---|

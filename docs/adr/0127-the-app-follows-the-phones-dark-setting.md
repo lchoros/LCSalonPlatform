@@ -18,7 +18,7 @@ nine web shades, plus a matt button and a chosen tint per colour. The owner said
 website may differ where one needs to, so the app's dark page does not wait for the web's and need not match it. The
 back office is being given the same dark look in another worktree, so the two should feel like one product.
 
-The owner looked at the dark pictures three times on 2026-12-09, and each time the look was changed the same day:
+The owner looked at the dark pictures four times on 2026-12-09, and each time the look was changed the same day:
 
 1. **"for dark theme we may need to change that purple color differently, I think there is some nice technique for
    that, also maybe we don't need that strong purple, more matt or something, as this looks overwhelming a bit".** The
@@ -36,6 +36,10 @@ The owner looked at the dark pictures three times on 2026-12-09, and each time t
    page was that navy-slate, blue in cast. Now: **the reference's structure in a quiet purple** — the same steps from
    page to card to tile, thin edges, off-white words and grey hints, but each in the purple brand's hue at low
    saturation, calm and dark, not violet (below, "The dark page"). Still one page for every salon colour.
+4. **"mix of green and purple does not look good on mobile app; somehow if something selected like category do darker
+   purple, outline or something that will look cool".** The green mark under a day with free times is now the salon's
+   colour in both themes, and on the dark page a chosen chip, day and time are one treatment with a two-wide light
+   edge (below, "Chosen, and the mark of a day with times").
 
 ## Decision
 
@@ -49,8 +53,8 @@ The owner looked at the dark pictures three times on 2026-12-09, and each time t
 - **How**: the same path the salon's colour already takes (ADR 0122), not `AppThemeBinding`. An `AppThemeBinding`
   holds two fixed values in the XAML; the brand keys change at run time with the salon's answer, so they would have
   needed a binding per key per colour, or a second mechanism beside the first. Instead:
-  - `Salon.Mobile.Core/Look/PagePalettes.cs` holds the page's 21 colours for light and dark; `BrandPalettes.For(name,
-    theme)` gives a salon colour's ten shades for either, and `BrandFills.For` its six fills (below). `SalonLook`
+  - `Salon.Mobile.Core/Look/PagePalettes.cs` holds the page's 20 colours for light and dark; `BrandPalettes.For(name,
+    theme)` gives a salon colour's ten shades for either, and `BrandFills.For` its seven fills (below). `SalonLook`
     (Core, tested) follows both the salon's answer and the phone (`FollowPhone`), and says every colour under its key
     (`Resources`, 37 keys).
   - `Look/SalonColours.cs` reads `Application.RequestedTheme` at start-up, writes the 37 keys into the application's
@@ -85,19 +89,18 @@ would be six looks to keep right). With the light key it replaces and the two ve
 | `CountFill` / `CountInk` | stone-100 / -600 | stone-700 `#44403C` / stone-300 `#D6D3D1` | slate-700 `#334155` / slate-300 `#CBD5E1` | `#413C5D` / `#D4D3DC` |
 | `Danger` / `DangerSoft` / `DangerStrike` | red-700 / -50 / -500 | red-400 / -950 / -500 | red-400 / -950 / -500 | unchanged |
 | `DangerEdge` (the dashed edge of a day with no times) | red-300 | red-700 `#B91C1C` | red-600 `#DC2626` (red-700 is under 3 to 1 on a page that is no longer black) | unchanged |
-| `Free` (a day with times) | emerald-500 | emerald-500 | emerald-500 | unchanged |
+| `Free` (a day with times) | emerald-500 | emerald-500 | emerald-500 | gone: the salon's colour instead (below) |
 
 Read from the reference picture: page `#0D1420`, cards `#131B2A`, thin edges `#243049`, words `#DEE2E6`, hints
 `#6C757D`, tags `#1B2D48` with light blue words. Two were not taken as they are: the hints are 3.7 to 1 on its cards,
 under the 4.5 floor, so hints stayed slate-400 (6.7), now its purple-grey twin; and the reference's fields are the card's own colour with an edge,
 where the app keeps fields, chips and tiles a step lighter than a card, because on a dark page nearer is lighter and the
 chosen part of the day is a `Surface` tab raised out of the `CardFill` bar (1.12 to 1; equal colours would hide it). The
-reference's tags, a deep tint with light accent words, are the app's chosen chip (`ChosenChipFill` with the pale `soft`
-words); its blue accent is the salon's colour, the light tint as ink. Its blue cast is now the purple's.
+reference's tags, a deep tint with light accent words, are the app's chosen chip (`ChosenChipFill`, now with near-white words like the chosen day); its blue accent is the salon's colour, the light tint as ink. Its blue cast is now the purple's.
 
 The page's own words, on the page / a grey card / a tile: `Ink` 14.9 / 13.9 / 12.3, `InkSoft` 12.6 / 11.7 / 10.4,
 `MutedInk` 7.2 / 6.8 / 6.0. The waiting button's words 5.0; a chip's count 7.0; the red message 5.8; a wrong field's
-red edge 5.5; the free-day mark 6.0; the strike 4.1; the closed day's dashed edge 3.8; field edges 3.9 on the page and
+red edge 5.5; the strike 4.1; the closed day's dashed edge 3.8; field edges 3.9 on the page and
 3.2 round a tile; the chosen part of the day 1.13 out of its bar; the page 1.14 to 1 against black. A test says the
 dark page, cards and tiles are in the purple brand's hue (within 10 degrees), quiet (saturation 10 to 30 %), dark
 (lightness under 20 %) and not black (at least 1.12 to 1 against black; stone-950 was 1.07), and that titles,
@@ -133,12 +136,34 @@ under separate keys:
   so no button needed an extra edge.
 - **Chosen states: tonal** (`ChosenFill`, `ChosenEdge`, `ChosenChipFill`): the chosen day, time, face and chip are a
   deep tone of the colour (its own saturation up to 40 %, luminance 0.065) with the light tint as their edge and
-  near-white words (the chip keeps its pale `soft` words). On the stone page the chosen fill was the colour's `deep`
+  near-white words (the chip too, since the fourth round, `ChosenChipInk`). On the stone page the chosen fill was the colour's `deep`
   shade; on a blue-grey tile that is the tile's own darkness (1.0 to 1 in blue and charcoal), so the chosen tone is
   now a little lighter than a tile (1.7 to 1) and darker than the button.
 - **In the light all of these are the colour itself**, value for value as before: `ButtonFill` and `ChosenFill` and
-  `ChosenEdge` are `Brand`, `ButtonFillBusy` is `BrandStrong`, `ChosenChipFill` is `BrandSoft`, `OnBrand` and
-  `TickMark` white.
+  `ChosenEdge` are `Brand`, `ButtonFillBusy` is `BrandStrong`, `ChosenChipFill` is `BrandSoft`, `ChosenChipInk` is
+  `BrandDeep`, `OnBrand` and `TickMark` white.
+
+### Chosen, and the mark of a day with times
+
+The owner's fourth note, 2026-12-09: "mix of green and purple does not look good on mobile app; somehow if something
+selected like category do darker purple, outline or something that will look cool".
+
+- **No green beside the salon's colour.** The bar under a day with free times (`Free`, emerald-500, in both themes)
+  is now `Brand`: the colour itself in the light, its light tint on the dark page; near-white on the chosen day, as
+  before; still none on a full day; a closed day keeps its red dashed edge and struck number. The `Free` key is gone
+  (the page has 20 colours). It was the only green on the booking screens: the done screen's tick, the offline mark
+  and every other mark were already the salon's colour, so nothing green was kept. The website keeps its green (the
+  owner: the two may differ). The mark against a tile, 3 to 1 the floor: dark purple 6.13, lavender 7.19, sage 7.11,
+  blue 7.21, rose 7.02, charcoal 5.81; in the light every `Brand` is held to 4.5 on white already. On the chosen day
+  the near-white mark is 8.7 on every colour.
+- **Selected is one look on the dark page**: the chosen category or subcategory chip, day and time are the deep tint
+  (`ChosenFill`), a light-tint edge (`ChosenEdge`) **two wide** (`ChosenEdgeWidth`, `BrandFills.EdgeWidth`; it was
+  one), and near-white words. The chip had the pale `soft` words; it now takes `ChosenChipInk`, near-white on the dark
+  page, so it reads exactly as the chosen day does (8.7 on every colour). A face is chosen the same way; its ring was
+  already two wide. The edge on the fill: 3.45 (charcoal) to 4.29.
+- **The light chosen states are unchanged** (the owner keeps the light look): edge one wide, the chip its soft wash with
+  the deep shade's words. **In the light a chosen chip and a chosen day differ** — the chip is the pale wash with dark
+  words and a coloured edge, the day a full fill with white words — and were left so; the owner may want them alike.
 
 The waiting (not yet allowed) Continue is `#263247` with slate-400 words: a step above the bottom bar, darker and greyer
 than the ready button (2.5 to 1 between the two fills), and its words are grey, not near-white.
@@ -150,6 +175,8 @@ than the ready button (2.5 to 1 between the two fills), and its words are grey, 
 | `ButtonFill` / `ButtonFillBusy` | `#5B3FE0` / `#4A30C4` | (`Brand` / `BrandStrong`: `#A19AF3` / `#C6C1F9`) | `#6A5CA7` / `#61559E` | `#7064AC` / `#685BA7` |
 | `ChosenFill` / `ChosenEdge` | `#5B3FE0` / `#5B3FE0` | `#A19AF3` / `#A19AF3` | `#241F6B` / `#A19AF3` | `#493C8B` / `#A19AF3` |
 | `ChosenChipFill` | `#E7E5FD` | (`BrandSoft`, `#241F6B`) | (`BrandSoft`, `#241F6B`) | `#493C8B` |
+| `ChosenChipInk` (words on a chosen chip) | `#241F6B` | (`BrandDeep`) | (`BrandDeep`, `#E7E5FD`) | `#F8FAFC` |
+| `ChosenEdgeWidth` | 1 | 1 | 1 | 2 |
 | `BrandEdge` / `BrandLine` | `#C6C1F9` / `#A19AF3` | `#6D5CE8` | `#6D5CE8` | `#6D5CE8` |
 | `BrandMist` (half way from `deep` to the page) | `#F4F3FE` | `#18153A` | `#18153A` | `#1C1944` (on the navy-slate, `#191A46`) |
 | `TickMark` | `#FFFFFF` | (`OnBrand`, `#241F6B`) | `#241F6B` | `#241F6B` |
@@ -181,14 +208,15 @@ The same tests check the light setting for the pairs it has always kept (words o
 ring against the page), and the page's own words in both. **Four light pairs fall short and were left as they are**,
 since the light look is not this change's to alter: grey words in a grey card (`MutedInk` on `CardFill`, 4.3), the
 waiting button (slate-500 on slate-200, 3.9; `Colors.xaml` said 4.8, which is against white, and now says both), the
-edges of fields, chips and times (slate-300, 1.4), and the green mark of a free day (2.5). The dark page keeps all four
-(a test says so). The light soft edges (`BrandEdge`, 1.7 on white for the purple) are the web's own.
+edges of fields, chips and times (slate-300, 1.4), and the green mark of a free day (2.5; since the fourth round the
+mark is the salon's colour, 4.5 and up). The dark page keeps the other three (a test says so). The light soft edges (`BrandEdge`, 1.7 on white for the purple) are the web's own.
 
 Other tests: `PhoneThemeTests` (a new look is light; dark puts on both dark sets and raises one change; the same
 setting again changes nothing and light again is the light exactly; a salon's answer on a dark phone is worn dark and
 remembered by name; the 37 keys once each in both settings; the dark shades are the light ones turned round; in the
 light every fill is the colour itself for all six; the purple's dark fills and wash written out; the light page's
-21 values written out; `Colors.xaml` starts as the light page and the fills under every key; every fill key is worn by
+20 values written out; a chosen chip, day and time wear one edge, one wide in the light and two on the dark page; no
+screen names the old green and the day's mark is `Brand`; `Colors.xaml` starts as the light page and the fills under every key; every fill key is worn by
 a page; no page or style names a colour key as a `StaticResource`, writes a colour of its own, or fills a background
 with `Brand` or `BrandStrong`). The XAML checks failed before the pages were changed. `DarkContrastTests` also checks,
 for all six, that the dark button is matt (its web hue within 4 degrees, saturation no more than half the web's and
@@ -203,7 +231,11 @@ the purple's written-out dark values and misty wash follow the new page; "a chos
 under 0.05" became "darker than the button, lighter than a tile, 1.5 to 1 off it", because the deep tint was lost on a
 blue-grey tile. For the third round the test "the page is blue-slate, its words a light blue-white" (new in this PR)
 was replaced by "the page is a quiet purple-slate, its words match it" (same not-black floor, 1.12; hints now checked
-too), and the purple's misty wash expected `#1C1944` instead of `#191A46`, as it is half way to the new page.
+too), and the purple's misty wash expected `#1C1944` instead of `#191A46`, as it is half way to the new page. For the
+fourth round, by decision: the green `Free` key left the list of the light page's values and the contrast check of the
+dark page (replaced by the mark in the salon's colour, checked for all six in both themes); the chosen chip's words are
+checked as `ChosenChipInk` (the deep shade in the light, as before) instead of `BrandDeep`, and its edge as `ChosenEdge`
+(`Brand` in the light, as before); the fills have a seventh key.
 
 ### Things that were wrong in the first dark pictures
 
