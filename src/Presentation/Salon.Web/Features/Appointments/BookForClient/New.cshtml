@@ -40,7 +40,7 @@
         }
         else
         {
-            <form method="get" action="@BookForClientController.FormPath" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="client-search-form" data-swap>
+            <form method="get" action="@BookForClientController.FormPath" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end is-live" data-testid="client-search-form" data-swap>
                 <input type="hidden" name="date" value="@day" />
                 @if (form.ServiceId is { } searchService)
                 {

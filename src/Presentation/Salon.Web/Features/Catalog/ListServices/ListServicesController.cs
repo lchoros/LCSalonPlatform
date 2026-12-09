@@ -48,7 +48,7 @@ public sealed class ListServicesController(IDispatcher dispatcher, ILocalization
             list,
             groups,
             new FilterTilesModel(localizer["Catalog.List.FilterLabel"], tiles),
-            new SearchBoxModel(Path, list.Search, localizer["Catalog.List.Search"], [(CategoryParameter, list.CategoryId?.ToString())], ListAddress(list.CategoryId, null)),
+            new SearchBoxModel(Path, list.Search, localizer["Catalog.List.Search"], [(CategoryParameter, list.CategoryId?.ToString())], ListAddress(list.CategoryId, null)) { Live = true },
             PagerModel.For(list.Services, number => ListAddress(list.CategoryId, list.Search, number)),
             TakeFlash()));
     }
