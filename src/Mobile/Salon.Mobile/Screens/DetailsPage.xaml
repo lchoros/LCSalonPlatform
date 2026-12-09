@@ -16,7 +16,7 @@
     <Grid>
         <Grid RowDefinitions="Auto,*,Auto">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
-                <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
+                <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{DynamicResource Ink}" Description="{l:AppWord Back}" />
                 <!-- "Step 3 of 3" in a few small words over the title, as on the web's phone page (ADR 0118). -->
                 <VerticalStackLayout Grid.Column="1" Margin="4,0,0,0" Spacing="0" VerticalOptions="Center">
                     <Label Text="{Binding StepText}" Style="{StaticResource Small}" />
@@ -37,7 +37,7 @@
                             <!-- Who with, as the web's summary says it: "With Chloe Evans", or "With Anyone available" (ADR 0118). -->
                             <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="6">
                                 <Label Text="{l:Word Details.Staff}" Style="{StaticResource Muted}" />
-                                <Label Grid.Column="1" Text="{Binding StaffText}" Style="{StaticResource Muted}" TextColor="{StaticResource Ink}" FontFamily="{StaticResource FontMedium}" FontAttributes="{StaticResource MediumAttributes}" LineBreakMode="WordWrap" />
+                                <Label Grid.Column="1" Text="{Binding StaffText}" Style="{StaticResource Muted}" TextColor="{DynamicResource Ink}" FontFamily="{StaticResource FontMedium}" FontAttributes="{StaticResource MediumAttributes}" LineBreakMode="WordWrap" />
                             </Grid>
                         </Grid>
                     </Border>
@@ -47,7 +47,7 @@
                         <Border Style="{StaticResource Field}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding FirstNameError, Converter={StaticResource HasValue}}" Value="True">
-                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
                             <Entry Text="{Binding FirstName}" SemanticProperties.Description="{l:Word Details.FirstName}" ReturnType="Next">
@@ -68,7 +68,7 @@
                         <Border Style="{StaticResource Field}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding LastNameError, Converter={StaticResource HasValue}}" Value="True">
-                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
                             <Entry Text="{Binding LastName}" SemanticProperties.Description="{l:Word Details.LastName}" ReturnType="Next">
@@ -89,7 +89,7 @@
                         <Border Style="{StaticResource Field}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding PhoneError, Converter={StaticResource HasValue}}" Value="True">
-                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
                             <Entry Text="{Binding Phone}" Keyboard="Telephone" SemanticProperties.Description="{l:Word Details.Phone}" SemanticProperties.Hint="{Binding PhoneHint}" ReturnType="Next" />
@@ -104,7 +104,7 @@
                         <Border Style="{StaticResource Field}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding EmailError, Converter={StaticResource HasValue}}" Value="True">
-                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
                             <Entry Text="{Binding Email}" Keyboard="Email" SemanticProperties.Description="{l:Word Details.Email}" ReturnType="Done" />
@@ -176,8 +176,8 @@
         <!-- Offline, too many codes, or the server's sentence for what has no field: at the top, over the form. -->
         <Border Style="{StaticResource Problem}" Margin="16,60,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <Label Text="{Binding Message}" TextColor="{DynamicResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{DynamicResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
     </Grid>

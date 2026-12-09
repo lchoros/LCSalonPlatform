@@ -1,0 +1,221 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Salon.Api.Contracts.Booking;
+using Salon.Mobile.Core.Look;
+using Salon.Tests.Mobile.Fakes;
+
+namespace Salon.Tests.Mobile.Look;
+
+/// <summary>
+/// The app follows the phone's light or dark setting (ADR 0127): the page's colours and the salon's colour in that
+/// setting's shades, changed while the app is open, and every page naming its colours so they can change.
+/// </summary>
+public partial class PhoneThemeTests
+{
+    private static readonly string AppFolder = Path.Combine(RepositoryRoot(), "src", "Mobile", "Salon.Mobile");
+
+    [Fact]
+    public void A_new_look_is_light_until_the_app_says_what_the_phone_is_set_to()
+    {
+        var look = new SalonLook(new Harness().Session, new ColourMemoryForThisRun());
+
+        look.Theme.ShouldBe(PhoneTheme.Light);
+        look.Page.ShouldBeSameAs(PagePalettes.Light);
+        look.Palette.ShouldBeSameAs(BrandPalettes.Purple);
+    }
+
+    [Fact]
+    public void The_phone_turning_dark_puts_on_the_dark_page_and_the_salons_colour_in_its_dark_shades()
+    {
+        var memory = new ColourMemoryForThisRun();
+        memory.Remember("sage");
+        var look = new SalonLook(new Harness().Session, memory);
+        var changes = 0;
+        look.Changed += (_, _) => changes++;
+
+        look.FollowPhone(PhoneTheme.Dark);
+
+        changes.ShouldBe(1);
+        look.Theme.ShouldBe(PhoneTheme.Dark);
+        look.Page.ShouldBeSameAs(PagePalettes.Dark);
+        look.Palette.ShouldBeSameAs(BrandPalettes.For("sage", PhoneTheme.Dark));
+        look.Palette.Name.ShouldBe("sage");
+        look.Resources.ShouldContain(new KeyValuePair<string, string>("Page", PagePalettes.Dark.Page));
+        look.Resources.ShouldContain(new KeyValuePair<string, string>("Brand", BrandPalettes.Sage.BrandLine));
+    }
+
+    [Fact]
+    public void The_same_setting_again_changes_nothing_and_light_again_is_the_light_exactly()
+    {
+        var look = new SalonLook(new Harness().Session, new ColourMemoryForThisRun());
+        var changes = 0;
+        look.Changed += (_, _) => changes++;
+
+        look.FollowPhone(PhoneTheme.Light);
+        changes.ShouldBe(0);
+
+        look.FollowPhone(PhoneTheme.Dark);
+        look.FollowPhone(PhoneTheme.Dark);
+        look.FollowPhone(PhoneTheme.Light);
+
+        changes.ShouldBe(2);
+        look.Page.ShouldBeSameAs(PagePalettes.Light);
+        look.Palette.ShouldBeSameAs(BrandPalettes.Purple);
+    }
+
+    [Fact]
+    public void A_salons_answer_on_a_dark_phone_is_worn_in_its_dark_shades_and_remembered_by_name()
+    {
+        var app = new Harness();
+        var memory = new ColourMemoryForThisRun();
+        var look = new SalonLook(app.Session, memory);
+        look.FollowPhone(PhoneTheme.Dark);
+
+        app.Session.SetServices(new ServiceList(Sample.Salon() with { ButtonColour = "charcoal" }, []));
+
+        look.Palette.ShouldBeSameAs(BrandPalettes.For("charcoal", PhoneTheme.Dark));
+        memory.Recall().ShouldBe("charcoal");
+    }
+
+    [Fact]
+    public void The_resources_are_the_pages_colours_then_the_salons_under_every_key_once()
+    {
+        var look = new SalonLook(new Harness().Session, new ColourMemoryForThisRun());
+
+        var keys = look.Resources.Select(r => r.Key).ToList();
+
+        keys.ShouldBeUnique();
+        keys.ShouldBe([.. PagePalettes.Light.Resources.Select(r => r.Key), .. BrandPalettes.Purple.Resources.Select(r => r.Key)]);
+        PagePalettes.Dark.Resources.Select(r => r.Key).ShouldBe(PagePalettes.Light.Resources.Select(r => r.Key));
+    }
+
+    [Fact]
+    public void The_dark_shades_are_the_six_colours_in_the_same_order_and_a_name_the_app_does_not_know_is_the_dark_purple()
+    {
+        BrandPalettes.AllDark.Select(p => p.Name).ShouldBe(BrandPalettes.All.Select(p => p.Name));
+        BrandPalettes.For("teal", PhoneTheme.Dark).ShouldBeSameAs(BrandPalettes.AllDark[0]);
+        BrandPalettes.For(null, PhoneTheme.Dark).Name.ShouldBe("purple");
+        foreach (var light in BrandPalettes.All)
+        {
+            BrandPalettes.For(light.Name, PhoneTheme.Light).ShouldBeSameAs(light);
+        }
+    }
+
+    /// <summary>The dark shades are each colour's own web shades (ADR 0127), not new ones, except the misty wash.</summary>
+    [Fact]
+    public void The_dark_shades_are_the_colours_own_web_shades_turned_end_for_end()
+    {
+        foreach (var light in BrandPalettes.All)
+        {
+            var dark = BrandPalettes.For(light.Name, PhoneTheme.Dark);
+
+            dark.Brand.ShouldBe(light.BrandLine, light.Name);
+            dark.OnBrand.ShouldBe(light.BrandDeep, light.Name);
+            dark.BrandStrong.ShouldBe(light.BrandEdge, light.Name);
+            dark.BrandSoft.ShouldBe(light.BrandDeep, light.Name);
+            dark.BrandDeep.ShouldBe(light.BrandSoft, light.Name);
+            dark.BrandEdge.ShouldBe(light.BrandPale, light.Name);
+            dark.BrandLine.ShouldBe(light.BrandPale, light.Name);
+        }
+
+        BrandPalettes.For("purple", PhoneTheme.Dark).BrandMist.ShouldBe("#18153A");
+    }
+
+    /// <summary>The light look is the one since ADR 0115 and 0122: Colors.xaml starts in it, key for key.</summary>
+    [Fact]
+    public void The_apps_starting_colours_are_the_light_page_under_every_key_the_phone_setting_replaces()
+    {
+        var colours = StartingColours();
+
+        foreach (var (key, hex) in PagePalettes.Light.Resources)
+        {
+            colours.ShouldContainKey(key);
+            colours[key].ToUpperInvariant().ShouldBe(hex, key);
+        }
+
+        var worn = PagePalettes.Light.Resources.Select(r => r.Key).Concat(BrandPalettes.Purple.Resources.Select(r => r.Key)).ToHashSet(StringComparer.Ordinal);
+        colours.Keys.Where(k => !worn.Contains(k)).ShouldBeEmpty("a colour in Colors.xaml the phone's setting would not replace");
+    }
+
+    /// <summary>The light values themselves, written out: ADR 0127 changes none of them.</summary>
+    [Fact]
+    public void The_light_page_is_the_one_the_app_had()
+    {
+        PagePalettes.Light.Resources.Select(r => $"{r.Key} {r.Value}").ShouldBe(
+        [
+            "Surface #FFFFFF", "Page #FAFAF9", "CardFill #F1F5F9", "Line #E2E8F0", "LineStrong #CBD5E1", "Ink #1E293B",
+            "InkSoft #334155", "MutedInk #64748B", "Faint #94A3B8", "Disabled #CBD5E1", "WaitingFill #E2E8F0",
+            "WaitingInk #64748B", "CountFill #F5F5F4", "CountInk #57534E", "PaleInk #78716C", "PaleLine #E7E5E4",
+            "Free #10B981", "Danger #B91C1C", "DangerSoft #FEF2F2", "DangerEdge #FCA5A5", "DangerStrike #EF4444",
+        ]);
+    }
+
+    [Fact]
+    public void Every_page_and_style_names_its_colours_as_dynamic_resources_so_they_follow_the_phone()
+    {
+        var keys = StartingColours().Keys.ToHashSet(StringComparer.Ordinal);
+        var found = new List<string>();
+        foreach (var file in XamlFiles())
+        {
+            var name = Path.GetFileName(file);
+            foreach (Match match in StaticResource().Matches(File.ReadAllText(file)))
+            {
+                if (keys.Contains(match.Groups[1].Value))
+                {
+                    found.Add($"{name}: {match.Value}");
+                }
+            }
+        }
+
+        found.ShouldBeEmpty("a StaticResource is read once, when the page is built, and would keep the light colour");
+    }
+
+    [Fact]
+    public void No_page_or_style_writes_a_colour_of_its_own()
+    {
+        var found = new List<string>();
+        foreach (var file in XamlFiles())
+        {
+            var name = Path.GetFileName(file);
+            found.AddRange(OwnColour().Matches(File.ReadAllText(file)).Select(m => $"{name}: {m.Value}"));
+        }
+
+        found.ShouldBeEmpty("a colour written in a page stays the same in the dark; name a key from Colors.xaml");
+    }
+
+    private static Dictionary<string, string> StartingColours()
+    {
+        return XDocument.Load(Path.Combine(AppFolder, "Resources", "Styles", "Colors.xaml")).Root!
+            .Elements()
+            .Where(e => e.Name.LocalName == "Color")
+            .ToDictionary(e => e.Attributes().Single(a => a.Name.LocalName == "Key").Value, e => e.Value.Trim(), StringComparer.Ordinal);
+    }
+
+    private static IEnumerable<string> XamlFiles()
+    {
+        var bin = $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}";
+        var obj = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
+        return Directory.EnumerateFiles(AppFolder, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(bin, StringComparison.Ordinal) && !f.Contains(obj, StringComparison.Ordinal))
+            .Where(f => Path.GetFileName(f) != "Colors.xaml")
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Platforms{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Salon.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new DirectoryNotFoundException("Salon.slnx not found above the test's folder.");
+    }
+
+    [GeneratedRegex("""\{StaticResource\s+(\w+)\}""")]
+    private static partial Regex StaticResource();
+
+    /// <summary>A colour attribute or setter given as "#…" or a named colour other than Transparent.</summary>
+    [GeneratedRegex("""(?:(?:Color|Colour|Stroke|Fill|Background|BackgroundColor|TextColor|BorderColor|PlaceholderColor|Disc|Ring)="|Value=")(?:#[0-9A-Fa-f]{3,8}|White|Black|Red|Green|Blue|Gray|Grey)\b""")]
+    private static partial Regex OwnColour();
+}

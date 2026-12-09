@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- The app's colours in one place. The brand and its shades are the web's own (Salon.Web/Styles/app.css, @theme,
-     ADR 0080); the greys are Tailwind's slate and stone that the booking pages use. Light theme only for now.
+     ADR 0080); the greys are Tailwind's slate and stone that the booking pages use.
 
-     The Brand* keys and OnBrand are the purple every app starts in. Once the salon has answered, Look/SalonColours.cs
-     puts the salon's own button colour over them (ADR 0122; the shades are Salon.Mobile.Core/Look/BrandPalettes.cs), so
-     every page and style names them as {DynamicResource ...}, never {StaticResource ...}. -->
+     These are the colours every app starts in: the light page and the purple. Look/SalonColours.cs then puts the
+     phone's setting (light or dark, ADR 0127; Salon.Mobile.Core/Look/PagePalettes.cs) and the salon's own button colour
+     (ADR 0122; Salon.Mobile.Core/Look/BrandPalettes.cs) over every key here, at start-up and whenever either changes, so
+     every page and style names them as {DynamicResource ...}, never {StaticResource ...}, and writes no colour of its
+     own. tests/Salon.Tests.Mobile/Look/PhoneThemeTests.cs checks both. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
@@ -21,7 +23,8 @@
     <!-- Words and marks on a Brand fill (a button, the chosen day, time and face). -->
     <Color x:Key="OnBrand">#FFFFFF</Color>
 
-    <Color x:Key="White">#FFFFFF</Color>
+    <!-- Fields, chips, tiles, faces, white cards and the bar at the bottom: white on the light page. -->
+    <Color x:Key="Surface">#FFFFFF</Color>
     <!-- The booking pages sit on stone-50, with white fields and cards on it (the web's body and .field). -->
     <Color x:Key="Page">#FAFAF9</Color>
     <Color x:Key="CardFill">#F1F5F9</Color>
@@ -32,7 +35,7 @@
     <Color x:Key="MutedInk">#64748B</Color>
     <Color x:Key="Faint">#94A3B8</Color>
     <Color x:Key="Disabled">#CBD5E1</Color>
-    <!-- Continue before it is allowed: slate-200 with slate-500 words, readable (4.8 to 1), as on the web. -->
+    <!-- Continue before it is allowed: slate-200 with slate-500 words, as on the web (3.9 to 1 on the grey, 4.8 on white). -->
     <Color x:Key="WaitingFill">#E2E8F0</Color>
     <Color x:Key="WaitingInk">#64748B</Color>
     <!-- The count on a filter chip, and a chip with nothing under the search (the web's .tile-count, ADR 0114): stone. -->
@@ -46,9 +49,5 @@
     <Color x:Key="DangerSoft">#FEF2F2</Color>
     <Color x:Key="DangerEdge">#FCA5A5</Color>
     <Color x:Key="DangerStrike">#EF4444</Color>
-
-    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}" />
-    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardFill}" />
-    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}" />
 
 </ResourceDictionary>

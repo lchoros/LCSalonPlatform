@@ -20,7 +20,7 @@
     <Grid>
         <Grid RowDefinitions="Auto,*">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
-                <p:IconButton Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord BackToList}" Command="{Binding BackCommand}" />
+                <p:IconButton Icon="{StaticResource IconBack}" Color="{DynamicResource Ink}" Description="{l:AppWord BackToList}" Command="{Binding BackCommand}" />
                 <!-- "Step 1 of 3" in a few small words over the title, as on the web's phone page (ADR 0118). -->
                 <VerticalStackLayout Grid.Column="1" Margin="4,0,0,0" Spacing="0" VerticalOptions="Center">
                     <Label Text="{Binding StepText}" Style="{StaticResource Small}" />

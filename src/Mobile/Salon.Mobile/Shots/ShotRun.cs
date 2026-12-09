@@ -10,7 +10,9 @@ namespace Salon.Mobile.Shots;
 /// step that waits too long, or a run that takes too long ends the app with exit code 1 and a line in
 /// <c>shots.log</c> in the folder, so a run never hangs. Debug builds only: none of this is in a Release build.
 /// With <c>--live</c> it walks the salon at the app's BaseAddress instead (a local web host, ADR 0118), as far as the
-/// real answers allow (<see cref="ShotWalk.RunLiveAsync"/>).
+/// real answers allow (<see cref="ShotWalk.RunLiveAsync"/>). A run is always light, whatever the desk is set to; with
+/// <c>--dark</c> it is the phone set to dark (ADR 0127). Both combine with <c>--large-text</c>, <c>--colour</c> and
+/// <c>--live</c>.
 /// </summary>
 internal static class ShotRun
 {
@@ -48,6 +50,12 @@ internal static class ShotRun
     /// <summary>With <see cref="Argument"/>: the demo salon answers with this button colour ("sage"), for a set of pictures in it (ADR 0122).</summary>
     public const string ColourArgument = "--colour";
 
+    /// <summary>With <see cref="Argument"/>: the phone set to dark (ADR 0127). Without it a run is light, whatever the desk says.</summary>
+    public const string DarkArgument = "--dark";
+
+    /// <summary>A picture run of the dark page (<c>--shots &lt;folder&gt; --dark</c>).</summary>
+    public static bool IsDark => IsOn && Environment.GetCommandLineArgs().Any(a => string.Equals(a, DarkArgument, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The file after <c>--sms-log</c>, or null.</summary>
     public static string? SmsLog => ReadValue(Environment.GetCommandLineArgs(), SmsLogArgument);
 
@@ -68,7 +76,7 @@ internal static class ShotRun
 
         Directory.CreateDirectory(Folder);
         File.WriteAllText(Path.Combine(Folder, LogName), string.Empty);
-        Log($"Started; pictures go to {Folder}.");
+        Log($"Started; pictures go to {Folder}{(IsDark ? ", on the dark page" : string.Empty)}.");
         _watchdog = new Timer(_ => Fail("the whole run", new TimeoutException($"The run took longer than {WholeRun.TotalMinutes} minutes.")), null, WholeRun, Timeout.InfiniteTimeSpan);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Fail("an unhandled exception", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) => Fail("an unobserved task", e.Exception);

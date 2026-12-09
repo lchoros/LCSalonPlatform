@@ -30,7 +30,7 @@
                         <Setter Property="Padding" Value="12,0" />
                     </DataTrigger>
                     <DataTrigger TargetType="Border" Binding="{Binding IsPale}" Value="True">
-                        <Setter Property="Stroke" Value="{StaticResource PaleLine}" />
+                        <Setter Property="Stroke" Value="{DynamicResource PaleLine}" />
                     </DataTrigger>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
                         <Setter Property="BackgroundColor" Value="{DynamicResource BrandSoft}" />
@@ -38,13 +38,13 @@
                     </DataTrigger>
                 </Border.Triggers>
                 <HorizontalStackLayout Spacing="6">
-                    <Label Text="{Binding Label}" FontSize="14" TextColor="{StaticResource InkSoft}" VerticalOptions="Center">
+                    <Label Text="{Binding Label}" FontSize="14" TextColor="{DynamicResource InkSoft}" VerticalOptions="Center">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label" Binding="{Binding IsSecondRow}" Value="True">
                                 <Setter Property="FontSize" Value="13" />
                             </DataTrigger>
                             <DataTrigger TargetType="Label" Binding="{Binding IsPale}" Value="True">
-                                <Setter Property="TextColor" Value="{StaticResource PaleInk}" />
+                                <Setter Property="TextColor" Value="{DynamicResource PaleInk}" />
                             </DataTrigger>
                             <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
                                 <Setter Property="TextColor" Value="{DynamicResource BrandDeep}" />
@@ -52,13 +52,13 @@
                             </DataTrigger>
                         </Label.Triggers>
                     </Label>
-                    <Border Padding="6,1" MinimumWidthRequest="20" VerticalOptions="Center" StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource CountFill}">
+                    <Border Padding="6,1" MinimumWidthRequest="20" VerticalOptions="Center" StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{DynamicResource CountFill}">
                         <Border.Triggers>
                             <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+                                <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
                             </DataTrigger>
                         </Border.Triggers>
-                        <Label Text="{Binding Count}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{StaticResource CountInk}" HorizontalTextAlignment="Center">
+                        <Label Text="{Binding Count}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{DynamicResource CountInk}" HorizontalTextAlignment="Center">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
                                     <Setter Property="TextColor" Value="{DynamicResource Brand}" />
@@ -78,7 +78,7 @@
             <Grid Grid.Row="0" Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton
                     Icon="{StaticResource IconBack}"
-                    Color="{StaticResource Ink}"
+                    Color="{DynamicResource Ink}"
                     Description="{l:Word Services.BackToBooking}"
                     Command="{Binding BackToBookingCommand}"
                     IsVisible="{Binding IsAdding}" />
@@ -98,7 +98,7 @@
                     <Path
                         Margin="4,0,0,0"
                         Data="{StaticResource IconSearch}"
-                        Stroke="{StaticResource MutedInk}"
+                        Stroke="{DynamicResource MutedInk}"
                         StrokeThickness="2"
                         StrokeLineCap="Round"
                         Aspect="None"
@@ -180,7 +180,7 @@
                                             Icon="{StaticResource IconChevronDown}"
                                             Color="{DynamicResource Brand}"
                                             Ring="{DynamicResource BrandLine}"
-                                            Disc="{StaticResource White}"
+                                            Disc="{DynamicResource Surface}"
                                             Description="{l:AppWord ShowOptions}"
                                             IsVisible="{Binding IsGroup}">
                                             <p:IconButton.Triggers>
@@ -263,8 +263,8 @@
         <!-- A passing message at the top, over the list (the visit is full). -->
         <Border Style="{StaticResource Problem}" Margin="16,8" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <Label Text="{Binding Message}" TextColor="{DynamicResource Danger}" FontSize="14" VerticalOptions="Center" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{DynamicResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
 
