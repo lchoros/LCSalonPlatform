@@ -53,6 +53,24 @@ start nothing is remembered yet and the salon has not answered.
 | `colours/sage/16-time-who-with.png` | The faces' rings and the chosen face |
 | `colours/sage/24-done.png` | The tick, Manage this booking, Book another appointment |
 
+## On a phone set to dark (`dark/`)
+
+Since ADR 0127 the app follows the phone's light or dark setting, and changes while it is open when the phone switches.
+`dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is Tailwind's
+stone-950 with stone-900 cards and stone-800 fields, chips and tiles; the salon's colour turns its own web shades round,
+so the purple's buttons are lavender with dark purple words, and its links, rings and edges are the same lavender. The
+light set above is unchanged.
+
+| Picture | What it shows |
+|---|---|
+| `dark/01-services-offline.png` … `dark/24-done.png` | Every screen and state of the list above, dark |
+| `dark/19-details-filled.png` | The ticked box: on Windows its tick takes the button's words' colour (dark on the lavender) |
+| `dark/large-text/03-services.png`, `15-time-chosen.png`, `18-details-errors.png`, `22-code.png` | Dark with every word 1.3 times larger |
+| `dark/colours/sage/03-services.png`, `15-time-chosen.png`, `16-time-who-with.png`, `24-done.png` | Dark, the demo salon in sage: pale sage buttons with dark green words |
+| `dark/colours/charcoal/…` (the same four) | Dark in charcoal, the hard one: light grey buttons with near-black words; the chosen chip and the done circle stand out by their edge and tick |
+
+`large-text/22-code.png` above was made again for ADR 0127: the masked number "•••• ••• 123" now stays on one line.
+
 ## Against a real booking API (`live/`)
 
 The same app walking the real `/api/v1/booking` of a local web host in Development, on the seeded demo salon
@@ -93,6 +111,10 @@ pictures) and saves them into a `several-services` folder inside the one named. 
 Add `--colour <name>` (`lavender`, `sage`, `blue`, `rose`, `charcoal`) to have the demo salon answer with that button
 colour; the `colours/sage/` set is five pictures of `--shots shots-sage --colour sage`. A picture run never remembers a
 colour, so a run without `--colour` is always the purple.
+
+A run is always light, whatever the desk is set to. Add `--dark` for the phone set to dark (ADR 0127); it combines with
+`--large-text`, `--colour <name>` and `--live`. The `dark/` set is `--shots shots-dark --dark`; `dark/large-text/` is
+four of `--dark --large-text`; `dark/colours/<name>/` four of `--dark --colour <name>`.
 
 The `live/` set comes from `--shots <folder> --live` against a local web host: see `docs/mobile/RUNNING.md`, "Pictures
 against your local web host".

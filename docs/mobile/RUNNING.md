@@ -49,6 +49,14 @@ remembered on the phone (MAUI `Preferences`, the colour's name only), so the nex
 A first start wears the purple until the salon answers. The demo salon answers `purple`. The app icon, the splash
 screen and Android's own text cursor are set when the app is built and stay purple.
 
+## Light or dark
+
+The app follows the phone's own light or dark setting, and changes while it is open when the phone switches (ADR
+0127). There is no switch in the app. The dark page is Tailwind's stone and slate; the salon's colour turns its own web
+shades round (light buttons with dark words). On Android the status and navigation bars take the page's colour. The
+Windows build should follow the desk's own setting the same way (not tried by switching the desk); to see the dark page
+on a light desk, use a picture run with `--dark` (below).
+
 ## Demo mode (no server)
 
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
@@ -119,8 +127,15 @@ PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exi
 `shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
 draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
 pictures "Add another service" and saves into a `several-services` folder inside the one named. `--colour sage` (or
-`lavender`, `blue`, `rose`, `charcoal`) has the demo salon answer with that button colour (ADR 0122). The kept set, and
-what each picture shows, is in `docs/mobile/screens/`.
+`lavender`, `blue`, `rose`, `charcoal`) has the demo salon answer with that button colour (ADR 0122). A run is always
+light, whatever the desk is set to; `--dark` pictures the phone set to dark (ADR 0127), and combines with the others:
+
+```
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-dark --dark
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-dark-charcoal --dark --colour charcoal --large-text
+```
+
+The kept set, and what each picture shows, is in `docs/mobile/screens/`.
 
 ### Pictures against your local web host (`--live`)
 
@@ -131,6 +146,8 @@ Debug build made after the file was written, then:
 ```
 src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-live --live --sms-log host.log
 ```
+
+Add `--dark` for the same walk on the dark page.
 
 It pictures what the real answers hold, as far as they go: the list, its end, up to four category chips (and, for the
 first with subcategories, its first subcategory alone), the first group opened, a description if any service has one, the staff step where the first single service has one (it
