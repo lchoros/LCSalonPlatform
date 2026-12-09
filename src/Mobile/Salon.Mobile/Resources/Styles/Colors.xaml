@@ -31,7 +31,10 @@
     <Color x:Key="ChosenFill">#5B3FE0</Color>
     <Color x:Key="ChosenEdge">#5B3FE0</Color>
     <Color x:Key="ChosenChipFill">#E7E5FD</Color>
+    <Color x:Key="ChosenChipInk">#241F6B</Color>
     <Color x:Key="TickMark">#FFFFFF</Color>
+    <!-- The chosen chip's, day's and time's edge: 1 in the light, 2 on the dark page (BrandFills.EdgeWidth). -->
+    <x:Double x:Key="ChosenEdgeWidth">1</x:Double>
 
     <!-- Fields, chips, tiles, faces, white cards and the bar at the bottom: white on the light page. -->
     <Color x:Key="Surface">#FFFFFF</Color>
@@ -54,7 +57,6 @@
     <Color x:Key="PaleInk">#78716C</Color>
     <Color x:Key="PaleLine">#E7E5E4</Color>
 
-    <Color x:Key="Free">#10B981</Color>
     <Color x:Key="Danger">#B91C1C</Color>
     <Color x:Key="DangerSoft">#FEF2F2</Color>
     <Color x:Key="DangerEdge">#FCA5A5</Color>

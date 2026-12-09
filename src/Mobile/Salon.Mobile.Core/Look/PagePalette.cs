@@ -3,7 +3,8 @@ namespace Salon.Mobile.Core.Look;
 /// <summary>
 /// The colours of the page itself, whatever the salon's button colour (ADR 0115, 0127): the page, its cards and fields,
 /// the words, the lines, the waiting button, the chips' counts, and the red of an error. "#RRGGBB", under the app's
-/// resource keys (<c>Resources/Styles/Colors.xaml</c>). Tailwind's stone, slate, red and emerald, as the web's pages use.
+/// resource keys (<c>Resources/Styles/Colors.xaml</c>). Tailwind's stone, slate and red, as the web's pages use;
+/// no green beside the salon's colour (the mark of a day with times is the salon's colour, ADR 0127).
 /// </summary>
 /// <param name="Name">"light" or "dark".</param>
 /// <param name="Surface">Fields, chips, day tiles, times, faces, white cards and the bar at the bottom (white in the light).</param>
@@ -22,7 +23,6 @@ namespace Salon.Mobile.Core.Look;
 /// <param name="CountInk">Its number, and a subcategory's heading.</param>
 /// <param name="PaleInk">A chip with nothing under the search.</param>
 /// <param name="PaleLine">Its edge.</param>
-/// <param name="Free">The mark of a day with free times.</param>
 /// <param name="Danger">An error's words and a wrong field's edge.</param>
 /// <param name="DangerSoft">Behind a message at the top.</param>
 /// <param name="DangerEdge">Its edge, and a day with no times.</param>
@@ -45,7 +45,6 @@ public sealed record PagePalette(
     string CountInk,
     string PaleInk,
     string PaleLine,
-    string Free,
     string Danger,
     string DangerSoft,
     string DangerEdge,
@@ -70,7 +69,6 @@ public sealed record PagePalette(
         new(nameof(CountInk), CountInk),
         new(nameof(PaleInk), PaleInk),
         new(nameof(PaleLine), PaleLine),
-        new(nameof(Free), Free),
         new(nameof(Danger), Danger),
         new(nameof(DangerSoft), DangerSoft),
         new(nameof(DangerEdge), DangerEdge),

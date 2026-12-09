@@ -16,7 +16,7 @@ internal static class SalonColours
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(look);
         look.FollowPhone(ThemeOf(app.RequestedTheme));
-        Put(app.Resources, look.Resources);
+        Put(app.Resources, look.Resources, look.Theme);
         look.Changed += (_, _) =>
         {
             var resources = look.Resources;
@@ -24,7 +24,7 @@ internal static class SalonColours
             var theme = look.Theme;
             OnUiThread(app, () =>
             {
-                Put(app.Resources, resources);
+                Put(app.Resources, resources, theme);
                 SystemBars.Follow(page, theme);
             });
         };
@@ -48,12 +48,14 @@ internal static class SalonColours
         action();
     }
 
-    private static void Put(ResourceDictionary resources, IReadOnlyList<KeyValuePair<string, string>> colours)
+    private static void Put(ResourceDictionary resources, IReadOnlyList<KeyValuePair<string, string>> colours, PhoneTheme theme)
     {
         foreach (var (key, hex) in colours)
         {
             resources[key] = Color.FromArgb(hex);
         }
+
+        resources[BrandFills.EdgeWidthKey] = BrandFills.EdgeWidth(theme);
 
 #if WINDOWS
         WindowsTick.Colour((Color)resources[nameof(BrandFills.TickMark)]);

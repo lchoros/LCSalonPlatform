@@ -38,8 +38,24 @@ public class DarkContrastTests
         Words(palette.OnBrand, fills.ButtonFill, $"{name} {theme}: words on a button");
         Words(palette.OnBrand, fills.ButtonFillBusy, $"{name} {theme}: words on a busy button");
         Words(palette.OnBrand, fills.ChosenFill, $"{name} {theme}: the chosen day, time and face");
-        Words(palette.BrandDeep, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's name");
-        Mark(palette.Brand, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's edge");
+        Words(fills.ChosenChipInk, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's name");
+        Mark(fills.ChosenEdge, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's edge");
+    }
+
+    /// <summary>
+    /// The owner, 2026-12-09: "mix of green and purple does not look good on mobile app". The mark under a day with free
+    /// times is the salon's colour (its light tint on the dark page), not green, and reads on a tile and, near-white, on
+    /// the chosen day.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ColoursInBothSettings))]
+    public void The_mark_of_a_day_with_times_is_the_salons_colour_and_reads(string name, PhoneTheme theme)
+    {
+        var palette = BrandPalettes.For(name, theme);
+        var fills = BrandFills.For(palette, theme);
+
+        Mark(palette.Brand, PagePalettes.For(theme).Surface, $"{name} {theme}: the mark of a day with times");
+        Mark(palette.OnBrand, fills.ChosenFill, $"{name} {theme}: the mark on the chosen day");
     }
 
     [Theory]
@@ -90,6 +106,7 @@ public class DarkContrastTests
         Contrast.Luminance(fills.ChosenFill).ShouldBeGreaterThan(Contrast.Luminance(PagePalettes.Dark.Surface), $"{name}: a chosen thing is lighter than a tile");
         Contrast.Ratio(fills.ChosenFill, PagePalettes.Dark.Surface).ShouldBeGreaterThanOrEqualTo(1.5, $"{name}: a chosen thing stands off a tile by its fill too");
         fills.ChosenChipFill.ShouldBe(fills.ChosenFill, $"{name}: a chosen chip is chosen the same way");
+        fills.ChosenChipInk.ShouldBe(dark.OnBrand, $"{name}: with the same light words");
         Mark(fills.ChosenEdge, fills.ChosenFill, $"{name}: a chosen thing's light edge on its deep tint");
         Mark(fills.ChosenEdge, PagePalettes.Dark.Surface, $"{name}: a chosen time's edge beside the others");
         dark.OnBrand.ShouldBe(BrandFills.DarkWords, $"{name}: near-white words on the fills");
@@ -200,7 +217,7 @@ public class DarkContrastTests
 
     /// <summary>
     /// Pairs the dark set keeps that the light set (ADR 0115, unchanged) does not quite: grey words in a grey card (light
-    /// 4.3), the waiting button (light 3.9), the edges of fields (light 1.4) and the green mark (light 2.5). ADR 0127.
+    /// 4.3), the waiting button (light 3.9), the edges of fields (light 1.4) and, before it took the salon's colour, the green mark (light 2.5). ADR 0127.
     /// </summary>
     [Fact]
     public void The_dark_page_keeps_what_the_light_one_falls_short_of()
@@ -212,7 +229,6 @@ public class DarkContrastTests
         Mark(page.LineStrong, page.Page, "a field's, a chip's or a time's edge on the page");
         Mark(page.LineStrong, page.Surface, "a field's edge round its own fill");
         Mark(page.Danger, page.Surface, "a wrong field's red edge");
-        Mark(page.Free, page.Surface, "the green mark of a day with times");
         Mark(page.DangerStrike, page.Surface, "the line through a day with no times");
         Mark(page.DangerEdge, page.Page, "the dashed edge of a day with no times");
     }

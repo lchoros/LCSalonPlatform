@@ -34,7 +34,8 @@
                     </DataTrigger>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
                         <Setter Property="BackgroundColor" Value="{DynamicResource ChosenChipFill}" />
-                        <Setter Property="Stroke" Value="{DynamicResource Brand}" />
+                        <Setter Property="Stroke" Value="{DynamicResource ChosenEdge}" />
+                        <Setter Property="StrokeThickness" Value="{DynamicResource ChosenEdgeWidth}" />
                     </DataTrigger>
                 </Border.Triggers>
                 <HorizontalStackLayout Spacing="6">
@@ -47,7 +48,7 @@
                                 <Setter Property="TextColor" Value="{DynamicResource PaleInk}" />
                             </DataTrigger>
                             <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                <Setter Property="TextColor" Value="{DynamicResource BrandDeep}" />
+                                <Setter Property="TextColor" Value="{DynamicResource ChosenChipInk}" />
                                 <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
                             </DataTrigger>
                         </Label.Triggers>

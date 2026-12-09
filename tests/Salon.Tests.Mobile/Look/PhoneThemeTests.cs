@@ -89,7 +89,7 @@ public partial class PhoneThemeTests
         [
             .. PagePalettes.Light.Resources.Select(r => r.Key),
             .. BrandPalettes.Purple.Resources.Select(r => r.Key),
-            "ButtonFill", "ButtonFillBusy", "ChosenFill", "ChosenEdge", "ChosenChipFill", "TickMark",
+            "ButtonFill", "ButtonFillBusy", "ChosenFill", "ChosenEdge", "ChosenChipFill", "ChosenChipInk", "TickMark",
         ]);
         PagePalettes.Dark.Resources.Select(r => r.Key).ShouldBe(PagePalettes.Light.Resources.Select(r => r.Key));
         look.FollowPhone(PhoneTheme.Dark);
@@ -102,7 +102,7 @@ public partial class PhoneThemeTests
     {
         foreach (var light in BrandPalettes.All)
         {
-            BrandFills.For(light, PhoneTheme.Light).ShouldBe(new BrandFills(light.Brand, light.BrandStrong, light.Brand, light.Brand, light.BrandSoft, "#FFFFFF"), light.Name);
+            BrandFills.For(light, PhoneTheme.Light).ShouldBe(new BrandFills(light.Brand, light.BrandStrong, light.Brand, light.Brand, light.BrandSoft, light.BrandDeep, "#FFFFFF"), light.Name);
         }
     }
 
@@ -111,7 +111,7 @@ public partial class PhoneThemeTests
     {
         var dark = BrandPalettes.For("purple", PhoneTheme.Dark);
 
-        BrandFills.For(dark, PhoneTheme.Dark).ShouldBe(new BrandFills("#7064AC", "#685BA7", ChosenFill: "#493C8B", ChosenEdge: "#A19AF3", ChosenChipFill: "#493C8B", TickMark: "#241F6B"));
+        BrandFills.For(dark, PhoneTheme.Dark).ShouldBe(new BrandFills("#7064AC", "#685BA7", ChosenFill: "#493C8B", ChosenEdge: "#A19AF3", ChosenChipFill: "#493C8B", ChosenChipInk: "#F8FAFC", TickMark: "#241F6B"));
         dark.OnBrand.ShouldBe("#F8FAFC");
     }
 
@@ -177,7 +177,7 @@ public partial class PhoneThemeTests
             "Surface #FFFFFF", "Page #FAFAF9", "CardFill #F1F5F9", "Line #E2E8F0", "LineStrong #CBD5E1", "Ink #1E293B",
             "InkSoft #334155", "MutedInk #64748B", "Faint #94A3B8", "Disabled #CBD5E1", "WaitingFill #E2E8F0",
             "WaitingInk #64748B", "CountFill #F5F5F4", "CountInk #57534E", "PaleInk #78716C", "PaleLine #E7E5E4",
-            "Free #10B981", "Danger #B91C1C", "DangerSoft #FEF2F2", "DangerEdge #FCA5A5", "DangerStrike #EF4444",
+            "Danger #B91C1C", "DangerSoft #FEF2F2", "DangerEdge #FCA5A5", "DangerStrike #EF4444",
         ]);
     }
 
@@ -216,6 +216,40 @@ public partial class PhoneThemeTests
         }
 
         found.ShouldBeEmpty("fill with ButtonFill, ButtonFillBusy or ChosenFill instead");
+    }
+
+    /// <summary>
+    /// The owner, 2026-12-09: "somehow if something selected like category do darker purple, outline or something that
+    /// will look cool". On the dark page a chosen chip, day and time are one treatment: the deep tint, a light edge two
+    /// wide, light words. In the light the edge stays one wide, as it was.
+    /// </summary>
+    [Fact]
+    public void A_chosen_chip_day_and_time_wear_one_edge_two_wide_on_the_dark_page_and_one_in_the_light()
+    {
+        BrandFills.EdgeWidth(PhoneTheme.Light).ShouldBe(1);
+        BrandFills.EdgeWidth(PhoneTheme.Dark).ShouldBe(2);
+        File.ReadAllText(Path.Combine(AppFolder, "Resources", "Styles", "Colors.xaml")).ShouldContain($"""<x:Double x:Key="{BrandFills.EdgeWidthKey}">1</x:Double>""");
+
+        var chosen = $$"""<Setter Property="StrokeThickness" Value="{DynamicResource {{BrandFills.EdgeWidthKey}}}" />""";
+        var time = File.ReadAllText(Path.Combine(AppFolder, "Screens", "TimePage.xaml"));
+        var services = File.ReadAllText(Path.Combine(AppFolder, "Screens", "ServicesPage.xaml"));
+        time.Split(chosen).Length.ShouldBe(3, "the chosen day and the chosen time");
+        services.Split(chosen).Length.ShouldBe(2, "the chosen chip");
+        services.ShouldContain("""<Setter Property="Stroke" Value="{DynamicResource ChosenEdge}" />""");
+        services.ShouldContain("""<Setter Property="TextColor" Value="{DynamicResource ChosenChipInk}" />""");
+    }
+
+    /// <summary>The owner, 2026-12-09: "mix of green and purple does not look good on mobile app".</summary>
+    [Fact]
+    public void No_booking_screen_wears_green_the_mark_of_a_day_with_times_is_the_salons_colour()
+    {
+        foreach (var file in XamlFiles())
+        {
+            File.ReadAllText(file).ShouldNotContain("Free}", customMessage: $"{Path.GetFileName(file)} names the old green key");
+        }
+
+        File.ReadAllText(Path.Combine(AppFolder, "Screens", "TimePage.xaml"))
+            .ShouldContain("""<BoxView WidthRequest="20" HeightRequest="4" CornerRadius="2" Color="{DynamicResource Brand}" HorizontalOptions="Center">""");
     }
 
     /// <summary>A fill key no page names would be a fill the dark page decided but never wears (ADR 0127).</summary>

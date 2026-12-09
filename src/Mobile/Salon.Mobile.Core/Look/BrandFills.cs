@@ -12,9 +12,12 @@ namespace Salon.Mobile.Core.Look;
 /// <param name="ChosenFill">The chosen day, time and face.</param>
 /// <param name="ChosenEdge">Their edge.</param>
 /// <param name="ChosenChipFill">The chosen filter chip (in the light the colour's soft wash, as before).</param>
+/// <param name="ChosenChipInk">Its words (in the light the colour's deep shade, as before).</param>
 /// <param name="TickMark">The tick inside a ticked box, which is filled with <see cref="BrandPalette.Brand"/>.</param>
-public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string ChosenFill, string ChosenEdge, string ChosenChipFill, string TickMark)
+public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string ChosenFill, string ChosenEdge, string ChosenChipFill, string ChosenChipInk, string TickMark)
 {
+    /// <summary>The resource key of the chosen edge's width (a number, so not among <see cref="Resources"/>).</summary>
+    public const string EdgeWidthKey = "ChosenEdgeWidth";
     /// <summary>Near-white words on the dark page's fills: Tailwind's slate-50.</summary>
     public const string DarkWords = "#F8FAFC";
 
@@ -43,8 +46,18 @@ public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string
         new(nameof(ChosenFill), ChosenFill),
         new(nameof(ChosenEdge), ChosenEdge),
         new(nameof(ChosenChipFill), ChosenChipFill),
+        new(nameof(ChosenChipInk), ChosenChipInk),
         new(nameof(TickMark), TickMark),
     ];
+
+    /// <summary>
+    /// The width of a chosen chip's, day's and time's edge: 1 in the light, as it always was; 2 on the dark page, where the
+    /// owner wanted a chosen thing to be "darker purple, outline or something that will look cool" (2026-12-09).
+    /// </summary>
+    public static double EdgeWidth(PhoneTheme theme)
+    {
+        return theme == PhoneTheme.Dark ? 2 : 1;
+    }
 
     /// <summary>The fills of a salon colour (<paramref name="palette"/>, already in the shades of <paramref name="theme"/>).</summary>
     public static BrandFills For(BrandPalette palette, PhoneTheme theme)
@@ -52,11 +65,11 @@ public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string
         ArgumentNullException.ThrowIfNull(palette);
         if (theme == PhoneTheme.Light)
         {
-            return new BrandFills(palette.Brand, palette.BrandStrong, palette.Brand, palette.Brand, palette.BrandSoft, palette.OnBrand);
+            return new BrandFills(palette.Brand, palette.BrandStrong, palette.Brand, palette.Brand, palette.BrandSoft, palette.BrandDeep, palette.OnBrand);
         }
 
         var (button, busy, chosen) = DarkFills.TryGetValue(palette.Name, out var fills) ? fills : DarkFills[BrandPalettes.DefaultName];
         var light = BrandPalettes.For(palette.Name);
-        return new BrandFills(button, busy, chosen, ChosenEdge: palette.Brand, ChosenChipFill: chosen, TickMark: light.BrandDeep);
+        return new BrandFills(button, busy, chosen, ChosenEdge: palette.Brand, ChosenChipFill: chosen, ChosenChipInk: palette.OnBrand, TickMark: light.BrandDeep);
     }
 }
