@@ -5,6 +5,7 @@ using Salon.Core.Appointments;
 using Salon.Core.Clients;
 using Salon.Core.Clients.Events;
 using Salon.Core.Events;
+using Salon.Core.Paging;
 using Salon.Core.Payments;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -95,22 +96,68 @@ internal sealed class ClientService(
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxSearchTake);
 
-        // A card merged into another (ADR 0017) is a pointer, not a client the desk should pick; neither is one the
-        // salon erased (ADR 0062).
-        var clients = db.Clients.AsNoTracking().Where(c => c.MergedIntoClientId == null && c.ErasedAt == null);
-        var trimmed = query?.Trim() ?? string.Empty;
-        if (trimmed.Length > 0)
-        {
-            clients = LooksLikeANumber(trimmed) ? FilterByPhone(clients, trimmed) : FilterByName(clients, trimmed);
-        }
-
-        return await clients
+        return await Matching(query)
             .OrderBy(c => c.LastName)
             .ThenBy(c => c.FirstName)
             .Take(take)
             .Select(c => new ClientSummary(c.Id, c.FirstName, c.LastName, c.Phone, c.Email, c.IsActive))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<Paged<ClientListRow>> ListAsync(string? query, ClientListOrder order, int? page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, MaxSearchTake);
+
+        var tenantId = tenantContext.TenantId ?? throw new TenantViolationException("Listing clients requires a tenant in scope.");
+        var tenant = await tenantLookup.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
+
+        var matching = Matching(query);
+        var total = await matching.CountAsync(cancellationToken).ConfigureAwait(false);
+        var number = Pages.Clamp(page, total, pageSize);
+        var skip = (number - 1) * pageSize;
+
+        // The last visit is the latest one that took place: completed, the same rule as the card and the export file
+        // (ADR 0017, 0051). Cancelled, missed and booked visits never count, whenever they are.
+        var completed = db.Appointments.AsNoTracking().Where(a => a.Status == AppointmentStatus.Completed);
+        var rows = order == ClientListOrder.RecentVisit
+            // Every matching client's latest visit decides the order: one grouped read of the completed visits, joined.
+            ? await (
+                    from c in matching
+                    join l in completed.GroupBy(a => a.ClientId).Select(g => new { ClientId = g.Key, Start = g.Max(a => a.Start) })
+                        on c.Id equals l.ClientId into visits
+                    from l in visits.DefaultIfEmpty()
+                    let lastVisit = l == null ? (Instant?)null : l.Start
+                    orderby lastVisit == null, lastVisit descending, c.LastName, c.FirstName, c.Id
+                    select new ListedClient(c.Id, c.FirstName, c.LastName, c.Phone, c.IsActive, lastVisit))
+                .Skip(skip)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false)
+            // A–Z follows the (tenant, last name, first name) index; only the page's rows look their visit up, through
+            // the (tenant, client) index of the appointments, in the same statement. Ordering again after the cut puts
+            // the cut in a subquery of its own, so the rows skipped on the way to a later page never look theirs up.
+            : await matching
+                .OrderBy(c => c.LastName)
+                .ThenBy(c => c.FirstName)
+                .ThenBy(c => c.Id)
+                .Skip(skip)
+                .Take(pageSize)
+                .Select(c => new { c.Id, c.FirstName, c.LastName, c.Phone, c.IsActive, LastVisit = completed.Where(a => a.ClientId == c.Id).Max(a => (Instant?)a.Start) })
+                .OrderBy(c => c.LastName)
+                .ThenBy(c => c.FirstName)
+                .ThenBy(c => c.Id)
+                .Select(c => new ListedClient(c.Id, c.FirstName, c.LastName, c.Phone, c.IsActive, c.LastVisit))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+        return new Paged<ClientListRow>(
+            [.. rows.Select(r => new ClientListRow(r.Id, r.FirstName, r.LastName, r.Phone, r.IsActive, r.LastVisit?.InZone(zone).Date))],
+            number,
+            pageSize,
+            total);
     }
 
     public async Task<ClientSummary?> FindByPhoneAsync(string? phone, CancellationToken cancellationToken = default)
@@ -429,6 +476,22 @@ internal sealed class ClientService(
         return rows.Select(r => new ClientVisit(r.Id, r.Start.InZone(zone), r.DurationMinutes, r.ServiceName, r.StaffName, r.Status, r.PriceAmount, r.Currency)).ToArray();
     }
 
+    /// <summary>
+    /// The clients a search finds: a card merged into another (ADR 0017) is a pointer, not a client the desk should pick;
+    /// neither is one the salon erased (ADR 0062). A blank query finds all the others.
+    /// </summary>
+    private IQueryable<Client> Matching(string? query)
+    {
+        var clients = db.Clients.AsNoTracking().Where(c => c.MergedIntoClientId == null && c.ErasedAt == null);
+        var trimmed = query?.Trim() ?? string.Empty;
+        if (trimmed.Length > 0)
+        {
+            clients = LooksLikeANumber(trimmed) ? FilterByPhone(clients, trimmed) : FilterByName(clients, trimmed);
+        }
+
+        return clients;
+    }
+
     /// <summary>Digits with optional +, spaces, dashes, dots and parentheses, and at least a few digits to match on.</summary>
     private static bool LooksLikeANumber(string query)
         => PhoneNumber.Digits(query).Length >= MinPhoneSearchDigits
@@ -490,4 +553,7 @@ internal sealed class ClientService(
     private async Task<Client> RequireAsync(Guid clientId, CancellationToken cancellationToken)
         => await db.Clients.FirstOrDefaultAsync(c => c.Id == clientId && c.ErasedAt == null, cancellationToken).ConfigureAwait(false)
            ?? throw new InvalidOperationException($"Client {clientId} does not exist in the current tenant.");
+
+    /// <summary>A row of the list as read, before its last visit is turned into the salon's calendar day.</summary>
+    private sealed record ListedClient(Guid Id, string FirstName, string LastName, string? Phone, bool IsActive, Instant? LastVisit);
 }
