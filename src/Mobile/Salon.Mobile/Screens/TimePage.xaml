@@ -56,12 +56,19 @@
                     </DataTrigger>
                 </VerticalStackLayout.Triggers>
 
-                <ScrollView x:Name="DayStrip" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                    <HorizontalStackLayout x:Name="DayRow" Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Days}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="ct:DayModel">
+                <!-- Whole days only (ADR 0129): the page sizes the tiles so that a whole number fills the width, and a swipe
+                     snaps to the start of a day. The gap is half on each side of every tile, not the list's own spacing, which
+                     Windows widens; so the row's margin is 12, and the tiles sit 16 from the edge and 8 apart, as before. -->
+                <CollectionView x:Name="DayRow" Margin="12,0" HeightRequest="72" ItemsSource="{Binding Days}" SelectionMode="None" HorizontalScrollBarVisibility="Never">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Horizontal" ItemSpacing="0" SnapPointsType="Mandatory" SnapPointsAlignment="Start" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="ct:DayModel">
+                            <!-- Half a gap at each side; a Margin on the template's own root is ignored on Windows. -->
+                            <Grid Padding="4,0">
                                 <Border
-                                    WidthRequest="58"
+                                    WidthRequest="{DynamicResource DayTileWidth}"
                                     HeightRequest="72"
                                     StrokeShape="RoundRectangle 14"
                                     StrokeThickness="1"
@@ -117,10 +124,10 @@
                                         </BoxView>
                                     </VerticalStackLayout>
                                 </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
-                </ScrollView>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
 
                 <!-- Morning · Afternoon · Evening: only the parts that have a free time. -->
                 <Border
