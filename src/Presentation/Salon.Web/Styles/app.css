@@ -1973,46 +1973,48 @@ p[data-testid="error"] {
 /* ---------------------------------------------------------------------------------------------------------------------
    The dark back office (ADR 0128), one layer as ADR 0080 planned. Every page of the back office already speaks the
    colour names of the theme (stone and slate for surfaces, edges and words, white for cards, the soft status colours,
-   the brand shades), so the layer gives those names deep navy-slate values inside the own-dark scope and fixes by hand
-   the few places where one name serves two purposes (white as a card and as words on a button; the brand as a large
-   fill and as small ink). After the owner's reference of 2026-12-09: the side menu a step darker than the page, cards a
-   step lighter with thin quiet edges and no shadows, off-white words with a cool cast, slate-grey secondary words, the
-   accent used sparingly as light ink. The surfaces are the same for every button colour; only the accent changes.
+   the brand shades), so the layer gives those names deep, quietly purple-cast values inside the own-dark scope and
+   fixes by hand the few places where one name serves two purposes (white as a card and as words on a button; the
+   brand as a large fill and as small ink). The structure of the owner's reference of 2026-12-09, in purple rather than
+   its blue ("on dark theme try to use purple for all"): the side menu a step darker than the page, cards a step
+   lighter with thin quiet edges and no shadows, off-white words and grey secondary words with a faint purple cast,
+   the accent used sparingly as light ink. The surfaces are the same for every button colour; only the accent changes.
    Light is untouched: nothing here applies without data-theme, and the public pages never carry it.
    --------------------------------------------------------------------------------------------------------------------- */
 @layer base {
   html {
     @variant own-dark {
       color-scheme: dark;
-      /* Surfaces. white is the card; stone-50 the page; the side menu and the fields a step darker than both. */
-      --color-white: #111827;
-      --color-stone-50: #0e1420;
-      --color-stone-100: #1a2332;
-      --color-stone-200: #1f2937;
-      --color-stone-300: #2b3646;
-      --color-stone-400: #4b5768;
-      --dark-sidebar: #0b101a;
-      --dark-field: #0b111c;
-      /* Words: off-white with a cool cast, headings a touch brighter, secondary words slate grey. */
-      --color-stone-500: #8794a8;
-      --color-stone-600: #94a3b8;
-      --color-stone-700: #b4bfcd;
-      --color-stone-800: #cdd4de;
-      --color-stone-900: #e5e7eb;
-      --color-stone-950: #f1f3f6;
-      --dark-heading: #f1f3f6;
+      /* Surfaces, a deep aubergine slate at low saturation: white is the card; stone-50 the page; the side menu and
+         the fields a step darker than both. */
+      --color-white: #1f1a26;
+      --color-stone-50: #18131d;
+      --color-stone-100: #282130;
+      --color-stone-200: #302839;
+      --color-stone-300: #3e3548;
+      --color-stone-400: #5e536a;
+      --dark-sidebar: #110e15;
+      --dark-field: #120f17;
+      /* Words: off-white with a faint purple cast, headings a touch brighter, secondary words a grey of the same cast. */
+      --color-stone-500: #988fa3;
+      --color-stone-600: #aaa2b4;
+      --color-stone-700: #c4bdcb;
+      --color-stone-800: #dbd6e0;
+      --color-stone-900: #edeaf1;
+      --color-stone-950: #f5f2f7;
+      --dark-heading: #f5f2f7;
       /* Words on a large fill (a button, the chosen day, an arrived visit). */
-      --dark-ink: #f5f7fa;
+      --dark-ink: #f8f7fb;
       /* The calendar and the booking speak slate: the same steps. */
-      --color-slate-50: #0e1420;
-      --color-slate-100: #1a2332;
-      --color-slate-200: #1f2937;
-      --color-slate-300: #2b3646;
-      --color-slate-500: #8794a8;
-      --color-slate-600: #94a3b8;
-      --color-slate-700: #b4bfcd;
-      --color-slate-800: #cdd4de;
-      --color-slate-900: #e5e7eb;
+      --color-slate-50: #18131d;
+      --color-slate-100: #282130;
+      --color-slate-200: #302839;
+      --color-slate-300: #3e3548;
+      --color-slate-500: #988fa3;
+      --color-slate-600: #aaa2b4;
+      --color-slate-700: #c4bdcb;
+      --color-slate-800: #dbd6e0;
+      --color-slate-900: #edeaf1;
       /* Soft status colours: a deep tint as the wash, a light tint as the words. */
       --color-green-50: #0f2a1f;
       --color-green-100: #123524;
@@ -2132,19 +2134,20 @@ p[data-testid="error"] {
     }
   }
 
+  /* Charcoal in the dark is a grey of the surfaces' own faint purple cast, so it never reads as blue on them. */
   [data-accent="charcoal"] {
     @variant own-dark {
-      --color-brand: #c6ccd6;
-      --color-brand-strong: #dce0e7;
-      --color-brand-bright: #97a0ae;
-      --color-brand-deep: #e8ebf0;
-      --color-brand-line: #7b8494;
-      --color-brand-edge: #3a4250;
-      --color-brand-soft: #232a36;
-      --color-brand-mist: #1a2029;
-      --color-brand-pale: #adb4c0;
-      --dark-fill: #4a5263;
-      --dark-fill-strong: #414857;
+      --color-brand: #cdc8d4;
+      --color-brand-strong: #e0dce5;
+      --color-brand-bright: #a19aab;
+      --color-brand-deep: #ece9f0;
+      --color-brand-line: #857d90;
+      --color-brand-edge: #433b4e;
+      --color-brand-soft: #2c2535;
+      --color-brand-mist: #221c29;
+      --color-brand-pale: #b5aebe;
+      --dark-fill: #534a5e;
+      --dark-fill-strong: #493f53;
     }
   }
 }
@@ -2222,7 +2225,7 @@ p[data-testid="error"] {
 
   select.field {
     @variant own-dark {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23aaa2b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
     }
   }
 
@@ -2291,14 +2294,14 @@ p[data-testid="error"] {
   .drawer-overlay,
   .modal {
     @variant own-dark {
-      background-color: rgb(3 6 12 / 0.7);
+      background-color: rgb(8 5 12 / 0.7);
     }
   }
 
   @media (width >= 64rem) {
     .sheet {
       @variant own-dark {
-        background-color: rgb(3 6 12 / 0.7);
+        background-color: rgb(8 5 12 / 0.7);
       }
     }
   }
@@ -2320,11 +2323,11 @@ p[data-testid="error"] {
 }
 
 .look-swatch[data-look="dark"] {
-  border-color: #4b5768;
-  background: linear-gradient(90deg, #0b101a 0 35%, #111827 35% 100%);
+  border-color: #5e536a;
+  background: linear-gradient(90deg, #110e15 0 35%, #1f1a26 35% 100%);
 }
 
 .look-swatch[data-look="device"] {
-  border-color: #64748b;
-  background: linear-gradient(135deg, #fafaf9 0 50%, #111827 50% 100%);
+  border-color: #776b85;
+  background: linear-gradient(135deg, #fafaf9 0 50%, #1f1a26 50% 100%);
 }

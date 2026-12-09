@@ -6,7 +6,7 @@ namespace Salon.Tests.Architecture;
 
 /// <summary>
 /// The dark back office (ADR 0128) is one layer of the stylesheet: the colour names the admin already speaks are given
-/// deep navy-slate values inside <c>html { @variant own-dark { … } }</c>, and each button colour a salon may pick has a
+/// deep, quietly purple-cast values inside <c>html { @variant own-dark { … } }</c>, and each button colour a salon may pick has a
 /// dark set of its own inside <c>[data-accent="…"] { @variant own-dark { … } }</c>. These tests hold the palette to the
 /// contrast floors (WCAG AA, 4.5 to 1 for words) so a re-tune cannot quietly make something unreadable, and keep the
 /// surfaces the same for every button colour: only the accent changes.
@@ -62,11 +62,25 @@ public partial class DarkLookStylesheetTests
             Luminance(neutral[surface]).ShouldBeLessThan(0.02, $"{surface} is a dark surface");
         }
 
-        neutral["--color-stone-900"].ShouldNotBe("#ffffff", "the main words are off-white with a cool cast");
+        neutral["--color-stone-900"].ShouldNotBe("#ffffff", "the main words are off-white with a faint purple cast");
         neutral["--dark-ink"].ShouldNotBe("#ffffff");
         // The side menu a step darker than the page, the cards a step lighter (the owner's reference, 2026-12-09).
         Luminance(neutral["--dark-sidebar"]).ShouldBeLessThan(Luminance(neutral["--color-stone-50"]));
         Luminance(neutral["--color-white"]).ShouldBeGreaterThan(Luminance(neutral["--color-stone-50"]));
+    }
+
+    [Fact]
+    public void The_dark_neutrals_have_a_quiet_purple_cast_not_a_blue_one()
+    {
+        // The owner, 2026-12-09: "on dark theme try to use purple for all". Calm and dark, not violet: low saturation.
+        var neutral = Neutral();
+
+        foreach (var name in Surfaces.Concat(["--color-stone-200", "--color-stone-300", "--color-stone-600", "--color-stone-900"]))
+        {
+            var (hue, saturation) = HueAndSaturation(neutral[name]);
+            hue.ShouldBeInRange(260, 300, $"{name} {neutral[name]} leans purple, not blue");
+            saturation.ShouldBeInRange(0.05, 0.3, $"{name} {neutral[name]} is a quiet tint");
+        }
     }
 
     [Theory]
@@ -183,6 +197,21 @@ public partial class DarkLookStylesheetTests
         }
 
         return (0.2126 * Channel(1)) + (0.7152 * Channel(3)) + (0.0722 * Channel(5));
+    }
+
+    /// <summary>HSL hue in degrees and saturation, 0 to 1.</summary>
+    private static (double Hue, double Saturation) HueAndSaturation(string hex)
+    {
+        var (r, g, b) = (Byte(hex, 1) / 255.0, Byte(hex, 3) / 255.0, Byte(hex, 5) / 255.0);
+        var (max, min) = (Math.Max(r, Math.Max(g, b)), Math.Min(r, Math.Min(g, b)));
+        var delta = max - min;
+        if (delta == 0)
+        {
+            return (0, 0);
+        }
+
+        var hue = max == r ? 60 * (((g - b) / delta) % 6) : max == g ? 60 * (((b - r) / delta) + 2) : 60 * (((r - g) / delta) + 4);
+        return (hue < 0 ? hue + 360 : hue, Saturation(hex));
     }
 
     /// <summary>HSL saturation, 0 to 1.</summary>

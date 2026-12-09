@@ -7,7 +7,8 @@ Issue: the owner, 2026-12-09: "admin can pick dark light theme but just for hims
 "maybe different color than full black … I had blue menu then color on menu items text wasn't white, just kind of blue
 but light … text that nice match it, let's keep it clear … in general user should see probably white background when
 booking service". Later the same day he sent a picture of a dark admin he had built elsewhere: "I did it nicely dark
-theme so we can get similar dark purple I guess and text".
+theme so we can get similar dark purple I guess and text". And later still: "for light theme let's keep purple
+consistent everywhere … as it was … also on dark theme try to use purple for all".
 
 ## Context
 
@@ -71,14 +72,15 @@ for a null value and the light page must carry nothing.
 ### The dark look
 
 One stylesheet layer at the end of `app.css`, as ADR 0080 planned; no `dark:` utilities in the views and no colour
-literals in views. Inside the `own-dark` scope the colour names the back office already speaks get navy-slate values,
+literals in views. Inside the `own-dark` scope the colour names the back office already speaks get quietly purple-cast values,
 then a few component classes are fixed by hand where one name serves two purposes (white as a card and as words on a
 button; the brand as a large fill and as small ink). Two literals that meant "the card" in light (`#fff` in the
 gradient-border cards and the calendar blocks' rim) became `var(--color-white)`, identical in light.
 
-Following the owner's reference picture: the side menu a step darker than the page, cards a step lighter with thin
-quiet edges and no shadows or glows, off-white words with a cool cast and headings a touch brighter, slate-grey
-secondary words, the accent used sparingly as light ink (links, the current tab, rings), chips as a deep accent tint
+The structure of the owner's reference picture, in purple rather than its blue ("on dark theme try to use purple for
+all"): surfaces a deep aubergine slate (the brand's purple side of the wheel at very low saturation and lightness), the
+side menu a step darker than the page, cards a step lighter with thin quiet edges and no shadows or glows, off-white
+words with a faint purple cast and headings a touch brighter, grey secondary words of the same cast, the accent used sparingly as light ink (links, the current tab, rings), chips as a deep accent tint
 with light-tint words, the current menu item a deep accent tint with a thin bright bar at its left edge and brighter
 words, other menu items off-white with one-colour grey line icons, fields a step darker than the card.
 
@@ -86,21 +88,21 @@ Surfaces and words (the same for every button colour):
 
 | Token | Light (unchanged) | Dark | Used for |
 | --- | --- | --- | --- |
-| `--color-stone-50`, `--color-slate-50` | stone-50 | `#0e1420` | the page; wells inside cards |
-| `--dark-sidebar` | — | `#0b101a` | side menu, phone's bottom bar |
-| `--color-white` | `#fff` | `#111827` | cards, panels, lists, header |
-| `--dark-field` | — | `#0b111c` | fields and search boxes |
-| `--color-stone-100`, `slate-100` | | `#1a2332` | hover, raised chips, tracks |
-| `--color-stone-200`, `slate-200` | | `#1f2937` | edges, dividers |
-| `--color-stone-300`, `slate-300` | | `#2b3646` | field and dashed edges |
-| `--color-stone-400` | | `#4b5768` | strong edges |
-| `--color-stone-500`, `slate-500` | | `#8794a8` | faint words |
-| `--color-stone-600`, `slate-600` | | `#94a3b8` | secondary words |
-| `--color-stone-700`, `slate-700` | | `#b4bfcd` | words |
-| `--color-stone-800`, `slate-800` | | `#cdd4de` | words |
-| `--color-stone-900`, `slate-900` | | `#e5e7eb` | main words |
-| `--dark-heading` (`stone-950`) | | `#f1f3f6` | page titles |
-| `--dark-ink` | | `#f5f7fa` | words on a large fill |
+| `--color-stone-50`, `--color-slate-50` | stone-50 | `#18131d` | the page; wells inside cards |
+| `--dark-sidebar` | — | `#110e15` | side menu, phone's bottom bar |
+| `--color-white` | `#fff` | `#1f1a26` | cards, panels, lists, header |
+| `--dark-field` | — | `#120f17` | fields and search boxes |
+| `--color-stone-100`, `slate-100` | | `#282130` | hover, raised chips, tracks |
+| `--color-stone-200`, `slate-200` | | `#302839` | edges, dividers |
+| `--color-stone-300`, `slate-300` | | `#3e3548` | field and dashed edges |
+| `--color-stone-400` | | `#5e536a` | strong edges |
+| `--color-stone-500`, `slate-500` | | `#988fa3` | faint words |
+| `--color-stone-600`, `slate-600` | | `#aaa2b4` | secondary words |
+| `--color-stone-700`, `slate-700` | | `#c4bdcb` | words |
+| `--color-stone-800`, `slate-800` | | `#dbd6e0` | words |
+| `--color-stone-900`, `slate-900` | | `#edeaf1` | main words |
+| `--dark-heading` (`stone-950`) | | `#f5f2f7` | page titles |
+| `--dark-ink` | | `#f8f7fb` | words on a large fill |
 
 Status colours (wash / words): green `#0f2a1f`, `#123524` / `#8ee0b0`, `#a7e8c3`, edges `#1d4a35`, `#2a6448`;
 amber `#2a2010`, `#36290f`, `#4a3814` / `#f0c674`, `#f3d08f`, `#f7ddab`, edges `#6a4f1a`, `#8a6a24`; red `#2f151b`,
@@ -118,7 +120,11 @@ tints (washes, chips); two names of the dark layer carry the large fill, muted a
 | sage | `#9fd0b9` | `#bce0cf` | `#6ba88c` | `#d6eee2` | `#5c937a` | `#2c5243` | `#18332b` | `#132520` | `#8cc4aa` | `#3a6a56` | `#335d4b` |
 | blue | `#a5c5ea` | `#c1d8f2` | `#6c9bcc` | `#d9e7f7` | `#5d88b6` | `#2b4c70` | `#182c46` | `#132134` | `#90b6e0` | `#3b638f` | `#34587f` |
 | rose | `#e6aec1` | `#efc6d4` | `#c97c97` | `#f6dfe7` | `#a86a80` | `#5e3243` | `#3a1e2a` | `#28171f` | `#dc9bb1` | `#874760` | `#783f55` |
-| charcoal | `#c6ccd6` | `#dce0e7` | `#97a0ae` | `#e8ebf0` | `#7b8494` | `#3a4250` | `#232a36` | `#1a2029` | `#adb4c0` | `#4a5263` | `#414857` |
+| charcoal | `#cdc8d4` | `#e0dce5` | `#a19aab` | `#ece9f0` | `#857d90` | `#433b4e` | `#2c2535` | `#221c29` | `#b5aebe` | `#534a5e` | `#493f53` |
+
+Charcoal in the dark is a grey of the surfaces' own faint purple cast, so it never reads as blue on them. The status
+badges keep their meaning-colours from the light look (green for arrived, amber, red; "confirmed" is the light look's
+blue badge, ADR 0043's palette), on deep washes.
 
 The calendar keeps its three depths of a visit: booked on the soft tint, confirmed on the edge tint, arrived on the
 fill, each with its status in words.
@@ -127,13 +133,15 @@ fill, each with its status in words.
 (page, card, raised, side menu, field); status words on their washes; for each button colour, near-white on the fill
 and on the pressed fill, the ink and the pale ink on every surface, the ink on its soft and misty washes, deep words on
 soft and on edge; the fill no more than half saturated; a dark set has every shade and changes no surface; the
-surfaces are tonal (not black) and the words not pure white; the side menu darker than the page, the card lighter;
+surfaces are tonal (not black) and the words not pure white; the surfaces, edges and words lean purple (hue 260
+to 300) at low saturation (0.05 to 0.3), never blue; the side menu darker than the page, the card lighter;
 the light sets still come first so ADR 0105's test still reads the light set.
 
 ### Considered and left out
 
 - **Coloured menu icons** (the owner wondered; "not sure on that"): left out. His own reference keeps them one colour,
   and so do we: grey at rest, the accent's light tint on the current item.
+- **The reference picture's blue**: the owner asked for purple in the dark too; only the structure was taken.
 - **A dark page for clients**: the owner wants clients on a white page; the public layout never carries the attribute.
 - **Remembering the choice in a cookie**, **a `dark:` variant in each view**, **a theme script on the page**: see above.
 

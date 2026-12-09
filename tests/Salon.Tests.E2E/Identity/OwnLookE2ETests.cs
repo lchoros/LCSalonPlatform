@@ -25,8 +25,8 @@ public class OwnLookE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFi
     private const string OwnerEmail = "night-owner@studio-20.local";
     private const string Password = "Studio20!e2e";
 
-    /// <summary>The page behind everything in the dark (stone-50 in the dark layer, #0e1420).</summary>
-    private const string DarkPage = "rgb(14, 20, 32)";
+    /// <summary>The page behind everything in the dark (stone-50 in the dark layer, #18131d).</summary>
+    private const string DarkPage = "rgb(24, 19, 29)";
 
     /// <summary>The light page (stone-50 of the theme).</summary>
     private const string LightPage = "oklch(0.985 0.001 106.423)";
