@@ -77,9 +77,11 @@ changed.
 
 ## Pictures
 
-Replaced, light: `03` to `06` and `08` (the rows), and `large-text/03-services`. Dark: `dark/03` to `06` and `08`,
-`dark/large-text/03-services`, `dark/colours/sage/03-services` and `dark/colours/charcoal/03-services`. The others
-differed only by the spinner's frame, the search field's caret or one level in 255.
+Replaced for the rows, light: `03` to `06` and `08`, `large-text/03-services`, `colours/sage/03` and `04`. Dark:
+`dark/03` to `06` and `08`, `dark/large-text/03-services`, `dark/colours/sage/03-services` and
+`dark/colours/charcoal/03-services` (made in the same run as ADR 0127's fourth round, so the dark ones also show the
+chosen chip's new edge, as `dark/07` does alone). The others differed only by the spinner's frame, the search field's
+caret or one level in 255.
 
 ## Not verified
 
