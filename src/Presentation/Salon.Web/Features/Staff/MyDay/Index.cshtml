@@ -29,7 +29,7 @@
             {
                 <a data-testid="my-day-next" href="@next" class="cal-arrow" aria-label="@T["Staff.MyDay.Next"]">&rsaquo;</a>
             }
-            <time datetime="@Model.Day.ToIso()" data-testid="my-day-date" class="cal-range">@Model.Day.ToDayHeading(culture)</time>
+            <time datetime="@Model.Day.ToIso()" data-testid="my-day-date" class="cal-range">@MyDayText.Day(Model.Day, culture)</time>
         </nav>
     </div>
 

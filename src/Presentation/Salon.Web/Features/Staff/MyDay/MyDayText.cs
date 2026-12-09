@@ -24,6 +24,13 @@ public static class MyDayText
         return localizer.Format("Staff.MyDay.Minutes", visit.Minutes);
     }
 
+    /// <summary>"Wed 9 Dec 2026": the day in the bar, short enough for a phone beside the arrows, as the day list writes it.</summary>
+    public static string Day(LocalDate day, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return day.ToString("ddd d MMM yyyy", culture);
+    }
+
     /// <summary>"Mon 7 Dec".</summary>
     public static string WeekDay(LocalDate date, CultureInfo culture)
     {
