@@ -19,6 +19,22 @@
         <a href="@ShowAboutController.BookPath" class="btn btn-primary w-full sm:w-auto" data-testid="about-book">@T["Booking.About.Book"]</a>
     </header>
 
+    @if (Model.HasPhotos)
+    {
+        @* A row that scrolls sideways and snaps on a phone, a grid on a wide screen; CSS only (ADR 0117). *@
+        <section class="space-y-3" aria-labelledby="about-photos-title" data-testid="about-photos">
+            <h2 id="about-photos-title" class="text-base font-semibold">@T["Booking.About.Photos"]</h2>
+            <ul class="about-gallery">
+                @foreach (var photo in Model.Photos)
+                {
+                    <li class="about-gallery-item">
+                        <a href="@photo.Src" class="about-gallery-link" data-testid="about-photo-link"><img src="@photo.Src" alt="@photo.Alt" width="400" height="300" loading="lazy" decoding="async" class="about-gallery-photo" data-testid="about-photo" /></a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (Model.Amenities.Count > 0)
     {
         <section class="panel space-y-3" aria-labelledby="about-amenities-title" data-testid="about-amenities">

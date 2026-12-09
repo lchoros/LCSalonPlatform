@@ -74,6 +74,9 @@ public class SalonDbContext : DbContext
     /// <summary>One picture per service, bytes and all (ADR 0100); never joined into a list of services.</summary>
     public DbSet<ServicePhoto> ServicePhotos => Set<ServicePhoto>();
 
+    /// <summary>Photos of the salon on its "About us" page, bytes and all (ADR 0117); the gallery lists them without the bytes.</summary>
+    public DbSet<SalonPhoto> SalonPhotos => Set<SalonPhoto>();
+
     /// <summary>Booked visits (ADR 0012); Postgres refuses overlapping active appointments of one staff member.</summary>
     public DbSet<Appointment> Appointments => Set<Appointment>();
 

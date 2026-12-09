@@ -1654,6 +1654,46 @@
     @apply bg-emerald-600;
   }
 
+  /* The salon's photos on About us (ADR 0117): on a phone a row that scrolls sideways and snaps, the next photo
+     peeking in; on a wider screen a grid of three. Landscape tiles, the photo cropped to fill; no script. */
+  .about-gallery {
+    @apply -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0;
+  }
+
+  .about-gallery-item {
+    @apply w-4/5 max-w-xs shrink-0 snap-start sm:w-auto sm:max-w-none;
+  }
+
+  .about-gallery-link {
+    @apply block overflow-hidden rounded-xl bg-brand-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+  }
+
+  .about-gallery-photo {
+    @apply aspect-[4/3] h-auto w-full object-cover;
+  }
+
+  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its words, the buttons in
+     one row under both, narrower than usual so the three fit across a phone. */
+  .salon-photo-item {
+    @apply space-y-2 rounded-xl border border-stone-200 bg-white p-2;
+  }
+
+  .salon-photo-thumb {
+    @apply h-18 w-24 shrink-0 rounded-lg bg-brand-soft object-cover;
+  }
+
+  .salon-photo-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .salon-photo-actions .btn {
+    @apply px-3;
+  }
+
+  .salon-photo-actions .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
   /* A section of a page: a white surface with the thin border and glow; give it an accent to make it stand out. */
   .panel {
     @apply rounded-xl p-4;

@@ -56,4 +56,7 @@
 
         <button type="submit" class="@buttonClass" data-testid="save-about-us">@T["Settings.AboutUs.Submit"]</button>
     </form>
+
+    @* The photos have their own posts (the SalonPhotos slice, ADR 0117); a view component shows them here. *@
+    @await Component.InvokeAsync("SalonPhotosForm")
 </section>
