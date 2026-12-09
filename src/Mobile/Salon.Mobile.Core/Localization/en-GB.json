@@ -10,6 +10,7 @@
   "Common.DateAndTime": "{0}, {1}",
   "Common.SlotGone": "Sorry, that time has just gone. Please pick another.",
   "Common.Step": "Step {0} of {1}",
+  "Common.PriceRange": "{0} – {1}",
 
   "Services.Title": "Choose a service",
   "Services.AddTitle": "Add another service",
@@ -25,6 +26,10 @@
   "Services.BackToBooking": "Back to your booking",
   "Services.Options": "Options: {0}",
   "Services.Full": "This booking already holds as many services as it can.",
+  "Services.AllIn": "All {0}",
+  "Services.Subcategories": "Subcategories of {0}",
+  "Services.ChipCountOne": "{1}, {0} service",
+  "Services.ChipCountMany": "{1}, {0} services",
 
   "Staff.Title": "Who would you like?",
   "Staff.TitleFor": "Who would you like for {0}?",

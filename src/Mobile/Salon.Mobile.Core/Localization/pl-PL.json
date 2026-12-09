@@ -10,6 +10,7 @@
   "Common.DateAndTime": "{0}, godz. {1}",
   "Common.SlotGone": "Niestety ten termin został właśnie zajęty. Wybierz inny.",
   "Common.Step": "Krok {0} z {1}",
+  "Common.PriceRange": "{0} – {1}",
 
   "Services.Title": "Wybierz usługę",
   "Services.AddTitle": "Dodaj kolejną usługę",
@@ -25,6 +26,10 @@
   "Services.BackToBooking": "Wróć do rezerwacji",
   "Services.Options": "Warianty: {0}",
   "Services.Full": "Ta rezerwacja ma już najwięcej usług, ile może.",
+  "Services.AllIn": "{0}: wszystkie",
+  "Services.Subcategories": "Podkategorie: {0}",
+  "Services.ChipCountOne": "{1}, {0} usługa",
+  "Services.ChipCountMany": "{1}, usługi: {0}",
 
   "Staff.Title": "Do kogo chcesz się umówić?",
   "Staff.TitleFor": "Kto ma wykonać usługę {0}?",

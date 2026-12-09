@@ -17,6 +17,7 @@ public static class TextKeys
     public const string DateAndTime = "Common.DateAndTime";
     public const string SlotGone = "Common.SlotGone";
     public const string Step = "Common.Step";
+    public const string PriceRange = "Common.PriceRange";
 
     public const string ServicesTitle = "Services.Title";
     public const string ServicesAddTitle = "Services.AddTitle";
@@ -32,6 +33,10 @@ public static class TextKeys
     public const string ServicesBackToBooking = "Services.BackToBooking";
     public const string ServicesOptions = "Services.Options";
     public const string ServicesFull = "Services.Full";
+    public const string ServicesAllIn = "Services.AllIn";
+    public const string ServicesSubcategories = "Services.Subcategories";
+    public const string ServicesChipCountOne = "Services.ChipCountOne";
+    public const string ServicesChipCountMany = "Services.ChipCountMany";
 
     public const string StaffTitle = "Staff.Title";
     public const string StaffTitleFor = "Staff.TitleFor";
