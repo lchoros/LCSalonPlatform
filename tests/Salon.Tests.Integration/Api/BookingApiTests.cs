@@ -100,7 +100,8 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         list.Services[1].VariantGroup.ShouldBe("Gel");
         list.Services[1].IsPopular.ShouldBeFalse();
         var cut = list.Services.Single(s => s.Id == _cutId);
-        cut.ShouldBe(new ServiceItem(_cutId, "Cut", null, 30, 20m, true, null, null, null, false));
+        // The dearest of them comes too (ADR 0119), so a row of options can show the range /book shows.
+        cut.ShouldBe(new ServiceItem(_cutId, "Cut", null, 30, 20m, true, null, null, null, false, HighestPrice: 26m));
         list.Services.ShouldNotContain(s => s.Name == "Hidden" || s.Name == "Strzyżenie");
 
         // A salon that takes several services in one booking says so.
@@ -212,7 +213,7 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
     }
 
     [Fact]
-    public async Task A_service_without_a_parent_or_a_picture_keeps_the_old_shape_with_two_nulls_at_the_end()
+    public async Task A_service_without_a_parent_a_picture_or_a_dearer_price_keeps_the_old_shape_with_nulls_at_the_end()
     {
         using var client = Api();
         var json = await client.GetStringAsync(new Uri(BookingApi.Services, UriKind.Relative));
@@ -221,13 +222,14 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         var cut = document.RootElement.GetProperty("services").EnumerateArray().First(s => s.GetProperty("id").GetGuid() == _cutId);
         // An app built before ADR 0119 reads the first ten as before and skips the rest.
         cut.EnumerateObject().Select(p => p.Name).ShouldBe(
-            ["id", "name", "description", "durationMinutes", "price", "priceIsFrom", "categoryName", "variantGroup", "variantLabel", "isPopular", "parentCategoryName", "photoUrl"]);
+            ["id", "name", "description", "durationMinutes", "price", "priceIsFrom", "categoryName", "variantGroup", "variantLabel", "isPopular", "parentCategoryName", "photoUrl", "highestPrice"]);
         cut.GetProperty("name").GetString().ShouldBe("Cut");
         cut.GetProperty("durationMinutes").GetInt32().ShouldBe(30);
         cut.GetProperty("price").GetDecimal().ShouldBe(20m);
         cut.GetProperty("categoryName").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         cut.GetProperty("parentCategoryName").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         cut.GetProperty("photoUrl").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        cut.GetProperty("highestPrice").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null, "one price, so nothing dearer");
     }
 
     [Fact]

@@ -41,6 +41,11 @@ public sealed record SalonInfo(string Name, string Culture, string Currency, str
 /// The service's picture (ADR 0100), an address on the salon's host as <see cref="StaffItem.PhotoUrl"/> is; null where
 /// there is none (the app shows the letter). Added by ADR 0119; a server from before it does not send it.
 /// </param>
+/// <param name="HighestPrice">
+/// Where <see cref="PriceIsFrom"/>, the dearest any of the people who offer it charge, so a row of options can show the
+/// range <c>/book</c> shows ("£9.00 – £14.00"); null where there is one price. Added by ADR 0119; a server from before
+/// it does not send it.
+/// </param>
 public sealed record ServiceItem(
     Guid Id,
     string Name,
@@ -53,7 +58,8 @@ public sealed record ServiceItem(
     string? VariantLabel,
     bool IsPopular,
     string? ParentCategoryName = null,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    decimal? HighestPrice = null);
 
 /// <summary>
 /// GET services: the salon and every active service, in the salon's own order: each top-level category's own services,

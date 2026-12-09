@@ -46,6 +46,7 @@ public static class ServiceListMapper
             entry.IsVariantGroup ? service.VariantLabel : null,
             service.IsPopular,
             entry.Parent?.Name,
-            photo is null ? null : photoUrl(photo));
+            photo is null ? null : photoUrl(photo),
+            span.IsRange ? span.Max : null);
     }
 }

@@ -60,20 +60,24 @@ each other and share `variantGroup`.
 | `categoryName` | The category the service is filed under, top-level or a subcategory ("Kids"); null for none |
 | `parentCategoryName` | The top-level category `categoryName` sits under when it is a subcategory ("Hair"); null for a top-level category or none (ADR 0119) |
 | `photoUrl` | The service's picture (ADR 0100): an absolute address on the salon's host, versioned like a staff photo's; null without one (ADR 0119) |
+| `price`, `priceIsFrom` | The cheapest the people who offer it charge, and whether some charge more |
+| `highestPrice` | Where `priceIsFrom`, the dearest of them; null where there is one price (ADR 0119). A row of options shows the cheapest `price` to the dearest `highestPrice ?? price` of its options, as `/book` does |
 
 ```json
 {"id":"0193a0c0-0000-7000-8000-000000000105","name":"Girl's cut","description":null,"durationMinutes":30,
- "price":15.00,"priceIsFrom":false,"categoryName":"Kids","variantGroup":null,"variantLabel":null,"isPopular":false,
+ "price":15.00,"priceIsFrom":true,"categoryName":"Kids","variantGroup":null,"variantLabel":null,"isPopular":false,
  "parentCategoryName":"Hair",
- "photoUrl":"https://studio-20.example.com/service-photo/0193a0c0-0000-7000-8000-000000000105?v=1765289000000"}
+ "photoUrl":"https://studio-20.example.com/service-photo/0193a0c0-0000-7000-8000-000000000105?v=1765289000000",
+ "highestPrice":18.00}
 ```
 
 - **The order of the chips comes from the list.** A top-level category stands where it, or one of its subcategories,
   first appears; a subcategory where it first appears under its parent. Nothing else is sent for it.
 - **A category is named, not numbered.** Top-level names are unique in a salon and a subcategory's name is unique
   under its parent, so the app keys a subcategory by both names ("Men" under Hair is not the top-level "Men").
-- **Older servers** send neither `parentCategoryName` nor `photoUrl`: the app reads every `categoryName` as a
-  top-level category and shows letters. **Older apps** skip the two fields they do not know (ADR 0119).
+- **Older servers** send none of `parentCategoryName`, `photoUrl` and `highestPrice`: the app reads every
+  `categoryName` as a top-level category, shows letters, and says "from" on a row of options where a dearer price is
+  not known. **Older apps** skip the three fields they do not know (ADR 0119).
 - A subcategory switched off (or under a parent switched off) still names its parent here. The web offers no pill
   for it, the app does; its services are listed on both.
 
