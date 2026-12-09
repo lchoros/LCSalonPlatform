@@ -5,11 +5,20 @@
 // tiles and the heading hold still. The address and the back button behave as before (a step in the history per
 // change). The server still renders the whole page; this only moves what changed. Anything unexpected — no network,
 // a redirect, a page of another shape — falls back to following the link.
+//
+// Search as you type (ADR 0114): in a search form marked `is-live` the list follows the field a short pause after the
+// last key, without Enter. The address follows too, without a step in the history per pause. The field is never
+// replaced by what comes back, so it keeps the focus, the caret and whatever was typed while the answer was on its
+// way; a newer question always wins over an older answer. Its "clear" empties the field and leaves the focus in it.
 const fields = 'input, textarea, select';
+const pause = 300;
 const said = document.querySelector('script[data-swap-said]')?.dataset.swapSaid ?? '';
 let shown = location.pathname + location.search;
 let swapped = false;
 let inflight = null;
+let typing = 0;
+// The one element the swap in progress must leave where it is (the live search field), or null.
+let keeping = null;
 
 // The same page with another view: same origin, same path, another query. Anything else is the browser's business.
 function sameList(url) {
@@ -52,6 +61,11 @@ function marked(node, changed) {
 // children are compared, so what did not change is never taken out and put back and cannot blink. Returns the node
 // that is in the page afterwards.
 function patch(old, fresh, changed) {
+    // The live search field holds what is being typed: newer than anything the server could answer.
+    if (old === keeping) {
+        return old;
+    }
+
     // A field the same on paper may hold what was typed or picked since; the page must show what the server answered.
     if (old.isEqualNode(fresh) && !(old.nodeType === Node.ELEMENT_NODE && old.matches(fields)
         && (old.value !== fresh.value || old.checked !== fresh.checked))) {
@@ -135,7 +149,7 @@ function counterpart(main, focus) {
 }
 
 // One polite status line, kept in the page so a screen reader hears each change ("Updated", and where the list says
-// it, which part of it is shown).
+// it, which part of it is shown, or how much it holds when it has no pager: `data-swap-summary`, ADR 0114).
 function announce(main) {
     let status = document.querySelector('[data-swap-status]');
     if (!status) {
@@ -146,17 +160,21 @@ function announce(main) {
         document.body.append(status);
     }
 
-    const summary = main.querySelector('[data-testid="pager-summary"]')?.textContent.trim();
+    const summary = (main.querySelector('[data-testid="pager-summary"]') ?? main.querySelector('[data-swap-summary]'))?.textContent.trim();
     status.textContent = '';
     requestAnimationFrame(() => {
         status.textContent = summary ? `${said} ${summary}` : said;
     });
 }
 
-async function swap(url, control, push) {
+// `step` says what the address does: 'push' a step in the history, 'replace' the current one, or null to stay as it is
+// (back and forward, which already moved it). `keep` is an element left in place whatever comes back.
+async function swap(url, control, step, keep = null) {
+    // Whatever asked last wins: a tile, a page or Enter while a pause was still counting cancels the typed question.
+    clearTimeout(typing);
     const main = document.querySelector('main');
     if (!main) {
-        fallBack(url, push);
+        fallBack(url, step);
         return;
     }
 
@@ -174,7 +192,7 @@ async function swap(url, control, push) {
         const fresh = next?.querySelector('main');
         if (!fresh || ours !== inflight) {
             if (ours === inflight) {
-                fallBack(url, push);
+                fallBack(url, step);
             }
 
             return;
@@ -189,11 +207,18 @@ async function swap(url, control, push) {
         }
 
         const changed = [];
-        patchChildren(main, fresh, changed);
+        keeping = keep;
+        try {
+            patchChildren(main, fresh, changed);
+        } finally {
+            keeping = null;
+        }
+
         document.title = next.title;
-        // A new view is a step in the history, as a page load was; asking again for the same view is not.
-        if (push && url.pathname + url.search !== location.pathname + location.search) {
-            history.pushState({ swap: true }, '', url.pathname + url.search);
+        // A new view is a step in the history, as a page load was; asking again for the same view is not. Typing
+        // replaces the address it is at, so back leaves the search rather than stepping through every pause.
+        if (step && url.pathname + url.search !== location.pathname + location.search) {
+            history[step === 'replace' ? 'replaceState' : 'pushState']({ swap: true }, '', url.pathname + url.search);
         }
 
         shown = url.pathname + url.search;
@@ -206,17 +231,18 @@ async function swap(url, control, push) {
             counterpart(main, focus)?.focus({ preventScroll: true });
         }
 
-        // A page link at the foot of a long list: bring the new list into sight, as a page load would have.
+        // A page link at the foot of a long list: bring the new list into sight, as a page load would have. Never while
+        // someone is typing: the page holds still under the field.
         const first = changed[0];
         const anchor = first?.closest('ul, ol, table') ?? first;
-        if (anchor && anchor.getBoundingClientRect().top < 0) {
+        if (!keep && anchor && anchor.getBoundingClientRect().top < 0) {
             anchor.scrollIntoView({ block: 'start' });
         }
 
         announce(main);
     } catch (error) {
         if (error?.name !== 'AbortError') {
-            fallBack(url, push);
+            fallBack(url, step);
         }
     } finally {
         if (ours === inflight) {
@@ -228,12 +254,32 @@ async function swap(url, control, push) {
     }
 }
 
-function fallBack(url, push) {
-    if (push) {
+function fallBack(url, step) {
+    if (step === 'push') {
         location.assign(url);
+    } else if (step === 'replace') {
+        location.replace(url);
     } else {
         location.reload();
     }
+}
+
+// The search field of a live search form (ADR 0114), or null for anything else.
+function liveField(element) {
+    return element instanceof HTMLInputElement && element.type === 'search' && element.form?.classList.contains('is-live')
+        && element.form.closest('[data-swap]') ? element : null;
+}
+
+// What the form would send, without the empty fields: the address carries no bare "q=" while the field is empty.
+function filled(form) {
+    const query = new URLSearchParams();
+    for (const [name, value] of new FormData(form)) {
+        if (typeof value === 'string' && value.trim() !== '') {
+            query.append(name, value);
+        }
+    }
+
+    return query.toString();
 }
 
 document.addEventListener('click', event => {
@@ -249,7 +295,14 @@ document.addEventListener('click', event => {
     }
 
     event.preventDefault();
-    swap(url, link, true);
+    // "Clear" of a live search empties the field at once and leaves the focus in it, ready for the next word.
+    const field = liveField(link.closest('form')?.querySelector('input[type="search"]'));
+    if (field) {
+        field.value = '';
+        field.focus();
+    }
+
+    swap(url, link, 'push', field);
 });
 
 document.addEventListener('submit', event => {
@@ -267,7 +320,25 @@ document.addEventListener('submit', event => {
     // What the browser would send: the fields as a query in place of the action's own.
     url.search = new URLSearchParams(new FormData(form, event.submitter)).toString();
     event.preventDefault();
-    swap(url, form, true);
+    swap(url, form, 'push');
+});
+
+// Typing in a live search: ask a short pause after the last key. The same question as the one shown is not asked
+// again, unless an older one is still on its way and must not have the last word.
+document.addEventListener('input', event => {
+    const field = liveField(event.target);
+    if (!field) {
+        return;
+    }
+
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+        const url = new URL(field.form.action);
+        url.search = filled(field.form);
+        if (sameList(url) && (url.pathname + url.search !== shown || inflight)) {
+            swap(url, null, 'replace', field);
+        }
+    }, pause);
 });
 
 // Back and forward between the views of a list: the address changed under the page, so bring the page to it. Only once
@@ -275,6 +346,6 @@ document.addEventListener('submit', event => {
 // address) is left to the browser.
 window.addEventListener('popstate', () => {
     if (swapped && location.pathname + location.search !== shown) {
-        swap(new URL(location.href), null, false);
+        swap(new URL(location.href), null, null);
     }
 });

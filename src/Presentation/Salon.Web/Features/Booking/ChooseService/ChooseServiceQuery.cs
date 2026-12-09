@@ -52,7 +52,25 @@ public sealed record ServiceChoice(
 
     public const int PageSize = 12;
 
+    /// <summary>
+    /// A chosen category shown under the headings of its subcategories (ADR 0114) fits one page up to this many
+    /// entries, so a client sees the whole of it; above it pages of <see cref="PageSize"/> come back.
+    /// </summary>
+    public const int WholeCategoryLimit = 40;
+
     public bool ShowFilters => TotalServices > FilterThreshold;
+
+    /// <summary>
+    /// The page's entries in runs under their headings (ADR 0114): one run without a heading, or for a chosen category
+    /// with subcategories its own services first and then one run per subcategory. Empty when nothing is listed.
+    /// </summary>
+    public IReadOnlyList<BookableSection> Sections { get; init; } = [];
+
+    /// <summary>What "All" holds under the current search and person (ADR 0114), whichever tile is chosen.</summary>
+    public int AllCount { get; init; }
+
+    /// <summary>What "Popular" holds under the current search and person (ADR 0114).</summary>
+    public int PopularCount { get; init; }
 
     /// <summary>The salon has ticked at least one service as popular (ADR 0094): the list offers a "Popular" tile.</summary>
     public bool HasPopular { get; init; }
@@ -107,7 +125,15 @@ public sealed record BookingWith(Guid StaffId, string Name)
 }
 
 /// <param name="Accent">Which of the five accent colours the category carries on this page.</param>
-public sealed record BookableCategory(Guid Id, string Name, int Accent);
+public sealed record BookableCategory(Guid Id, string Name, int Accent)
+{
+    /// <summary>The entries its tile holds under the current search and person (ADR 0114), whichever tile is chosen.</summary>
+    public int Count { get; init; }
+}
+
+/// <summary>A run of entries on the page (ADR 0114).</summary>
+/// <param name="Heading">The subcategory's name over the run; null for a run without a heading.</param>
+public sealed record BookableSection(string? Heading, IReadOnlyList<BookableEntry> Entries);
 
 /// <param name="CategoryName">Null for the uncategorised entries; the view localizes their heading.</param>
 /// <param name="Title">The service's name, or the title its variants share.</param>

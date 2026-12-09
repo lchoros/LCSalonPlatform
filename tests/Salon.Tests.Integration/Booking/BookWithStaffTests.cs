@@ -130,7 +130,7 @@ public partial class BookWithStaffTests(SalonWebApplicationFactory factory) : IA
 
         var beard = await GetAsync(client, $"/book?q=beard&staff={_anna.Id}");
         beard.ShouldContain("data-testid=\"no-match\"");
-        beard.ShouldContain($"href=\"/book?staff={_anna.Id}\" class=\"btn btn-secondary\" data-testid=\"show-all\"");
+        beard.ShouldContain($"href=\"/book?staff={_anna.Id}\" class=\"btn btn-secondary\" data-testid=\"no-match-clear\"");
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public partial class BookWithStaffTests(SalonWebApplicationFactory factory) : IA
     [GeneratedRegex("<a href=\"(?<href>[^\"]+)\" data-testid=\"book-service\"")]
     private static partial Regex LinkPattern();
 
-    [GeneratedRegex("<a href=\"(?<href>[^\"]+)\"[^>]*data-testid=\"filter-tile\"")]
+    [GeneratedRegex("<a (?:aria-label=\"[^\"]*\" )?href=\"(?<href>[^\"]+)\"[^>]*data-testid=\"filter-tile\"")]
     private static partial Regex TilePattern();
 
     [GeneratedRegex("<a href=\"(?<href>[^\"]+)\" rel=\"(?:prev|next)\" class=\"pager-link\"")]

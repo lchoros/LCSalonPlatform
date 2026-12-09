@@ -50,7 +50,15 @@ public sealed record PagerModel(int Page, int TotalPages, int From, int To, int 
 /// <param name="Label">The field's accessible name, already localized.</param>
 /// <param name="Keep">Other filters to carry along as hidden fields; blank values are left out.</param>
 /// <param name="ClearUrl">Where "clear" leads: the list without the search but with the other filters.</param>
-public sealed record SearchBoxModel(string Action, string? Value, string Label, IReadOnlyList<(string Name, string? Value)> Keep, string ClearUrl);
+public sealed record SearchBoxModel(string Action, string? Value, string Label, IReadOnlyList<(string Name, string? Value)> Keep, string ClearUrl)
+{
+    /// <summary>
+    /// Search as you type (ADR 0114): with script the list follows the field after a short pause, without Enter, and
+    /// the field keeps its focus and what is typed. Off for every list that does not ask; without script it is the
+    /// plain form either way.
+    /// </summary>
+    public bool Live { get; init; }
+}
 
 /// <summary>What the shared filter partial (<c>_FilterTiles</c>) shows: one tile per choice, the chosen one marked.</summary>
 /// <param name="Label">The group's accessible name, already localized.</param>
@@ -65,4 +73,11 @@ public sealed record FilterTilesModel(string Label, IReadOnlyList<FilterTile> Ti
 
 /// <param name="Key">A stable value for tests and styling hooks; not shown.</param>
 /// <param name="Accent">Which of the five accent colours the tile carries; 0 for the neutral "all" tile.</param>
-public sealed record FilterTile(string Key, string Label, string Url, bool Selected, int Accent = 0);
+public sealed record FilterTile(string Key, string Label, string Url, bool Selected, int Accent = 0)
+{
+    /// <summary>How many entries the tile would show (ADR 0114), drawn beside its label; null shows no count.</summary>
+    public int? Count { get; init; }
+
+    /// <summary>The tile's accessible name with its count ("Hair, 12 services"), already localized; set with <see cref="Count"/>.</summary>
+    public string? CountLabel { get; init; }
+}
