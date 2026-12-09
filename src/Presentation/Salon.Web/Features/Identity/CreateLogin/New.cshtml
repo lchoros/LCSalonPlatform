@@ -38,6 +38,11 @@
         </fieldset>
 
         <div class="space-y-1">
+            @await Component.InvokeAsync("LoginPersonChoice", new { selected = Model.StaffMemberId, userId = (Guid?)null })
+            <span asp-validation-for="StaffMemberId" id="person-error" class="field-error"></span>
+        </div>
+
+        <div class="space-y-1">
             <label asp-for="Password" class="field-label">@T["Identity.Team.StartingPassword"]</label>
             <p id="password-hint" class="text-sm text-stone-600">@T["Identity.Team.StartingPasswordHint"]</p>
             <input asp-for="Password" type="password" autocomplete="new-password" aria-describedby="password-hint password-error" class="@inputClass" />

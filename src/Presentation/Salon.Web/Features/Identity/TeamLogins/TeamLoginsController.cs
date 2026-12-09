@@ -5,6 +5,7 @@ using Salon.Core.Cqrs;
 using Salon.Core.Identity;
 using Salon.Core.Tenancy;
 using Salon.Services.Identity;
+using Salon.Services.Staff;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
@@ -18,10 +19,12 @@ public sealed record TeamLoginsQuery : IQuery<TeamLoginList>;
 public sealed record TeamLoginList(IReadOnlyList<TeamLogin> Logins, int ActiveOwners);
 
 /// <param name="LastSignIn">In the salon's zone; null for a login never used.</param>
-public sealed record TeamLogin(Guid Id, string DisplayName, string Email, Role Role, bool IsActive, LocalDateTime? LastSignIn);
+/// <param name="Person">The name of the person this login belongs to (ADR 0125); null for nobody.</param>
+public sealed record TeamLogin(Guid Id, string DisplayName, string Email, Role Role, bool IsActive, LocalDateTime? LastSignIn, string? Person = null);
 
 public sealed class TeamLoginsHandler(
     IUserService users,
+    IStaffLoginService people,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup) : IRequestHandler<TeamLoginsQuery, TeamLoginList>
 {
@@ -35,8 +38,9 @@ public sealed class TeamLoginsHandler(
             ?? throw new InvalidOperationException($"Tenant {tenantId} is in scope but has no row.");
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId) ?? DateTimeZone.Utc;
         var logins = await users.ListAsync(cancellationToken);
+        var persons = await people.PeopleByLoginAsync(cancellationToken);
         return new TeamLoginList(
-            [.. logins.Select(u => new TeamLogin(u.Id, u.DisplayName, u.Email, u.Role, u.IsActive, u.LastLoginAt?.InZone(zone).LocalDateTime))],
+            [.. logins.Select(u => new TeamLogin(u.Id, u.DisplayName, u.Email, u.Role, u.IsActive, u.LastLoginAt?.InZone(zone).LocalDateTime, persons.GetValueOrDefault(u.Id)))],
             logins.Count(u => u.IsActive && u.Role == Role.Owner));
     }
 }

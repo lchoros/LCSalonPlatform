@@ -34,6 +34,10 @@
                         }
                     </p>
                     <p class="text-sm text-stone-700 break-words">@login.Email</p>
+                    @if (login.Person is { } person)
+                    {
+                        <p class="text-sm font-medium text-brand-strong break-words" data-testid="team-login-person">@T.Format("Identity.Team.BelongsTo", person)</p>
+                    }
                     <p class="text-sm text-stone-600" data-testid="team-login-last">
                         @(login.LastSignIn is { } last
                             ? T.Format("Identity.Team.LastSignIn", last.Date.ToDayHeading(culture), last.TimeOfDay.ToShortTime(culture))
