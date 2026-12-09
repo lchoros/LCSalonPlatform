@@ -236,6 +236,35 @@ public partial class TimeOffTests(SalonWebApplicationFactory factory) : IAsyncLi
     }
 
     [Fact]
+    public async Task Deleting_asks_first_names_the_days_and_the_answer_deletes()
+    {
+        using var client = await OwnerClientAsync("studio-20.localhost", _studio.Id);
+        (await PostAddAsync(client, _tomId, Fields(_tomorrow, _tomorrow.PlusDays(1)))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var entryId = (await RowsAsync(_studio.Id)).Single().Id;
+        var dates = $"{Short(_tomorrow, "en-GB")}–{Short(_tomorrow.PlusDays(1), "en-GB")}";
+
+        // The button only opens the question (ADR 0123); the form that deletes is inside it, with the red button.
+        var ask = ConfirmStep.Find(await GetPageAsync(client, _tomId), "confirm-delete-entry");
+        ask.Summary.ShouldBe($"Delete: {dates}");
+        ask.Question.ShouldBe($"Delete the time off for {dates}? Those times can be booked again.");
+        ask.Yes.ShouldBe("Yes, delete it");
+        ask.Action.ShouldBe($"/admin/staff/{_tomId}/time-off/{entryId}/delete");
+
+        var response = await ask.AnswerYesAsync(client);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await RowsAsync(_studio.Id)).ShouldBeEmpty();
+        (await GetPageAsync(client, _tomId)).ShouldContain("The time off has been removed.");
+
+        using var polish = await OwnerClientAsync("salon-pl.localhost", _polish.Id);
+        (await PostAddAsync(polish, _ewaId, Fields(_tomorrow, _tomorrow))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var polishAsk = ConfirmStep.Find(await GetPageAsync(polish, _ewaId), "confirm-delete-entry");
+        polishAsk.Summary.ShouldBe($"Usuń: {Short(_tomorrow, "pl-PL")}");
+        polishAsk.Question.ShouldBe($"Usunąć nieobecność: {Short(_tomorrow, "pl-PL")}? Te godziny znów będzie można rezerwować.");
+        polishAsk.Yes.ShouldBe("Tak, usuń");
+    }
+
+    [Fact]
     public async Task Past_entries_are_collapsed_to_the_last_ten_and_upcoming_ones_come_soonest_first()
     {
         using var client = await OwnerClientAsync("studio-20.localhost", _studio.Id);

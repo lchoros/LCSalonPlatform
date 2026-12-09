@@ -59,10 +59,15 @@
                                 <span class="rounded px-1.5 py-0.5 text-xs font-medium @Badges.KeptTime">@T["Appointments.Day.Kept.Badge"]</span>
                             </div>
                             <p class="text-sm" data-testid="kept-time-text">@T.Format("Appointments.Day.Kept", kept.ClientName, kept.ServiceName, kept.Until(culture))</p>
-                            <form method="post" action="@DayListController.ReleasePath(kept.OfferId)" asp-antiforgery="true">
-                                <input type="hidden" name="day" value="@board.Day.ToIso()" />
-                                <button type="submit" class="@actionClass" data-testid="release-kept">@T["Appointments.Waitlist.Held.Release"]<span class="sr-only">: @kept.ClientName</span></button>
-                            </form>
+                            @* Letting the time go asks first (ADR 0123): the button only opens the question. *@
+                            <details class="confirm" data-testid="confirm-release-kept">
+                                <summary class="@actionClass" data-testid="release-kept">@T["Appointments.Waitlist.Held.Release"]<span class="sr-only">: @kept.ClientName</span></summary>
+                                <form method="post" action="@DayListController.ReleasePath(kept.OfferId)" asp-antiforgery="true" class="confirm-panel" data-testid="release-kept-form">
+                                    <input type="hidden" name="day" value="@board.Day.ToIso()" />
+                                    <p>@T.Format("Appointments.Waitlist.Held.ReleaseSure", kept.ClientName)</p>
+                                    <button type="submit" class="btn btn-compact btn-danger" data-testid="release-kept-yes">@T["Appointments.Waitlist.Held.ReleaseYes"]</button>
+                                </form>
+                            </details>
                         </div>
                     }
                     @if (column.Appointments.Count == 0)

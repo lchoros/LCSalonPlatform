@@ -188,6 +188,27 @@ public partial class WaitlistTests(SalonWebApplicationFactory factory) : IAsyncL
     }
 
     [Fact]
+    public async Task Taking_a_client_off_asks_first_by_name_and_the_answer_takes_them_off()
+    {
+        await AddAsync(new WaitlistRequest(_oliviaId, _cutId, null, null, null, null));
+        var entry = (await EntriesAsync(_studio.Id)).ShouldHaveSingleItem().Id;
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
+
+        // The button only opens the question (ADR 0123); the form that takes them off is inside it, with the red button.
+        var ask = ConfirmStep.Find(await GetAsync(desk, ListPath), "confirm-waiting-remove");
+        ask.Summary.ShouldBe("Take off the list: Olivia Brown");
+        ask.Question.ShouldBe("Take Olivia Brown off the waitlist? Their place in line is lost: put back on, they start at the end.");
+        ask.Yes.ShouldBe("Yes, take them off");
+        ask.Action.ShouldBe($"{ListPath}/{entry}/remove");
+
+        var removed = await ask.AnswerYesAsync(desk);
+
+        removed.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await GetAsync(desk, ListPath)).ShouldContain("The client is off the waitlist.");
+        (await EntriesAsync(_studio.Id)).ShouldHaveSingleItem().Outcome.ShouldBe(WaitlistOutcome.Removed);
+    }
+
+    [Fact]
     public async Task A_wish_whose_last_day_has_passed_stops_waiting_without_anybody_touching_it()
     {
         await AddAsync(new WaitlistRequest(_oliviaId, _cutId, null, null, Today.PlusDays(1), null));

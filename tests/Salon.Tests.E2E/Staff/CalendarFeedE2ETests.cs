@@ -70,8 +70,9 @@ public class CalendarFeedE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         text.ShouldContain("SUMMARY:Cut & blow-dry · Wanda Z.");
         text.ShouldNotContain(lastName);
 
-        // 4. Switched off: the same address is gone at once.
+        // 4. Switched off, after the question (ADR 0123): the same address is gone at once.
         await page.GetByTestId("feed-off").ClickAsync();
+        await page.GetByTestId("feed-off-yes").ClickAsync();
         await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("The address is switched off. It no longer works.");
         (await calendarApp.APIRequest.GetAsync(direct, asSalon)).Status.ShouldBe(404);
         await calendarApp.DisposeAsync();

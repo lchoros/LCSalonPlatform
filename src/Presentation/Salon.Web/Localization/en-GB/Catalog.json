@@ -240,6 +240,8 @@
   "Catalog.Photo.FileHint": "A JPEG, PNG or WebP picture. A photo straight from your phone is fine: it is made smaller to at most {0} KB as it is sent. It is shown in a circle, so a square picture works best.",
   "Catalog.Photo.Upload": "Upload picture",
   "Catalog.Photo.Remove": "Remove picture",
+  "Catalog.Photo.RemoveSure": "Remove this picture? Clients see the first letter of the name until you upload another.",
+  "Catalog.Photo.RemoveYes": "Yes, remove the picture",
   "Catalog.Photo.Saved": "Picture saved.",
   "Catalog.Photo.Removed": "Picture removed.",
   "Catalog.Photo.Problem.Empty": "Choose a picture first.",

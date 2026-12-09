@@ -96,7 +96,25 @@ public class ImportAppointmentsE2ETests(KestrelAppFixture app) : IClassFixture<K
         var batch = page.GetByTestId("undo-batch").First;
         (await batch.GetAttributeAsync("data-untouched")).ShouldBe("1", "this run's file is the newest read-in");
         await CheckAndShootAsync(page, "diary-import-undo-mobile-390.png");
-        await batch.GetByTestId("undo-import").ClickAsync();
+
+        // The button only opens the question (ADR 0123), which counts the visits that would go.
+        var takeOut = batch.Locator("summary", new LocatorLocatorOptions { HasText = "Take this file out" });
+        var yes = batch.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Yes, take it out" });
+        await takeOut.ClickAsync();
+        await Assertions.Expect(batch.GetByText("Take this file out of the diary? 1 visit is removed.")).ToBeVisibleAsync();
+        await Assertions.Expect(yes).ToBeVisibleAsync();
+        await CheckAndShootAsync(page, "admin-confirm-undo-import-mobile-390.png");
+
+        // Kept, from the keyboard: the same button closes the question and nothing was removed.
+        await takeOut.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(yes).ToBeHiddenAsync();
+        await page.ReloadAsync();
+        (await page.GetByTestId("undo-batch").First.GetAttributeAsync("data-untouched")).ShouldBe("1", "keeping the file removes nothing");
+
+        // Asked again and answered: the file is out.
+        await takeOut.ClickAsync();
+        await yes.ClickAsync();
         await page.ReachAsync("**/admin/appointments/import/undo");
         (await page.GetByTestId("flash").TextContentAsync()).ShouldBe("The file is out of the diary: 1 visit removed, 0 kept.");
         await page.GotoAsync($"{app.TenantUrl(Slug)}/admin/appointments?date={day:yyyy-MM-dd}");

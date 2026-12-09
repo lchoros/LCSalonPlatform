@@ -197,6 +197,52 @@ public partial class CalendarFeedTests(SalonWebApplicationFactory factory) : IAs
         (await StaffAsync(_annaId)).CalendarFeedToken.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task A_new_address_and_switching_off_each_ask_first_and_the_answer_does_it()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        var pagePath = $"/admin/staff/{_annaId}/calendar-feed";
+        var first = await SwitchOnAsync(_annaId);
+
+        // Both stop the old address for good, so each button only opens its question (ADR 0123).
+        var page = await GetAsync(owner, pagePath);
+        var renew = ConfirmStep.Find(page, "confirm-feed-new-address");
+        renew.Summary.ShouldBe("Make a new address");
+        renew.Question.ShouldBe("Make a new address? The old one stops working at once, and the new one has to be passed on to this person.");
+        renew.Yes.ShouldBe("Yes, make a new address");
+        renew.Action.ShouldBe(pagePath + "/new-address");
+        var off = ConfirmStep.Find(page, "confirm-feed-off");
+        off.Summary.ShouldBe("Switch the address off");
+        off.Question.ShouldBe("Switch the address off? It stops working for good, and calendars that read it go empty. Switching on again makes a new address to pass on.");
+        off.Yes.ShouldBe("Yes, switch it off");
+        off.Action.ShouldBe(pagePath + "/off");
+
+        (await renew.AnswerYesAsync(owner)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var second = (await StaffAsync(_annaId)).CalendarFeedToken.ShouldNotBeNull();
+        second.ShouldNotBe(first);
+
+        var replaced = await GetAsync(owner, pagePath);
+        (await ConfirmStep.Find(replaced, "confirm-feed-off").AnswerYesAsync(owner)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await StaffAsync(_annaId)).CalendarFeedToken.ShouldBeNull();
+
+        // Switching on stays one tap: nothing is lost by it.
+        var offPage = await GetAsync(owner, pagePath);
+        offPage.ShouldContain("The address is switched off. It no longer works.");
+        offPage.ShouldContain("data-testid=\"feed-on-button\"");
+        ConfirmStep.All(offPage, "confirm-feed-new-address").ShouldBeEmpty();
+
+        var polishAnna = await StaffAsync(_polish.Id, "Anna");
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        var polishPath = $"/admin/staff/{polishAnna}/calendar-feed";
+        (await PostAsync(polish, polishPath + "/new-address", await GetAsync(polish, polishPath))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var polishPage = await GetAsync(polish, polishPath);
+        ConfirmStep.Find(polishPage, "confirm-feed-new-address").Yes.ShouldBe("Tak, utwórz nowy adres");
+        var polishOff = ConfirmStep.Find(polishPage, "confirm-feed-off");
+        polishOff.Summary.ShouldBe("Wyłącz adres");
+        polishOff.Question.ShouldStartWith("Wyłączyć adres? Przestanie działać na stałe");
+        polishOff.Yes.ShouldBe("Tak, wyłącz adres");
+    }
+
     private static string Address(string html) => AddressPattern().Match(html).Groups["address"].Value;
 
     private static List<string> Uids(string calendar) => UidPattern().Matches(calendar).Select(m => m.Groups["id"].Value).ToList();

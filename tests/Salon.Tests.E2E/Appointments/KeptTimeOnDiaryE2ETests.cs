@@ -56,8 +56,9 @@ public class KeptTimeOnDiaryE2ETests(KestrelAppFixture app) : IClassFixture<Kest
             await Assertions.Expect(kept.GetByTestId("kept-time-text")).ToContainTextAsync($"Kept for Willa {lastName} from the waitlist ({serviceName}) until ");
             await CheckPageAsync(page, styled, "release-kept", "kept-time-day-mobile-390.png");
 
-            // 3. Let go: the same day again, without the mark.
+            // 3. Let go, after the question (ADR 0123): the same day again, without the mark.
             await kept.GetByTestId("release-kept").ClickAsync();
+            await kept.GetByTestId("release-kept-yes").ClickAsync();
             await page.ReachAsync($"**/admin/appointments?date={day}");
             await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("The time is no longer kept. Anybody can book it now.");
             (await page.GetByTestId("kept-time").CountAsync()).ShouldBe(0);

@@ -28,8 +28,13 @@
     </form>
     @if (Model.HasPhoto)
     {
-        <form method="post" action="@Model.RemovePath" asp-antiforgery="true">
-            <button type="submit" class="btn btn-compact btn-danger w-full sm:w-auto" data-testid="service-photo-remove">@T["Catalog.Photo.Remove"]</button>
-        </form>
+        @* Removing deletes the picture for good, so it asks first (ADR 0123): the button only opens the question. *@
+        <details class="confirm" data-testid="confirm-service-photo-remove">
+            <summary class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="service-photo-remove">@T["Catalog.Photo.Remove"]</summary>
+            <form method="post" action="@Model.RemovePath" asp-antiforgery="true" class="confirm-panel" data-testid="service-photo-remove-form">
+                <p>@T["Catalog.Photo.RemoveSure"]</p>
+                <button type="submit" class="btn btn-compact btn-danger" data-testid="service-photo-remove-yes">@T["Catalog.Photo.RemoveYes"]</button>
+            </form>
+        </details>
     }
 </section>
