@@ -8,6 +8,7 @@ using Salon.Data;
 using Salon.Services.Locations;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
+using Salon.Web.Framework.Ui;
 
 namespace Salon.Web.Features.Booking.ShowAbout;
 
@@ -21,6 +22,7 @@ public sealed record ShowAboutQuery : IQuery<AboutPage>;
 /// <param name="Week">Monday to Sunday, read off the rota of the people who take bookings.</param>
 /// <param name="Now">Open or closed at this moment in the salon's time; null when the week has no hours.</param>
 /// <param name="Today">The salon's weekday now, marked in the table.</param>
+/// <param name="Photos">The salon's photos in the owner's order (ADR 0117); empty when there are none, and then no gallery is shown.</param>
 public sealed record AboutPage(
     string SalonName,
     string? Intro,
@@ -29,8 +31,11 @@ public sealed record AboutPage(
     string? SocialLink,
     IReadOnlyList<OpeningDay> Week,
     OpenState? Now,
-    IsoDayOfWeek Today)
+    IsoDayOfWeek Today,
+    IReadOnlyList<AboutPhoto> Photos)
 {
+    public bool HasPhotos => Photos.Count > 0;
+
     public bool HasHours => OpeningHours.HasHours(Week);
 
     /// <summary>Something to say under "Contact": an address, or at least the link.</summary>
@@ -46,12 +51,13 @@ public sealed record AboutPage(
 /// <summary>
 /// Reads the owner's words through <see cref="ISettingService"/>, the address through <see cref="ILocationService"/> and
 /// the rota of active, bookable people through the tenant filter. Time off and one-off changes are not read: the table
-/// is the usual week (ADR 0108).
+/// is the usual week (ADR 0108). The photos come from <see cref="ISalonPhotoService"/> without their bytes (ADR 0117).
 /// </summary>
 public sealed class ShowAboutHandler(
     SalonDbContext db,
     ISettingService settings,
     ILocationService locations,
+    ISalonPhotoService photos,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IClock clock) : IRequestHandler<ShowAboutQuery, AboutPage>
@@ -65,6 +71,7 @@ public sealed class ShowAboutHandler(
             ?? throw new InvalidOperationException($"Tenant {tenantId} does not exist.");
         var about = await settings.LoadAsync<AboutSettings>(cancellationToken);
         var location = await locations.GetMainAsync(cancellationToken);
+        var gallery = await photos.ListAsync(cancellationToken);
         var rota = await db.WorkingHours.AsNoTracking()
             .Where(hours => db.StaffMembers.Any(person => person.Id == hours.StaffMemberId && person.IsActive && person.IsBookable))
             .ToListAsync(cancellationToken);
@@ -79,6 +86,10 @@ public sealed class ShowAboutHandler(
             AboutRules.IsSocialLink(about.SocialLink) ? about.SocialLink!.Trim() : null,
             week,
             OpeningHours.At(week, now),
-            now.DayOfWeek);
+            now.DayOfWeek,
+            [.. gallery.Select(photo => new AboutPhoto(SalonPhotoAddress.For(photo.Id, photo.Version), photo.Description))]);
     }
 }
+
+/// <summary>One photo of the gallery: the address it is shown from (and opened at, larger) and what it shows, its alt text.</summary>
+public sealed record AboutPhoto(string Src, string Alt);
