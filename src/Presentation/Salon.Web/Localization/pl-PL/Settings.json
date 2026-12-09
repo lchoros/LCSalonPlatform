@@ -336,5 +336,8 @@
   "Settings.StartTimes.Tidy": "Proponuj godziny dopasowane do grafiku",
   "Settings.StartTimes.TidyHint": "Klienci widzą godzinę zaraz po innej wizycie i żadnej, która zostawiłaby przerwę krótszą niż Twoja najkrótsza usługa.",
   "Settings.StartTimes.Submit": "Zapisz",
-  "Settings.StartTimes.Saved": "Ustawienie godzin rozpoczęcia zostało zapisane."
+  "Settings.StartTimes.Saved": "Ustawienie godzin rozpoczęcia zostało zapisane.",
+  "Settings.Messages.Token.MyBookingsUrl": "Link do wszystkich wizyt klienta",
+  "Settings.Messages.Name.ClientPortal.Link": "Link do Twoich wizyt",
+  "Settings.Messages.When.ClientPortal.Link": "Wysyłane, gdy klient poprosi o swój link w zakładce Moje wizyty, jeśli Moje wizyty są włączone."
 }

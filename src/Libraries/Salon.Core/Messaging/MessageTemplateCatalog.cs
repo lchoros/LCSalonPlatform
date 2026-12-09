@@ -28,20 +28,34 @@ public static class MessageTemplateCatalog
     /// </summary>
     public const string WaitlistTimeHeld = "Waitlist.TimeHeld";
 
+    /// <summary>
+    /// Sent when a client asks for their personal link on "My bookings" (ADR 0113). Email only: a link by text would
+    /// cost the salon a text each time, which is what the link replaces.
+    /// </summary>
+    public const string ClientPortalLink = "ClientPortal.Link";
+
+    /// <summary>
+    /// The tag of a client's personal link to "My bookings" (ADR 0113). Where the client cannot have one (the feature
+    /// is off, or the card has no number to sign in with) it renders nothing, and in an email its whole line goes.
+    /// </summary>
+    public const string MyBookingsUrlToken = "MyBookingsUrl";
+
     private static readonly MessageChannel[] SmsAndEmail = [MessageChannel.Sms, MessageChannel.Email];
     private static readonly MessageChannel[] SmsOnly = [MessageChannel.Sms];
+    private static readonly MessageChannel[] EmailOnly = [MessageChannel.Email];
 
     private static readonly string[] BookingTokens = ["SalonName", "ClientFirstName", "ServiceName", "StaffName", "AppointmentStart"];
 
     private static readonly Dictionary<string, MessageTemplateDefinition> Definitions = new MessageTemplateDefinition[]
     {
-        new(BookingConfirmation, SmsAndEmail, [.. BookingTokens, "CancelUrl"]),
-        new(BookingReminder, SmsAndEmail, [.. BookingTokens, "CancelUrl"]),
-        new(BookingCancelled, SmsAndEmail, [.. BookingTokens, "BookingUrl"]),
-        new(BookingRescheduled, SmsAndEmail, [.. BookingTokens, "CancelUrl"]),
+        new(BookingConfirmation, SmsAndEmail, [.. BookingTokens, "CancelUrl", MyBookingsUrlToken]),
+        new(BookingReminder, SmsAndEmail, [.. BookingTokens, "CancelUrl", MyBookingsUrlToken]),
+        new(BookingCancelled, SmsAndEmail, [.. BookingTokens, "BookingUrl", MyBookingsUrlToken]),
+        new(BookingRescheduled, SmsAndEmail, [.. BookingTokens, "CancelUrl", MyBookingsUrlToken]),
         new(BookingCode, SmsOnly, ["SalonName", "Code"]) { RequiredTokenNames = ["Code"] },
         new(WaitlistTimeFreed, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "BookingUrl"]),
         new(WaitlistTimeHeld, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "HeldUntil", "BookingUrl"]),
+        new(ClientPortalLink, EmailOnly, ["SalonName", "ClientFirstName", MyBookingsUrlToken]) { RequiredTokenNames = [MyBookingsUrlToken] },
     }.ToDictionary(d => d.Key, StringComparer.Ordinal);
 
     public static IReadOnlyList<MessageTemplateDefinition> All { get; } = [.. Definitions.Values];

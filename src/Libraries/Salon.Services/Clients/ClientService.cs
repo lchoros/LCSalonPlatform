@@ -243,6 +243,16 @@ internal sealed class ClientService(
             client.SessionsValidFrom = now;
         }
 
+        if (client.Phone != normalisedPhone || (client.Email is not null && client.Email != normalisedEmail))
+        {
+            // The personal links of ADR 0113 went to the old number or address, which may never have been the
+            // client's: they stop.
+            await db.ClientAccessLinks
+                .Where(l => l.ClientId == clientId && l.RevokedAt == null)
+                .ExecuteUpdateAsync(l => l.SetProperty(x => x.RevokedAt, now), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         client.FirstName = first!;
         client.LastName = last!;
         client.Phone = normalisedPhone;
@@ -370,6 +380,12 @@ internal sealed class ClientService(
             await db.ConsultationRecords
                 .Where(r => r.ClientId == source.Id)
                 .ExecuteUpdateAsync(r => r.SetProperty(x => x.ClientId, target.Id), cancellationToken)
+                .ConfigureAwait(false);
+
+            // So are the personal links in their messages (ADR 0113): the same person opens the card that was kept.
+            await db.ClientAccessLinks
+                .Where(l => l.ClientId == source.Id)
+                .ExecuteUpdateAsync(l => l.SetProperty(x => x.ClientId, target.Id), cancellationToken)
                 .ConfigureAwait(false);
 
             await publisher.PublishAsync(new ClientsMerged(target.Id, source.Id, tenantId), cancellationToken).ConfigureAwait(false);

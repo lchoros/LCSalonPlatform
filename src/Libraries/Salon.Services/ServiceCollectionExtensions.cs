@@ -61,6 +61,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublicWaitlistService, PublicWaitlistService>();
         // "My bookings" for a client (ADR 0083): the same code, proving a number instead of carrying a booking.
         services.AddScoped<ClientPortal.IClientPortalService, ClientPortal.ClientPortalService>();
+        // A personal link to those pages (ADR 0113): needs IClientPortalAvailability and IPublicUrlBuilder (Web.Framework) at resolve time.
+        services.AddScoped<ClientPortal.IClientAccessLinkService, ClientPortal.ClientAccessLinkService>();
+        services.AddScoped<IScheduleTask, ClientPortal.ClientAccessLinkCleanupTask>();
         services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.SectionName);
         services.AddSingleton<EmbeddedMessageTemplateDefaults>();
         services.AddScoped<IMessageTemplateService, MessageTemplateService>();

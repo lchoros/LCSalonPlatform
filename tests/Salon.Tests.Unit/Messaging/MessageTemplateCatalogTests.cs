@@ -8,10 +8,10 @@ public class MessageTemplateCatalogTests
     private static readonly string[] BookingTokens = ["SalonName", "ClientFirstName", "ServiceName", "StaffName", "AppointmentStart"];
 
     [Fact]
-    public void Lists_exactly_the_four_booking_templates_the_code_and_the_two_waitlist_messages()
+    public void Lists_exactly_the_four_booking_templates_the_code_the_two_waitlist_messages_and_the_link_email()
     {
         MessageTemplateCatalog.All.Select(d => d.Key).Order(StringComparer.Ordinal)
-            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
+            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "ClientPortal.Link", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
     }
 
     [Fact]
@@ -38,9 +38,10 @@ public class MessageTemplateCatalogTests
     [InlineData("Booking.Reminder", "CancelUrl")]
     [InlineData("Booking.Cancelled", "BookingUrl")]
     [InlineData("Booking.Rescheduled", "CancelUrl")]
-    public void Token_names_are_the_shared_booking_tokens_plus_one_link(string key, string link)
+    public void Token_names_are_the_shared_booking_tokens_plus_one_link_and_the_personal_link(string key, string link)
     {
-        var expected = BookingTokens.Append(link).Order(StringComparer.Ordinal);
+        // The personal link to "My bookings" (ADR 0113) is offered by every message about a visit.
+        var expected = BookingTokens.Append(link).Append("MyBookingsUrl").Order(StringComparer.Ordinal);
 
         MessageTemplateCatalog.Get(key).TokenNames.Order(StringComparer.Ordinal).ShouldBe(expected);
     }

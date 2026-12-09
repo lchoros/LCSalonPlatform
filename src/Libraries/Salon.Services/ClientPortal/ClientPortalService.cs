@@ -32,6 +32,12 @@ internal sealed class ClientPortalService(
     /// <summary>More visits ahead than this are not listed; nobody has them.</summary>
     private const int MaxVisits = 50;
 
+    /// <summary>How far back "Past visits" reaches (ADR 0113), in the salon's calendar.</summary>
+    public const int PastMonths = 12;
+
+    /// <summary>At most this many past visits are listed, the newest.</summary>
+    public const int MaxPastVisits = 20;
+
     public async Task<Guid> RequestCodeAsync(string? phone, CancellationToken cancellationToken = default)
     {
         var tenantId = tenantContext.TenantId ?? throw new TenantViolationException("The client's pages belong to a salon, but no tenant is set in the current scope.");
@@ -157,8 +163,16 @@ internal sealed class ClientPortalService(
         }
 
         // Not UpdatedAt: nothing about the person changed, and the desk's "last changed" should not move.
-        card.SessionsValidFrom = clock.GetCurrentInstant();
+        var now = clock.GetCurrentInstant();
+        card.SessionsValidFrom = now;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // A personal link left in a browser's history or a shared inbox opens nothing after this (ADR 0113); the next
+        // message carries a new one, and the page sends one on request.
+        await db.ClientAccessLinks
+            .Where(l => l.ClientId == clientId && l.RevokedAt == null)
+            .ExecuteUpdateAsync(l => l.SetProperty(x => x.RevokedAt, now), cancellationToken)
+            .ConfigureAwait(false);
         logger.LogInformation("Client {ClientId} signed out of the client portal of tenant {TenantId} on every device", clientId, card.TenantId);
     }
 
@@ -193,6 +207,52 @@ internal sealed class ClientPortalService(
 
         return [.. rows.Select(r => new ClientPortalVisit(r.Id, r.ServiceName ?? string.Empty, r.StaffName ?? string.Empty, r.Start, r.End, r.PublicToken))];
     }
+
+    public async Task<IReadOnlyList<ClientPortalPastVisit>?> GetPastVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default)
+    {
+        if ((await FindClientAsync(clientId, signedInAt, cancellationToken).ConfigureAwait(false))?.PhoneE164 is not { } phone)
+        {
+            return null;
+        }
+
+        var tenant = tenantContext.TenantId is { } tenantId ? await tenantLookup.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false) : null;
+        var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
+        var now = clock.GetCurrentInstant();
+        var from = now.InZone(zone).Date.PlusMonths(-PastMonths).AtStartOfDayInZone(zone).ToInstant();
+        var cards = CardsWith(phone).Select(c => c.Id);
+        var rows = await db.Appointments.AsNoTracking()
+            .Where(a => cards.Contains(a.ClientId) && a.Start <= now && a.Start >= from)
+            .OrderByDescending(a => a.Start)
+            .ThenByDescending(a => a.Id)
+            .Take(MaxPastVisits)
+            .Select(a => new
+            {
+                a.Id,
+                a.Start,
+                a.Status,
+                Service = db.Services.Where(s => s.Id == a.ServiceId).Select(s => new { s.Id, s.Name, s.IsActive }).FirstOrDefault(),
+                StaffName = db.StaffMembers.Where(s => s.Id == a.StaffMemberId).Select(s => s.DisplayName).FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. rows.Select(r => new ClientPortalPastVisit(
+            r.Id,
+            r.Service?.Name ?? string.Empty,
+            r.Service is { IsActive: true } offered ? offered.Id : null,
+            r.StaffName ?? string.Empty,
+            r.Start,
+            StateOf(r.Status)))];
+    }
+
+    /// <summary>How a visit ended, as its client is told: the salon's words for its own records are not theirs.</summary>
+    public static ClientPortalVisitState StateOf(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Completed => ClientPortalVisitState.Done,
+        AppointmentStatus.NoShow => ClientPortalVisitState.Missed,
+        AppointmentStatus.CancelledByClient or AppointmentStatus.CancelledBySalon => ClientPortalVisitState.Cancelled,
+        _ => ClientPortalVisitState.Unrecorded,
+    };
 
     /// <summary>The cards a number opens: the ones that carry it and are still a person the salon serves.</summary>
     private IQueryable<Client> CardsWith(string phone)

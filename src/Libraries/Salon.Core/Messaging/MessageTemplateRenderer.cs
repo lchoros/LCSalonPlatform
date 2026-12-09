@@ -21,6 +21,25 @@ public static partial class MessageTemplateRenderer
     [GeneratedRegex(PlaceholderPattern, RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Placeholder();
 
+    /// <summary>True when <paramref name="template"/> has a real placeholder named <paramref name="name"/> (any case); an escaped one is text.</summary>
+    public static bool Uses(string template, string name)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(name);
+        return Placeholder().Matches(template).Any(m => !m.Groups["escape"].Success && string.Equals(m.Groups["name"].Value, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// <paramref name="template"/> without the lines that use placeholder <paramref name="name"/>: for a value that is
+    /// missing on purpose, where a line such as "All your bookings: {{MyBookingsUrl}}" would otherwise end in nothing.
+    /// </summary>
+    public static string WithoutLinesUsing(string template, string name)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(name);
+        return Uses(template, name) ? string.Join('\n', template.Split('\n').Where(line => !Uses(line, name))) : template;
+    }
+
     /// <summary>Renders <paramref name="template"/> with <paramref name="tokens"/>; one pass, values are never re-expanded.</summary>
     public static RenderedMessage Render(string template, MessageTokens tokens)
     {
