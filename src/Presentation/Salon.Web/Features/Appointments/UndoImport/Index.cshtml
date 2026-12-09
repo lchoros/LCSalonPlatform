@@ -32,10 +32,15 @@
                     </div>
                     @if (batch.Untouched > 0)
                     {
-                        <form method="post" action="@UndoImportController.UndoPath/@batch.Id" class="shrink-0">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-compact btn-secondary" data-testid="undo-import">@T["Appointments.Import.Undo.Button"]</button>
-                        </form>
+                        @* Taking a file out asks first (ADR 0123): the button only opens the question, which says how many go. *@
+                        <details class="confirm sm:max-w-xs sm:shrink-0" data-testid="confirm-undo-import">
+                            <summary class="btn btn-compact btn-secondary" data-testid="undo-import">@T["Appointments.Import.Undo.Button"]</summary>
+                            <form method="post" action="@UndoImportController.UndoPath/@batch.Id" class="confirm-panel" data-testid="undo-import-form">
+                                @Html.AntiForgeryToken()
+                                <p>@T.Plural("Appointments.Import.Undo.Sure", batch.Untouched)</p>
+                                <button type="submit" class="btn btn-compact btn-danger" data-testid="undo-import-yes">@T["Appointments.Import.Undo.Yes"]</button>
+                            </form>
+                        </details>
                     }
                 </li>
             }

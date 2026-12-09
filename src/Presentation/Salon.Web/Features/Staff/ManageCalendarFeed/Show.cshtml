@@ -36,13 +36,22 @@
         <section class="panel space-y-3" data-testid="feed-secret">
             <h2 class="text-lg font-semibold">@T["Staff.CalendarFeed.Secret.Title"]</h2>
             <p class="text-sm text-stone-700">@T["Staff.CalendarFeed.Secret.Text"]</p>
-            <div class="flex flex-col gap-3 sm:flex-row">
-                <form method="post" action="@(pagePath)/new-address" asp-antiforgery="true">
-                    <button type="submit" class="btn btn-compact btn-secondary w-full" data-testid="feed-new-address">@T["Staff.CalendarFeed.NewAddress"]</button>
-                </form>
-                <form method="post" action="@(pagePath)/off" asp-antiforgery="true">
-                    <button type="submit" class="btn btn-compact btn-danger w-full" data-testid="feed-off">@T["Staff.CalendarFeed.Off"]</button>
-                </form>
+            @* Both stop the old address for good, so both ask first (ADR 0123): each button only opens its question. *@
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+                <details class="confirm sm:flex-1" data-testid="confirm-feed-new-address">
+                    <summary class="btn btn-compact btn-secondary w-full" data-testid="feed-new-address">@T["Staff.CalendarFeed.NewAddress"]</summary>
+                    <form method="post" action="@(pagePath)/new-address" asp-antiforgery="true" class="confirm-panel" data-testid="feed-new-address-form">
+                        <p>@T["Staff.CalendarFeed.NewAddressSure"]</p>
+                        <button type="submit" class="btn btn-compact btn-danger" data-testid="feed-new-address-yes">@T["Staff.CalendarFeed.NewAddressYes"]</button>
+                    </form>
+                </details>
+                <details class="confirm sm:flex-1" data-testid="confirm-feed-off">
+                    <summary class="btn btn-compact btn-secondary w-full" data-testid="feed-off">@T["Staff.CalendarFeed.Off"]</summary>
+                    <form method="post" action="@(pagePath)/off" asp-antiforgery="true" class="confirm-panel" data-testid="feed-off-form">
+                        <p>@T["Staff.CalendarFeed.OffSure"]</p>
+                        <button type="submit" class="btn btn-compact btn-danger" data-testid="feed-off-yes">@T["Staff.CalendarFeed.OffYes"]</button>
+                    </form>
+                </details>
             </div>
         </section>
     }

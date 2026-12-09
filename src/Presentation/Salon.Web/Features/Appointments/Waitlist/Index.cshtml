@@ -85,16 +85,26 @@
                     {
                         <div class="notice notice-ok space-y-2" data-testid="waiting-held">
                             <p>@T.Format("Appointments.Waitlist.Held", held.Start.LocalDateTime.ToString("ddd d MMM, HH:mm", culture), held.StaffName, held.HeldUntil.TimeOfDay.ToShortTime(culture))</p>
-                            <form method="post" action="@WaitlistController.ReleasePath(held.OfferId)" asp-antiforgery="true">
-                                <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="release-held">@T["Appointments.Waitlist.Held.Release"]<span class="sr-only">: @item.ClientName</span></button>
-                            </form>
+                            @* Letting the time go asks first (ADR 0123): the button only opens the question. *@
+                            <details class="confirm" data-testid="confirm-release-held">
+                                <summary class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="release-held">@T["Appointments.Waitlist.Held.Release"]<span class="sr-only">: @item.ClientName</span></summary>
+                                <form method="post" action="@WaitlistController.ReleasePath(held.OfferId)" asp-antiforgery="true" class="confirm-panel" data-testid="release-held-form">
+                                    <p>@T.Format("Appointments.Waitlist.Held.ReleaseSure", item.ClientName)</p>
+                                    <button type="submit" class="btn btn-compact btn-danger" data-testid="release-held-yes">@T["Appointments.Waitlist.Held.ReleaseYes"]</button>
+                                </form>
+                            </details>
                         </div>
                     }
-                    <div class="flex flex-col gap-2 sm:flex-row">
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-start">
                         <a href="@WaitlistController.BookAddress(item)" class="btn btn-compact btn-primary" data-testid="waiting-book">@T["Appointments.Waitlist.Book"]<span class="sr-only">: @item.ClientName</span></a>
-                        <form method="post" action="@WaitlistController.RemovePath(item.Id, waiting.Page)" asp-antiforgery="true">
-                            <button type="submit" class="btn btn-compact btn-secondary w-full" data-testid="waiting-remove">@T["Appointments.Waitlist.Remove"]<span class="sr-only">: @item.ClientName</span></button>
-                        </form>
+                        @* Taking a client off asks first (ADR 0123): the button only opens the question. *@
+                        <details class="confirm sm:max-w-md" data-testid="confirm-waiting-remove">
+                            <summary class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="waiting-remove">@T["Appointments.Waitlist.Remove"]<span class="sr-only">: @item.ClientName</span></summary>
+                            <form method="post" action="@WaitlistController.RemovePath(item.Id, waiting.Page)" asp-antiforgery="true" class="confirm-panel" data-testid="waiting-remove-form">
+                                <p>@T.Format("Appointments.Waitlist.RemoveSure", item.ClientName)</p>
+                                <button type="submit" class="btn btn-compact btn-danger" data-testid="waiting-remove-yes">@T["Appointments.Waitlist.RemoveYes"]</button>
+                            </form>
+                        </details>
                     </div>
                 </li>
             }

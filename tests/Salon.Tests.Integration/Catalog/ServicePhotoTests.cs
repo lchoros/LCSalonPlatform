@@ -320,6 +320,34 @@ public partial class ServicePhotoTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
+    public async Task Removing_the_picture_asks_first_and_the_answer_removes_it()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, _cutId, Png, "cut.png", "image/png")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        // The button only opens the question (ADR 0123); the form that removes is inside it, with the red button.
+        var ask = ConfirmStep.Find(await GetOkAsync(owner, EditPath(_cutId)), "confirm-service-photo-remove");
+        ask.Summary.ShouldBe("Remove picture");
+        ask.Question.ShouldBe("Remove this picture? Clients see the first letter of the name until you upload another.");
+        ask.Yes.ShouldBe("Yes, remove the picture");
+        ask.Action.ShouldBe(PhotoPath(_cutId) + "/remove");
+
+        var response = await ask.AnswerYesAsync(owner);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(EditPath(_cutId));
+        (await PhotoCountAsync(_studio.Id)).ShouldBe(0);
+        (await GetOkAsync(owner, EditPath(_cutId))).ShouldContain("Picture removed.");
+
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        (await UploadAsync(polish, _strzyzenieId, Png, "strzyzenie.png", "image/png")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var polishAsk = ConfirmStep.Find(await GetOkAsync(polish, EditPath(_strzyzenieId)), "confirm-service-photo-remove");
+        polishAsk.Summary.ShouldBe("Usuń zdjęcie");
+        polishAsk.Question.ShouldBe("Usunąć to zdjęcie? Dopóki nie prześlesz innego, klienci widzą pierwszą literę nazwy.");
+        polishAsk.Yes.ShouldBe("Tak, usuń zdjęcie");
+    }
+
+    [Fact]
     public async Task Deleting_the_service_deletes_its_picture_with_it()
     {
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
