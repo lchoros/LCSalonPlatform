@@ -105,6 +105,13 @@ public class SeveralServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kest
         (await page.GetByTestId("line-summary-staff").TextContentAsync()).ShouldBe(secondName);
         (await page.GetByTestId("summary-staff").TextContentAsync()).ShouldBe("No preference");
         (await page.GetByTestId("remove-service").CountAsync()).ShouldBe(2);
+        // The visit goes on a later day, which is open from its first hour. Run late in the afternoon, the day shown first
+        // has no room left for 65 minutes; nothing above depends on the day.
+        var laterDay = page.Locator("[data-testid='day'][data-has-slots='true']:not([aria-current])").First;
+        var laterDayAddress = (await laterDay.GetAttributeAsync("href")).ShouldNotBeNull();
+        await laterDay.TapAsync();
+        await Assertions.Expect(page.Locator($"[data-testid='day'][aria-current='date'][href='{laterDayAddress}']")).ToHaveCountAsync(1);
+        (await page.GetByTestId("visit-line").CountAsync()).ShouldBe(2, "both services are still in the visit on the other day");
         var slots = page.GetByTestId("slot");
         (await slots.CountAsync()).ShouldBeGreaterThan(0, "the demo rota has room for a 65-minute visit within two weeks");
         await CaptureAsync(page, "book-several-services-mobile-390.png");
