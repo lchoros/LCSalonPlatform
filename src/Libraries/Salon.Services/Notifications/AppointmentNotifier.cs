@@ -13,8 +13,9 @@ namespace Salon.Services.Notifications;
 /// gives it to the SMS or the email sender. Each caller decides <em>whether</em> a message is due; this only knows
 /// <em>how</em> it goes out, so the rules are written once and both channels behave the same. Log lines carry ids,
 /// never a phone number or an address.
-/// An email ends with where the salon is and its phone number once the salon has entered them (ADR 0027); a text stays
-/// as short as its template.
+/// An email ends with where the salon is and its phone number once the salon has entered them (ADR 0027), and its HTML
+/// part starts with the salon's logo when it has one (<see cref="IClientEmailHtml"/>, ADR 0132); a text stays as short
+/// as its template.
 /// A message whose wording uses the tag of the client's personal link (ADR 0113) gets a new link for that client;
 /// where there can be none (the feature is off, the card cannot sign in) the tag renders nothing, and in an email the
 /// line that holds it is left out. A wording without the tag makes no link.
@@ -24,6 +25,7 @@ public sealed class AppointmentNotifier(
     ISettingService settings,
     ILocationService locations,
     IClientAccessLinkService links,
+    IClientEmailHtml html,
     ISmsSender sms,
     IEmailSender email,
     ILogger<AppointmentNotifier> logger)
@@ -60,7 +62,7 @@ public sealed class AppointmentNotifier(
         if (channel == MessageChannel.Email)
         {
             var body = WithFooter(rendered.Body, data.Tenant.Name, await locations.GetMainAsync(cancellationToken).ConfigureAwait(false));
-            await email.SendAsync(new EmailMessage(to, rendered.Subject ?? data.Tenant.Name, EmailBodies.ToHtml(body), body), cancellationToken).ConfigureAwait(false);
+            await email.SendAsync(new EmailMessage(to, rendered.Subject ?? data.Tenant.Name, await html.ToHtmlAsync(body, data.Tenant, cancellationToken).ConfigureAwait(false), body), cancellationToken).ConfigureAwait(false);
             logger.LogInformation("{Template} email for appointment {AppointmentId} handed to the mail sender", templateKey, data.AppointmentId);
         }
         else

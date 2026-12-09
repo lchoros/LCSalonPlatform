@@ -1,0 +1,11 @@
+@using Salon.Web.Components
+@model BackOfficeLogo
+@* The phone's top bar beside the menu button (ADR 0132, follow-up): the salon's logo, or the platform's name exactly as before. *@
+@if (Model.Logo is { } logo)
+{
+    <span class="salon-logo-plate inline-flex min-w-0 shrink"><img src="@logo.Path" alt="@Model.Name" width="@logo.Width" height="@logo.Height" class="object-contain object-left" data-testid="bar-salon-logo" /></span>
+}
+else
+{
+    <span class="truncate text-lg font-semibold tracking-tight">@T["Layout.Brand"]</span>
+}

@@ -31,4 +31,29 @@ public class EmailBodiesTests
     {
         EmailBodies.ToHtml(text).ShouldBe(expected);
     }
+
+    [Fact]
+    public void Without_a_logo_the_html_is_exactly_what_it_was()
+    {
+        EmailBodies.ToHtml("Hi Olivia,\nsee https://a.example/x", null).ShouldBe(EmailBodies.ToHtml("Hi Olivia,\nsee https://a.example/x"));
+    }
+
+    [Fact]
+    public void A_logo_stands_above_the_text_as_an_absolute_picture_with_its_box_and_the_name_as_alt_text()
+    {
+        var logo = new EmailLogo("https://studio-20.example/salon-logo/7f3c?v=1700000000000", "Tom & \"Anna\"", 160, 40);
+
+        EmailBodies.ToHtml("Hi Olivia,\nsee you soon.", logo).ShouldBe(
+            "<p><img src=\"https://studio-20.example/salon-logo/7f3c?v=1700000000000\" alt=\"Tom &amp; &quot;Anna&quot;\" width=\"160\" height=\"40\"></p>\n"
+            + "<p>Hi Olivia,<br>\nsee you soon.</p>");
+    }
+
+    [Theory]
+    [InlineData("/salon-logo/7f3c?v=1")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("ftp://a.example/logo.png")]
+    public void A_logo_address_that_is_not_an_absolute_web_address_is_refused(string url)
+    {
+        Should.Throw<ArgumentException>(() => new EmailLogo(url, "Studio 20", 160, 40));
+    }
 }

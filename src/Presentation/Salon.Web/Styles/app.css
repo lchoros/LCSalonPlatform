@@ -2321,6 +2321,16 @@ p[data-testid="error"] {
     }
   }
 
+  /* The salon's own logo (ADR 0132, follow-up) is made to be seen on white, as on its public pages: in the dark a quiet
+     near-white plate keeps a dark logo on a clear background from vanishing. Nothing in the light look; screens only. */
+  .salon-logo-plate {
+    @variant own-dark {
+      border-radius: 0.375rem;
+      background-color: var(--dark-ink);
+      padding: 0.125rem 0.375rem;
+    }
+  }
+
   /* Menu items plain off-white with one-colour line icons; the current one a deep tint of the accent with a thin
      bright bar at its left edge and brighter words. */
   .nav-link {

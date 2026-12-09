@@ -159,6 +159,7 @@ internal sealed class ReceiptService(
     ISettingService settings,
     ILocalizationService localizer,
     IEmailSender email,
+    IClientEmailHtml html,
     ILogger<ReceiptService> logger) : IReceiptService
 {
     private const string Keys = "Payments.Receipt.";
@@ -213,7 +214,7 @@ internal sealed class ReceiptService(
 
         var tenant = await SalonAsync(cancellationToken).ConfigureAwait(false);
         var (subject, text) = Compose(receipt, tenant.Culture);
-        await email.SendAsync(new EmailMessage(to, subject, EmailBodies.ToHtml(text), text), cancellationToken).ConfigureAwait(false);
+        await email.SendAsync(new EmailMessage(to, subject, await html.ToHtmlAsync(text, tenant, cancellationToken).ConfigureAwait(false), text), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Receipt email for appointment {AppointmentId} handed to the mail sender", appointmentId);
         return ReceiptEmailOutcome.Sent;
     }
