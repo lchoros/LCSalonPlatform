@@ -45,7 +45,7 @@
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
         <Setter Property="Shell.BackgroundColor" Value="{StaticResource Page}" />
-        <Setter Property="Shell.ForegroundColor" Value="{StaticResource Brand}" />
+        <Setter Property="Shell.ForegroundColor" Value="{DynamicResource Brand}" />
         <Setter Property="Shell.TitleColor" Value="{StaticResource Ink}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
         <Setter Property="Shell.FlyoutBehavior" Value="Disabled" />
@@ -126,7 +126,7 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="TextDecorations" Value="Underline" />
     </Style>
 
@@ -147,8 +147,8 @@
 
     <!-- Buttons: one solid purple thing to press per screen; the rest are outlines or links (ADR 0080). -->
     <Style TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
-        <Setter Property="TextColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Brand}" />
+        <Setter Property="TextColor" Value="{DynamicResource OnBrand}" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
@@ -183,14 +183,14 @@
 
     <Style x:Key="Outline" TargetType="Button">
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
-        <Setter Property="BorderColor" Value="{StaticResource BrandEdge}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
+        <Setter Property="BorderColor" Value="{DynamicResource BrandEdge}" />
         <Setter Property="BorderWidth" Value="1" />
     </Style>
 
     <Style x:Key="Link" TargetType="Button">
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapSize}" />
@@ -200,8 +200,8 @@
     <!-- A small white button inside a card ("Change" who with), as the web's: 36 to the eye, 44 to the finger. -->
     <Style x:Key="SmallOutline" TargetType="Button">
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
-        <Setter Property="BorderColor" Value="{StaticResource BrandEdge}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
+        <Setter Property="BorderColor" Value="{DynamicResource BrandEdge}" />
         <Setter Property="BorderWidth" Value="1" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="CornerRadius" Value="10" />
@@ -214,7 +214,7 @@
          pressed, as on the web (.row-book), so the pill can stay small and the target stays large. -->
     <Style x:Key="BookTag" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
-        <Setter Property="Stroke" Value="{StaticResource BrandLine}" />
+        <Setter Property="Stroke" Value="{DynamicResource BrandLine}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Padding" Value="12,0" />
@@ -228,7 +228,7 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
         <Setter Property="VerticalTextAlignment" Value="Center" />
     </Style>
@@ -252,18 +252,18 @@
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="Color" Value="{StaticResource Brand}" />
+        <Setter Property="Color" Value="{DynamicResource Brand}" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapSize}" />
         <Setter Property="MinimumWidthRequest" Value="{StaticResource TapSize}" />
     </Style>
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource Brand}" />
+        <Setter Property="Color" Value="{DynamicResource Brand}" />
     </Style>
 
     <!-- The first answer of a page is on its way: a ring big enough to be seen, with "Loading…" under it. -->
     <Style x:Key="Busy" TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource Brand}" />
+        <Setter Property="Color" Value="{DynamicResource Brand}" />
         <Setter Property="WidthRequest" Value="36" />
         <Setter Property="HeightRequest" Value="36" />
         <Setter Property="HorizontalOptions" Value="Center" />
@@ -271,7 +271,7 @@
 
     <!-- Inside a solid button while its call is on its way. -->
     <Style x:Key="ButtonBusy" TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource White}" />
+        <Setter Property="Color" Value="{DynamicResource OnBrand}" />
         <Setter Property="WidthRequest" Value="22" />
         <Setter Property="HeightRequest" Value="22" />
         <Setter Property="HorizontalOptions" Value="Start" />
@@ -330,13 +330,13 @@
         <Setter Property="VerticalOptions" Value="Center" />
         <Setter Property="StrokeShape" Value="Ellipse" />
         <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="BackgroundColor" Value="{StaticResource BrandSoft}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource BrandSoft}" />
     </Style>
 
     <Style x:Key="ServiceDotLetter" TargetType="Label">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontAttributes" Value="Bold" />
-        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="TextColor" Value="{DynamicResource Brand}" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
         <Setter Property="VerticalTextAlignment" Value="Center" />
     </Style>
@@ -364,7 +364,7 @@
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="StrokeShape" Value="Ellipse" />
         <Setter Property="StrokeThickness" Value="2" />
-        <Setter Property="Stroke" Value="{StaticResource Brand}" />
+        <Setter Property="Stroke" Value="{DynamicResource Brand}" />
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
     </Style>
 
