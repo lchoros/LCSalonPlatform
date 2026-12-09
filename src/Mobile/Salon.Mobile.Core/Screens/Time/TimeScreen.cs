@@ -550,7 +550,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
         TotalText = DisplayFormats.Price(Text, answer.Total, answer.Currency, answer.TotalIsFrom);
         TotalDurationText = DisplayFormats.Minutes(Text, answer.TotalMinutes);
         CanContinue = answer.CanContinue;
-        CanAddService = answer.CanAddService;
+        CanAddService = answer.CanAddService && _session.CanHoldAnotherService;
         ShowAddService = _session.CanHoldAnotherService;
 
         if (_staffSheet is not null)

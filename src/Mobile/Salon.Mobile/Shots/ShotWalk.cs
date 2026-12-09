@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Salon.Mobile.Core.Api;
 using Salon.Mobile.Core.Demo;
 using Salon.Mobile.Core.Screens.Code;
 using Salon.Mobile.Core.Screens.Details;
@@ -13,7 +14,9 @@ namespace Salon.Mobile.Shots;
 /// <summary>
 /// One booking on the demo salon, step by step, the way a client's taps would make it: through the same screen models
 /// and the same navigation the pages use (no pixel clicks), with a picture after each step (<see cref="ShotRun"/>).
-/// Each wait has its own limit, so a screen that never comes ends the run instead of hanging it.
+/// Each wait has its own limit, so a screen that never comes ends the run instead of hanging it. The app as shipped offers
+/// one service a visit (SalonAppOptions.SeveralServices off); with the switch on (<c>--several-services</c>) the walk also
+/// pictures "Add another service" and saves into a <c>several-services</c> folder inside the one named.
 /// </summary>
 internal sealed class ShotWalk(Window window, string folder)
 {
@@ -25,8 +28,13 @@ internal sealed class ShotWalk(Window window, string folder)
     /// <summary>How soon after a tap the "on its way" state is pictured (the demo answers after ShotRun.Latency).</summary>
     private static readonly TimeSpan InFlight = TimeSpan.FromMilliseconds(400);
 
+    private const string SeveralServicesFolder = "several-services";
+
     private readonly IServiceProvider _services = IPlatformApplication.Current?.Services ?? throw new InvalidOperationException("The app has no services yet.");
+    private string? _severalServicesFolder;
     private int _count;
+
+    private bool SeveralServices => Get<SalonAppOptions>().SeveralServices;
 
     public async Task<int> RunAsync()
     {
@@ -36,6 +44,11 @@ internal sealed class ShotWalk(Window window, string folder)
         var details = Get<DetailsScreen>();
         var code = Get<CodeScreen>();
         var done = Get<DoneScreen>();
+        if (SeveralServices)
+        {
+            _severalServicesFolder = Directory.CreateDirectory(Path.Combine(folder, SeveralServicesFolder)).FullName;
+            ShotRun.Log($"Several services are on: pictures go to {_severalServicesFolder}.");
+        }
 
         // The service list: the first answer is "offline" (ShotApi), then Try again, the list, the search, the options.
         await UntilAsync("the service list to fail", () => Shell.Current?.CurrentPage is ServicesPage && services.HasError);
@@ -103,13 +116,20 @@ internal sealed class ShotWalk(Window window, string folder)
         time.CloseStaffChoice();
         await Task.Delay(Settle);
 
-        // Adding a second service, and straight back.
-        await time.AddServiceAsync();
-        await UntilAsync("the list that adds", () => Shell.Current?.CurrentPage is ServicesPage && services.IsAdding && services.Rows.Count > 0);
-        await ShootAsync("add-service");
-        await services.BackToBookingAsync();
-        await UntilTimeAsync(time);
-        await UntilAsync("the time page again", () => Shell.Current?.CurrentPage is TimePage && time.CanContinue);
+        // Adding a second service, and straight back: only when the app is built to offer it (off as shipped).
+        if (SeveralServices)
+        {
+            await time.AddServiceAsync();
+            await UntilAsync("the list that adds", () => Shell.Current?.CurrentPage is ServicesPage && services.IsAdding && services.Rows.Count > 0);
+            await ShootAsync("add-service");
+            await services.BackToBookingAsync();
+            await UntilTimeAsync(time);
+            await UntilAsync("the time page again", () => Shell.Current?.CurrentPage is TimePage && time.CanContinue);
+        }
+        else if (time.ShowAddService)
+        {
+            throw new InvalidOperationException("Add another service is offered with several services switched off.");
+        }
 
         // Your details: empty, with what is missing, filled in, and on its way.
         await time.ContinueAsync();
@@ -249,7 +269,7 @@ internal sealed class ShotWalk(Window window, string folder)
 
         var picture = await CurrentPage().CaptureAsync() ?? throw new InvalidOperationException($"Nothing was captured for {name}.");
         _count++;
-        var file = Path.Combine(folder, $"{_count:00}-{name}.png");
+        var file = Path.Combine(_severalServicesFolder ?? folder, $"{_count:00}-{name}.png");
         await using (var png = await picture.OpenReadAsync(ScreenshotFormat.Png))
         await using (var target = File.Create(file))
         {
