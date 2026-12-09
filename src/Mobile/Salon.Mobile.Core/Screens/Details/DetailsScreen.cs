@@ -185,7 +185,12 @@ public sealed class DetailsScreen : ObservableObject
     /// <summary>The line under the phone field where a code will be texted; null otherwise.</summary>
     public string? PhoneHint => RequiresSmsCode ? Text[TextKeys.DetailsPhoneHint] : null;
 
-    /// <summary>The cancellation terms, one sentence each, under <see cref="TextKeys.DetailsTermsTitle"/>.</summary>
+    /// <summary>
+    /// The cancellation terms, one sentence each, under <see cref="TextKeys.DetailsTermsTitle"/>, by the web's rules
+    /// (Details.cshtml): the free window only where there is one, the late fee only after it, the no-show fee where
+    /// there is one; none at all (the section hidden) for a salon with no window and no fee. A salon with a window of 0
+    /// hours read "Free up to 0 hours before the visit." before (seen on the live run, ADR 0118).
+    /// </summary>
     public IReadOnlyList<string> TermsLines
     {
         get
@@ -195,13 +200,14 @@ public sealed class DetailsScreen : ObservableObject
                 return [];
             }
 
-            var lines = new List<string>
+            var lines = new List<string>();
+            if (_terms.FreeChangeHours > 0)
             {
-                _terms.FreeChangeHours == 1 ? Text[TextKeys.DetailsFreeUntilOne] : Text.Format(TextKeys.DetailsFreeUntilMany, _terms.FreeChangeHours),
-            };
-            if (_terms.LateCancellationFeePercent > 0)
-            {
-                lines.Add(Text.Format(TextKeys.DetailsLateFee, _terms.LateCancellationFeePercent.ToString("0.##", Text.Culture)));
+                lines.Add(_terms.FreeChangeHours == 1 ? Text[TextKeys.DetailsFreeUntilOne] : Text.Format(TextKeys.DetailsFreeUntilMany, _terms.FreeChangeHours));
+                if (_terms.LateCancellationFeePercent > 0)
+                {
+                    lines.Add(Text.Format(TextKeys.DetailsLateFee, _terms.LateCancellationFeePercent.ToString("0.##", Text.Culture)));
+                }
             }
 
             if (_terms.NoShowFeePercent > 0)
