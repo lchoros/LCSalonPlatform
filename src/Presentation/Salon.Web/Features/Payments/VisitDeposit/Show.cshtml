@@ -113,7 +113,15 @@
                             <payment-method-options />
                         </select>
                     </div>
-                    <button type="submit" class="@secondaryClass" data-testid="return-deposit">@T.Format("Payments.Deposit.Return.Submit", deposit.Amount.ToDisplayString(culture))</button>
+                    @* A recorded return cannot be taken back, so it asks first (ADR 0123): the button only opens the question,
+                       and the red button inside posts this one form with the method chosen above. *@
+                    <details class="confirm" data-testid="confirm-return-deposit">
+                        <summary class="@secondaryClass" data-testid="return-deposit">@T.Format("Payments.Deposit.Return.Submit", deposit.Amount.ToDisplayString(culture))</summary>
+                        <div class="confirm-panel" data-testid="return-deposit-question">
+                            <p>@T.Format("Payments.Deposit.Return.Sure", deposit.Amount.ToDisplayString(culture))</p>
+                            <button type="submit" class="btn btn-compact btn-danger" data-testid="return-deposit-yes">@T["Payments.Deposit.Return.Yes"]</button>
+                        </div>
+                    </details>
                 </form>
             </section>
         }
