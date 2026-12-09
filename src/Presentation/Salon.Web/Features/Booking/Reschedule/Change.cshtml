@@ -51,7 +51,8 @@
                 </nav>
             }
 
-            <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="scroll-row" data-swap>
+            @* Whole days in the row, as on the time page (ADR 0130). *@
+            <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="scroll-row day-fit" data-swap>
                 @foreach (var day in o.Days)
                 {
                     var on = day.Date == o.SelectedDate;
@@ -121,3 +122,7 @@
     }
     @await Component.InvokeAsync("SalonContact")
 </section>
+@* Brings the chosen day into the row of days when the page opens (ADR 0130); taps are swapped by swap-part.js. *@
+@section Scripts {
+    <script type="module" src="~/js/booking-slots.js" asp-append-version="true"></script>
+}

@@ -187,6 +187,7 @@ public class WholeDaysInTheRowE2ETests(KestrelAppFixture app) : IClassFixture<Ke
         ShouldBeWholeDays(row, row.Shown, "large text");
         row.TextInside.ShouldBeTrue("the weekday and the number are not clipped");
         row.Height.ShouldBeGreaterThan(row.Width, "still a tall rectangle");
+        row.Width.ShouldBeGreaterThanOrEqualTo(44, "a tap target");
 
         await ScrollByAsync(page, 137);
         row = await MeasureAsync(page);
@@ -214,6 +215,11 @@ public class WholeDaysInTheRowE2ETests(KestrelAppFixture app) : IClassFixture<Ke
             ShouldBeWholeDays(row, days, label + ", opened");
             row.Height.ShouldBeGreaterThan(row.Width, label + ": a day is a tall rectangle (ADR 0080)");
             row.Width.ShouldBeGreaterThanOrEqualTo(44, label);
+            if (width is 640 or 1280)
+            {
+                await CaptureAsync(page, $"book-days-whole-desktop-{width}.png");
+            }
+
             await ScrollByAsync(page, 137);
             ShouldBeWholeDays(await MeasureAsync(page), days, label + ", after 137 px");
             await ScrollByAsync(page, 10_000);

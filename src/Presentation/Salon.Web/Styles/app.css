@@ -674,7 +674,54 @@
   }
 
   .day-strip .tile {
-    @apply h-20 w-16 gap-1 sm:h-16 sm:w-14 sm:gap-0.5;
+    @apply gap-1 sm:gap-0.5;
+  }
+
+  /* Whole days in the row (ADR 0130; the owner, 2026-12-09: "that one day cut in half?"). The row is a container
+     and each tile takes its width from it: --days tiles and the gaps between them fill it exactly, so a whole
+     number of days shows and none is cut. The row keeps the page's side margins instead of bleeding to the screen's
+     edge (a scrolled row paints in its padding, which showed slivers of the days either side), and a swipe comes to
+     rest on a day's edge. The counts are in rem, so larger text shows fewer days. On a phone the tile is 5rem tall:
+     five days from 17rem of row (a 320 px phone) to 25.5rem (440 px), then as many as keep it narrower than 4.7rem;
+     below 17rem as many as keep it at least 3rem wide. From sm the tile is 4rem tall and at most 3.75rem wide. */
+  .day-fit {
+    @apply mx-0 snap-mandatory scroll-px-0 px-0;
+    container-type: inline-size;
+  }
+
+  .day-fit .tile {
+    --days: 1;
+    @apply h-20 px-1 sm:h-16;
+    width: calc((100cqi - (var(--days) - 1) * var(--spacing) * 2) / var(--days));
+  }
+
+  /* The focus ring is drawn inside the tile: the row clips anything that stands out of it. */
+  .day-fit .tile:focus-visible {
+    @apply ring-inset ring-offset-0;
+  }
+
+  @media (width < 40rem) {
+    @container (width >= 6.5rem) { .day-fit .tile { --days: 2; } }
+    @container (width >= 10rem) { .day-fit .tile { --days: 3; } }
+    @container (width >= 13.5rem) { .day-fit .tile { --days: 4; } }
+    @container (width >= 17rem) { .day-fit .tile { --days: 5; } }
+    @container (width >= 25.5rem) { .day-fit .tile { --days: 6; } }
+    @container (width >= 30.7rem) { .day-fit .tile { --days: 7; } }
+    @container (width >= 35.9rem) { .day-fit .tile { --days: 8; } }
+  }
+
+  @media (width >= 40rem) {
+    @container (width >= 6.5rem) { .day-fit .tile { --days: 2; } }
+    @container (width >= 10rem) { .day-fit .tile { --days: 3; } }
+    @container (width >= 13.5rem) { .day-fit .tile { --days: 4; } }
+    @container (width >= 17rem) { .day-fit .tile { --days: 5; } }
+    @container (width >= 20.75rem) { .day-fit .tile { --days: 6; } }
+    @container (width >= 25rem) { .day-fit .tile { --days: 7; } }
+    @container (width >= 29.25rem) { .day-fit .tile { --days: 8; } }
+    @container (width >= 33.5rem) { .day-fit .tile { --days: 9; } }
+    @container (width >= 37.75rem) { .day-fit .tile { --days: 10; } }
+    @container (width >= 42rem) { .day-fit .tile { --days: 11; } }
+    @container (width >= 46.25rem) { .day-fit .tile { --days: 12; } }
   }
 
   /* The times of one part of the day in a single line on a phone; the shared grid from sm. */
