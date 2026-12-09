@@ -92,7 +92,8 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         json.ShouldContain("\"isPopular\":true", Case.Sensitive, "the JSON is camelCase");
         var list = (await response.Content.ReadFromJsonAsync<ServiceList>())!;
 
-        list.Salon.ShouldBe(new SalonInfo("Studio 20", "en-GB", "GBP", "Europe/London", false, 1));
+        // A salon that never chose a button colour says the purple it wears (ADR 0122).
+        list.Salon.ShouldBe(new SalonInfo("Studio 20", "en-GB", "GBP", "Europe/London", false, 1, "purple"));
         // The catalogue's own order: the category first, then the services without one.
         list.Services.Select(s => s.Name).ShouldBe(["Gel short", "Gel long", "Cut", "Colour"]);
         var gel = list.Services[0];
@@ -230,6 +231,44 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         cut.GetProperty("parentCategoryName").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         cut.GetProperty("photoUrl").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         cut.GetProperty("highestPrice").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null, "one price, so nothing dearer");
+    }
+
+    [Fact]
+    public async Task The_salon_keeps_its_old_six_fields_and_says_its_button_colour_by_name_at_the_end()
+    {
+        using var client = Api();
+        var json = await client.GetStringAsync(new Uri(BookingApi.Services, UriKind.Relative));
+
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var salon = document.RootElement.GetProperty("salon");
+        // An app built before ADR 0122 reads the first six as before and skips the last.
+        salon.EnumerateObject().Select(p => p.Name).ShouldBe(["name", "culture", "currency", "timeZoneId", "severalServices", "maxServices", "buttonColour"]);
+        salon.GetProperty("name").GetString().ShouldBe("Studio 20");
+        salon.GetProperty("maxServices").GetInt32().ShouldBe(1);
+        salon.GetProperty("buttonColour").GetString().ShouldBe("purple", "a salon that never chose wears the purple, and says so by name");
+    }
+
+    [Fact]
+    public async Task Each_salon_says_its_own_button_colour_and_never_another_salons()
+    {
+        await SaveButtonColourAsync(_studio.Id, "sage");
+        await SaveButtonColourAsync(_polish.Id, "rose");
+
+        using var studio = Api();
+        using var polish = Api(host: HostB);
+        var ours = (await studio.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!;
+        var theirs = (await polish.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!;
+        (ours.Salon.Name, ours.Salon.ButtonColour).ShouldBe(("Studio 20", "sage"));
+        (theirs.Salon.Name, theirs.Salon.ButtonColour).ShouldBe(("Salon PL", "rose"));
+
+        // The other salon changes its mind: this one's answer does not move (the cache is per salon).
+        await SaveButtonColourAsync(_polish.Id, "charcoal");
+        (await studio.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!.Salon.ButtonColour.ShouldBe("sage");
+        (await polish.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!.Salon.ButtonColour.ShouldBe("charcoal");
+
+        // A saved colour no longer on offer is the purple, as the layout's data-accent says it (ADR 0105).
+        await SaveButtonColourAsync(_studio.Id, "teal");
+        (await studio.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!.Salon.ButtonColour.ShouldBe("purple");
     }
 
     [Fact]
@@ -668,6 +707,13 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         var current = await settings.LoadAsync<BookingSettings>();
         change(current);
         await settings.SaveAsync(current);
+    }
+
+    /// <summary>What the owner's Settings › Button colour page saves (ADR 0105), straight into the salon's settings.</summary>
+    private async Task SaveButtonColourAsync(Guid tenantId, string colour)
+    {
+        await using var scope = factory.CreateTenantScope(tenantId);
+        await scope.ServiceProvider.GetRequiredService<ISettingService>().SaveAsync(new LookSettings { ButtonColour = colour });
     }
 
     private async Task SetOffersAsync(Guid staffId, Guid serviceId, bool offers)
