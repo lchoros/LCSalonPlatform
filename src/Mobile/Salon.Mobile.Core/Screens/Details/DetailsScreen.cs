@@ -384,6 +384,16 @@ public sealed class DetailsScreen : ObservableObject
 
     private async Task OnRefusedAsync(ApiProblem problem, int status)
     {
+        // The server could not do it just now: a 503 when the code could not be texted (it says "tooManyCodes" with
+        // its own sentence and Retry-After), or a bare 500 or 503 from the host or something in front of it. Never
+        // this number's hourly limit, so never the 429's "wait an hour": the server's sentence where it sent one, the
+        // app's "try again" otherwise. Everything typed stays, and Send code can be pressed again (ADR 0122).
+        if (status >= 500)
+        {
+            Message = string.IsNullOrWhiteSpace(problem.Message) ? Text[TextKeys.Unexpected] : problem.Message;
+            return;
+        }
+
         if (status == 409 || string.Equals(problem.Code, ApiProblemCodes.SlotTaken, StringComparison.Ordinal))
         {
             _session.TimeHasGone();

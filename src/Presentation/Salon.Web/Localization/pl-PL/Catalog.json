@@ -242,6 +242,8 @@
   "Catalog.Photo.FileHint": "Zdjęcie JPEG, PNG lub WebP. Może być prosto z telefonu: przy wysyłaniu zostanie zmniejszone do najwyżej {0} KB. Jest pokazywane w kółku, więc najlepiej sprawdza się kwadratowe zdjęcie.",
   "Catalog.Photo.Upload": "Prześlij zdjęcie",
   "Catalog.Photo.Remove": "Usuń zdjęcie",
+  "Catalog.Photo.RemoveSure": "Usunąć to zdjęcie? Dopóki nie prześlesz innego, klienci widzą pierwszą literę nazwy.",
+  "Catalog.Photo.RemoveYes": "Tak, usuń zdjęcie",
   "Catalog.Photo.Saved": "Zdjęcie zapisane.",
   "Catalog.Photo.Removed": "Zdjęcie usunięte.",
   "Catalog.Photo.Problem.Empty": "Najpierw wybierz zdjęcie.",

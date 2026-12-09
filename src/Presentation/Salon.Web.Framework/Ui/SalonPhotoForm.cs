@@ -21,6 +21,19 @@ public static class SalonPhotoForm
 
     public const string ProblemKey = "SalonPhotos.Problem";
 
+    /// <summary>
+    /// A refused description (follow-up 2026-12-09) comes back beside its own photo, with the words as typed: the photo's
+    /// id, the text and the reason, in that order, as one array of strings. One array, not three strings: the cookie
+    /// that carries the answer turns a string that reads as a Guid or a date into one, and typed words may read as a date.
+    /// </summary>
+    public const string RefusedKey = "SalonPhotos.Refused";
+
+    /// <summary>
+    /// The most of a refused text carried back to the form. A browser never sends more than the field's
+    /// <c>maxlength</c>; a crafted post could, and the answer travels in a cookie.
+    /// </summary>
+    public const int RefusedTextMaxLength = 1000;
+
     /// <summary>Where a photo is added.</summary>
     public const string AddPath = "/" + Route;
 
@@ -30,4 +43,6 @@ public static class SalonPhotoForm
     public static string MovePath(Guid photoId) => $"{AddPath}/{photoId}/move";
 
     public static string RemovePath(Guid photoId) => $"{AddPath}/{photoId}/remove";
+
+    public static string DescribePath(Guid photoId) => $"{AddPath}/{photoId}/description";
 }

@@ -1,0 +1,14 @@
+@using Salon.Web.Components
+@model LoginPersonChoice
+@* Which person of the salon a login belongs to (ADR 0125); the hosting form shows the field's error under it. *@
+<div class="space-y-1">
+    <label for="StaffMemberId" class="field-label">@T["Identity.Team.Person"]</label>
+    <p id="person-hint" class="text-sm text-stone-600">@T["Identity.Team.PersonHint"]</p>
+    <select id="StaffMemberId" name="StaffMemberId" aria-describedby="person-hint person-error" class="field field-compact" data-testid="login-person">
+        <option value="" selected="@Model.NobodySelected">@T["Identity.Team.Person.Nobody"]</option>
+        @foreach (var option in Model.Options)
+        {
+            <option value="@option.StaffMemberId" selected="@option.Selected" disabled="@option.Disabled">@option.Label</option>
+        }
+    </select>
+</div>

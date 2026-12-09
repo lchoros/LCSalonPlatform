@@ -92,6 +92,28 @@ public class UndoDiaryImportTests(SalonWebApplicationFactory factory) : IAsyncLi
     }
 
     [Fact]
+    public async Task Taking_a_file_out_asks_first_says_how_many_visits_go_and_the_answer_takes_them_out()
+    {
+        await ImportAsync(Row(10, "Sarah Smith", "+447700900111"), Row(13, "Olivia Brown", "+447700900222"));
+        var batchId = (await VisitsAsync()).First().ImportBatchId.ShouldNotBeNull();
+        using var manager = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Manager);
+
+        // The button only opens the question (ADR 0123), which counts the visits that would go.
+        var ask = ConfirmStep.Find(await GetOkAsync(manager, UndoPath), "confirm-undo-import");
+        ask.Summary.ShouldBe("Take this file out");
+        ask.Question.ShouldBe("Take this file out of the diary? 2 visits are removed. Reading the same file in again brings them back.");
+        ask.Yes.ShouldBe("Yes, take it out");
+        ask.Action.ShouldBe($"{UndoPath}/{batchId}");
+        (await VisitsAsync()).Count.ShouldBe(2, "opening the question removes nothing");
+
+        var response = await ask.AnswerYesAsync(manager);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await GetOkAsync(manager, response.Headers.Location!.OriginalString)).ShouldContain("The file is out of the diary: 2 visits removed, 0 kept.");
+        (await VisitsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_visit_the_desk_has_touched_stays_with_its_history_and_its_money()
     {
         await ImportAsync(Row(10, "Sarah Smith", "+447700900111"), Row(13, "Olivia Brown", "+447700900222"), Row(15, "Sarah Smith", "+447700900111"));
@@ -119,7 +141,9 @@ public class UndoDiaryImportTests(SalonWebApplicationFactory factory) : IAsyncLi
         }
 
         using var manager = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Manager);
-        (await GetOkAsync(manager, UndoPath)).ShouldContain("data-untouched=\"1\"");
+        var page = await GetOkAsync(manager, UndoPath);
+        page.ShouldContain("data-untouched=\"1\"");
+        ConfirmStep.Find(page, "confirm-undo-import").Question.ShouldStartWith("Take this file out of the diary? 1 visit is removed.", customMessage: "the question counts only the visits that go");
 
         var response = await manager.PostAsync(new Uri($"{UndoPath}/{batchId}", UriKind.Relative), await AntiForgeryAsync(manager));
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);

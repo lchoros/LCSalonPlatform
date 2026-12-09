@@ -326,6 +326,34 @@ public partial class StaffPhotoTests(SalonWebApplicationFactory factory) : IAsyn
     }
 
     [Fact]
+    public async Task Removing_the_photo_asks_first_and_the_answer_removes_it()
+    {
+        using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        (await UploadAsync(owner, _annaId, Png, "anna.png", "image/png")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        // The button only opens the question (ADR 0123); the form that removes is inside it, with the red button.
+        var ask = ConfirmStep.Find(await GetOkAsync(owner, EditPath(_annaId)), "confirm-staff-photo-remove");
+        ask.Summary.ShouldBe("Remove photo");
+        ask.Question.ShouldBe("Remove this photo? Clients see the first letter of the name until you upload another.");
+        ask.Yes.ShouldBe("Yes, remove the photo");
+        ask.Action.ShouldBe(PhotoPath(_annaId) + "/remove");
+
+        var response = await ask.AnswerYesAsync(owner);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(EditPath(_annaId));
+        (await PhotoCountAsync(_studio.Id)).ShouldBe(0);
+        (await GetOkAsync(owner, EditPath(_annaId))).ShouldContain("Photo removed.");
+
+        using var polish = await factory.SignedInClientAsync(HostB, _polish.Id, Role.Owner);
+        (await UploadAsync(polish, _ewaId, Png, "ewa.png", "image/png")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var polishAsk = ConfirmStep.Find(await GetOkAsync(polish, EditPath(_ewaId)), "confirm-staff-photo-remove");
+        polishAsk.Summary.ShouldBe("Usuń zdjęcie");
+        polishAsk.Question.ShouldBe("Usunąć to zdjęcie? Dopóki nie prześlesz innego, klienci widzą pierwszą literę imienia.");
+        polishAsk.Yes.ShouldBe("Tak, usuń zdjęcie");
+    }
+
+    [Fact]
     public async Task Deleting_the_staff_member_deletes_the_photo_with_them()
     {
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);

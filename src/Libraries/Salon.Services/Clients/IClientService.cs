@@ -1,5 +1,6 @@
 using NodaTime;
 using Salon.Core.Appointments;
+using Salon.Core.Paging;
 
 namespace Salon.Services.Clients;
 
@@ -24,6 +25,15 @@ public interface IClientService
     /// last name then first name, at most <paramref name="take"/> rows, never with health notes.
     /// </summary>
     Task<IReadOnlyList<ClientSummary>> SearchAsync(string? query, int take = 20, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The back office's client list (ADR 0124): the clients <see cref="SearchAsync"/> would find for
+    /// <paramref name="query"/>, counted and cut into pages of <paramref name="pageSize"/> in the database, each with the
+    /// day of their latest completed visit in the salon's zone. <see cref="ClientListOrder.Name"/> is last name, first
+    /// name, then id; <see cref="ClientListOrder.RecentVisit"/> puts the latest visit first and clients without one after,
+    /// by name. A page that does not exist is moved to the nearest one that does. Never reads health notes.
+    /// </summary>
+    Task<Paged<ClientListRow>> ListAsync(string? query, ClientListOrder order, int? page, int pageSize, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The client whose stored phone equals <paramref name="phone"/> once normalised with the salon's country (ADR 0011), or
@@ -89,6 +99,23 @@ public sealed record CreateClientRequest(
 
 /// <summary>One search result: enough to recognise and call the client, nothing sensitive.</summary>
 public sealed record ClientSummary(Guid Id, string FirstName, string LastName, string? Phone, string? Email, bool IsActive)
+{
+    public string FullName => $"{FirstName} {LastName}";
+}
+
+/// <summary>How the back office's client list is ordered (ADR 0124).</summary>
+public enum ClientListOrder
+{
+    /// <summary>A–Z: last name, first name, then id so namesakes keep their place between pages.</summary>
+    Name,
+
+    /// <summary>The latest completed visit first; clients who never had one after them, A–Z.</summary>
+    RecentVisit,
+}
+
+/// <summary>One row of the back office's client list: who, how to call them, and when they were last in.</summary>
+/// <param name="LastVisitOn">The day of the latest completed visit in the salon's zone; null when there is none.</param>
+public sealed record ClientListRow(Guid Id, string FirstName, string LastName, string? Phone, bool IsActive, LocalDate? LastVisitOn)
 {
     public string FullName => $"{FirstName} {LastName}";
 }

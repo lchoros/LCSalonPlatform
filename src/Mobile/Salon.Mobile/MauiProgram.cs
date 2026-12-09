@@ -5,6 +5,7 @@ using Salon.Mobile.Core.Api;
 using Salon.Mobile.Core.Booking;
 using Salon.Mobile.Core.Demo;
 using Salon.Mobile.Core.Localization;
+using Salon.Mobile.Core.Look;
 using Salon.Mobile.Core.Navigation;
 using Salon.Mobile.Core.Screens.Code;
 using Salon.Mobile.Core.Screens.Details;
@@ -12,6 +13,7 @@ using Salon.Mobile.Core.Screens.Done;
 using Salon.Mobile.Core.Screens.Services;
 using Salon.Mobile.Core.Screens.Staff;
 using Salon.Mobile.Core.Screens.Time;
+using Salon.Mobile.Look;
 using Salon.Mobile.Navigation;
 using Salon.Mobile.Screens;
 
@@ -114,6 +116,24 @@ public static class MauiProgram
         services.AddSingleton<DetailsScreen>();
         services.AddSingleton<CodeScreen>();
         services.AddSingleton<DoneScreen>();
+        services.AddSingleton<SalonLook>();
+        AddColourMemory(services);
+    }
+
+    /// <summary>
+    /// The last salon colour is kept between starts (ADR 0122). A picture run keeps none, so every run starts in the purple
+    /// and a run in another colour (<c>--colour</c>) leaves nothing behind for the next.
+    /// </summary>
+    private static void AddColourMemory(IServiceCollection services)
+    {
+#if DEBUG
+        if (Shots.ShotRun.IsOn)
+        {
+            services.AddSingleton<IColourMemory, ColourMemoryForThisRun>();
+            return;
+        }
+#endif
+        services.AddSingleton<IColourMemory, PreferencesColourMemory>();
     }
 
     /// <summary>

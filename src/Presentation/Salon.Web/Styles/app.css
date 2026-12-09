@@ -1585,6 +1585,16 @@
     display: block;
   }
 
+  /* My day (ADR 0125): a person with a clock face beside them. */
+  [data-testid="nav-my-day"],
+  [data-testid="bottom-my-day"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a4 4 0 0 1 4-4h5M18 22a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 16.5V18l1 1'/%3E%3C/svg%3E");
+  }
+
+  :is([data-testid="nav-my-day"], [data-testid="bottom-my-day"])::before {
+    display: block;
+  }
+
   /* The guide (ADR 0099): what is on the page as a row of pills; then each job as a card — the words and steps beside
      a picture of the screen on a desk, the picture under the words on a phone. */
   .guide-contents {
@@ -1677,8 +1687,8 @@
     @apply aspect-[4/3] h-auto w-full object-cover;
   }
 
-  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its words, the buttons in
-     one row under both, narrower than usual so the three fit across a phone. */
+  /* A photo of the salon in the owner's list (ADR 0117): a small landscape thumbnail beside its description field, the
+     buttons in one row under both, narrower than usual so the three fit across a phone. */
   .salon-photo-item {
     @apply space-y-2 rounded-xl border border-stone-200 bg-white p-2;
   }
@@ -1697,6 +1707,16 @@
 
   .salon-photo-actions .btn:disabled {
     @apply cursor-not-allowed opacity-50;
+  }
+
+  /* The thumbnail beside its description field and that field's Save (follow-up 2026-12-09). */
+  .salon-photo-describe {
+    @apply flex items-start gap-3;
+  }
+
+  /* "Remove" asked (ADR 0092 confirm): the question takes a line of its own under the move buttons. */
+  .salon-photo-actions .confirm[open] {
+    @apply basis-full;
   }
 
   /* The line under a picture input that says a large photo was made smaller (ADR 0121); not there while empty. */

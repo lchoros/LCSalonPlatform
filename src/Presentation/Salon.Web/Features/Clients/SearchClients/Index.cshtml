@@ -1,8 +1,10 @@
+@using System.Globalization
 @using Salon.Web.Features.Clients.SearchClients
 @model SearchClientsViewModel
 @{
     ViewData["Title"] = T["Clients.Search.Title"];
     const string inputClass = "field field-compact";
+    var culture = CultureInfo.CurrentCulture;
 }
 <section class="space-y-6">
     <partial name="_SectionTabs" model="@AdminSections.Clients("list")" />
@@ -15,15 +17,27 @@
         <a href="/admin/clients/new" data-testid="add-client" class="btn btn-compact btn-primary">@T["Clients.Search.Add"]</a>
     </header>
 
-    <form method="get" asp-action="Index" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end is-live" data-testid="client-search-form" data-swap>
-        <div class="flex-1 space-y-1">
-            <label for="q" class="field-label">@T["Clients.Search.Query"]</label>
-            <input id="q" name="q" type="search" value="@Model.Query" maxlength="100" autocomplete="off" enterkeyhint="search" class="@inputClass" />
-        </div>
-        <button type="submit" class="btn btn-compact btn-secondary">@T["Clients.Search.Submit"]</button>
-    </form>
+    <div class="space-y-3">
+        @* Its own form rather than the shared _SearchBox (ADR 0124): a visible label, the field id "q" and this test id are
+           what the live search of ADR 0116 is held to. The order rides along so a search keeps it. *@
+        <form method="get" asp-action="Index" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end is-live" data-testid="client-search-form" data-swap>
+            @if (Model.Sort is { } sort)
+            {
+                <input type="hidden" name="@SearchClientsController.SortParameter" value="@sort" />
+            }
+            <div class="flex-1 space-y-1">
+                <label for="q" class="field-label">@T["Clients.Search.Query"]</label>
+                <input id="q" name="q" type="search" value="@Model.Query" maxlength="100" autocomplete="off" enterkeyhint="search" class="@inputClass" />
+            </div>
+            <button type="submit" class="btn btn-compact btn-secondary">@T["Clients.Search.Submit"]</button>
+        </form>
+        @if (Model.ShowsOrder)
+        {
+            <partial name="_FilterTiles" model="Model.Order" />
+        }
+    </div>
 
-    @if (Model.Clients.Count == 0)
+    @if (Model.Clients.Items.Count == 0)
     {
         <p data-testid="empty-state" class="empty-state">
             @(Model.Query is { } query ? T.Format("Clients.Search.NoMatch", query) : T["Clients.Search.Empty"])
@@ -32,24 +46,28 @@
     else
     {
         <ul class="list-card" data-testid="client-list">
-            @foreach (var client in Model.Clients)
+            @foreach (var client in Model.Clients.Items)
             {
                 <li data-testid="client-row">
                     <a href="/admin/clients/@client.Id" class="flex min-h-11 flex-col gap-1 p-4 hover:bg-stone-50 sm:flex-row sm:items-center sm:justify-between">
                         <span class="flex items-center gap-2">
-                            <span class="font-semibold">@client.FullName</span>
+                            <span class="font-semibold" data-testid="client-name">@client.FullName</span>
                             @if (!client.IsActive)
                             {
                                 <span class="rounded bg-stone-200 px-1.5 py-0.5 text-xs text-stone-700">@T["Clients.Search.Inactive"]</span>
                             }
                         </span>
                         <span class="flex flex-wrap gap-x-4 text-sm text-stone-600">
-                            <span data-testid="client-phone"><span class="sr-only">@T["Clients.Search.Phone"]: </span>@(client.Phone ?? "—")</span>
-                            <span>@T["Clients.Search.LastVisit"]: —</span>
+                            @if (client.Phone is { } phone)
+                            {
+                                <span data-testid="client-phone"><span class="sr-only">@T["Clients.Search.Phone"]: </span>@phone</span>
+                            }
+                            <span data-testid="client-last-visit">@T["Clients.Search.LastVisit"]: @(client.LastVisitOn is { } lastVisit ? lastVisit.ToString("d", culture) : "—")</span>
                         </span>
                     </a>
                 </li>
             }
         </ul>
+        <partial name="_Pager" model="Model.Pager" />
     }
 </section>

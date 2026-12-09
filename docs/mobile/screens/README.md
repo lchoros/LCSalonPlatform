@@ -37,6 +37,22 @@ says the range of its prices and "Options: 3". The demo's two pictures are plain
 | `24-done.png` | Booked |
 | `large-text/*.png` | Some of the same screens with every word 1.3 times larger (a phone's larger text setting) |
 
+## In a salon's own button colour (`colours/sage/`)
+
+Since ADR 0122 the app wears the colour the salon gave its buttons on the web (`SalonInfo.ButtonColour`). The set above
+is the demo salon in the default purple, so it stays comparable from one change to the next. These are the same walk
+with the demo salon answering `sage` (`--colour sage`): buttons, chosen chips, the chosen day, time and face, rings,
+links and the tick all follow it. The first two pictures of such a run (offline, loading) are still purple: on a first
+start nothing is remembered yet and the salon has not answered.
+
+| Picture | What it shows |
+|---|---|
+| `colours/sage/03-services.png` | The list: the chosen "All" chip, the letters' circles, the Book tags, the More links |
+| `colours/sage/04-services-category.png` | Hair and "All Hair" chosen |
+| `colours/sage/15-time-chosen.png` | The chosen day and time, Change, Continue |
+| `colours/sage/16-time-who-with.png` | The faces' rings and the chosen face |
+| `colours/sage/24-done.png` | The tick, Manage this booking, Book another appointment |
+
 ## Against a real booking API (`live/`)
 
 The same app walking the real `/api/v1/booking` of a local web host in Development, on the seeded demo salon
@@ -73,6 +89,10 @@ of `shots.log` says what. Copy the ones you want over these. Debug builds only.
 
 Add `--several-services` to see the switched-off feature: the walk then also pictures "Add another service" (25
 pictures) and saves them into a `several-services` folder inside the one named. Those are not kept here.
+
+Add `--colour <name>` (`lavender`, `sage`, `blue`, `rose`, `charcoal`) to have the demo salon answer with that button
+colour; the `colours/sage/` set is five pictures of `--shots shots-sage --colour sage`. A picture run never remembers a
+colour, so a run without `--colour` is always the purple.
 
 The `live/` set comes from `--shots <folder> --live` against a local web host: see `docs/mobile/RUNNING.md`, "Pictures
 against your local web host".

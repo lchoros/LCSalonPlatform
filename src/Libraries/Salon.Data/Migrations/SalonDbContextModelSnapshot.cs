@@ -2241,6 +2241,11 @@ namespace Salon.Data.Migrations
                     b.HasIndex("TenantId", "SortOrder")
                         .HasDatabaseName("ix_staff_members_tenant_id_sort_order");
 
+                    b.HasIndex("TenantId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_members_tenant_id_user_id")
+                        .HasFilter("user_id IS NOT NULL");
+
                     b.ToTable("staff_members", "salon", t =>
                         {
                             t.HasCheckConstraint("ck_staff_members_product_commission_percent", "product_commission_percent IS NULL OR (product_commission_percent >= 0 AND product_commission_percent <= 100)");

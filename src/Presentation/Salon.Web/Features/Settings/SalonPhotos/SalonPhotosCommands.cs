@@ -12,6 +12,12 @@ namespace Salon.Web.Features.Settings.SalonPhotos;
 /// <param name="Description">What the photo shows; its alt text on the page.</param>
 public sealed record AddSalonPhotoCommand(ReadOnlyMemory<byte> Content, string? Description) : ICommand<SalonPhotoOutcome>;
 
+/// <summary>
+/// Changes a photo's description, its alt text (ADR 0117, follow-up 2026-12-09). The bytes, the place and the version
+/// stay. <see cref="SalonPhotoOutcome.NoSuchPhoto"/> when the salon has no such photo.
+/// </summary>
+public sealed record DescribeSalonPhotoCommand(Guid PhotoId, string? Description) : ICommand<SalonPhotoOutcome>;
+
 /// <summary>Moves a photo one place up or down (ADR 0117). False when the salon has no such photo.</summary>
 public sealed record MoveSalonPhotoCommand(Guid PhotoId, SalonPhotoMove Move) : ICommand<bool>;
 
@@ -25,6 +31,15 @@ public sealed class AddSalonPhotoHandler(ISalonPhotoService photos) : IRequestHa
     {
         ArgumentNullException.ThrowIfNull(request);
         return photos.AddAsync(request.Content, request.Description, cancellationToken);
+    }
+}
+
+public sealed class DescribeSalonPhotoHandler(ISalonPhotoService photos) : IRequestHandler<DescribeSalonPhotoCommand, SalonPhotoOutcome>
+{
+    public Task<SalonPhotoOutcome> HandleAsync(DescribeSalonPhotoCommand request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return photos.DescribeAsync(request.PhotoId, request.Description, cancellationToken);
     }
 }
 

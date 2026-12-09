@@ -36,6 +36,11 @@
             <span asp-validation-for="Password" id="password-error" class="field-error"></span>
         </div>
 
+        <div class="space-y-1">
+            @await Component.InvokeAsync("LoginPersonChoice", new { selected = Model.StaffMemberId, userId = (Guid?)Model.UserId })
+            <span asp-validation-for="StaffMemberId" id="person-error" class="field-error"></span>
+        </div>
+
         @if (!Model.LastOwner)
         {
             <label class="flex min-h-11 items-center gap-2">

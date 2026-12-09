@@ -444,6 +444,47 @@ public class WaitlistHoldTests(SalonWebApplicationFactory factory) : IAsyncLifet
     }
 
     [Fact]
+    public async Task Letting_a_kept_time_go_asks_first_on_the_waitlist_and_on_the_day_and_the_answer_lets_it_go()
+    {
+        await WaitAsync(_noah);
+        await OfferAsync(await CancelledAsync(At(11, 0)));
+        var offer = (await OffersAsync()).ShouldHaveSingleItem();
+        var releasePath = $"/admin/appointments/waitlist/held/{offer.Id}/release";
+        var dayPath = $"/admin/appointments?date={Day.ToIso()}";
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
+
+        // On the waitlist and on the day the button only opens the question (ADR 0123), which says for whom it was kept.
+        var fromList = ConfirmStep.Find(await GetAsync(desk, "/admin/appointments/waitlist"), "confirm-release-held");
+        var fromDay = ConfirmStep.Find(await GetAsync(desk, dayPath), "confirm-release-kept");
+        foreach (var ask in new[] { fromList, fromDay })
+        {
+            ask.Summary.ShouldBe("Let this time go: Noah Adams");
+            ask.Question.ShouldBe("Let this time go? It is no longer kept for Noah Adams: anybody can book it, here or online.");
+            ask.Yes.ShouldBe("Yes, let it go");
+            ask.Action.ShouldBe(releasePath);
+        }
+
+        fromDay.Fields["day"].ShouldBe(Day.ToIso(), "the day's question still sends the desk back to that day");
+        (await OffersAsync()).ShouldHaveSingleItem().EndedAt.ShouldBeNull("opening the question lets nothing go");
+
+        var released = await fromDay.AnswerYesAsync(desk);
+
+        released.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        released.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(dayPath);
+        (await GetAsync(desk, dayPath)).ShouldContain("The time is no longer kept. Anybody can book it now.");
+        (await OffersAsync()).ShouldHaveSingleItem().Outcome.ShouldBe(WaitlistOfferEnd.Released);
+
+        // From the list, the answer goes back to the list.
+        await WaitAsync(_mia);
+        await OfferAsync(await CancelledAsync(At(12, 0)));
+        var again = ConfirmStep.Find(await GetAsync(desk, "/admin/appointments/waitlist"), "confirm-release-held");
+        again.Summary.ShouldBe("Let this time go: Mia Clark");
+        var fromListReleased = await again.AnswerYesAsync(desk);
+        fromListReleased.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/admin/appointments/waitlist");
+        (await OffersAsync()).ShouldAllBe(o => o.Outcome == WaitlistOfferEnd.Released);
+    }
+
+    [Fact]
     public async Task A_link_that_ran_out_says_so_and_the_desk_lets_a_time_go_from_the_list()
     {
         await WaitAsync(_noah);

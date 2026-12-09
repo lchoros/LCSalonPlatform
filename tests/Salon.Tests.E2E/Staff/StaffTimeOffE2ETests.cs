@@ -10,7 +10,8 @@ namespace Salon.Tests.E2E.Staff;
 
 /// <summary>
 /// The demo owner on a phone signs in, opens Anna Kowalska's time-off page from the staff list, adds next Monday as a day
-/// off and sees it listed as a whole day (ADR 0015). The page is captured for the PR, passes axe and never scrolls sideways.
+/// off and sees it listed as a whole day (ADR 0015), then deletes it again through its question (ADR 0123). The page and
+/// the open question are captured for the PR, pass axe and never scroll sideways.
 /// </summary>
 public class StaffTimeOffE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
 {
@@ -57,7 +58,8 @@ public class StaffTimeOffE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         var entries = page.GetByTestId("time-off-entry");
         (await entries.CountAsync()).ShouldBe(1);
         (await entries.First.GetAttributeAsync("data-whole-day")).ShouldBe("true");
-        (await entries.First.GetByTestId("entry-dates").TextContentAsync()).ShouldBe(LocalDatePattern.Create("d", CultureInfo.GetCultureInfo("en-GB")).Format(nextMonday));
+        var shown = LocalDatePattern.Create("d", CultureInfo.GetCultureInfo("en-GB")).Format(nextMonday);
+        (await entries.First.GetByTestId("entry-dates").TextContentAsync()).ShouldBe(shown);
         (await entries.First.GetByTestId("entry-time").TextContentAsync()).ShouldBe("Whole day");
         (await entries.First.GetByTestId("entry-reason").TextContentAsync()).ShouldBe("Day off");
         if (styled)
@@ -73,6 +75,37 @@ public class StaffTimeOffE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         });
         var axe = await page.RunAxe();
         axe.Violations.ShouldBeEmpty(string.Join("; ", axe.Violations.Select(v => $"{v.Id}: {v.Help}")));
+
+        // Deleting asks first (ADR 0123): the button only opens the question, which names the day.
+        var entry = entries.First;
+        var delete = entry.Locator("summary", new LocatorLocatorOptions { HasText = "Delete" });
+        var yes = entry.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Yes, delete it" });
+        await delete.ClickAsync();
+        await Assertions.Expect(entry.GetByText($"Delete the time off for {shown}? Those times can be booked again.")).ToBeVisibleAsync();
+        await Assertions.Expect(yes).ToBeVisibleAsync();
+        if (styled)
+        {
+            (await yes.BoundingBoxAsync()).ShouldNotBeNull().Height.ShouldBeGreaterThanOrEqualTo(44);
+            (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(390);
+        }
+
+        await page.ScreenshotAsync(new PageScreenshotOptions
+        {
+            Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, "admin-confirm-time-off-mobile-390.png"),
+            FullPage = true,
+        });
+        axe = await page.RunAxe();
+        axe.Violations.ShouldBeEmpty(string.Join("; ", axe.Violations.Select(v => $"{v.Id}: {v.Help}")));
+
+        // Kept: the same button closes it and the day off stays. Asked again and answered: it is gone.
+        await delete.ClickAsync();
+        await Assertions.Expect(yes).ToBeHiddenAsync();
+        (await entries.CountAsync()).ShouldBe(1);
+        await delete.ClickAsync();
+        await yes.ClickAsync();
+        await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("The time off has been removed.");
+        (await page.GetByTestId("empty-state").IsVisibleAsync()).ShouldBeTrue();
+        (await entries.CountAsync()).ShouldBe(0);
     }
 
     /// <summary>True when a stylesheet resolved with rules in it (a 404 or an empty body parses to zero rules).</summary>

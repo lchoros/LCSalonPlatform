@@ -68,8 +68,12 @@ public class WaitlistE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppF
         await page.GetByTestId("waitlist-link").ClickAsync();
         await page.ReachAsync(url => new Uri(url).AbsolutePath == "/admin/appointments/waitlist");
 
-        // 4. Taken off by hand: the list is empty again.
-        await page.GetByTestId("waiting").Filter(new LocatorFilterOptions { HasText = lastName }).GetByTestId("waiting-remove").ClickAsync();
+        // 4. Taken off by hand, after the question (ADR 0123): the button only opens it, the red one takes them off.
+        var waiting = page.GetByTestId("waiting").Filter(new LocatorFilterOptions { HasText = lastName });
+        await waiting.Locator("summary", new LocatorLocatorOptions { HasText = "Take off the list" }).ClickAsync();
+        await Assertions.Expect(waiting.GetByText($"Take Greta {lastName} off the waitlist?")).ToBeVisibleAsync();
+        await CheckPageAsync(page, styled, "waiting-remove-yes", "admin-confirm-waitlist-remove-mobile-390.png");
+        await waiting.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Yes, take them off" }).ClickAsync();
         await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("The client is off the waitlist.");
         (await page.GetByTestId("waiting").Filter(new LocatorFilterOptions { HasText = lastName }).CountAsync()).ShouldBe(0);
     }

@@ -6,6 +6,7 @@ using Salon.Core.Cqrs;
 using Salon.Core.Identity;
 using Salon.Services.Identity;
 using Salon.Services.Localization;
+using Salon.Services.Staff;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -14,9 +15,11 @@ namespace Salon.Web.Features.Identity.CreateLogin;
 /// <summary>
 /// Adds one login to the current salon (ADR 0076). The owner types a starting password and hands it over in person;
 /// there are no email invitations in phase 1. The same email as a turned-off login is refused here — that login is
-/// turned back on instead, from its own page.
+/// turned back on instead, from its own page. The login may belong to one of the salon's people from the start
+/// (ADR 0125); the result is null when the salon has no such person, and then nothing is created.
 /// </summary>
-public sealed record CreateLoginCommand(string DisplayName, string Email, Role Role, string Password) : ICommand<Guid>
+/// <param name="StaffMemberId">The person this login belongs to, or null for nobody.</param>
+public sealed record CreateLoginCommand(string DisplayName, string Email, Role Role, string Password, Guid? StaffMemberId = null) : ICommand<Guid?>
 {
     public static CreateLoginCommand Empty { get; } = new(string.Empty, string.Empty, Role.Receptionist, string.Empty);
 }
@@ -58,26 +61,48 @@ public sealed class CreateLoginValidator : AbstractValidator<CreateLoginCommand>
         => MailAddress.TryCreate(candidate, out var address) && string.Equals(address.Address, candidate, StringComparison.Ordinal);
 }
 
-public sealed class CreateLoginHandler(IUserService users, ILocalizationService localizer) : IRequestHandler<CreateLoginCommand, Guid>
+public sealed class CreateLoginHandler(IUserService users, IStaffLoginService people, ILocalizationService localizer) : IRequestHandler<CreateLoginCommand, Guid?>
 {
-    public async Task<Guid> HandleAsync(CreateLoginCommand request, CancellationToken cancellationToken)
+    public async Task<Guid?> HandleAsync(CreateLoginCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // The person first, so a refused link creates nothing. Another salon's person reads as a missing one.
+        var check = await people.CheckAsync(null, request.StaffMemberId, cancellationToken);
+        if (check.Outcome == StaffLinkOutcome.PersonNotFound)
+        {
+            return null;
+        }
+
+        if (check.Outcome == StaffLinkOutcome.PersonTaken)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(CreateLoginCommand.StaffMemberId), localizer.Format("Identity.Team.Validation.PersonTaken", check.PersonName!, check.TakenBy!))]);
+        }
+
+        Guid userId;
         try
         {
-            return (await users.CreateAsync(request.Email, request.DisplayName.Trim(), request.Password, request.Role, cancellationToken)).Id;
+            userId = (await users.CreateAsync(request.Email, request.DisplayName.Trim(), request.Password, request.Role, cancellationToken)).Id;
         }
         catch (InvalidOperationException)
         {
             // The email is this salon's already, on or off; the service's message is for logs, this one for the form.
             throw new ValidationException([new ValidationFailure(nameof(CreateLoginCommand.Email), localizer["Identity.Team.Validation.EmailTaken"])]);
         }
+
+        if (request.StaffMemberId is not null && !(await people.LinkAsync(userId, request.StaffMemberId, cancellationToken)).IsAllowed)
+        {
+            // Somebody linked the person between the check and now: the transaction takes the new login back.
+            throw new InvalidOperationException($"Staff member {request.StaffMemberId} could not be linked to the new login.");
+        }
+
+        return userId;
     }
 }
 
 /// <summary>
-/// <c>/admin/settings/team/new</c>, owner only (ADR 0076): name, email, role and a starting password for one new
-/// login. Plain post-redirect-get back to the team list.
+/// <c>/admin/settings/team/new</c>, owner only (ADR 0076): name, email, role, a starting password and, if the owner
+/// likes, the person the login belongs to (ADR 0125). Plain post-redirect-get back to the team list.
 /// </summary>
 [RequireTenant]
 [RequirePermission(Permissions.SettingsManage)]
@@ -101,7 +126,10 @@ public sealed class CreateLoginController(IDispatcher dispatcher, ILocalizationS
 
         try
         {
-            await dispatcher.SendAsync(command, cancellationToken);
+            if (await dispatcher.SendAsync(command, cancellationToken) is null)
+            {
+                return NotFound();
+            }
         }
         catch (ValidationException ex)
         {

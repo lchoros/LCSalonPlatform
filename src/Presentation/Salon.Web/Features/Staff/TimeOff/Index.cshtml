@@ -95,11 +95,14 @@
                                 <p class="text-sm text-stone-600" data-testid="entry-reason">@reason</p>
                             }
                         </div>
-                        <form method="post" asp-action="Delete" asp-route-id="@timeOff.StaffMemberId" asp-route-entryId="@entry.Id">
-                            <button type="submit" class="@linkClass w-full sm:w-auto" data-testid="delete-entry">
-                                @T["Staff.TimeOff.Delete"]<span class="sr-only">: @TimeOffText.Dates(entry, datePattern)</span>
-                            </button>
-                        </form>
+                        @* Deleting asks first (ADR 0123): the button only opens the question. *@
+                        <details class="confirm sm:max-w-xs sm:shrink-0" data-testid="confirm-delete-entry">
+                            <summary class="@linkClass w-full sm:w-auto" data-testid="delete-entry">@T["Staff.TimeOff.Delete"]<span class="sr-only">: @TimeOffText.Dates(entry, datePattern)</span></summary>
+                            <form method="post" asp-action="Delete" asp-route-id="@timeOff.StaffMemberId" asp-route-entryId="@entry.Id" class="confirm-panel" data-testid="delete-entry-form">
+                                <p>@T.Format("Staff.TimeOff.DeleteSure", TimeOffText.Dates(entry, datePattern))</p>
+                                <button type="submit" class="btn btn-compact btn-danger" data-testid="delete-entry-yes">@T["Staff.TimeOff.DeleteYes"]</button>
+                            </form>
+                        </details>
                     </li>
                 }
             </ul>

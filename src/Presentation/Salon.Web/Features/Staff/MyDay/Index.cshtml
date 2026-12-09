@@ -1,0 +1,111 @@
+@using System.Globalization
+@using Salon.Web.Features.Staff.MyDay
+@model MyDayModel
+@{
+    var culture = CultureInfo.CurrentCulture;
+    ViewData["Title"] = T["Staff.MyDay.Title"];
+    const string cardClass = "space-y-3 panel";
+    const string headingClass = "text-lg font-semibold";
+    const string navClass = "btn btn-compact btn-secondary min-w-11 px-3";
+    const string rowClass = "flex min-h-14 items-center gap-3 p-3";
+    const string linkRowClass = "flex min-h-14 items-center gap-3 p-3 transition-colors hover:bg-brand-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand";
+}
+@* My day (ADR 0125): the person's own visits of one day, their week's hours and their coming time off. Read only:
+   no form on this page. The handler took the person from the login's link and chose what each visit shows. *@
+<section class="space-y-6" data-testid="my-day">
+    <header class="space-y-1">
+        <h1 class="page-title">@T["Staff.MyDay.Title"]</h1>
+        <p class="text-stone-600" data-testid="my-day-person">@Model.PersonName</p>
+    </header>
+
+    <div class="cal-bar" data-testid="my-day-bar">
+        <nav aria-label="@T["Staff.MyDay.Days"]" class="cal-bar-nav">
+            <a data-testid="my-day-today" href="@Model.TodayPath" aria-current="@(Model.IsToday ? "date" : null)" class="@navClass">@T["Staff.MyDay.Today"]</a>
+            @if (Model.PreviousPath is { } previous)
+            {
+                <a data-testid="my-day-prev" href="@previous" class="cal-arrow" aria-label="@T["Staff.MyDay.Previous"]">&lsaquo;</a>
+            }
+            @if (Model.NextPath is { } next)
+            {
+                <a data-testid="my-day-next" href="@next" class="cal-arrow" aria-label="@T["Staff.MyDay.Next"]">&rsaquo;</a>
+            }
+            <time datetime="@Model.Day.ToIso()" data-testid="my-day-date" class="cal-range">@MyDayText.Day(Model.Day, culture)</time>
+        </nav>
+    </div>
+
+    <section class="@cardClass" aria-labelledby="my-visits-heading">
+        <h2 id="my-visits-heading" class="@headingClass">@T["Staff.MyDay.Visits"]</h2>
+        @if (Model.Visits.Count == 0)
+        {
+            <p class="text-sm text-stone-600" data-testid="my-day-empty">@T["Staff.MyDay.Empty"]</p>
+        }
+        else
+        {
+            <ul class="list-card" data-testid="my-visits">
+                @foreach (var visit in Model.Visits)
+                {
+                    <li data-testid="my-visit" data-status="@visit.Status">
+                        @if (visit.CardPath is { } card)
+                        {
+                            <a href="@card" data-testid="my-visit-link" class="@linkRowClass">
+                                <partial name="_MyVisitRow" model="visit" />
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="@rowClass">
+                                <partial name="_MyVisitRow" model="visit" />
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+        <section class="@cardClass" aria-labelledby="my-week-heading" data-testid="my-week">
+            <h2 id="my-week-heading" class="@headingClass">@T["Staff.MyDay.Week"]</h2>
+            <ul class="list-card">
+                @foreach (var day in Model.Week)
+                {
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 p-3 @(day.IsShownDay ? "bg-brand-soft" : null)" data-testid="my-week-day" aria-current="@(day.IsShownDay ? "date" : null)">
+                        <time datetime="@day.Date.ToIso()" class="font-medium">@MyDayText.WeekDay(day.Date, culture)</time>
+                        <span class="flex flex-col items-end gap-0.5 text-sm">
+                            <span class="tabular-nums text-stone-700" data-testid="my-week-hours">@MyDayText.Hours(T, day)</span>
+                            @if (day.Off is { } off)
+                            {
+                                <span class="font-medium text-amber-800" data-testid="my-week-off">@MyDayText.Off(T, off)</span>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="@cardClass" aria-labelledby="my-time-off-heading" data-testid="my-time-off">
+            <h2 id="my-time-off-heading" class="@headingClass">@T["Staff.MyDay.TimeOff"]</h2>
+            @if (Model.TimeOff.Count == 0)
+            {
+                <p class="text-sm text-stone-600" data-testid="my-time-off-none">@T["Staff.MyDay.TimeOff.None"]</p>
+            }
+            else
+            {
+                <ul class="list-card">
+                    @foreach (var off in Model.TimeOff)
+                    {
+                        <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 p-3" data-testid="my-time-off-entry">
+                            <span class="font-medium">@MyDayText.Dates(off, culture)</span>
+                            <span class="text-sm tabular-nums text-stone-700">@MyDayText.Span(T, off)</span>
+                        </li>
+                    }
+                </ul>
+                @if (Model.MoreTimeOff > 0)
+                {
+                    <p class="text-sm text-stone-600">@T.Format("Staff.MyDay.TimeOff.More", Model.MoreTimeOff)</p>
+                }
+            }
+            <p class="text-sm text-stone-600">@T["Staff.MyDay.AskOwner"]</p>
+        </section>
+    </div>
+</section>

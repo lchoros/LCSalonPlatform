@@ -41,6 +41,14 @@ the demo salon, whose answer allows three) and rebuild, or start the app with `-
 the salon as before: the button shows only when the salon's own answer allows several services. A Release build reads
 only `appsettings.json`.
 
+## The salon's colour
+
+The app wears the colour the salon's owner gave its buttons on the web (Settings › Button colour, ADR 0105), as the
+salon's `/book` pages do (ADR 0122). It comes in the service list's answer (`SalonInfo.ButtonColour`) and is
+remembered on the phone (MAUI `Preferences`, the colour's name only), so the next start wears it from the first screen.
+A first start wears the purple until the salon answers. The demo salon answers `purple`. The app icon, the splash
+screen and Android's own text cursor are set when the app is built and stay purple.
+
 ## Demo mode (no server)
 
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
@@ -110,7 +118,8 @@ It opens a 390 x 844 phone page, books through the same screen models the pages 
 PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
 `shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
 draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
-pictures "Add another service" and saves into a `several-services` folder inside the one named. The kept set, and
+pictures "Add another service" and saves into a `several-services` folder inside the one named. `--colour sage` (or
+`lavender`, `blue`, `rose`, `charcoal`) has the demo salon answer with that button colour (ADR 0122). The kept set, and
 what each picture shows, is in `docs/mobile/screens/`.
 
 ### Pictures against your local web host (`--live`)

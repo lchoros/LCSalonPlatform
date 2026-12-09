@@ -91,4 +91,24 @@ everyday actions one tap away. Phone first.
 - Auto-refresh, a "now" line, tomorrow at a glance, takings against the same weekday last week (the report has the
   comparison), staff photos (ADR 0080) and a per-person view for the Staff role ("my day").
 - The "Salon admin" button on the public pages still leads to the day list, not here: it is outside this order's
-  shell edits and worth one line when the owner agrees.
+  shell edits and worth one line when the owner agrees. (Done: see the follow-up below.)
+
+## Follow-up 2026-12-09: no dead ends for the team
+
+The day list needs `Clients.View`, so a Staff login that pressed "Salon admin" or followed the guide landed on "Access
+denied". Links and words only; no permission, role or sign-in rule changed.
+
+- **The back link.** "Salon admin" on the pages outside the back office (the client's pages while signed in, the
+  password page) leads to `/admin`, which every role opens.
+- **The denied page.** A signed-in member of the team (anybody with `Bookings.Manage`, the dashboard's own gate) reads
+  "This page is not part of your login. Ask the salon's owner if you need it." with "Back to the dashboard" as the
+  page's main button. Somebody not signed in keeps the old words and "Back to services".
+- **The guide per role.** Each section keeps its steps for everybody, but offers "Open this page" only when the login
+  holds every permission the page requires; elsewhere a quiet note says the owner or a manager looks after it. A Staff
+  login sees the button for the booking page only; a Receptionist also for the day list and a booking for a client;
+  an owner or manager for all five. The guide cannot reference the pages' controllers (a slice never references
+  another), so it lists their permissions itself; an architecture test (`GuidePermissionsTests`) reads the
+  `[RequirePermission]` attributes behind each section's address and fails when the two disagree.
+- **A crawl holds it.** An integration test signs in as Staff and as Receptionist and follows every back-office link
+  shown on the dashboard, the guide, the password page and the public home page (the sidebar, the bottom bar and the
+  back link among them); each must open for that login, never end on the refusal.

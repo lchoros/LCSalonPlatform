@@ -18,6 +18,8 @@ internal sealed class StaffMemberConfiguration : IEntityTypeConfiguration<StaffM
         builder.Property(s => s.Title).HasMaxLength(StaffMember.TitleMaxLength);
         builder.Property(s => s.Bio).HasMaxLength(StaffMember.BioMaxLength);
         // UserId is deliberately a plain column (ADR 0010): a person may exist without a login and a login may go without touching the rota.
+        // One login belongs to at most one person of the salon (ADR 0125); a person holds at most one by having one column.
+        builder.HasIndex(s => new { s.TenantId, s.UserId }).IsUnique().HasFilter("user_id IS NOT NULL");
         builder.HasIndex(s => new { s.TenantId, s.SortOrder });
         // A calendar address is looked up by its secret alone (ADR 0038); two people never share one.
         builder.Property(s => s.CalendarFeedToken).HasMaxLength(64);
