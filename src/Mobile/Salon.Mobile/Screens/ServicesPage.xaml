@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Step 1, the service list (ADR 0094, "The service list, the same evening"), bound to the Core's ServicesScreen: a
-     title, a search box, the filter chips in one line, then rows with the name at the left, the price and the length at
-     the right, and a small Book tag. The whole row is pressed, as on the web (ADR 0115): a single service books, a
-     service with options opens them under its row. What the salon wrote shows as two grey lines with "More"; a tap on
-     them opens all of it in a sheet (the page's own state). The same page serves "Add another service" (IsAdding). -->
+     title, a search box, the filter chips (a second line of subcategories under a category that has them, ADR 0119),
+     then rows with the picture or the letter, the name, the price and the length at the right, and a small Book tag.
+     The whole row is pressed, as on the web (ADR 0115): a single service books, a service with options opens them
+     under its row. What the salon wrote shows as two grey lines with "More"; a tap on them opens all of it in a sheet
+     (the page's own state), with the picture larger. The same page serves "Add another service" (IsAdding). -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.ServicesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -14,6 +15,61 @@
     xmlns:l="clr-namespace:Salon.Mobile.Localization"
     x:DataType="cs:ServicesScreen"
     Title="{Binding Title}">
+
+    <ContentPage.Resources>
+        <!-- A filter chip of either row: its name and its count in a small grey badge, the web's .tile-count. -->
+        <DataTemplate x:Key="ChipTemplate" x:DataType="cs:FilterChip">
+            <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Description}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Screen.SelectChipCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
+                        CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsSecondRow}" Value="True">
+                        <Setter Property="Padding" Value="12,0" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsPale}" Value="True">
+                        <Setter Property="Stroke" Value="{StaticResource PaleLine}" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource BrandSoft}" />
+                        <Setter Property="Stroke" Value="{StaticResource Brand}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <HorizontalStackLayout Spacing="6">
+                    <Label Text="{Binding Label}" FontSize="14" TextColor="{StaticResource InkSoft}" VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsSecondRow}" Value="True">
+                                <Setter Property="FontSize" Value="13" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsPale}" Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource PaleInk}" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource BrandDeep}" />
+                                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                    <Border Padding="6,1" MinimumWidthRequest="20" VerticalOptions="Center" StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource CountFill}">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Label Text="{Binding Count}" FontSize="12" FontFamily="{StaticResource FontMedium}" TextColor="{StaticResource CountInk}" HorizontalTextAlignment="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="TextColor" Value="{StaticResource Brand}" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </Border>
+                </HorizontalStackLayout>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
 
     <Grid>
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
@@ -61,36 +117,17 @@
                 </Grid>
             </Border>
 
-            <!-- All, Popular, the categories: one line that slides. -->
-            <ScrollView Grid.Row="3" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" SemanticProperties.Description="{l:AppWord Categories}">
-                <HorizontalStackLayout Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Chips}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="cs:FilterChip">
-                            <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Label}">
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer
-                                        Command="{Binding Screen.SelectChipCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
-                                        CommandParameter="{Binding .}" />
-                                </Border.GestureRecognizers>
-                                <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="{StaticResource BrandSoft}" />
-                                        <Setter Property="Stroke" Value="{StaticResource Brand}" />
-                                    </DataTrigger>
-                                </Border.Triggers>
-                                <Label Text="{Binding Label}" FontSize="14" TextColor="{StaticResource InkSoft}" VerticalOptions="Center">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="TextColor" Value="{StaticResource BrandDeep}" />
-                                            <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </HorizontalStackLayout>
-            </ScrollView>
+            <!-- All, Popular, the top-level categories: one line that slides. Under a category with subcategories, a
+                 second line: "All Hair", then each subcategory (ADR 0101, 0119). Every chip says how many rows it holds
+                 under the search; one with none stays, pale (ADR 0114). -->
+            <VerticalStackLayout Grid.Row="3" Spacing="8">
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" SemanticProperties.Description="{l:AppWord Categories}">
+                    <HorizontalStackLayout Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Chips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
+                </ScrollView>
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" SemanticProperties.Description="{Binding SubchipsDescription}" IsVisible="{Binding HasSubchips}">
+                    <HorizontalStackLayout Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Subchips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
+                </ScrollView>
+            </VerticalStackLayout>
 
             <ScrollView Grid.Row="4">
                 <VerticalStackLayout Padding="0,0,0,24">
@@ -99,19 +136,34 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="cs:ServiceRow">
                                 <VerticalStackLayout>
-                                    <!-- The row: pressed as a whole. -->
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="16,12" MinimumHeightRequest="64" SemanticProperties.Description="{Binding Name}">
+                                    <!-- A subcategory's name over its first row, when a category is chosen whole (ADR 0114). -->
+                                    <Label Padding="16,20,16,8" Text="{Binding Heading}" Style="{StaticResource SubgroupHeading}" IsVisible="{Binding Heading, Converter={StaticResource HasValue}}" />
+
+                                    <!-- The row: pressed as a whole. The picture or the letter, the name (a group's count of options
+                                         under it), the price and the length, Book. -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Padding="16,12" MinimumHeightRequest="64" SemanticProperties.Description="{Binding Name}">
                                         <Grid.GestureRecognizers>
                                             <TapGestureRecognizer
                                                 Command="{Binding Screen.TapRowCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
                                                 CommandParameter="{Binding .}" />
                                         </Grid.GestureRecognizers>
-                                        <Label Text="{Binding Name}" Style="{StaticResource RowName}" VerticalOptions="Center" />
+                                        <!-- The web's .service-dot: a 32 px circle. The letter is always there; the picture, loaded in
+                                             the background, covers it when it comes, and a picture that fails leaves the letter. -->
+                                        <Border Style="{StaticResource ServiceDot}" AutomationProperties.IsInAccessibleTree="False">
+                                            <Grid>
+                                                <Label Text="{Binding Letter}" Style="{StaticResource ServiceDotLetter}" />
+                                                <Image Source="{Binding PhotoUrl, Converter={StaticResource Picture}}" Aspect="AspectFill" WidthRequest="32" HeightRequest="32" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" />
+                                            </Grid>
+                                        </Border>
                                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                            <Label Text="{Binding Name}" Style="{StaticResource RowName}" />
+                                            <Label Text="{Binding OptionsSummary}" Style="{StaticResource Small}" IsVisible="{Binding OptionsSummary, Converter={StaticResource HasValue}}" />
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
                                             <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
                                             <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
                                         </VerticalStackLayout>
-                                        <Border Grid.Column="2" Style="{StaticResource BookTag}" IsVisible="{Binding IsGroup, Converter={StaticResource Not}}">
+                                        <Border Grid.Column="3" Style="{StaticResource BookTag}" IsVisible="{Binding IsGroup, Converter={StaticResource Not}}">
                                             <Label Style="{StaticResource BookTagText}" Text="{l:Word Services.Book}">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
@@ -121,7 +173,7 @@
                                             </Label>
                                         </Border>
                                         <p:IconButton
-                                            Grid.Column="2"
+                                            Grid.Column="3"
                                             WidthRequest="56"
                                             InputTransparent="True"
                                             DiscSize="32"
@@ -140,7 +192,7 @@
                                     </Grid>
 
                                     <!-- Two grey lines of what the salon wrote, and "More": a tap opens all of it. -->
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="16,0,16,12" MinimumHeightRequest="32" IsVisible="{Binding Description, Converter={StaticResource HasValue}}" SemanticProperties.Description="{l:AppWord ReadMore}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="60,0,16,12" MinimumHeightRequest="32" IsVisible="{Binding Description, Converter={StaticResource HasValue}}" SemanticProperties.Description="{l:AppWord ReadMore}">
                                         <Grid.GestureRecognizers>
                                             <TapGestureRecognizer Tapped="OnReadMore" />
                                         </Grid.GestureRecognizers>
@@ -148,20 +200,11 @@
                                         <Label Grid.Column="1" Style="{StaticResource LinkLabel}" FontSize="13" Text="{l:AppWord ReadMore}" VerticalOptions="End" />
                                     </Grid>
 
-                                    <!-- "Options: Short, Long" under a closed group's row. -->
-                                    <Label Padding="16,0,16,12" Text="{Binding OptionsSummary}" Style="{StaticResource Small}" IsVisible="{Binding OptionsSummary, Converter={StaticResource HasValue}}">
-                                        <Label.Triggers>
-                                            <DataTrigger TargetType="Label" Binding="{Binding IsExpanded}" Value="True">
-                                                <Setter Property="IsVisible" Value="False" />
-                                            </DataTrigger>
-                                        </Label.Triggers>
-                                    </Label>
-
                                     <!-- The options of one service, under its row: each pressed as a whole. -->
                                     <VerticalStackLayout BackgroundColor="{StaticResource BrandMist}" IsVisible="{Binding IsExpanded}" BindableLayout.ItemsSource="{Binding Options}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="cs:ServiceOption">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="32,10,16,10" MinimumHeightRequest="56" SemanticProperties.Description="{Binding Name}">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="60,10,16,10" MinimumHeightRequest="56" SemanticProperties.Description="{Binding Name}">
                                                     <Grid.GestureRecognizers>
                                                         <TapGestureRecognizer
                                                             Command="{Binding Screen.ChooseServiceCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
@@ -241,6 +284,10 @@
             </Grid>
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="16,8,16,24" Spacing="8">
+                    <!-- The picture larger, a rounded square, as the web's sheet has it (ADR 0100); nothing without one. -->
+                    <Border WidthRequest="240" HeightRequest="240" HorizontalOptions="Start" StrokeThickness="0" StrokeShape="RoundRectangle 16" BackgroundColor="{StaticResource BrandSoft}" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" AutomationProperties.IsInAccessibleTree="False">
+                        <Image Source="{Binding PhotoUrl, Converter={StaticResource Picture}}" Aspect="AspectFill" WidthRequest="240" HeightRequest="240" />
+                    </Border>
                     <Label Text="{Binding Name}" Style="{StaticResource Title}" />
                     <Label Style="{StaticResource Muted}">
                         <Label.FormattedText>

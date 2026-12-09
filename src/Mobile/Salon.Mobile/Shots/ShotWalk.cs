@@ -62,7 +62,17 @@ internal sealed partial class ShotWalk(Window window, string folder)
         await UntilAsync("the service list", () => services.Rows.Count > 0 && !services.IsBusy);
         await ShootAsync("services");
 
-        services.SearchText = "colour";
+        // The categories as the web's tiles (ADR 0119): Hair with its second row and its subcategories under headings,
+        // then one subcategory.
+        services.SelectChip(services.Chips.First(c => c.Category is not null));
+        await UntilAsync("the second row", () => services.HasSubchips);
+        await ShootAsync("services-category");
+        services.SelectChip(services.Subchips[1]);
+        await ShootAsync("services-subcategory");
+        services.ClearFilters();
+
+        // "blow": the counts follow the search, and Nails, with nothing, stays pale (ADR 0114).
+        services.SearchText = "blow";
         await ShootAsync("services-search");
         services.SearchText = "henna";
         await UntilAsync("no match", () => services.HasNoMatch);
@@ -75,8 +85,10 @@ internal sealed partial class ShotWalk(Window window, string folder)
         await services.TapRowAsync(colour);
 
         var cut = services.Rows.First(r => r.OnlyOption?.ServiceId == DemoBookingApi.Cut.Id);
+        // The description of a service with a picture: the sheet shows the picture larger, as the web's does.
+        var manicure = services.Rows.First(r => r.OnlyOption?.ServiceId == DemoBookingApi.Manicure.Id);
         var servicesPage = (ServicesPage)Shell.Current!.CurrentPage;
-        await servicesPage.ShowDescriptionAsync(cut);
+        await servicesPage.ShowDescriptionAsync(manicure);
         await ShootAsync("services-description");
         await servicesPage.HideDescriptionAsync();
 
