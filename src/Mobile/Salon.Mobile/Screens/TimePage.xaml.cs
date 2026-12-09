@@ -1,8 +1,6 @@
 using System.ComponentModel;
 using Salon.Mobile.Core.Localization;
-using Salon.Mobile.Core.Look;
 using Salon.Mobile.Core.Screens.Time;
-using Salon.Mobile.Look;
 using Salon.Mobile.Screens.Parts;
 
 namespace Salon.Mobile.Screens;
@@ -13,16 +11,9 @@ public partial class TimePage : ContentPage
     {
         Screen = screen;
         BindingContext = screen;
-        Resources[DayTileWidth] = WholeDays.Tile;
         InitializeComponent();
         LeaveButton.Command = new Command(async () => await AskToLeaveAsync());
-        DayRow.SizeChanged += (_, _) => FitDays();
     }
-
-    /// <summary>The resource each day tile takes its width from (ADR 0129).</summary>
-    private const string DayTileWidth = nameof(DayTileWidth);
-
-    private int _daysShown = 1;
 
     /// <summary>The screen, for bindings inside item templates (RelativeSource to this page).</summary>
     public TimeScreen Screen { get; }
@@ -88,7 +79,7 @@ public partial class TimePage : ContentPage
             // Each answer is a new list, which starts at its beginning: bring the chosen day and time back into
             // sight (the web's booking-slots.js does the same after a tap).
             case nameof(TimeScreen.Days):
-                Dispatcher.Dispatch(ShowChosenDay);
+                Dispatcher.Dispatch(async () => await BringIntoSight(DayStrip, DayRow, c => c is DayModel { IsSelected: true }, ScrollToPosition.Center));
                 break;
             case nameof(TimeScreen.Times):
                 Dispatcher.Dispatch(async () => await BringIntoSight(TimeStrip, TimeRow, c => c is TimeSlotModel { IsChosen: true }, ScrollToPosition.Center));
@@ -103,41 +94,6 @@ public partial class TimePage : ContentPage
 
                 break;
         }
-    }
-
-    /// <summary>
-    /// A whole number of days across the row's width (ADR 0129): the row is the screen's width less its margins, so the
-    /// fit is taken from the row's own width plus them (each tile carries half a gap at each side). Then the chosen day is put back in sight on a whole-day edge.
-    /// </summary>
-    private void FitDays()
-    {
-        if (DayRow.Width <= 0)
-        {
-            return;
-        }
-
-        var (count, tile) = WholeDays.Fit(DayRow.Width + (2 * WholeDays.RowMargin), WholeDays.MinimumTile(TextScale.Current));
-        if (count == _daysShown && Resources[DayTileWidth] is double shown && Math.Abs(shown - tile) < 0.01)
-        {
-            return;
-        }
-
-        _daysShown = count;
-        Resources[DayTileWidth] = tile;
-        Dispatcher.Dispatch(ShowChosenDay);
-    }
-
-    /// <summary>The chosen day whole and as near the middle as the ends allow, its first day at the row's left edge.</summary>
-    private void ShowChosenDay()
-    {
-        var days = Screen.Days;
-        if (days.Count == 0)
-        {
-            return;
-        }
-
-        var chosen = days.ToList().FindIndex(d => d.IsSelected);
-        DayRow.ScrollTo(WholeDays.FirstShown(chosen, days.Count, _daysShown), position: ScrollToPosition.Start, animate: false);
     }
 
     private static async Task BringIntoSight(ScrollView scroller, Layout row, Func<object?, bool> wanted, ScrollToPosition position)
