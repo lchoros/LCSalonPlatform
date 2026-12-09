@@ -188,6 +188,9 @@ public sealed class TimeScreen : ObservableObject, IDisposable
         private set => SetProperty(ref _highlightedCard, value);
     }
 
+    /// <summary>"Step 2 of 3" beside the total, as on the web's phone page; also where the staff step was skipped (<see cref="BookingSteps"/>).</summary>
+    public string StepText => BookingSteps.Text(Text, BookingSteps.Time);
+
     /// <summary>"£61.00", or "from £61.00".</summary>
     public string TotalText
     {
@@ -278,6 +281,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
     /// <summary>Call when the screen appears: shows a message left for it and asks for the visit as chosen.</summary>
     public async Task LoadAsync()
     {
+        OnPropertyChanged(nameof(StepText));
         StaffSheet = null;
         ClearHighlight();
         Message = _session.TakeNotice();
@@ -550,7 +554,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
         TotalText = DisplayFormats.Price(Text, answer.Total, answer.Currency, answer.TotalIsFrom);
         TotalDurationText = DisplayFormats.Minutes(Text, answer.TotalMinutes);
         CanContinue = answer.CanContinue;
-        CanAddService = answer.CanAddService;
+        CanAddService = answer.CanAddService && _session.CanHoldAnotherService;
         ShowAddService = _session.CanHoldAnotherService;
 
         if (_staffSheet is not null)
@@ -621,11 +625,13 @@ public sealed class TimeScreen : ObservableObject, IDisposable
     {
         var currency = _answer?.Currency ?? _session.Currency;
         string staffText;
+        var isPerson = false;
         Uri? photo = null;
         if (part.StaffId is { } staffId)
         {
             var person = part.Staff.FirstOrDefault(s => s.Id == staffId) ?? _staffSeen.GetValueOrDefault(staffId);
             staffText = person?.Name ?? Text[TextKeys.TimeNoPreference];
+            isPerson = person is not null;
             photo = _session.ResolveUrl(person?.PhotoUrl);
         }
         else if (part.NeedsStaffChoice)
@@ -651,6 +657,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
             DisplayFormats.Minutes(Text, part.DurationMinutes),
             time,
             staffText,
+            isPerson,
             photo,
             part.NeedsStaffChoice,
             part.Staff.Count > 0,

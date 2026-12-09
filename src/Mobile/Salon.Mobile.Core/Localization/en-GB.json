@@ -9,6 +9,7 @@
   "Common.TimeRange": "{0} – {1}",
   "Common.DateAndTime": "{0}, {1}",
   "Common.SlotGone": "Sorry, that time has just gone. Please pick another.",
+  "Common.Step": "Step {0} of {1}",
 
   "Services.Title": "Choose a service",
   "Services.AddTitle": "Add another service",
@@ -63,6 +64,7 @@
 
   "Details.Title": "Your details",
   "Details.Summary": "Your booking",
+  "Details.Staff": "With",
   "Details.FirstName": "First name",
   "Details.LastName": "Last name",
   "Details.Phone": "Mobile number",

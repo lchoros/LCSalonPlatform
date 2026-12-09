@@ -104,7 +104,7 @@ public class DemoBookingTests
         public DemoApp()
         {
             var api = new DemoBookingApi(new FixedClock(Now));
-            var session = new BookingSession(new() { BaseAddress = new Uri("https://demo.salon.test/") });
+            var session = new BookingSession(new() { BaseAddress = new Uri("https://demo.salon.test/"), SeveralServices = true });
             var text = new AppText();
             Services = new ServicesScreen(api, Navigator, session, text);
             Staff = new StaffScreen(api, Navigator, session, text);

@@ -49,7 +49,9 @@ public class ServicesScreenTests
         gel.PriceText.ShouldBe("from £25.00");
         gel.DurationText.ShouldBe("30–60 min");
         gel.OptionsSummary.ShouldBe("Options: Short, Long");
-        gel.Description.ShouldBe("Long-lasting colour.");
+        // No description on a group's row, as on the web (ADR 0118); each option keeps its own.
+        gel.Description.ShouldBeNull();
+        gel.Options.Select(o => o.Description).ShouldBe([null, "Long-lasting colour."]);
         gel.IsExpanded.ShouldBeFalse();
     }
 

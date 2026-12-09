@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- The staff step after the service (ADR 0104, amended 2026-12-08), bound to the Core's StaffScreen: "Who would you
      like?", the service by its name alone, then the people as faces side by side, three across: "Anyone available"
-     first with a people icon, then each person who offers the service with their photo or their initial in a brand
-     ring, the name underneath, as in the time page's own sheet. No price and no length here; they are said on the time
-     page. A tap on a face answers and goes on to the time. The way back is to the list the service was picked from.
-     Where there is nothing to ask the screen moves on by itself and the page is never seen. -->
+     first with a people icon, then each person who offers the service with their photo or their initials in a brand
+     ring, the name underneath, as in the time page's own sheet (the same Face style, ADR 0115). No price and no length
+     here; they are said on the time page. A tap on a face answers and goes on to the time. The way back is to the list
+     the service was picked from. Where there is nothing to ask the screen moves on by itself and the page is never
+     seen. -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.StaffPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -17,14 +18,18 @@
     Title="{Binding Title}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
-            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
+        <Grid RowDefinitions="Auto,*">
+            <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord BackToList}" Command="{Binding BackCommand}" />
-                <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+                <!-- "Step 1 of 3" in a few small words over the title, as on the web's phone page (ADR 0118). -->
+                <VerticalStackLayout Grid.Column="1" Margin="4,0,0,0" Spacing="0" VerticalOptions="Center">
+                    <Label Text="{Binding StepText}" Style="{StaticResource Small}" />
+                    <Label Text="{Binding Title}" Style="{StaticResource Title}" />
+                </VerticalStackLayout>
             </Grid>
 
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Padding="0,12,0,32" Spacing="16">
+                <VerticalStackLayout Padding="0,8,0,32" Spacing="16">
 
                     <!-- The service this answer is for, by its name alone. -->
                     <Label Margin="16,0" Text="{Binding ServiceName}" Style="{StaticResource Strong}" IsVisible="{Binding ServiceName, Converter={StaticResource HasValue}}" />
@@ -33,27 +38,20 @@
                     <FlexLayout Padding="8,0" Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Start" BindableLayout.ItemsSource="{Binding Choices}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="cs:StaffChoice">
-                                <VerticalStackLayout FlexLayout.Basis="33.33%" Padding="4,8" Spacing="8" SemanticProperties.Description="{Binding Name}">
+                                <VerticalStackLayout FlexLayout.Basis="33.33%" Padding="4,8,4,12" Spacing="8" SemanticProperties.Description="{Binding Name}">
                                     <VerticalStackLayout.GestureRecognizers>
                                         <TapGestureRecognizer
                                             Command="{Binding Screen.ChooseCommand, Source={RelativeSource AncestorType={x:Type s:StaffPage}}, x:DataType=s:StaffPage}"
                                             CommandParameter="{Binding .}" />
                                     </VerticalStackLayout.GestureRecognizers>
-                                    <Border
-                                        WidthRequest="76"
-                                        HeightRequest="76"
-                                        HorizontalOptions="Center"
-                                        StrokeShape="Ellipse"
-                                        StrokeThickness="2"
-                                        Stroke="{StaticResource Brand}"
-                                        BackgroundColor="{StaticResource White}">
+                                    <Border Style="{StaticResource Face}">
                                         <Grid>
                                             <Label Text="{Binding Name, Converter={StaticResource Initials}}" Style="{StaticResource Strong}" FontSize="22" TextColor="{StaticResource Brand}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding IsAnyone, Converter={StaticResource Not}}" />
-                                            <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.4" IsVisible="{Binding IsAnyone}" />
+                                            <Path Data="{StaticResource IconPeople}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" Aspect="None" WidthRequest="24" HeightRequest="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="1.3" IsVisible="{Binding IsAnyone}" />
                                             <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding PhotoUrl, Converter={StaticResource HasValue}}" />
                                         </Grid>
                                     </Border>
-                                    <Label Text="{Binding Name}" FontSize="14" TextColor="{StaticResource InkSoft}" HorizontalTextAlignment="Center" MaxLines="2" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding Name}" Style="{StaticResource FaceName}" />
                                 </VerticalStackLayout>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
@@ -62,12 +60,19 @@
             </ScrollView>
         </Grid>
 
-        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{l:AppWord Loading}" />
+        <!-- The question is on its way. -->
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding IsBusy}">
+            <ActivityIndicator Style="{StaticResource Busy}" IsRunning="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
+            <Label Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Text="{l:AppWord Loading}" />
+        </VerticalStackLayout>
 
         <!-- The question could not be asked: say why, and try again. -->
-        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding HasError}">
+            <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
+                <Path Data="{StaticResource IconOffline}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.3" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+            <Button HorizontalOptions="Fill" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

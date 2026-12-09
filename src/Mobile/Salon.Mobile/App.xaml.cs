@@ -21,6 +21,10 @@ public partial class App : Application
         window.Width = 420;
         window.Height = 860;
 #endif
+#if DEBUG
+        // --shots <folder>: a picture of every screen, then the app ends by itself (Shots/ShotRun.cs, ADR 0115).
+        Shots.ShotRun.Start(window);
+#endif
         return window;
     }
 }

@@ -88,6 +88,9 @@ public sealed class StaffScreen : ObservableObject
         private set => SetProperty(ref _serviceName, value);
     }
 
+    /// <summary>"Step 1 of 3" (<see cref="BookingSteps"/>).</summary>
+    public string StepText => BookingSteps.Text(Text, BookingSteps.Staff);
+
     /// <summary>"Anyone available" first, then each person who offers the service, in the server's order.</summary>
     public IReadOnlyList<StaffChoice> Choices
     {
@@ -109,6 +112,7 @@ public sealed class StaffScreen : ObservableObject
     public async Task LoadAsync()
     {
         var load = ++_load;
+        OnPropertyChanged(nameof(StepText));
         if (_session.Parts.Count == 0)
         {
             Clear();

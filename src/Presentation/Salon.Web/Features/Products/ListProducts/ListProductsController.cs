@@ -60,7 +60,7 @@ public sealed class ListProductsController(IDispatcher dispatcher, ILocalization
         return View(new ListProductsViewModel(
             list,
             new FilterTilesModel(localizer["Products.List.FilterLabel"], tiles),
-            new SearchBoxModel(Path, list.Search, localizer["Products.List.Search"], [(ShowParameter, ProductFilterSegments.Segment(list.Show))], ListAddress(list.Show, null)),
+            new SearchBoxModel(Path, list.Search, localizer["Products.List.Search"], [(ShowParameter, ProductFilterSegments.Segment(list.Show))], ListAddress(list.Show, null)) { Live = true },
             PagerModel.For(list.Products, number => ListAddress(list.Show, list.Search, number)),
             canManage,
             TakeFlash())

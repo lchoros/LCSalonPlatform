@@ -1,0 +1,66 @@
+@model Salon.Web.Components.SalonPhotosFormModel
+@* The addresses belong to the SalonPhotos slice; a shared view may only post to them (ADR 0117). *@
+<section id="@Model.Anchor" class="panel space-y-4 scroll-mt-4" aria-labelledby="salon-photos-title" data-testid="salon-photos">
+    <div class="space-y-1">
+        <h2 id="salon-photos-title" class="text-lg font-semibold">@T["Settings.SalonPhotos.Title"]</h2>
+        <p class="text-sm text-stone-600">@T.Format("Settings.SalonPhotos.Lead", Salon.Web.Components.SalonPhotosFormModel.MaxPhotos)</p>
+    </div>
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="salon-photo-flash" class="notice notice-ok">@flash</p>
+    }
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" data-testid="salon-photo-problem" class="notice notice-error">@problem</p>
+    }
+
+    @if (Model.HasPhotos)
+    {
+        <ol class="space-y-3" data-testid="salon-photo-list">
+            @foreach (var photo in Model.Photos)
+            {
+                <li class="salon-photo-item" data-testid="salon-photo-item">
+                    <div class="flex items-start gap-3">
+                        <img src="@photo.PhotoPath" alt="" width="96" height="72" loading="lazy" class="salon-photo-thumb" data-testid="salon-photo-thumb" />
+                        <p class="min-w-0 flex-1 text-sm break-words" data-testid="salon-photo-description">@photo.Description</p>
+                    </div>
+                    <div class="salon-photo-actions">
+                        <form method="post" action="@photo.MovePath" asp-antiforgery="true" class="flex gap-2">
+                            <button type="submit" name="direction" value="Up" disabled="@(!photo.CanMoveUp)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveUp"]<span class="sr-only">– @photo.Description</span></button>
+                            <button type="submit" name="direction" value="Down" disabled="@(!photo.CanMoveDown)" class="btn btn-compact btn-secondary">@T["Settings.SalonPhotos.MoveDown"]<span class="sr-only">– @photo.Description</span></button>
+                        </form>
+                        <form method="post" action="@photo.RemovePath" asp-antiforgery="true">
+                            <button type="submit" class="btn btn-compact btn-danger">@T["Settings.SalonPhotos.Remove"]<span class="sr-only">– @photo.Description</span></button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <p class="text-sm text-stone-600" data-testid="salon-photos-none">@T["Settings.SalonPhotos.None"]</p>
+    }
+
+    @if (Model.CanAdd)
+    {
+        <form method="post" action="@Model.AddPath" enctype="multipart/form-data" asp-antiforgery="true" class="space-y-3 border-t border-stone-200 pt-4" data-testid="salon-photo-form">
+            <div class="space-y-1">
+                <label for="salon-photo-file" class="field-label">@T["Settings.SalonPhotos.File"]</label>
+                <input id="salon-photo-file" name="photo" type="file" accept="@Model.Accept" required aria-describedby="salon-photo-file-hint" class="photo-file" data-testid="salon-photo-file" />
+                <p id="salon-photo-file-hint" class="text-sm text-stone-500">@T.Format("Settings.SalonPhotos.FileHint", Salon.Web.Components.SalonPhotosFormModel.MaxKilobytes)</p>
+            </div>
+            <div class="space-y-1">
+                <label for="salon-photo-description" class="field-label">@T["Settings.SalonPhotos.Description"]</label>
+                <input id="salon-photo-description" name="description" type="text" required maxlength="@Salon.Web.Components.SalonPhotosFormModel.DescriptionMaxLength" autocomplete="off"
+                       aria-describedby="salon-photo-description-hint" class="field field-compact" data-testid="salon-photo-description-input" />
+                <p id="salon-photo-description-hint" class="text-sm text-stone-500">@T.Format("Settings.SalonPhotos.DescriptionHint", Salon.Web.Components.SalonPhotosFormModel.DescriptionMaxLength)</p>
+            </div>
+            <button type="submit" class="btn btn-compact btn-secondary w-full sm:w-auto" data-testid="salon-photo-add">@T["Settings.SalonPhotos.Add"]</button>
+        </form>
+    }
+    else
+    {
+        <p class="notice border-stone-200 bg-stone-50 text-stone-700" data-testid="salon-photos-full">@T.Format("Settings.SalonPhotos.Full", Salon.Web.Components.SalonPhotosFormModel.MaxPhotos)</p>
+    }
+</section>

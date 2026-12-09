@@ -55,7 +55,8 @@ public sealed class BookingSession
 
     public Guid? AppointmentId { get; set; }
 
-    public bool CanHoldAnotherService => Salon is { SeveralServices: true } salon && _parts.Count < salon.MaxServices;
+    /// <summary>Room for one more service: the app is built to allow several (<see cref="SalonAppOptions.SeveralServices"/>), the salon allows several, and the visit is not full.</summary>
+    public bool CanHoldAnotherService => _options.SeveralServices && Salon is { SeveralServices: true } salon && _parts.Count < salon.MaxServices;
 
     public void SetServices(ServiceList list)
     {
