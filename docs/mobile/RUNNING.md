@@ -44,7 +44,11 @@ only `appsettings.json`.
 ## Demo mode (no server)
 
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
-four people, six services, Sundays closed. Things to try:
+four people, seven services, Sundays closed. Things to try:
+
+- **The chips**: Hair holds the colour options itself and two subcategories, Women and Men (ADR 0119); choosing Hair
+  adds the second row and lists Women and Men under headings. Every chip counts what it holds under the search.
+- **Pictures**: the gel manicure and the brows have one (a plain colour fade drawn in code); the rest show a letter.
 
 - **Ladies' cut and blow-dry** or **Gel manicure**: the staff step asks who with, as faces; Chloe charges more, which
   the time screen says once she is chosen (the staff step names no price, ADR 0104 amended).
@@ -102,7 +106,7 @@ src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobi
 src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-large --large-text
 ```
 
-It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 22
+It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 24
 PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
 `shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
 draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
@@ -119,8 +123,8 @@ Debug build made after the file was written, then:
 src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-live --live --sms-log host.log
 ```
 
-It pictures what the real answers hold, as far as they go: the list, its end, up to four category chips, the first
-group opened, a description if any service has one, the staff step where the first single service has one (it
+It pictures what the real answers hold, as far as they go: the list, its end, up to four category chips (and, for the
+first with subcategories, its first subcategory alone), the first group opened, a description if any service has one, the staff step where the first single service has one (it
 chooses the first person), the time page, a day with no times if the window has one, a time, the details (with a
 made-up client: Jane Smith, a random Ofcom drama number 07700 900xxx, jane.smith@example.com), the code, and done.
 The texted code is read from Mailpit's API (`http://localhost:8025`) or, failing that, from the host's log named by
@@ -157,5 +161,5 @@ through the demo salon. They need no MAUI workload (the project is in Salon.slnx
 
 ## Known limits
 
-- Staff photos and the "Manage this booking" link are addresses on the salon's host; against a local host they point
+- Staff and service photos and the "Manage this booking" link are addresses on the salon's host; against a local host they point
   at `studio-20.localhost`, which the Android emulator's image loader and browser cannot reach.

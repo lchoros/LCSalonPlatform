@@ -29,6 +29,28 @@ public class BookingApiClientTests
         result.Value.Salon.MaxServices.ShouldBe(4);
         result.Value.Services.ShouldHaveSingleItem().IsPopular.ShouldBeTrue();
         result.Value.Services[0].Price.ShouldBe(45m);
+        // A server from before ADR 0119 sends none of the newer fields: they read as nothing.
+        (result.Value.Services[0].ParentCategoryName, result.Value.Services[0].PhotoUrl, result.Value.Services[0].HighestPrice).ShouldBe((null, null, null));
+    }
+
+    [Fact]
+    public async Task Services_read_the_parent_category_the_picture_and_the_dearest_price()
+    {
+        var stub = new StubHandler(HttpStatusCode.OK, """
+            {"salon":{"name":"Studio","culture":"en-GB","currency":"GBP","timeZoneId":"Europe/London","severalServices":false,"maxServices":1},
+             "services":[{"id":"0190a000-0000-7000-8000-000000000001","name":"Girl's cut","description":null,"durationMinutes":30,"price":15.00,
+                          "priceIsFrom":true,"categoryName":"Kids","variantGroup":null,"variantLabel":null,"isPopular":false,
+                          "parentCategoryName":"Hair","photoUrl":"https://studio.example.com/service-photo/1?v=2","highestPrice":18.00,
+                          "somethingLater":"ignored"}]}
+            """);
+
+        var result = await Client(stub).GetServicesAsync();
+
+        result.IsOk.ShouldBeTrue();
+        var service = result.Value.Services.ShouldHaveSingleItem();
+        (service.CategoryName, service.ParentCategoryName).ShouldBe(("Kids", "Hair"));
+        service.PhotoUrl.ShouldBe("https://studio.example.com/service-photo/1?v=2");
+        service.HighestPrice.ShouldBe(18m);
     }
 
     [Fact]

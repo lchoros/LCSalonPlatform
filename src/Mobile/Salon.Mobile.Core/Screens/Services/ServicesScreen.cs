@@ -12,9 +12,11 @@ namespace Salon.Mobile.Core.Screens.Services;
 
 /// <summary>
 /// The service list (BOOKING-API step 1): loaded once, then filtered and searched on the phone. Options of one service
-/// share a row that opens. In adding mode (<see cref="BookingSession.IsAdding"/>) the services already in the visit
-/// are not offered and a choice extends the visit; otherwise a choice starts a new one. Either way the staff step
-/// follows (ADR 0104), which goes on to the time screen.
+/// share a row that opens. The chips are the web's tiles (ADR 0101, 0114, 0119): the top-level categories, a second
+/// row of subcategories under a chosen category that has them, headings when none of those is chosen, and on every
+/// chip the count of rows it holds under the search. In adding mode (<see cref="BookingSession.IsAdding"/>) the
+/// services already in the visit are not offered and a choice extends the visit; otherwise a choice starts a new one.
+/// Either way the staff step follows (ADR 0104), which goes on to the time screen.
 /// </summary>
 public sealed class ServicesScreen : ObservableObject
 {
@@ -28,8 +30,10 @@ public sealed class ServicesScreen : ObservableObject
     private string? _message;
     private string _searchText = string.Empty;
     private string _selectedChipKey = FilterChip.AllKey;
+    private string? _selectedSubcategory;
     private bool _isAdding;
     private IReadOnlyList<FilterChip> _chips = [];
+    private IReadOnlyList<FilterChip> _subchips = [];
     private IReadOnlyList<ServiceRow> _rows = [];
 
     public ServicesScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text)
@@ -118,12 +122,37 @@ public sealed class ServicesScreen : ObservableObject
         }
     }
 
-    /// <summary>All, then Popular when any service is ticked for it, then each category in the salon's order.</summary>
+    /// <summary>
+    /// All, then Popular when any service is ticked for it, then each top-level category in the salon's order (the
+    /// order in which they first come in the list). From a server that names no parents, every category is top-level.
+    /// </summary>
     public IReadOnlyList<FilterChip> Chips
     {
         get => _chips;
         private set => SetProperty(ref _chips, value);
     }
+
+    /// <summary>
+    /// The second row under a chosen category with subcategories: "All Hair", then each subcategory in the salon's
+    /// order. Empty otherwise.
+    /// </summary>
+    public IReadOnlyList<FilterChip> Subchips
+    {
+        get => _subchips;
+        private set
+        {
+            if (SetProperty(ref _subchips, value))
+            {
+                OnPropertyChanged(nameof(HasSubchips));
+                OnPropertyChanged(nameof(SubchipsDescription));
+            }
+        }
+    }
+
+    public bool HasSubchips => _subchips.Count > 0;
+
+    /// <summary>What a screen reader calls the second row: "Subcategories of Hair".</summary>
+    public string? SubchipsDescription => _subchips.Count > 0 ? Text.Format(TextKeys.ServicesSubcategories, _subchips[0].Category) : null;
 
     public IReadOnlyList<ServiceRow> Rows
     {
@@ -201,15 +230,25 @@ public sealed class ServicesScreen : ObservableObject
         return LoadAsync();
     }
 
+    /// <summary>
+    /// A chip of the first row chooses it and all of it (a second row starts at "All Hair"); a chip of the second row
+    /// narrows the chosen category to a subcategory, or widens it again.
+    /// </summary>
     public void SelectChip(FilterChip chip)
     {
         ArgumentNullException.ThrowIfNull(chip);
-        _selectedChipKey = chip.Key;
-        foreach (var each in _chips)
+        if (chip.IsSecondRow)
         {
-            each.IsSelected = string.Equals(each.Key, chip.Key, StringComparison.Ordinal);
+            _selectedSubcategory = chip.Subcategory;
+            MarkSelected(_subchips, chip.Key);
+            Rebuild();
+            return;
         }
 
+        _selectedChipKey = chip.Key;
+        _selectedSubcategory = null;
+        MarkSelected(_chips, chip.Key);
+        BuildSubchips();
         Rebuild();
     }
 
@@ -280,6 +319,37 @@ public sealed class ServicesScreen : ObservableObject
         return IsAdding ? _session.Services.Where(s => !_session.Contains(s.Id)).ToList() : _session.Services.ToList();
     }
 
+    private static void MarkSelected(IReadOnlyList<FilterChip> chips, string key)
+    {
+        foreach (var each in chips)
+        {
+            each.IsSelected = string.Equals(each.Key, key, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The top-level category a service belongs to: the parent its subcategory names (ADR 0119), else its own
+    /// category; null for none. A server from before ADR 0119 names no parent, so every category is top-level.
+    /// </summary>
+    private static string? TopOf(ServiceItem service)
+    {
+        return !string.IsNullOrWhiteSpace(service.ParentCategoryName) ? service.ParentCategoryName
+            : !string.IsNullOrWhiteSpace(service.CategoryName) ? service.CategoryName
+            : null;
+    }
+
+    /// <summary>The subcategory a service is filed under; null for a service in a top-level category or in none.</summary>
+    private static string? SubcategoryOf(ServiceItem service)
+    {
+        return !string.IsNullOrWhiteSpace(service.ParentCategoryName) && !string.IsNullOrWhiteSpace(service.CategoryName) ? service.CategoryName : null;
+    }
+
+    /// <summary>One row per service, the options of one service sharing theirs: what a chip counts.</summary>
+    private static string RowKeyOf(ServiceItem service)
+    {
+        return string.IsNullOrWhiteSpace(service.VariantGroup) ? service.Id.ToString() : "group:" + service.VariantGroup;
+    }
+
     private void BuildChips()
     {
         var services = _session.Services;
@@ -289,22 +359,57 @@ public sealed class ServicesScreen : ObservableObject
             chips.Add(new FilterChip(FilterChip.PopularKey, Text[TextKeys.ServicesPopular], null, false));
         }
 
-        foreach (var category in services.Select(s => s.CategoryName).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.Ordinal))
+        // The list comes in the salon's order, each category's own services before its subcategories': a category's
+        // place is where it first comes.
+        foreach (var category in services.Select(TopOf).OfType<string>().Distinct(StringComparer.Ordinal))
         {
-            chips.Add(new FilterChip(FilterChip.CategoryPrefix + category, category!, category, false));
+            chips.Add(new FilterChip(FilterChip.CategoryPrefix + category, category, category, false));
         }
 
         if (!chips.Exists(c => string.Equals(c.Key, _selectedChipKey, StringComparison.Ordinal)))
         {
             _selectedChipKey = FilterChip.AllKey;
+            _selectedSubcategory = null;
         }
 
-        foreach (var chip in chips)
-        {
-            chip.IsSelected = string.Equals(chip.Key, _selectedChipKey, StringComparison.Ordinal);
-        }
-
+        MarkSelected(chips, _selectedChipKey);
         Chips = chips;
+        BuildSubchips();
+    }
+
+    /// <summary>The second row for the chosen category, from every service (the search does not change it, only its counts).</summary>
+    private void BuildSubchips()
+    {
+        var category = SelectedChip()?.Category;
+        var subcategories = category is null
+            ? []
+            : _session.Services
+                .Where(s => string.Equals(TopOf(s), category, StringComparison.Ordinal))
+                .Select(SubcategoryOf)
+                .OfType<string>()
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+        if (subcategories.Count == 0)
+        {
+            _selectedSubcategory = null;
+            Subchips = [];
+            return;
+        }
+
+        if (_selectedSubcategory is not null && !subcategories.Contains(_selectedSubcategory, StringComparer.Ordinal))
+        {
+            _selectedSubcategory = null;
+        }
+
+        var chips = new List<FilterChip> { new(FilterChip.AllInPrefix + category, Text.Format(TextKeys.ServicesAllIn, category), category, false, null, true) };
+        chips.AddRange(subcategories.Select(sub => new FilterChip(FilterChip.SubcategoryPrefix + sub, sub, category, false, sub, true)));
+        MarkSelected(chips, chips.First(c => string.Equals(c.Subcategory, _selectedSubcategory, StringComparison.Ordinal)).Key);
+        Subchips = chips;
+    }
+
+    private FilterChip? SelectedChip()
+    {
+        return _chips.FirstOrDefault(c => string.Equals(c.Key, _selectedChipKey, StringComparison.Ordinal));
     }
 
     private void Rebuild()
@@ -315,12 +420,40 @@ public sealed class ServicesScreen : ObservableObject
             return;
         }
 
-        var chip = _chips.FirstOrDefault(c => string.Equals(c.Key, _selectedChipKey, StringComparison.Ordinal));
-        var matching = OfferedServices()
-            .Where(s => PassesChip(s, chip) && MatchesSearch(s, _searchText.Trim()))
-            .ToList();
+        var chip = SelectedChip();
+        var found = OfferedServices().Where(s => MatchesSearch(s, _searchText.Trim())).ToList();
+        Count(found);
 
-        Rows = Group(matching);
+        var matching = found.Where(s => PassesChip(s, chip) && PassesSubcategory(s)).ToList();
+
+        // A category with subcategories, none of them chosen: its own services first, then each subcategory's under
+        // its name (ADR 0114). Every other choice is one run without headings.
+        if (chip?.Category is not null && _subchips.Count > 0 && _selectedSubcategory is null)
+        {
+            var rows = Group([.. matching.Where(s => SubcategoryOf(s) is null)], null);
+            foreach (var sub in _subchips.Select(c => c.Subcategory).OfType<string>())
+            {
+                rows.AddRange(Group([.. matching.Where(s => string.Equals(SubcategoryOf(s), sub, StringComparison.Ordinal))], sub));
+            }
+
+            Rows = rows;
+            return;
+        }
+
+        Rows = Group(matching, null);
+    }
+
+    /// <summary>Every chip of both rows counts the rows it would show among the services found by the search (ADR 0114).</summary>
+    private void Count(List<ServiceItem> found)
+    {
+        foreach (var chip in _chips.Concat(_subchips))
+        {
+            var count = found.Where(s => PassesChip(s, chip) && (chip.Subcategory is null || string.Equals(SubcategoryOf(s), chip.Subcategory, StringComparison.Ordinal)))
+                .Select(RowKeyOf)
+                .Distinct(StringComparer.Ordinal)
+                .Count();
+            chip.SetCount(count, Text.Format(count == 1 ? TextKeys.ServicesChipCountOne : TextKeys.ServicesChipCountMany, count, chip.Label));
+        }
     }
 
     private static bool PassesChip(ServiceItem service, FilterChip? chip)
@@ -335,7 +468,12 @@ public sealed class ServicesScreen : ObservableObject
             return service.IsPopular;
         }
 
-        return string.Equals(service.CategoryName, chip.Category, StringComparison.Ordinal);
+        return string.Equals(TopOf(service), chip.Category, StringComparison.Ordinal);
+    }
+
+    private bool PassesSubcategory(ServiceItem service)
+    {
+        return _selectedSubcategory is null || string.Equals(SubcategoryOf(service), _selectedSubcategory, StringComparison.Ordinal);
     }
 
     private static bool MatchesSearch(ServiceItem service, string search)
@@ -348,7 +486,7 @@ public sealed class ServicesScreen : ObservableObject
         // Case and accents aside: "zel" finds "Żel", "MANI" finds "Manicure". Folded by hand, because Polish collation
         // keeps Ż and Ł letters of their own.
         var folded = Fold(search);
-        return new[] { service.Name, service.VariantGroup, service.VariantLabel, service.Description, service.CategoryName }
+        return new[] { service.Name, service.VariantGroup, service.VariantLabel, service.Description, service.CategoryName, service.ParentCategoryName }
             .Any(field => !string.IsNullOrEmpty(field) && Fold(field).Contains(folded, StringComparison.Ordinal));
     }
 
@@ -372,7 +510,8 @@ public sealed class ServicesScreen : ObservableObject
         return builder.ToString();
     }
 
-    private List<ServiceRow> Group(List<ServiceItem> services)
+    /// <param name="heading">The subcategory heading of this run, put on its first row; null for none.</param>
+    private List<ServiceRow> Group(List<ServiceItem> services, string? heading)
     {
         var rows = new List<ServiceRow>();
         var groups = new Dictionary<string, List<ServiceItem>>(StringComparer.Ordinal);
@@ -398,38 +537,64 @@ public sealed class ServicesScreen : ObservableObject
 
         foreach (var (group, service) in order)
         {
+            var first = rows.Count == 0 ? heading : null;
             if (group is null || groups[group].Count == 1)
             {
-                rows.Add(SingleRow(service));
+                rows.Add(SingleRow(service, first));
             }
             else
             {
-                rows.Add(GroupRow(group, groups[group]));
+                rows.Add(GroupRow(group, groups[group], first));
             }
         }
 
         return rows;
     }
 
-    private ServiceRow SingleRow(ServiceItem service)
+    private ServiceRow SingleRow(ServiceItem service, string? heading)
     {
         var option = Option(service, service.Name);
-        return new ServiceRow(service.Id.ToString(), service.Name, service.Description, option.PriceText, option.DurationText, [option], null, false);
+        return new ServiceRow(service.Id.ToString(), service.Name, service.Description, option.PriceText, option.DurationText, [option], null, false)
+        {
+            PhotoUrl = _session.ResolveUrl(service.PhotoUrl),
+            Heading = heading,
+        };
     }
 
-    private ServiceRow GroupRow(string group, List<ServiceItem> members)
+    private ServiceRow GroupRow(string group, List<ServiceItem> members, string? heading)
     {
         var key = "group:" + group;
         var options = members.Select(m => Option(m, string.IsNullOrWhiteSpace(m.VariantLabel) ? m.Name : m.VariantLabel)).ToList();
-        var lowest = members.Min(m => m.Price);
-        var isFrom = members.Any(m => m.PriceIsFrom) || members.Any(m => m.Price != lowest);
-        var price = DisplayFormats.Price(Text, lowest, _session.Currency, isFrom);
         var duration = DisplayFormats.MinutesRange(Text, members.Min(m => m.DurationMinutes), members.Max(m => m.DurationMinutes));
-        var summary = Text.Format(TextKeys.ServicesOptions, string.Join(", ", options.Select(o => o.Label)));
+        var summary = Text.Format(TextKeys.ServicesOptions, options.Count);
 
         // No description on a group's row, as on the web (ADR 0118): one option's words are not the group's. Each
-        // option keeps its own in ServiceOption.Description.
-        return new ServiceRow(key, group, null, price, duration, options, summary, _expanded.Contains(key));
+        // option keeps its own in ServiceOption.Description. The picture is the first option's that has one, as on
+        // the web (ADR 0100).
+        return new ServiceRow(key, group, null, GroupPrice(members), duration, options, summary, _expanded.Contains(key))
+        {
+            PhotoUrl = members.Select(m => _session.ResolveUrl(m.PhotoUrl)).FirstOrDefault(u => u is not null),
+            Heading = heading,
+        };
+    }
+
+    /// <summary>
+    /// The web's words for a row of options (ADR 0119): its cheapest to its dearest price, "£9.00 – £14.00", or the one
+    /// price they share. Where an option's people charge differently and the server does not say the dearest
+    /// (a server from before ADR 0119), the top is not known: "from" the cheapest, as before.
+    /// </summary>
+    private string GroupPrice(List<ServiceItem> members)
+    {
+        var currency = _session.Currency;
+        var lowest = members.Min(m => m.Price);
+        if (members.Exists(m => m.PriceIsFrom && m.HighestPrice is null))
+        {
+            return DisplayFormats.Price(Text, lowest, currency, true);
+        }
+
+        var dearest = members.Max(m => m.PriceIsFrom && m.HighestPrice is { } highest ? Math.Max(highest, m.Price) : m.Price);
+        var from = DisplayFormats.Money(lowest, currency, Text.Culture);
+        return dearest == lowest ? from : Text.Format(TextKeys.PriceRange, from, DisplayFormats.Money(dearest, currency, Text.Culture));
     }
 
     private ServiceOption Option(ServiceItem service, string label)

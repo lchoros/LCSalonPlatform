@@ -59,11 +59,23 @@ internal sealed partial class ShotWalk
         await ScrollToEndAsync();
         await ShootAsync("services-end");
 
+        ShotRun.Log($"Live: {services.Rows.Count(r => r.PhotoUrl is not null)} rows with a picture.");
+        var subcategoryShot = false;
         foreach (var chip in services.Chips.Where(c => c.Category is not null).Take(CategoryShots).ToList())
         {
             services.SelectChip(chip);
             await ScrollToTopAsync();
             await ShootAsync("services-category");
+
+            // A category with subcategories (ADR 0119): its second row, then the first subcategory alone, once.
+            if (!subcategoryShot && services.Subchips.Count > 1)
+            {
+                ShotRun.Log($"Live: {chip.Label} has a second row: {string.Join(", ", services.Subchips.Select(c => $"{c.Label} ({c.Count})"))}.");
+                services.SelectChip(services.Subchips[1]);
+                await ScrollToTopAsync();
+                await ShootAsync("services-subcategory");
+                subcategoryShot = true;
+            }
         }
 
         services.ClearFilters();

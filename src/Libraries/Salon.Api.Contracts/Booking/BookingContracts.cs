@@ -30,7 +30,22 @@ public sealed record SalonInfo(string Name, string Culture, string Currency, str
 
 /// <summary>One bookable service. Options of one service share <see cref="VariantGroup"/> and differ by <see cref="VariantLabel"/>.</summary>
 /// <param name="PriceIsFrom">The people who offer it charge differently; <see cref="Price"/> is the lowest.</param>
+/// <param name="CategoryName">The category the service is filed under, a top-level one or a subcategory; null for none.</param>
 /// <param name="IsPopular">The salon ticked it to show under "Popular".</param>
+/// <param name="ParentCategoryName">
+/// The top-level category <see cref="CategoryName"/> sits under when it is a subcategory ("Hair" for a service filed
+/// under Hair › Kids, ADR 0101); null for a service in a top-level category or in none. Added by ADR 0119: a server
+/// from before it does not send it, and the app then reads every category as a top-level one.
+/// </param>
+/// <param name="PhotoUrl">
+/// The service's picture (ADR 0100), an address on the salon's host as <see cref="StaffItem.PhotoUrl"/> is; null where
+/// there is none (the app shows the letter). Added by ADR 0119; a server from before it does not send it.
+/// </param>
+/// <param name="HighestPrice">
+/// Where <see cref="PriceIsFrom"/>, the dearest any of the people who offer it charge, so a row of options can show the
+/// range <c>/book</c> shows ("£9.00 – £14.00"); null where there is one price. Added by ADR 0119; a server from before
+/// it does not send it.
+/// </param>
 public sealed record ServiceItem(
     Guid Id,
     string Name,
@@ -41,9 +56,16 @@ public sealed record ServiceItem(
     string? CategoryName,
     string? VariantGroup,
     string? VariantLabel,
-    bool IsPopular);
+    bool IsPopular,
+    string? ParentCategoryName = null,
+    string? PhotoUrl = null,
+    decimal? HighestPrice = null);
 
-/// <summary>GET services: the salon and every active service, in the salon's own order (categories, then services).</summary>
+/// <summary>
+/// GET services: the salon and every active service, in the salon's own order: each top-level category's own services,
+/// then those of each of its subcategories in their order, then the services without a category. The order of the
+/// categories and of the subcategories is the order in which they first appear (ADR 0119).
+/// </summary>
 public sealed record ServiceList(SalonInfo Salon, IReadOnlyList<ServiceItem> Services);
 
 /// <summary>A person who can do a service.</summary>

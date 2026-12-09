@@ -46,9 +46,10 @@ public class ServicesScreenTests
         gel.OnlyOption.ShouldBeNull();
         gel.Options.Select(o => o.Label).ShouldBe(["Short", "Long"]);
         gel.Options.Select(o => o.ServiceId).ShouldBe([Sample.GelShort, Sample.GelLong]);
-        gel.PriceText.ShouldBe("from £25.00");
+        // The range of its prices and how many options, in the web's words (ADR 0119).
+        gel.PriceText.ShouldBe("£25.00 – £35.00");
         gel.DurationText.ShouldBe("30–60 min");
-        gel.OptionsSummary.ShouldBe("Options: Short, Long");
+        gel.OptionsSummary.ShouldBe("Options: 2");
         // No description on a group's row, as on the web (ADR 0118); each option keeps its own.
         gel.Description.ShouldBeNull();
         gel.Options.Select(o => o.Description).ShouldBe([null, "Long-lasting colour."]);

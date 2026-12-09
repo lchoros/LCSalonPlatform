@@ -25,6 +25,7 @@ public sealed class ServiceRow : ObservableObject
         DurationText = durationText;
         Options = options;
         OptionsSummary = optionsSummary;
+        Letter = LetterOf(name);
         _isExpanded = isExpanded;
     }
 
@@ -36,7 +37,11 @@ public sealed class ServiceRow : ObservableObject
     /// <summary>What the salon wrote about a single service; always null on a group's row, as on the web (ADR 0118).</summary>
     public string? Description { get; }
 
-    /// <summary>The service's price; for a group the lowest, with "from" unless every option costs the same.</summary>
+    /// <summary>
+    /// The service's price; for a group the range from its cheapest to its dearest ("£9.00 – £14.00"), or one price
+    /// when they are all the same, as on the web (ADR 0119). From a server that does not say the dearest price of an
+    /// option people charge differently for, "from" the cheapest.
+    /// </summary>
     public string PriceText { get; }
 
     /// <summary>"45 min"; for a group the range, "30–60 min".</summary>
@@ -50,43 +55,121 @@ public sealed class ServiceRow : ObservableObject
     /// <summary>The service a single row books; null for a group.</summary>
     public ServiceOption? OnlyOption => IsGroup ? null : Options[0];
 
-    /// <summary>"Options: Short, Long" under a closed group's row; null for a single row.</summary>
+    /// <summary>"Options: 2" under a closed group's row, the web's words; null for a single row.</summary>
     public string? OptionsSummary { get; }
+
+    /// <summary>
+    /// The service's picture on the salon's host (ADR 0100); for a group the picture of its first option that has one.
+    /// Null where there is none, or from a server that sends none: <see cref="Letter"/> is shown.
+    /// </summary>
+    public Uri? PhotoUrl { get; internal init; }
+
+    /// <summary>The letter in the circle where there is no picture, and while one loads or when it fails.</summary>
+    public string Letter { get; }
+
+    /// <summary>
+    /// The subcategory heading above this row when a category with subcategories is chosen and none of them is
+    /// (ADR 0114): set on the first row of each subcategory; null otherwise.
+    /// </summary>
+    public string? Heading { get; internal init; }
 
     public bool IsExpanded
     {
         get => _isExpanded;
         internal set => SetProperty(ref _isExpanded, value);
     }
+
+    /// <summary>
+    /// The web's rule for the letter (Monogram, ADR 0080): the first letter of the title after any code before a colon
+    /// ("HAIR KIDS 21: Boy's Haircut" is "B"), as a capital; a dot for a title with none.
+    /// </summary>
+    public static string LetterOf(string? title)
+    {
+        var text = title ?? string.Empty;
+        var colon = text.IndexOf(':', StringComparison.Ordinal);
+        if (colon >= 0 && colon + 1 < text.Length)
+        {
+            text = text[(colon + 1)..];
+        }
+
+        text = text.TrimStart();
+        return text.Length == 0 ? "·" : char.ToUpperInvariant(text[0]).ToString();
+    }
 }
 
-/// <summary>A filter chip over the list: All, Popular, or a category.</summary>
+/// <summary>
+/// A filter chip over the list. The first row: All, Popular, or a top-level category. The second row, under a chosen
+/// category with subcategories (ADR 0101): "All Hair", then each subcategory. Every chip counts the rows it would show
+/// under the current search (ADR 0114); one that would show none stays, pale.
+/// </summary>
 public sealed class FilterChip : ObservableObject
 {
     public const string AllKey = "all";
     public const string PopularKey = "popular";
     public const string CategoryPrefix = "category:";
+    public const string AllInPrefix = "all-in:";
+    public const string SubcategoryPrefix = "subcategory:";
 
     private bool _isSelected;
+    private int _count;
+    private string _description;
 
-    internal FilterChip(string key, string label, string? category, bool isSelected)
+    internal FilterChip(string key, string label, string? category, bool isSelected, string? subcategory = null, bool isSecondRow = false)
     {
         Key = key;
         Label = label;
         Category = category;
+        Subcategory = subcategory;
+        IsSecondRow = isSecondRow;
         _isSelected = isSelected;
+        _description = label;
     }
 
     public string Key { get; }
 
     public string Label { get; }
 
-    /// <summary>The category's name for a category chip; null for All and Popular.</summary>
+    /// <summary>The top-level category's name on a category chip and on every chip of the second row; null for All and Popular.</summary>
     public string? Category { get; }
+
+    /// <summary>The subcategory's name on a subcategory chip; null on every other, "All Hair" included.</summary>
+    public string? Subcategory { get; }
+
+    /// <summary>A chip of the second row, under the chosen category.</summary>
+    public bool IsSecondRow { get; }
 
     public bool IsSelected
     {
         get => _isSelected;
         internal set => SetProperty(ref _isSelected, value);
+    }
+
+    /// <summary>How many rows the chip would show under the current search; a service with options counts once.</summary>
+    public int Count
+    {
+        get => _count;
+        private set
+        {
+            if (SetProperty(ref _count, value))
+            {
+                OnPropertyChanged(nameof(IsPale));
+            }
+        }
+    }
+
+    /// <summary>Nothing under the current search: drawn pale and still tappable, so the row does not jump while the client types.</summary>
+    public bool IsPale => _count == 0;
+
+    /// <summary>What a screen reader says: the label and the count in words ("Hair, 12 services").</summary>
+    public string Description
+    {
+        get => _description;
+        private set => SetProperty(ref _description, value);
+    }
+
+    internal void SetCount(int count, string description)
+    {
+        Count = count;
+        Description = description;
     }
 }

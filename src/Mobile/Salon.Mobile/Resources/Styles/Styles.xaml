@@ -322,6 +322,36 @@
         <Setter Property="HeightRequest" Value="{StaticResource TapSize}" />
     </Style>
 
+    <!-- The circle beside a service's name, the web's .service-dot in its list (32 px, brand-soft, the letter in the
+         brand); a picture covers it (ADR 0100). Fixed in size, so a row never jumps when its picture comes. -->
+    <Style x:Key="ServiceDot" TargetType="Border">
+        <Setter Property="WidthRequest" Value="32" />
+        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="StrokeShape" Value="Ellipse" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="BackgroundColor" Value="{StaticResource BrandSoft}" />
+    </Style>
+
+    <Style x:Key="ServiceDotLetter" TargetType="Label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+
+    <!-- A subcategory's name over its services (the web's .subgroup-heading): small, capitals, stone-600. -->
+    <Style x:Key="SubgroupHeading" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+        <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
+        <Setter Property="TextColor" Value="{StaticResource CountInk}" />
+        <Setter Property="TextTransform" Value="Uppercase" />
+        <Setter Property="CharacterSpacing" Value="0.5" />
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
     <Style x:Key="Rule" TargetType="BoxView">
         <Setter Property="HeightRequest" Value="1" />
         <Setter Property="Color" Value="{StaticResource Line}" />

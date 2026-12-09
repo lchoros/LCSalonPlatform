@@ -38,6 +38,9 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
     private static readonly DateTimeZone London = DateTimeZoneProviders.Tzdb["Europe/London"];
     private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 
+    /// <summary>A real one-pixel PNG.</summary>
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
     private Tenant _studio = null!;
     private Tenant _polish = null!;
     private Guid _annaId;
@@ -97,7 +100,8 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         list.Services[1].VariantGroup.ShouldBe("Gel");
         list.Services[1].IsPopular.ShouldBeFalse();
         var cut = list.Services.Single(s => s.Id == _cutId);
-        cut.ShouldBe(new ServiceItem(_cutId, "Cut", null, 30, 20m, true, null, null, null, false));
+        // The dearest of them comes too (ADR 0119), so a row of options can show the range /book shows.
+        cut.ShouldBe(new ServiceItem(_cutId, "Cut", null, 30, 20m, true, null, null, null, false, HighestPrice: 26m));
         list.Services.ShouldNotContain(s => s.Name == "Hidden" || s.Name == "Strzyżenie");
 
         // A salon that takes several services in one booking says so.
@@ -108,6 +112,124 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         // The bare platform domain has no booking.
         using var platform = Api(host: "localhost");
         (await platform.GetAsync(new Uri(BookingApi.Services, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task A_service_carries_its_parent_category_and_its_picture_address_in_the_salons_order()
+    {
+        Guid kidsCutId, washId, browsId;
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+            var hair = new ServiceCategory { Name = "Hair", SortOrder = 1 };
+            var brows = new ServiceCategory { Name = "Brows", SortOrder = 2 };
+            db.ServiceCategories.AddRange(hair, brows);
+            var kids = new ServiceCategory { Name = "Kids", SortOrder = 1, ParentId = hair.Id };
+            var men = new ServiceCategory { Name = "Men", SortOrder = 2, ParentId = hair.Id };
+            db.ServiceCategories.AddRange(kids, men);
+            var kidsCut = new Service { Name = "Girl's cut", Duration = Duration.FromMinutes(30), Price = 15m, Currency = "GBP", CategoryId = kids.Id };
+            var mensCut = new Service { Name = "Men's cut", Duration = Duration.FromMinutes(30), Price = 18m, Currency = "GBP", CategoryId = men.Id };
+            var wash = new Service { Name = "Wash", Duration = Duration.FromMinutes(15), Price = 8m, Currency = "GBP", CategoryId = hair.Id };
+            var tint = new Service { Name = "Brow tint", Duration = Duration.FromMinutes(20), Price = 12m, Currency = "GBP", CategoryId = brows.Id };
+            db.Services.AddRange(kidsCut, mensCut, wash, tint);
+            await db.SaveChangesAsync();
+            db.ServicePhotos.Add(new ServicePhoto { ServiceId = tint.Id, ContentType = "image/png", Bytes = Png, UpdatedAt = SystemClock.Instance.GetCurrentInstant() });
+            await db.SaveChangesAsync();
+            (kidsCutId, washId, browsId) = (kidsCut.Id, wash.Id, tint.Id);
+        }
+
+        using var client = Api();
+        var list = (await client.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!;
+
+        // Hair's own service, then its subcategories in their order, then the next category, then the uncategorised:
+        // the app reads the order of the categories and the subcategories from this order.
+        list.Services.Select(s => s.Name).ShouldBe(["Wash", "Girl's cut", "Men's cut", "Brow tint", "Cut", "Colour"]);
+        var kidsItem = list.Services.Single(s => s.Id == kidsCutId);
+        (kidsItem.CategoryName, kidsItem.ParentCategoryName).ShouldBe(("Kids", "Hair"), "a subcategory keeps its own name and names its parent");
+        var washItem = list.Services.Single(s => s.Id == washId);
+        (washItem.CategoryName, washItem.ParentCategoryName).ShouldBe(("Hair", (string?)null), "a top-level category has no parent");
+        list.Services.Single(s => s.Id == _cutId).ParentCategoryName.ShouldBeNull("a service in no category has no parent either");
+
+        // The picture: an address on the salon's own host, versioned, as a staff photo's is; none without a picture.
+        var tintItem = list.Services.Single(s => s.Id == browsId);
+        var address = new Uri(tintItem.PhotoUrl.ShouldNotBeNull());
+        address.IsAbsoluteUri.ShouldBeTrue();
+        address.Host.ShouldStartWith("studio-20.");
+        address.AbsolutePath.ShouldBe($"/service-photo/{browsId}");
+        address.Query.ShouldStartWith("?v=");
+        list.Services.Where(s => s.Id != browsId).ShouldAllBe(s => s.PhotoUrl == null);
+
+        // The address serves the picture.
+        var picture = await client.GetAsync(new Uri(address.PathAndQuery, UriKind.Relative));
+        picture.StatusCode.ShouldBe(HttpStatusCode.OK);
+        picture.Content.Headers.ContentType!.MediaType.ShouldBe("image/png");
+        (await picture.Content.ReadAsByteArrayAsync()).ShouldBe(Png);
+    }
+
+    [Fact]
+    public async Task Another_salons_services_categories_and_pictures_never_appear()
+    {
+        Guid polishId;
+        await using (var scope = factory.CreateTenantScope(_polish.Id))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+            var wlosy = new ServiceCategory { Name = "Włosy", SortOrder = 1 };
+            db.ServiceCategories.Add(wlosy);
+            var dzieci = new ServiceCategory { Name = "Dzieci", SortOrder = 1, ParentId = wlosy.Id };
+            db.ServiceCategories.Add(dzieci);
+            var polish = new Service { Name = "Strzyżenie dziecka", Duration = Duration.FromMinutes(30), Price = 60m, Currency = "PLN", CategoryId = dzieci.Id };
+            db.Services.Add(polish);
+            await db.SaveChangesAsync();
+            db.ServicePhotos.Add(new ServicePhoto { ServiceId = polish.Id, ContentType = "image/png", Bytes = Png, UpdatedAt = SystemClock.Instance.GetCurrentInstant() });
+            await db.SaveChangesAsync();
+            polishId = polish.Id;
+        }
+
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+            db.ServicePhotos.Add(new ServicePhoto { ServiceId = _cutId, ContentType = "image/png", Bytes = Png, UpdatedAt = SystemClock.Instance.GetCurrentInstant() });
+            await db.SaveChangesAsync();
+        }
+
+        using var client = Api();
+        var json = await client.GetStringAsync(new Uri(BookingApi.Services, UriKind.Relative));
+        json.ShouldNotContain(polishId.ToString());
+        json.ShouldNotContain("Włosy");
+        json.ShouldNotContain("Dzieci");
+        json.ShouldNotContain("salon-pl");
+        var list = System.Text.Json.JsonSerializer.Deserialize<ServiceList>(json, Json)!;
+        list.Services.Select(s => s.Name).ShouldBe(["Cut", "Colour"]);
+        new Uri(list.Services[0].PhotoUrl.ShouldNotBeNull()).Host.ShouldStartWith("studio-20.");
+
+        // The other salon's picture is not served on this host, and its list carries only its own.
+        (await client.GetAsync(new Uri($"/service-photo/{polishId}", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var other = Api(host: HostB);
+        var theirs = (await other.GetFromJsonAsync<ServiceList>(new Uri(BookingApi.Services, UriKind.Relative)))!;
+        var item = theirs.Services.ShouldHaveSingleItem();
+        (item.Id, item.CategoryName, item.ParentCategoryName).ShouldBe((polishId, "Dzieci", "Włosy"));
+        new Uri(item.PhotoUrl.ShouldNotBeNull()).Host.ShouldStartWith("salon-pl.");
+        (await other.GetAsync(new Uri($"/service-photo/{_cutId}", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task A_service_without_a_parent_a_picture_or_a_dearer_price_keeps_the_old_shape_with_nulls_at_the_end()
+    {
+        using var client = Api();
+        var json = await client.GetStringAsync(new Uri(BookingApi.Services, UriKind.Relative));
+
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var cut = document.RootElement.GetProperty("services").EnumerateArray().First(s => s.GetProperty("id").GetGuid() == _cutId);
+        // An app built before ADR 0119 reads the first ten as before and skips the rest.
+        cut.EnumerateObject().Select(p => p.Name).ShouldBe(
+            ["id", "name", "description", "durationMinutes", "price", "priceIsFrom", "categoryName", "variantGroup", "variantLabel", "isPopular", "parentCategoryName", "photoUrl", "highestPrice"]);
+        cut.GetProperty("name").GetString().ShouldBe("Cut");
+        cut.GetProperty("durationMinutes").GetInt32().ShouldBe(30);
+        cut.GetProperty("price").GetDecimal().ShouldBe(20m);
+        cut.GetProperty("categoryName").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        cut.GetProperty("parentCategoryName").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        cut.GetProperty("photoUrl").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        cut.GetProperty("highestPrice").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null, "one price, so nothing dearer");
     }
 
     [Fact]

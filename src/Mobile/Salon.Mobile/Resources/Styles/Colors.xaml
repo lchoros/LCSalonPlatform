@@ -28,6 +28,11 @@
     <!-- Continue before it is allowed: slate-200 with slate-500 words, readable (4.8 to 1), as on the web. -->
     <Color x:Key="WaitingFill">#E2E8F0</Color>
     <Color x:Key="WaitingInk">#64748B</Color>
+    <!-- The count on a filter chip, and a chip with nothing under the search (the web's .tile-count, ADR 0114): stone. -->
+    <Color x:Key="CountFill">#F5F5F4</Color>
+    <Color x:Key="CountInk">#57534E</Color>
+    <Color x:Key="PaleInk">#78716C</Color>
+    <Color x:Key="PaleLine">#E7E5E4</Color>
 
     <Color x:Key="Free">#10B981</Color>
     <Color x:Key="Danger">#B91C1C</Color>

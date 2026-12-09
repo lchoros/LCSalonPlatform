@@ -16,6 +16,7 @@
             <f:SeveralConverter x:Key="Several" />
             <f:InvertConverter x:Key="Not" />
             <f:AllowedOpacityConverter x:Key="AllowedOpacity" />
+            <f:PictureSourceConverter x:Key="Picture" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

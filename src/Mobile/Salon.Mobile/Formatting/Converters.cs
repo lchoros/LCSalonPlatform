@@ -75,3 +75,41 @@ internal sealed class AllowedOpacityConverter : OneWayConverter
         return value is true ? 1d : 0.6d;
     }
 }
+
+/// <summary>
+/// A picture's address to what an Image loads, with MAUI's own loading (no package, ADR 0119): an address on the
+/// salon's host is fetched in the background and cached; a <c>data:</c> address (the demo salon's pictures, drawn in
+/// code) is read from its own bytes. Anything else is no picture, and the letter under it stays in view.
+/// </summary>
+internal sealed class PictureSourceConverter : OneWayConverter
+{
+    public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not Uri { IsAbsoluteUri: true } address)
+        {
+            return null;
+        }
+
+        if (string.Equals(address.Scheme, "data", StringComparison.OrdinalIgnoreCase))
+        {
+            var text = address.OriginalString;
+            var comma = text.IndexOf(',', StringComparison.Ordinal);
+            if (comma < 0 || !text[..comma].EndsWith(";base64", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            try
+            {
+                var bytes = System.Convert.FromBase64String(text[(comma + 1)..]);
+                return ImageSource.FromStream(() => new MemoryStream(bytes));
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+        }
+
+        return address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp ? ImageSource.FromUri(address) : null;
+    }
+}
