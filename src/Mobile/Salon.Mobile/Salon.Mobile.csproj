@@ -68,6 +68,12 @@
     <PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
   </ItemGroup>
 
+  <!-- The picture run (Shots/, ADR 0115) is a Debug tool: a Release build does not compile it, and every call into it
+       sits under #if DEBUG. -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Shots\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\Libraries\Salon.Api.Contracts\Salon.Api.Contracts.csproj" />
     <ProjectReference Include="..\Salon.Mobile.Core\Salon.Mobile.Core.csproj" />

@@ -22,6 +22,13 @@ public static class MauiProgram
     /// <summary>How long each answer of the demo takes, so the "on its way" states can be seen.</summary>
     private static readonly TimeSpan DemoLatency = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>The WinUI TextBox brushes that draw its own box; made transparent inside a drawn field.</summary>
+    private static readonly string[] PlainFieldKeys =
+    [
+        "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused",
+        "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused",
+    ];
+
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
@@ -43,6 +50,9 @@ public static class MauiProgram
         services.AddTransient<DonePage>();
 
         PlainFields();
+#if DEBUG && WINDOWS
+        Shots.LargeText.Apply();
+#endif
         return builder.Build();
     }
 
@@ -52,6 +62,13 @@ public static class MauiProgram
     /// </summary>
     private static void AddBookingApi(IServiceCollection services, AppSettings settings)
     {
+#if DEBUG
+        if (Shots.ShotRun.IsOn)
+        {
+            services.AddSingleton<IBookingApi>(Shots.ShotApi.Create());
+            return;
+        }
+#endif
         if (settings.Demo)
         {
             services.AddSingleton<IBookingApi>(new DemoBookingApi(TimeProvider.System, DemoLatency));
@@ -95,7 +112,12 @@ public static class MauiProgram
         services.AddSingleton<DoneScreen>();
     }
 
-    /// <summary>Entries sit inside a drawn field (Styles.xaml, "Field"), so the platform's own underline or box goes.</summary>
+    /// <summary>
+    /// Entries sit inside a drawn field (Styles.xaml, "Field"), so the platform's own underline or box goes. On Windows
+    /// that takes the TextBox's theme resources too: its border and fill come back on focus and under the pointer
+    /// otherwise (a box in the box, and a blue underline). WinUI's CheckBox keeps a 120-wide minimum that pushes its
+    /// words away; the tick is 44 square like every other control.
+    /// </summary>
     private static void PlainFields()
     {
         EntryHandler.Mapper.AppendToMapping("PlainField", (handler, _) =>
@@ -103,8 +125,21 @@ public static class MauiProgram
 #if ANDROID
             handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
 #elif WINDOWS
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            var box = handler.PlatformView;
+            var none = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            foreach (var key in PlainFieldKeys)
+            {
+                box.Resources[key] = none;
+            }
+
+            box.Resources["TextControlBorderThemeThickness"] = new Microsoft.UI.Xaml.Thickness(0);
+            box.Resources["TextControlBorderThemeThicknessFocused"] = new Microsoft.UI.Xaml.Thickness(0);
+            box.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
 #endif
         });
+
+#if WINDOWS
+        CheckBoxHandler.Mapper.AppendToMapping("SquareTick", (handler, _) => handler.PlatformView.MinWidth = 0);
+#endif
     }
 }

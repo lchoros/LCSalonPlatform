@@ -218,6 +218,21 @@ public class TimeScreenTests
     }
 
     [Fact]
+    public async Task The_card_shows_a_face_only_for_a_person_never_for_anyone_or_an_answer_still_owed()
+    {
+        var app = new Harness();
+        var screen = await app.LoadedTimeAsync(Sample.Cut);
+        screen.Cards[0].StaffIsPerson.ShouldBeFalse();
+
+        await screen.ChooseStaffAsync(Harness.StaffOf(screen, Sample.Cut, Sample.Ben.ToString()));
+        screen.Cards[0].StaffIsPerson.ShouldBeTrue();
+        screen.Cards[0].StaffText.ShouldBe("Ben");
+
+        await screen.ChooseStaffAsync(Harness.StaffOf(screen, Sample.Cut, BookingApi.AnyStaff));
+        screen.Cards[0].StaffIsPerson.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Each_part_has_its_own_answer()
     {
         var app = new Harness();
