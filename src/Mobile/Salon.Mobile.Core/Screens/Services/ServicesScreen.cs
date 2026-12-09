@@ -426,8 +426,10 @@ public sealed class ServicesScreen : ObservableObject
         var price = DisplayFormats.Price(Text, lowest, _session.Currency, isFrom);
         var duration = DisplayFormats.MinutesRange(Text, members.Min(m => m.DurationMinutes), members.Max(m => m.DurationMinutes));
         var summary = Text.Format(TextKeys.ServicesOptions, string.Join(", ", options.Select(o => o.Label)));
-        var description = members.Select(m => m.Description).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d));
-        return new ServiceRow(key, group, description, price, duration, options, summary, _expanded.Contains(key));
+
+        // No description on a group's row, as on the web (ADR 0118): one option's words are not the group's. Each
+        // option keeps its own in ServiceOption.Description.
+        return new ServiceRow(key, group, null, price, duration, options, summary, _expanded.Contains(key));
     }
 
     private ServiceOption Option(ServiceItem service, string label)

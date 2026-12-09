@@ -15,7 +15,8 @@
     <Color x:Key="BrandMist">#F4F3FE</Color>
 
     <Color x:Key="White">#FFFFFF</Color>
-    <Color x:Key="Page">#FFFFFF</Color>
+    <!-- The booking pages sit on stone-50, with white fields and cards on it (the web's body and .field). -->
+    <Color x:Key="Page">#FAFAF9</Color>
     <Color x:Key="CardFill">#F1F5F9</Color>
     <Color x:Key="Line">#E2E8F0</Color>
     <Color x:Key="LineStrong">#CBD5E1</Color>
@@ -24,6 +25,9 @@
     <Color x:Key="MutedInk">#64748B</Color>
     <Color x:Key="Faint">#94A3B8</Color>
     <Color x:Key="Disabled">#CBD5E1</Color>
+    <!-- Continue before it is allowed: slate-200 with slate-500 words, readable (4.8 to 1), as on the web. -->
+    <Color x:Key="WaitingFill">#E2E8F0</Color>
+    <Color x:Key="WaitingInk">#64748B</Color>
 
     <Color x:Key="Free">#10B981</Color>
     <Color x:Key="Danger">#B91C1C</Color>

@@ -41,6 +41,7 @@ public sealed class DetailsScreen : ObservableObject
     private BookingTerms? _terms;
     private string _servicesText = string.Empty;
     private string? _whenText;
+    private string _staffText = string.Empty;
     private string _totalText = string.Empty;
 
     public DetailsScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text)
@@ -184,7 +185,12 @@ public sealed class DetailsScreen : ObservableObject
     /// <summary>The line under the phone field where a code will be texted; null otherwise.</summary>
     public string? PhoneHint => RequiresSmsCode ? Text[TextKeys.DetailsPhoneHint] : null;
 
-    /// <summary>The cancellation terms, one sentence each, under <see cref="TextKeys.DetailsTermsTitle"/>.</summary>
+    /// <summary>
+    /// The cancellation terms, one sentence each, under <see cref="TextKeys.DetailsTermsTitle"/>, by the web's rules
+    /// (Details.cshtml): the free window only where there is one, the late fee only after it, the no-show fee where
+    /// there is one; none at all (the section hidden) for a salon with no window and no fee. A salon with a window of 0
+    /// hours read "Free up to 0 hours before the visit." before (seen on the live run, ADR 0118).
+    /// </summary>
     public IReadOnlyList<string> TermsLines
     {
         get
@@ -194,13 +200,14 @@ public sealed class DetailsScreen : ObservableObject
                 return [];
             }
 
-            var lines = new List<string>
+            var lines = new List<string>();
+            if (_terms.FreeChangeHours > 0)
             {
-                _terms.FreeChangeHours == 1 ? Text[TextKeys.DetailsFreeUntilOne] : Text.Format(TextKeys.DetailsFreeUntilMany, _terms.FreeChangeHours),
-            };
-            if (_terms.LateCancellationFeePercent > 0)
-            {
-                lines.Add(Text.Format(TextKeys.DetailsLateFee, _terms.LateCancellationFeePercent.ToString("0.##", Text.Culture)));
+                lines.Add(_terms.FreeChangeHours == 1 ? Text[TextKeys.DetailsFreeUntilOne] : Text.Format(TextKeys.DetailsFreeUntilMany, _terms.FreeChangeHours));
+                if (_terms.LateCancellationFeePercent > 0)
+                {
+                    lines.Add(Text.Format(TextKeys.DetailsLateFee, _terms.LateCancellationFeePercent.ToString("0.##", Text.Culture)));
+                }
             }
 
             if (_terms.NoShowFeePercent > 0)
@@ -226,11 +233,25 @@ public sealed class DetailsScreen : ObservableObject
         private set => SetProperty(ref _whenText, value);
     }
 
+    /// <summary>
+    /// Who the visit is with, after <see cref="TextKeys.DetailsStaff"/> ("With"), as the web's summary says it: the
+    /// person's name, or "Anyone available" where nobody is named. A visit of several services names one person when
+    /// one does it all, otherwise each in the order of the services, "Anyone available" where none is named.
+    /// </summary>
+    public string StaffText
+    {
+        get => _staffText;
+        private set => SetProperty(ref _staffText, value);
+    }
+
     public string TotalText
     {
         get => _totalText;
         private set => SetProperty(ref _totalText, value);
     }
+
+    /// <summary>"Step 3 of 3" (<see cref="BookingSteps"/>).</summary>
+    public string StepText => BookingSteps.Text(Text, BookingSteps.Details);
 
     public ICommand LoadCommand { get; }
 
@@ -258,7 +279,9 @@ public sealed class DetailsScreen : ObservableObject
             ? (visit.Parts[^1].LocalEnd is { } last ? DisplayFormats.TimeRange(Text, first, last) : first)
             : null;
         WhenText = range is null ? null : Text.Format(TextKeys.DateAndTime, DisplayFormats.LongDate(visit.SelectedDate, Text.Culture), range);
+        StaffText = WhoWith(visit);
         TotalText = DisplayFormats.Price(Text, visit.Total, visit.Currency, visit.TotalIsFrom);
+        OnPropertyChanged(nameof(StepText));
 
         if (_session.Terms is null)
         {
@@ -415,6 +438,18 @@ public sealed class DetailsScreen : ObservableObject
         {
             Message = string.IsNullOrWhiteSpace(problem.Message) ? Text[TextKeys.Unexpected] : problem.Message;
         }
+    }
+
+    /// <summary>The web's rule (BookingSummaryHandler): one name when one person does it all, else each in order.</summary>
+    private string WhoWith(Availability visit)
+    {
+        var anyone = Text[TextKeys.StaffAnyone];
+        var people = visit.Parts
+            .Select(p => p is { Anyone: false, StaffId: { } id } ? p.Staff.FirstOrDefault(s => s.Id == id)?.Name : null)
+            .ToList();
+        return people.Distinct(StringComparer.Ordinal).Count() == 1
+            ? people[0] ?? anyone
+            : string.Join(", ", people.Select(p => p ?? anyone));
     }
 
     private static bool Is(string field, string name)

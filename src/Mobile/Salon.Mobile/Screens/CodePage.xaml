@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (the phone offers the texted code
      above the keyboard), the button, and under the field what was wrong (not six digits, or a wrong one with the
-     attempts left). A spent or expired code, or a time taken meanwhile, sends the client back to the time screen with
-     a message there. -->
+     attempts left), with the field's edge red. A spent or expired code, or a time taken meanwhile, sends the client back
+     to the time screen with a message there. The button stays right under the field, not at the bottom: the keyboard is
+     open on this screen. Grey with readable words until six digits are in (ADR 0115). -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.CodePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -14,19 +15,25 @@
     Title="{l:Word Code.Title}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
-            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
-                <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
-                <Label Grid.Column="1" Text="{l:Word Code.Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+        <Grid RowDefinitions="Auto,*">
+            <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
+                <!-- The title may take two lines (it is long in Polish): the arrow stays level with its first line. -->
+                <p:IconButton x:Name="BackButton" VerticalOptions="Start" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
+                <Label Grid.Column="1" Margin="4,7,0,0" Text="{l:Word Code.Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
             </Grid>
 
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Padding="16,12,16,32" Spacing="16">
+                <VerticalStackLayout Padding="16,8,16,32" Spacing="16">
                     <Label Text="{Binding SentText}" Style="{StaticResource Body}" />
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{l:Word Code.Label}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}" MinimumHeightRequest="60">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding CodeError, Converter={StaticResource HasValue}}" Value="True">
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
                             <Entry
                                 x:Name="CodeEntry"
                                 Text="{Binding Code}"
@@ -35,6 +42,7 @@
                                 FontSize="28"
                                 CharacterSpacing="10"
                                 HorizontalTextAlignment="Center"
+                                VerticalOptions="Center"
                                 ReturnType="Done"
                                 ReturnCommand="{Binding VerifyCommand}"
                                 SemanticProperties.Description="{l:Word Code.Label}" />
@@ -43,18 +51,29 @@
                     </VerticalStackLayout>
 
                     <Grid>
-                        <Button Text="{l:Word Code.Submit}" Command="{Binding VerifyCommand}" Opacity="{Binding CanVerify, Converter={StaticResource AllowedOpacity}}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
-                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource White}" HorizontalOptions="End" Margin="0,0,16,0" SemanticProperties.Description="{l:AppWord Loading}" />
+                        <Button Text="{l:Word Code.Submit}" Command="{Binding VerifyCommand}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding CanVerify}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
+                                    <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource BrandStrong}" />
+                                    <Setter Property="InputTransparent" Value="True" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <ActivityIndicator Style="{StaticResource ButtonBusy}" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
                     </Grid>
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>
 
         <!-- A passing message at the top: offline, too many codes, something unexpected. -->
-        <Border Style="{StaticResource Problem}" Margin="16,8" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
+        <Border Style="{StaticResource Problem}" Margin="16,60,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,-10,-10,-10" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
     </Grid>

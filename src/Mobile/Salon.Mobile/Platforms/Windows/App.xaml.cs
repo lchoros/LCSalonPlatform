@@ -47,5 +47,9 @@ public partial class App : MauiWinUIApplication
         {
             // Nowhere to write: the exit code is all there is.
         }
+#if DEBUG
+        // In a picture run the failure also goes to the run's own log, and the app ends with exit code 1.
+        Salon.Mobile.Shots.ShotRun.Fail("the app", exception);
+#endif
     }
 }

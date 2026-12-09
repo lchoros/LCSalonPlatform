@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- Type, controls and shapes in one place. The booking's gentler type (ADR 0094): slate and medium weight, never black
-     and bold. No bundled fonts: each platform's own sans-serif, with its medium face where there is one. Every control
-     a finger presses is at least 44 high. -->
+<!-- Type, controls and shapes in one place (ADR 0115). The booking's gentler type (ADR 0094): slate and medium weight,
+     never black and bold. No bundled fonts: each platform's own sans-serif, with its medium face where there is one.
+
+     One type scale: Title 22 (every page's heading, the sheets' too), Heading 17, Strong and Body 15 (names, values,
+     sentences), FieldLabel and Muted 14, Small 13 (lengths, hints, captions), FieldError 13. One spacing rhythm: 16 at
+     the page's edges and between blocks, 12 inside a block, 6 between a label and its field. One set of corners: 10 on
+     things pressed or typed into (buttons, fields, times), 14 on cards and day tiles, round for chips and faces.
+     Every control a finger presses is at least 44 high; a row that books is pressed as a whole. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
@@ -17,6 +22,7 @@
     </OnPlatform>
 
     <x:Double x:Key="TapSize">44</x:Double>
+    <x:Double x:Key="FaceSize">72</x:Double>
 
     <!-- Icons: 24 x 24 strokes, drawn here (no icon font, no third-party artwork). -->
     <PathGeometry x:Key="IconChevronLeft" Figures="M15,18 L9,12 L15,6" />
@@ -27,6 +33,8 @@
     <PathGeometry x:Key="IconSearch" Figures="M11,4 A7,7 0 1 1 10.99,4 Z M21,21 L16.2,16.2" />
     <PathGeometry x:Key="IconCheck" Figures="M5,13 L9,17 L19,7" />
     <PathGeometry x:Key="IconPeople" Figures="M9,4 A3.5,3.5 0 1 1 8.99,4 Z M2,20 C2,16 5,13.5 9,13.5 C13,13.5 16,16 16,20 M16,4.2 A3.3,3.3 0 0 1 16,10.8 M18,13.8 C20.5,14.6 22,16.8 22,20" />
+    <!-- A cloud with a line through it: no answer from the salon. -->
+    <PathGeometry x:Key="IconOffline" Figures="M7,18 L17,18 A4,4 0 0 0 17.5,10 A6,6 0 0 0 6,9.5 A4.3,4.3 0 0 0 7,18 Z M3,3 L21,21" />
 
     <!-- Pages -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
@@ -44,6 +52,13 @@
         <Setter Property="Shell.TabBarIsVisible" Value="False" />
     </Style>
 
+    <!-- The top line of every page: a way back (or out) at the left, the title, 56 high. -->
+    <Style x:Key="TopBar" TargetType="Grid">
+        <Setter Property="Padding" Value="6,6,16,0" />
+        <Setter Property="ColumnSpacing" Value="2" />
+        <Setter Property="MinimumHeightRequest" Value="56" />
+    </Style>
+
     <!-- Text -->
     <Style TargetType="Label">
         <Setter Property="TextColor" Value="{StaticResource Ink}" />
@@ -55,11 +70,12 @@
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
         <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level1" />
     </Style>
 
     <Style x:Key="Heading" TargetType="Label">
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
         <Setter Property="TextColor" Value="{StaticResource Ink}" />
@@ -67,7 +83,7 @@
     </Style>
 
     <Style x:Key="Strong" TargetType="Label">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
         <Setter Property="TextColor" Value="{StaticResource Ink}" />
@@ -75,10 +91,11 @@
 
     <Style x:Key="RowName" TargetType="Label" BasedOn="{StaticResource Strong}">
         <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
     </Style>
 
     <Style x:Key="Small" TargetType="Label">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="TextColor" Value="{StaticResource MutedInk}" />
     </Style>
 
@@ -113,6 +130,21 @@
         <Setter Property="TextDecorations" Value="Underline" />
     </Style>
 
+    <!-- A face's name under its circle (the staff step, the time page's sheet). -->
+    <Style x:Key="FaceName" TargetType="Label">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+        <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
+        <Setter Property="TextColor" Value="{StaticResource InkSoft}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
+        <Setter Property="MaxLines" Value="3" />
+        <!-- A third of the narrowest phone (360) less the gaps: a FlexLayout measures without a width, so a long name
+             would push its column wider instead of wrapping. -->
+        <Setter Property="MaximumWidthRequest" Value="104" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+    </Style>
+
     <!-- Buttons: one solid purple thing to press per screen; the rest are outlines or links (ADR 0080). -->
     <Style TargetType="Button">
         <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
@@ -120,19 +152,20 @@
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
         <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="16,0" />
-        <Setter Property="MinimumHeightRequest" Value="52" />
+        <Setter Property="MinimumHeightRequest" Value="50" />
         <Setter Property="MinimumWidthRequest" Value="{StaticResource TapSize}" />
         <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters>
-                            <Setter Property="BackgroundColor" Value="{StaticResource Disabled}" />
-                            <Setter Property="TextColor" Value="{StaticResource White}" />
+                            <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
+                            <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -141,10 +174,11 @@
         </Setter>
     </Style>
 
-    <!-- Continue before it is allowed: grey, yet still tappable so the screen can say what is missing. -->
+    <!-- Continue before it is allowed: grey with readable words, yet still tappable so the screen can say what is
+         missing. -->
     <Style x:Key="Waiting" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource Disabled}" />
-        <Setter Property="TextColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource WaitingFill}" />
+        <Setter Property="TextColor" Value="{StaticResource WaitingInk}" />
     </Style>
 
     <Style x:Key="Outline" TargetType="Button">
@@ -163,17 +197,40 @@
         <Setter Property="BorderWidth" Value="0" />
     </Style>
 
-    <!-- "Book" at the right of a row: a 44-high pill in the brand's outline. -->
-    <Style x:Key="Pill" TargetType="Button">
+    <!-- A small white button inside a card ("Change" who with), as the web's: 36 to the eye, 44 to the finger. -->
+    <Style x:Key="SmallOutline" TargetType="Button">
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
         <Setter Property="TextColor" Value="{StaticResource Brand}" />
-        <Setter Property="BorderColor" Value="{StaticResource BrandLine}" />
+        <Setter Property="BorderColor" Value="{StaticResource BrandEdge}" />
         <Setter Property="BorderWidth" Value="1" />
-        <Setter Property="CornerRadius" Value="22" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,0" />
         <Setter Property="HeightRequest" Value="{StaticResource TapSize}" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapSize}" />
+    </Style>
+
+    <!-- "Book" at the right of a row: a word in a pale pill, not a button of its own. The row around it is what is
+         pressed, as on the web (.row-book), so the pill can stay small and the target stays large. -->
+    <Style x:Key="BookTag" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="Stroke" Value="{StaticResource BrandLine}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="MinimumWidthRequest" Value="56" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="InputTransparent" Value="True" />
+    </Style>
+
+    <Style x:Key="BookTagText" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+        <Setter Property="FontAttributes" Value="{StaticResource MediumAttributes}" />
+        <Setter Property="TextColor" Value="{StaticResource Brand}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
     </Style>
 
     <!-- Fields -->
@@ -189,9 +246,9 @@
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
         <Setter Property="Stroke" Value="{StaticResource LineStrong}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-        <Setter Property="Padding" Value="12,2" />
-        <Setter Property="MinimumHeightRequest" Value="48" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="MinimumHeightRequest" Value="50" />
     </Style>
 
     <Style TargetType="CheckBox">
@@ -204,20 +261,56 @@
         <Setter Property="Color" Value="{StaticResource Brand}" />
     </Style>
 
+    <!-- The first answer of a page is on its way: a ring big enough to be seen, with "Loading…" under it. -->
+    <Style x:Key="Busy" TargetType="ActivityIndicator">
+        <Setter Property="Color" Value="{StaticResource Brand}" />
+        <Setter Property="WidthRequest" Value="36" />
+        <Setter Property="HeightRequest" Value="36" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+    </Style>
+
+    <!-- Inside a solid button while its call is on its way. -->
+    <Style x:Key="ButtonBusy" TargetType="ActivityIndicator">
+        <Setter Property="Color" Value="{StaticResource White}" />
+        <Setter Property="WidthRequest" Value="22" />
+        <Setter Property="HeightRequest" Value="22" />
+        <Setter Property="HorizontalOptions" Value="Start" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="Margin" Value="18,0,0,0" />
+        <Setter Property="InputTransparent" Value="True" />
+    </Style>
+
+    <!-- A page's own state over its content: loading, or what went wrong and Try again. -->
+    <Style x:Key="StatePanel" TargetType="VerticalStackLayout">
+        <Setter Property="BackgroundColor" Value="{StaticResource Page}" />
+        <Setter Property="Padding" Value="32,0" />
+        <Setter Property="Spacing" Value="16" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
     <!-- Shapes -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource CardFill}" />
         <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- A white card with a hairline, for something to read or tick among fields (the web's bordered boxes). -->
+    <Style x:Key="WhiteCard" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="Stroke" Value="{StaticResource Line}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="Padding" Value="12" />
     </Style>
 
     <Style x:Key="Problem" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
         <Setter Property="Stroke" Value="{StaticResource DangerEdge}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-        <Setter Property="Padding" Value="12" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="Padding" Value="12,4" />
     </Style>
 
     <Style x:Key="Chip" TargetType="Border">
@@ -234,9 +327,27 @@
         <Setter Property="Color" Value="{StaticResource Line}" />
     </Style>
 
-    <!-- A full-screen sheet over the page (who with, a service's description): solid white, never a veil. -->
-    <Style x:Key="Sheet" TargetType="Grid">
+    <!-- A face to tap: a brand ring with a photo, an initial or the people icon inside. -->
+    <Style x:Key="Face" TargetType="Border">
+        <Setter Property="WidthRequest" Value="{StaticResource FaceSize}" />
+        <Setter Property="HeightRequest" Value="{StaticResource FaceSize}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="StrokeShape" Value="Ellipse" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="Stroke" Value="{StaticResource Brand}" />
         <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+    </Style>
+
+    <!-- The bar fixed at the bottom of a step: a hairline over it, the one solid button in it. -->
+    <Style x:Key="Footer" TargetType="Grid">
+        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="Padding" Value="16,12,16,16" />
+        <Setter Property="RowSpacing" Value="12" />
+    </Style>
+
+    <!-- A full-screen sheet over the page (who with, a service's description): solid, never a veil. -->
+    <Style x:Key="Sheet" TargetType="Grid">
+        <Setter Property="BackgroundColor" Value="{StaticResource Page}" />
         <Setter Property="IsVisible" Value="False" />
     </Style>
 

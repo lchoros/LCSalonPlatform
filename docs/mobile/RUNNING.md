@@ -29,6 +29,18 @@ salon's own host; the API answers under `/api/v1/booking` on it). In **Debug** b
 In a Debug build the demo can also be switched on without the file: start the app with `--demo`, or set
 `SALON_DEMO=1` in its environment.
 
+## Several services in one visit: switched off
+
+The owner switched it off on 2026-12-09, as on the web, where several services are kept as a disabled feature
+(ADR 0115). `appsettings.json` has `"SeveralServices": false`: the app offers one service a visit whatever the salon
+answers. The time screen shows no "Add another service", the list that adds cannot be reached, and a second service
+is refused (`BookingSession.CanHoldAnotherService`, `SalonAppOptions.SeveralServices`). The code stays.
+
+To see it in a **Debug** build, put `{ "SeveralServices": true }` in `appsettings.Local.json` (with `"Demo": true` for
+the demo salon, whose answer allows three) and rebuild, or start the app with `--several-services`. The app then follows
+the salon as before: the button shows only when the salon's own answer allows several services. A Release build reads
+only `appsettings.json`.
+
 ## Demo mode (no server)
 
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
@@ -54,6 +66,19 @@ Windows, `10.0.2.2` from the Android emulator) and sends `studio-20.localhost:52
 is found as it is from the desk's browser. Release builds never do this.
 
 The code text goes to the log (`LogSmsProvider`) and to Mailpit (`http://localhost:8025`), as for the web booking.
+**Start Mailpit first**: without it the host's text mirror cannot reach SMTP on port 1025, the code is never saved and
+Send code ends in "Something went wrong" (the web booking fails the same way; ADR 0118).
+
+### On a database of its own
+
+To leave your own dev database alone, point the host at an empty one; Development migrates it and seeds `studio-20`
+when it starts (`Database:MigrateOnStartup` and `Database:SeedDemo` in `appsettings.Development.json`):
+
+```
+ConnectionStrings__Default="Host=localhost;Port=5433;Database=salon_dev_maui;Username=postgres;Password=<yours>" \
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5227 \
+dotnet run --no-launch-profile --project src/Presentation/Salon.Web > host.log 2>&1
+```
 
 ## Windows
 
@@ -66,6 +91,43 @@ src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobi
 Or `dotnet run --project src/Mobile/Salon.Mobile/Salon.Mobile.csproj -f net10.0-windows10.0.19041.0`. The Windows
 build is unpackaged and is for looking at the screens on a desk. If it closes as soon as it opens, the reason is in
 `%TEMP%\salon-mobile-crash.txt`.
+
+## Pictures of every screen
+
+A Debug build on Windows can walk the whole booking by itself on the demo salon and save a picture of every screen
+and state (ADR 0115):
+
+```
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-large --large-text
+```
+
+It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 22
+PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
+`shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
+draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
+pictures "Add another service" and saves into a `several-services` folder inside the one named. The kept set, and
+what each picture shows, is in `docs/mobile/screens/`.
+
+### Pictures against your local web host (`--live`)
+
+`--live` with `--shots` walks the salon at the app's `BaseAddress` instead of the demo (ADR 0118): the web host and
+Mailpit running as above, `{ "BaseAddress": "http://studio-20.localhost:5227" }` in `appsettings.Local.json`, a
+Debug build made after the file was written, then:
+
+```
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-live --live --sms-log host.log
+```
+
+It pictures what the real answers hold, as far as they go: the list, its end, up to four category chips, the first
+group opened, a description if any service has one, the staff step where the first single service has one (it
+chooses the first person), the time page, a day with no times if the window has one, a time, the details (with a
+made-up client: Jane Smith, a random Ofcom drama number 07700 900xxx, jane.smith@example.com), the code, and done.
+The texted code is read from Mailpit's API (`http://localhost:8025`) or, failing that, from the host's log named by
+`--sms-log` (the `SMS to +44...: ... your code is 123456` line `LogSmsProvider` writes); with neither the walk stops
+at the code screen and says so in `shots.log`. Wherever the salon's answer stops the booking (offline, no free time,
+the details refused) it pictures that screen, writes why in `shots.log` and ends with exit code 0. A run makes a real
+booking on that database, and up to 4 minutes are allowed. A Release build has none of this.
 
 ## Android (emulator)
 

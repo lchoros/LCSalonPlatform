@@ -85,7 +85,7 @@ public sealed class VouchersController(IDispatcher dispatcher, ILocalizationServ
                 new("active", localizer.Format("Payments.Vouchers.Filter.Active", list.ActiveCount), ListAddress(false, list.Search), !list.IncludesSpent),
                 new(ShowAll, localizer["Payments.Vouchers.Filter.All"], ListAddress(true, list.Search), list.IncludesSpent, 3),
             ]),
-            new SearchBoxModel(Path, list.Search, localizer["Payments.Vouchers.Search"], [(ShowParameter, list.IncludesSpent ? ShowAll : null)], ListAddress(list.IncludesSpent, null)),
+            new SearchBoxModel(Path, list.Search, localizer["Payments.Vouchers.Search"], [(ShowParameter, list.IncludesSpent ? ShowAll : null)], ListAddress(list.IncludesSpent, null)) { Live = true },
             PagerModel.For(list.Vouchers, number => ListAddress(list.IncludesSpent, list.Search, number)),
             TakeFlash()));
     }

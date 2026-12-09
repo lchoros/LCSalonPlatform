@@ -33,7 +33,7 @@ public sealed class VisitPartCard : ObservableObject
 {
     private bool _isHighlighted;
 
-    internal VisitPartCard(int index, Guid serviceId, string name, string priceText, string durationText, string? timeText, string staffText, Uri? staffPhotoUrl, bool staffRequired, bool canChooseStaff, string staffActionText)
+    internal VisitPartCard(int index, Guid serviceId, string name, string priceText, string durationText, string? timeText, string staffText, bool staffIsPerson, Uri? staffPhotoUrl, bool staffRequired, bool canChooseStaff, string staffActionText)
     {
         Index = index;
         ServiceId = serviceId;
@@ -42,6 +42,7 @@ public sealed class VisitPartCard : ObservableObject
         DurationText = durationText;
         TimeText = timeText;
         StaffText = staffText;
+        StaffIsPerson = staffIsPerson;
         StaffPhotoUrl = staffPhotoUrl;
         StaffRequired = staffRequired;
         CanChooseStaff = canChooseStaff;
@@ -69,6 +70,9 @@ public sealed class VisitPartCard : ObservableObject
 
     /// <summary>The person's name, "No preference", or "Not chosen yet"; shown after the "Staff:" label.</summary>
     public string StaffText { get; }
+
+    /// <summary>A person is chosen (not "No preference", not owed): the card shows their face or their initials.</summary>
+    public bool StaffIsPerson { get; }
 
     public Uri? StaffPhotoUrl { get; }
 

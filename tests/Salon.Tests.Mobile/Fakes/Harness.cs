@@ -15,10 +15,12 @@ internal sealed class Harness
 {
     public static readonly Uri Host = new("https://studio.example.com/");
 
-    public Harness(SampleServer? server = null)
+    /// <param name="severalServices">The app's own switch (SalonAppOptions.SeveralServices); on here, so the tests of a
+    /// visit of several services run as before. SeveralServicesSwitchTests covers it off.</param>
+    public Harness(SampleServer? server = null, bool severalServices = true)
     {
         Api = new FakeBookingApi(server);
-        Session = new BookingSession(new SalonAppOptions { BaseAddress = Host });
+        Session = new BookingSession(new SalonAppOptions { BaseAddress = Host, SeveralServices = severalServices });
     }
 
     public FakeBookingApi Api { get; }

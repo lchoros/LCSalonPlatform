@@ -72,6 +72,6 @@ internal sealed class AllowedOpacityConverter : OneWayConverter
 {
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        return value is true ? 1d : 0.45d;
+        return value is true ? 1d : 0.6d;
     }
 }

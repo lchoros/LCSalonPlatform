@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Step 3, the client's details, bound to the Core's DetailsScreen: the visit in one card, the four fields with their
-     own errors (the server's words where it sent them), the marketing tick in the salon's exact words, the privacy
-     notice in the browser, the salon's terms, and the button. -->
+     own errors under them and a red edge (the server's words where it sent them), the marketing tick in the salon's
+     exact words, the privacy notice in the browser, the salon's terms, and the button fixed at the bottom as on the time
+     page, with a ring in it while the code is on its way (ADR 0115). -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.DetailsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -13,28 +14,42 @@
     Title="{l:Word Details.Title}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,*" Padding="0,8,0,0">
-            <Grid ColumnDefinitions="Auto,*" Padding="6,0,16,0">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton x:Name="BackButton" Icon="{StaticResource IconBack}" Color="{StaticResource Ink}" Description="{l:AppWord Back}" />
-                <Label Grid.Column="1" Text="{l:Word Details.Title}" Style="{StaticResource Title}" FontSize="20" VerticalOptions="Center" />
+                <!-- "Step 3 of 3" in a few small words over the title, as on the web's phone page (ADR 0118). -->
+                <VerticalStackLayout Grid.Column="1" Margin="4,0,0,0" Spacing="0" VerticalOptions="Center">
+                    <Label Text="{Binding StepText}" Style="{StaticResource Small}" />
+                    <Label Text="{l:Word Details.Title}" Style="{StaticResource Title}" />
+                </VerticalStackLayout>
             </Grid>
 
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Padding="16,12,16,32" Spacing="16">
+                <VerticalStackLayout Padding="16,8,16,24" Spacing="16">
 
                     <!-- The visit. -->
                     <Border Style="{StaticResource Card}">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
                             <Label Grid.ColumnSpan="2" Text="{l:Word Details.Summary}" Style="{StaticResource Small}" Margin="0,0,0,4" />
-                            <Label Grid.Row="1" Text="{Binding ServicesText}" Style="{StaticResource Strong}" />
+                            <Label Grid.Row="1" Text="{Binding ServicesText}" Style="{StaticResource Strong}" LineBreakMode="WordWrap" />
                             <Label Grid.Row="1" Grid.Column="1" Text="{Binding TotalText}" Style="{StaticResource Strong}" />
                             <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding WhenText}" Style="{StaticResource Muted}" />
+                            <!-- Who with, as the web's summary says it: "With Chloe Evans", or "With Anyone available" (ADR 0118). -->
+                            <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                <Label Text="{l:Word Details.Staff}" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" Text="{Binding StaffText}" Style="{StaticResource Muted}" TextColor="{StaticResource Ink}" FontFamily="{StaticResource FontMedium}" FontAttributes="{StaticResource MediumAttributes}" LineBreakMode="WordWrap" />
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{l:Word Details.FirstName}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding FirstNameError, Converter={StaticResource HasValue}}" Value="True">
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
                             <Entry Text="{Binding FirstName}" SemanticProperties.Description="{l:Word Details.FirstName}" ReturnType="Next">
                                 <Entry.Keyboard>
                                     <Keyboard x:FactoryMethod="Create">
@@ -51,6 +66,11 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{l:Word Details.LastName}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding LastNameError, Converter={StaticResource HasValue}}" Value="True">
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
                             <Entry Text="{Binding LastName}" SemanticProperties.Description="{l:Word Details.LastName}" ReturnType="Next">
                                 <Entry.Keyboard>
                                     <Keyboard x:FactoryMethod="Create">
@@ -67,33 +87,48 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{l:Word Details.Phone}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding PhoneError, Converter={StaticResource HasValue}}" Value="True">
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
                             <Entry Text="{Binding Phone}" Keyboard="Telephone" SemanticProperties.Description="{l:Word Details.Phone}" SemanticProperties.Hint="{Binding PhoneHint}" ReturnType="Next" />
                         </Border>
-                        <Label Text="{Binding PhoneHint}" Style="{StaticResource Small}" IsVisible="{Binding PhoneHint, Converter={StaticResource HasValue}}" />
+                        <!-- What is wrong first, right under the field; the hint after it. -->
                         <Label Text="{Binding PhoneError}" Style="{StaticResource FieldError}" IsVisible="{Binding PhoneError, Converter={StaticResource HasValue}}" />
+                        <Label Text="{Binding PhoneHint}" Style="{StaticResource Small}" IsVisible="{Binding PhoneHint, Converter={StaticResource HasValue}}" />
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{l:Word Details.Email}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding EmailError, Converter={StaticResource HasValue}}" Value="True">
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
                             <Entry Text="{Binding Email}" Keyboard="Email" SemanticProperties.Description="{l:Word Details.Email}" ReturnType="Done" />
                         </Border>
                         <Label Text="{Binding EmailError}" Style="{StaticResource FieldError}" IsVisible="{Binding EmailError, Converter={StaticResource HasValue}}" />
                     </VerticalStackLayout>
 
-                    <!-- The marketing tick, in the salon's own words; a tap on the words ticks it too. Never ticked for the client. -->
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding ConsentWording, Converter={StaticResource HasValue}}">
-                        <CheckBox IsChecked="{Binding MarketingConsent}" VerticalOptions="Start" SemanticProperties.Description="{Binding ConsentWording}" />
-                        <Label Grid.Column="1" Text="{Binding ConsentWording}" Style="{StaticResource Body}" FontSize="14" VerticalOptions="Center">
-                            <Label.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnConsentTapped" />
-                            </Label.GestureRecognizers>
-                        </Label>
-                    </Grid>
+                    <!-- The marketing tick, in the salon's own words, in a white card; a tap on the words ticks it too.
+                         Never ticked for the client. -->
+                    <Border Style="{StaticResource WhiteCard}" Padding="4,4,12,4" IsVisible="{Binding ConsentWording, Converter={StaticResource HasValue}}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                            <CheckBox IsChecked="{Binding MarketingConsent}" VerticalOptions="Start" SemanticProperties.Description="{Binding ConsentWording}" />
+                            <Label Grid.Column="1" Padding="0,10" Text="{Binding ConsentWording}" Style="{StaticResource Body}" FontSize="14" VerticalOptions="Center">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnConsentTapped" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </Grid>
+                    </Border>
 
-                    <VerticalStackLayout Spacing="4">
+                    <!-- What the details are for, and the notice. -->
+                    <VerticalStackLayout Spacing="0">
                         <Label Text="{l:AppWord PrivacyAtForm}" Style="{StaticResource Small}" />
-                        <Label Text="{l:Word Details.Privacy}" Style="{StaticResource LinkLabel}" MinimumHeightRequest="44" VerticalTextAlignment="Center" SemanticProperties.Description="{l:Word Details.Privacy}" IsVisible="{Binding PrivacyUrl, Converter={StaticResource HasValue}}">
+                        <Label Text="{l:Word Details.Privacy}" Style="{StaticResource LinkLabel}" FontSize="13" Padding="0,6,0,14" SemanticProperties.Description="{l:Word Details.Privacy}" IsVisible="{Binding PrivacyUrl, Converter={StaticResource HasValue}}">
                             <Label.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding OpenPrivacyCommand}" />
                             </Label.GestureRecognizers>
@@ -101,9 +136,9 @@
                     </VerticalStackLayout>
 
                     <!-- Changes and cancellation, one sentence each. -->
-                    <VerticalStackLayout Spacing="4" IsVisible="{Binding TermsLines, Converter={StaticResource HasValue}}">
+                    <VerticalStackLayout Spacing="6" IsVisible="{Binding TermsLines, Converter={StaticResource HasValue}}">
                         <Label Text="{l:Word Details.TermsTitle}" Style="{StaticResource FieldLabel}" />
-                        <VerticalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding TermsLines}">
+                        <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding TermsLines}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
                                     <Label Text="{Binding .}" Style="{StaticResource Small}" />
@@ -111,26 +146,38 @@
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
-
-                    <Grid>
-                        <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}" />
-                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource White}" HorizontalOptions="End" Margin="0,0,16,0" SemanticProperties.Description="{l:AppWord Loading}" />
-                    </Grid>
                 </VerticalStackLayout>
             </ScrollView>
+
+            <!-- Fixed at the bottom: the one button, with a ring in it while the code is on its way. -->
+            <Grid Grid.Row="2" Style="{StaticResource Footer}">
+                <BoxView Style="{StaticResource Rule}" Margin="-16,-12,-16,0" VerticalOptions="Start" />
+                <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource BrandStrong}" />
+                            <Setter Property="InputTransparent" Value="True" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <ActivityIndicator Style="{StaticResource ButtonBusy}" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
+            </Grid>
         </Grid>
 
         <!-- The terms could not be loaded: the form waits. -->
-        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding HasError}">
+            <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
+                <Path Data="{StaticResource IconOffline}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.3" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+            <Button HorizontalOptions="Fill" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
         </VerticalStackLayout>
 
         <!-- Offline, too many codes, or the server's sentence for what has no field: at the top, over the form. -->
-        <Border Style="{StaticResource Problem}" Margin="16,56,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
+        <Border Style="{StaticResource Problem}" Margin="16,60,16,0" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,-10,-10,-10" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
     </Grid>

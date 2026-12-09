@@ -1,0 +1,69 @@
+using System.Diagnostics;
+using Salon.Api.Contracts.Booking;
+using Salon.Mobile.Core.Api;
+using Salon.Mobile.Core.Demo;
+
+namespace Salon.Mobile.Shots;
+
+/// <summary>
+/// The demo salon as a picture run sees it: always the same morning (<see cref="ShotClock"/>), so the pictures do not
+/// change with the day they are taken, and the first service list "offline", so the screen that says so and offers
+/// Try again is pictured too. Every other call is the demo's own answer.
+/// </summary>
+internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
+{
+    private int _servicesAsked;
+
+    public static ShotApi Create()
+    {
+        return new ShotApi(new DemoBookingApi(new ShotClock(), ShotRun.Latency));
+    }
+
+    public async Task<ApiResult<ServiceList>> GetServicesAsync(CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Increment(ref _servicesAsked) == 1)
+        {
+            await Task.Delay(ShotRun.Latency, cancellationToken).ConfigureAwait(false);
+            return ApiResult.Offline<ServiceList>();
+        }
+
+        return await demo.GetServicesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<ApiResult<Availability>> GetAvailabilityAsync(AvailabilityRequest request, CancellationToken cancellationToken = default)
+    {
+        return demo.GetAvailabilityAsync(request, cancellationToken);
+    }
+
+    public Task<ApiResult<BookingTerms>> GetTermsAsync(CancellationToken cancellationToken = default)
+    {
+        return demo.GetTermsAsync(cancellationToken);
+    }
+
+    public Task<ApiResult<StartBookingResponse>> StartAsync(StartBookingRequest request, CancellationToken cancellationToken = default)
+    {
+        return demo.StartAsync(request, cancellationToken);
+    }
+
+    public Task<ApiResult<VerifyResponse>> VerifyAsync(Guid verificationId, VerifyRequest request, CancellationToken cancellationToken = default)
+    {
+        return demo.VerifyAsync(verificationId, request, cancellationToken);
+    }
+
+    public Task<ApiResult<BookedVisit>> GetVisitAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+    {
+        return demo.GetVisitAsync(appointmentId, cancellationToken);
+    }
+
+    /// <summary>A Tuesday morning in January, London time, running on from the moment the app started.</summary>
+    private sealed class ShotClock : TimeProvider
+    {
+        private static readonly DateTimeOffset Morning = new(2027, 1, 12, 7, 30, 0, TimeSpan.Zero);
+        private readonly Stopwatch _since = Stopwatch.StartNew();
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return Morning + _since.Elapsed;
+        }
+    }
+}
