@@ -305,6 +305,8 @@
             <Grid Grid.Row="3" Style="{StaticResource Footer}" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                 <BoxView Grid.ColumnSpan="2" Style="{StaticResource Rule}" Margin="-16,-12,-16,0" VerticalOptions="Start" />
                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <!-- "Step 2 of 3" in a few small words beside the total, as on the web's phone page (ADR 0118). -->
+                    <Label Text="{Binding StepText}" Style="{StaticResource Small}" />
                     <Label Text="{l:Word Time.Total}" Style="{StaticResource Strong}" />
                     <Label Text="{Binding ChosenTimeText}" Style="{StaticResource Small}" IsVisible="{Binding ChosenTimeText, Converter={StaticResource HasValue}}" />
                 </VerticalStackLayout>

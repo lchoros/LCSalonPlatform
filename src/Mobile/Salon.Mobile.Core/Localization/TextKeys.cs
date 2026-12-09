@@ -16,6 +16,7 @@ public static class TextKeys
     public const string TimeRange = "Common.TimeRange";
     public const string DateAndTime = "Common.DateAndTime";
     public const string SlotGone = "Common.SlotGone";
+    public const string Step = "Common.Step";
 
     public const string ServicesTitle = "Services.Title";
     public const string ServicesAddTitle = "Services.AddTitle";
@@ -70,6 +71,7 @@ public static class TextKeys
 
     public const string DetailsTitle = "Details.Title";
     public const string DetailsSummary = "Details.Summary";
+    public const string DetailsStaff = "Details.Staff";
     public const string DetailsFirstName = "Details.FirstName";
     public const string DetailsLastName = "Details.LastName";
     public const string DetailsPhone = "Details.Phone";

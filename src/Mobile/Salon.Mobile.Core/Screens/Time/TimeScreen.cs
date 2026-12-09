@@ -188,6 +188,9 @@ public sealed class TimeScreen : ObservableObject, IDisposable
         private set => SetProperty(ref _highlightedCard, value);
     }
 
+    /// <summary>"Step 2 of 3" beside the total, as on the web's phone page; also where the staff step was skipped (<see cref="BookingSteps"/>).</summary>
+    public string StepText => BookingSteps.Text(Text, BookingSteps.Time);
+
     /// <summary>"£61.00", or "from £61.00".</summary>
     public string TotalText
     {
@@ -278,6 +281,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
     /// <summary>Call when the screen appears: shows a message left for it and asks for the visit as chosen.</summary>
     public async Task LoadAsync()
     {
+        OnPropertyChanged(nameof(StepText));
         StaffSheet = null;
         ClearHighlight();
         Message = _session.TakeNotice();
