@@ -30,6 +30,9 @@ public static class SalonAuthenticationServiceCollectionExtensions
         services.AddOptions<PasswordHasherOptions>();
         services.AddSingleton<IPasswordService, PasswordHasherPasswordService>();
         services.AddSalonIdentity();
+        // Who the signed-in login is in the salon, per request and not in the cookie (ADR 0125).
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentStaffMember, CurrentStaffMember>();
 
         services.AddScoped<SalonCookieAuthenticationEvents>();
         services.AddAuthentication(SalonAuthenticationDefaults.Scheme)
