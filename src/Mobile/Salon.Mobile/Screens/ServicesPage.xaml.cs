@@ -57,7 +57,7 @@ public partial class ServicesPage : ContentPage
         return Sheet.HideAsync(ReadingSheet);
     }
 
-    private async void OnReadMore(object? sender, EventArgs e)
+    private async void OnReadMore(object? sender, TappedEventArgs e)
     {
         if ((sender as BindableObject)?.BindingContext is ServiceRow row)
         {

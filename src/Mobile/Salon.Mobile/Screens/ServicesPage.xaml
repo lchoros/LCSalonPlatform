@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Step 1, the service list (ADR 0094, "The service list, the same evening"), bound to the Core's ServicesScreen: a
      title, a search box, the filter chips in one line, then rows with the name at the left, the price and the length at
-     the right, and a Book pill. What the salon wrote shows as two grey lines with "More", which opens all of it in a
-     white sheet (the page's own state). Options of one service open under one row. The same page serves "Add another
-     service" (IsAdding). -->
+     the right, and a small Book tag. The whole row is pressed, as on the web (ADR 0115): a single service books, a
+     service with options opens them under its row. What the salon wrote shows as two grey lines with "More"; a tap on
+     them opens all of it in a sheet (the page's own state). The same page serves "Add another service" (IsAdding). -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.ServicesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -16,25 +16,31 @@
     Title="{Binding Title}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12" Padding="0,12,0,0">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
 
             <!-- The title; in "add" mode a way back to the booking before it. -->
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Padding="16,0">
+            <Grid Grid.Row="0" Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton
-                    Margin="-10,0,4,0"
                     Icon="{StaticResource IconBack}"
                     Color="{StaticResource Ink}"
                     Description="{l:Word Services.BackToBooking}"
                     Command="{Binding BackToBookingCommand}"
                     IsVisible="{Binding IsAdding}" />
-                <Label Grid.Column="1" Style="{StaticResource Title}" VerticalOptions="Center" Text="{Binding Title}" />
+                <Label Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Title}" VerticalOptions="Center" Text="{Binding Title}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsAdding}" Value="True">
+                            <Setter Property="Margin" Value="4,0,0,0" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
             </Grid>
 
             <Label Grid.Row="1" Padding="16,0" Style="{StaticResource Muted}" Text="{Binding Lead}" IsVisible="{Binding Lead, Converter={StaticResource HasValue}}" />
 
             <Border Grid.Row="2" Margin="16,0" Style="{StaticResource Field}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
                     <Path
+                        Margin="4,0,0,0"
                         Data="{StaticResource IconSearch}"
                         Stroke="{StaticResource MutedInk}"
                         StrokeThickness="2"
@@ -42,13 +48,15 @@
                         Aspect="None"
                         WidthRequest="24"
                         HeightRequest="24"
-                        VerticalOptions="Center" />
+                        VerticalOptions="Center"
+                        InputTransparent="True" />
                     <Entry
                         Grid.Column="1"
                         Text="{Binding SearchText}"
                         Placeholder="{l:Word Services.Search}"
                         SemanticProperties.Description="{l:Word Services.Search}"
                         ReturnType="Search"
+                        VerticalOptions="Center"
                         ClearButtonVisibility="WhileEditing" />
                 </Grid>
             </Border>
@@ -58,7 +66,7 @@
                 <HorizontalStackLayout Padding="16,0" Spacing="8" BindableLayout.ItemsSource="{Binding Chips}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="cs:FilterChip">
-                            <Border Style="{StaticResource Chip}">
+                            <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Label}">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer
                                         Command="{Binding Screen.SelectChipCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
@@ -73,7 +81,7 @@
                                 <Label Text="{Binding Label}" FontSize="14" TextColor="{StaticResource InkSoft}" VerticalOptions="Center">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="TextColor" Value="{StaticResource Brand}" />
+                                            <Setter Property="TextColor" Value="{StaticResource BrandDeep}" />
                                             <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
                                         </DataTrigger>
                                     </Label.Triggers>
@@ -85,41 +93,44 @@
             </ScrollView>
 
             <ScrollView Grid.Row="4">
-                <VerticalStackLayout Padding="0,4,0,24">
-                    <BoxView Style="{StaticResource Rule}" Color="{StaticResource LineStrong}" />
+                <VerticalStackLayout Padding="0,0,0,24">
+                    <BoxView Style="{StaticResource Rule}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="cs:ServiceRow">
                                 <VerticalStackLayout>
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="16,14,16,10">
+                                    <!-- The row: pressed as a whole. -->
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="16,12" MinimumHeightRequest="64" SemanticProperties.Description="{Binding Name}">
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Screen.TapRowCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
+                                                CommandParameter="{Binding .}" />
+                                        </Grid.GestureRecognizers>
                                         <Label Text="{Binding Name}" Style="{StaticResource RowName}" VerticalOptions="Center" />
-                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                             <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
                                             <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
                                         </VerticalStackLayout>
-                                        <Button
-                                            Grid.Column="2"
-                                            Style="{StaticResource Pill}"
-                                            Text="{l:Word Services.Book}"
-                                            VerticalOptions="Center"
-                                            IsVisible="{Binding IsGroup, Converter={StaticResource Not}}"
-                                            Command="{Binding Screen.TapRowCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
-                                            CommandParameter="{Binding .}">
-                                            <Button.Triggers>
-                                                <DataTrigger TargetType="Button" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
-                                                    <Setter Property="Text" Value="{l:Word Services.Add}" />
-                                                </DataTrigger>
-                                            </Button.Triggers>
-                                        </Button>
+                                        <Border Grid.Column="2" Style="{StaticResource BookTag}" IsVisible="{Binding IsGroup, Converter={StaticResource Not}}">
+                                            <Label Style="{StaticResource BookTagText}" Text="{l:Word Services.Book}">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
+                                                        <Setter Property="Text" Value="{l:Word Services.Add}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </Border>
                                         <p:IconButton
                                             Grid.Column="2"
+                                            WidthRequest="56"
+                                            InputTransparent="True"
+                                            DiscSize="32"
                                             Icon="{StaticResource IconChevronDown}"
                                             Color="{StaticResource Brand}"
                                             Ring="{StaticResource BrandLine}"
+                                            Disc="{StaticResource White}"
                                             Description="{l:AppWord ShowOptions}"
-                                            IsVisible="{Binding IsGroup}"
-                                            Command="{Binding Screen.TapRowCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
-                                            CommandParameter="{Binding .}">
+                                            IsVisible="{Binding IsGroup}">
                                             <p:IconButton.Triggers>
                                                 <DataTrigger TargetType="p:IconButton" Binding="{Binding IsExpanded}" Value="True">
                                                     <Setter Property="Rotation" Value="180" />
@@ -128,20 +139,17 @@
                                         </p:IconButton>
                                     </Grid>
 
-                                    <!-- Two grey lines of what the salon wrote, and "More". -->
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="16,0,8,6" IsVisible="{Binding Description, Converter={StaticResource HasValue}}">
+                                    <!-- Two grey lines of what the salon wrote, and "More": a tap opens all of it. -->
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="16,0,16,12" MinimumHeightRequest="32" IsVisible="{Binding Description, Converter={StaticResource HasValue}}" SemanticProperties.Description="{l:AppWord ReadMore}">
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnReadMore" />
+                                        </Grid.GestureRecognizers>
                                         <Label Text="{Binding Description}" Style="{StaticResource Small}" MaxLines="2" LineBreakMode="TailTruncation" VerticalOptions="Center" />
-                                        <Button
-                                            Grid.Column="1"
-                                            Style="{StaticResource Link}"
-                                            FontSize="12"
-                                            Text="{l:AppWord ReadMore}"
-                                            VerticalOptions="End"
-                                            Clicked="OnReadMore" />
+                                        <Label Grid.Column="1" Style="{StaticResource LinkLabel}" FontSize="13" Text="{l:AppWord ReadMore}" VerticalOptions="End" />
                                     </Grid>
 
                                     <!-- "Options: Short, Long" under a closed group's row. -->
-                                    <Label Padding="16,0,16,8" Text="{Binding OptionsSummary}" Style="{StaticResource Small}" IsVisible="{Binding OptionsSummary, Converter={StaticResource HasValue}}">
+                                    <Label Padding="16,0,16,12" Text="{Binding OptionsSummary}" Style="{StaticResource Small}" IsVisible="{Binding OptionsSummary, Converter={StaticResource HasValue}}">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsExpanded}" Value="True">
                                                 <Setter Property="IsVisible" Value="False" />
@@ -149,83 +157,90 @@
                                         </Label.Triggers>
                                     </Label>
 
-                                    <!-- The options of one service, under its row. -->
+                                    <!-- The options of one service, under its row: each pressed as a whole. -->
                                     <VerticalStackLayout BackgroundColor="{StaticResource BrandMist}" IsVisible="{Binding IsExpanded}" BindableLayout.ItemsSource="{Binding Options}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="cs:ServiceOption">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="32,10,16,10">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="32,10,16,10" MinimumHeightRequest="56" SemanticProperties.Description="{Binding Name}">
+                                                    <Grid.GestureRecognizers>
+                                                        <TapGestureRecognizer
+                                                            Command="{Binding Screen.ChooseServiceCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
+                                                            CommandParameter="{Binding .}" />
+                                                    </Grid.GestureRecognizers>
                                                     <Label Text="{Binding Label}" Style="{StaticResource RowName}" VerticalOptions="Center" />
-                                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                                         <Label Text="{Binding PriceText}" Style="{StaticResource Strong}" HorizontalTextAlignment="End" />
                                                         <Label Text="{Binding DurationText}" Style="{StaticResource Small}" HorizontalTextAlignment="End" />
                                                     </VerticalStackLayout>
-                                                    <Button
-                                                        Grid.Column="2"
-                                                        Style="{StaticResource Pill}"
-                                                        Text="{l:Word Services.Book}"
-                                                        VerticalOptions="Center"
-                                                        Command="{Binding Screen.ChooseServiceCommand, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}"
-                                                        CommandParameter="{Binding .}">
-                                                        <Button.Triggers>
-                                                            <DataTrigger TargetType="Button" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
-                                                                <Setter Property="Text" Value="{l:Word Services.Add}" />
-                                                            </DataTrigger>
-                                                        </Button.Triggers>
-                                                    </Button>
+                                                    <Border Grid.Column="2" Style="{StaticResource BookTag}">
+                                                        <Label Style="{StaticResource BookTagText}" Text="{l:Word Services.Book}">
+                                                            <Label.Triggers>
+                                                                <DataTrigger TargetType="Label" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
+                                                                    <Setter Property="Text" Value="{l:Word Services.Add}" />
+                                                                </DataTrigger>
+                                                            </Label.Triggers>
+                                                        </Label>
+                                                    </Border>
                                                 </Grid>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
                                     </VerticalStackLayout>
 
-                                    <BoxView Style="{StaticResource Rule}" Color="{StaticResource LineStrong}" />
+                                    <BoxView Style="{StaticResource Rule}" />
                                 </VerticalStackLayout>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
 
                     <!-- Nothing left after the search or the filter; or nothing to book at all. -->
-                    <VerticalStackLayout Padding="16,24" Spacing="12" IsVisible="{Binding HasNoMatch}">
-                        <Label Style="{StaticResource Muted}" Text="{l:Word Services.NoMatch}" />
-                        <Button Style="{StaticResource Outline}" HorizontalOptions="Start" Text="{l:Word Services.ShowAll}" Command="{Binding ClearFiltersCommand}" />
+                    <VerticalStackLayout Padding="16,32" Spacing="16" IsVisible="{Binding HasNoMatch}">
+                        <Label Style="{StaticResource Body}" HorizontalTextAlignment="Center" Text="{l:Word Services.NoMatch}" />
+                        <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Services.ShowAll}" Command="{Binding ClearFiltersCommand}" />
                     </VerticalStackLayout>
-                    <Label Padding="16,24" Style="{StaticResource Muted}" Text="{l:Word Services.None}" IsVisible="{Binding IsEmpty}" />
+                    <Label Padding="16,32" Style="{StaticResource Body}" HorizontalTextAlignment="Center" Text="{l:Word Services.None}" IsVisible="{Binding IsEmpty}" />
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>
 
-        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{l:AppWord Loading}" />
+        <!-- The list is on its way. -->
+        <VerticalStackLayout Style="{StaticResource StatePanel}" BackgroundColor="Transparent" IsVisible="{Binding IsBusy}">
+            <ActivityIndicator Style="{StaticResource Busy}" IsRunning="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
+            <Label Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Text="{l:AppWord Loading}" />
+        </VerticalStackLayout>
 
         <!-- The list could not be loaded: say why, and try again. -->
-        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding HasError}">
+            <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
+                <Path Data="{StaticResource IconOffline}" Stroke="{StaticResource Brand}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.3" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+            <Button HorizontalOptions="Fill" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
         </VerticalStackLayout>
 
         <!-- A passing message at the top, over the list (the visit is full). -->
         <Border Style="{StaticResource Problem}" Margin="16,8" VerticalOptions="Start" IsVisible="{Binding Message, Converter={StaticResource HasValue}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label Text="{Binding Message}" TextColor="{StaticResource Danger}" FontSize="14" VerticalOptions="Center" />
-                <p:IconButton Grid.Column="1" Margin="0,-10,-10,-10" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
+                <p:IconButton Grid.Column="1" Margin="0,0,-8,0" Icon="{StaticResource IconClose}" Color="{StaticResource Danger}" Description="{l:Word Common.Close}" Command="{Binding DismissMessageCommand}" />
             </Grid>
         </Border>
 
-        <!-- The whole description: a white sheet with the price and the length, the way back and Book. -->
-        <Grid x:Name="ReadingSheet" x:DataType="cs:ServiceRow" BindingContext="{x:Null}" Style="{StaticResource Sheet}" RowDefinitions="Auto,*,Auto" Padding="16,8,16,16" RowSpacing="12">
-            <HorizontalStackLayout Spacing="0">
+        <!-- The whole description: a sheet with the price and the length, the way back, and Book at the bottom. -->
+        <Grid x:Name="ReadingSheet" x:DataType="cs:ServiceRow" BindingContext="{x:Null}" Style="{StaticResource Sheet}" RowDefinitions="Auto,*,Auto">
+            <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <p:IconButton
                     x:Name="CloseReadingButton"
-                    Margin="-10,0,0,0"
                     Icon="{StaticResource IconBack}"
                     Color="{StaticResource Brand}"
                     Description="{l:AppWord BackToList}" />
-                <Label Text="{l:AppWord BackToList}" Style="{StaticResource LinkLabel}" TextDecorations="None" VerticalOptions="Center">
+                <Label Grid.Column="1" Margin="4,0,0,0" Text="{l:AppWord BackToList}" Style="{StaticResource LinkLabel}" TextDecorations="None" VerticalOptions="Center" MinimumHeightRequest="44" VerticalTextAlignment="Center">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnCloseReading" />
                     </Label.GestureRecognizers>
                 </Label>
-            </HorizontalStackLayout>
+            </Grid>
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Spacing="8">
+                <VerticalStackLayout Padding="16,8,16,24" Spacing="8">
                     <Label Text="{Binding Name}" Style="{StaticResource Title}" />
                     <Label Style="{StaticResource Muted}">
                         <Label.FormattedText>
@@ -239,17 +254,16 @@
                     <Label Margin="0,8,0,0" Text="{Binding Description}" Style="{StaticResource Body}" />
                 </VerticalStackLayout>
             </ScrollView>
-            <Button
-                Grid.Row="2"
-                Text="{l:Word Services.Book}"
-                IsVisible="{Binding IsGroup, Converter={StaticResource Not}}"
-                Clicked="OnChooseFromReading">
-                <Button.Triggers>
-                    <DataTrigger TargetType="Button" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
-                        <Setter Property="Text" Value="{l:Word Services.Add}" />
-                    </DataTrigger>
-                </Button.Triggers>
-            </Button>
+            <Grid Grid.Row="2" Style="{StaticResource Footer}" IsVisible="{Binding IsGroup, Converter={StaticResource Not}}">
+                <BoxView Style="{StaticResource Rule}" Margin="-16,-12,-16,0" VerticalOptions="Start" />
+                <Button Text="{l:Word Services.Book}" Clicked="OnChooseFromReading">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding Screen.IsAdding, Source={RelativeSource AncestorType={x:Type s:ServicesPage}}, x:DataType=s:ServicesPage}" Value="True">
+                            <Setter Property="Text" Value="{l:Word Services.Add}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
         </Grid>
     </Grid>
 </ContentPage>

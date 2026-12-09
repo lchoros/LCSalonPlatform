@@ -16,33 +16,42 @@
                 <Border WidthRequest="72" HeightRequest="72" HorizontalOptions="Center" StrokeShape="Ellipse" StrokeThickness="0" BackgroundColor="{StaticResource BrandSoft}">
                     <Path Data="{StaticResource IconCheck}" Stroke="{StaticResource Brand}" StrokeThickness="2.5" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="None" WidthRequest="24" HeightRequest="24" Scale="1.5" HorizontalOptions="Center" VerticalOptions="Center" />
                 </Border>
-                <Label Text="{l:Word Done.Title}" Style="{StaticResource Title}" HorizontalTextAlignment="Center" />
-                <Label Text="{l:Word Done.Lead}" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{l:Word Done.Title}" Style="{StaticResource Title}" HorizontalTextAlignment="Center" />
+                    <Label Text="{l:Word Done.Lead}" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
 
-                <Border Style="{StaticResource Card}">
+                <!-- What was booked: the words at the left, the answers beside them, each pair on one line. -->
+                <Border Style="{StaticResource WhiteCard}" Padding="16">
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="12">
-                        <Label Text="{l:Word Done.Service}" Style="{StaticResource Small}" FontSize="14" />
+                        <Label Text="{l:Word Done.Service}" Style="{StaticResource Muted}" />
                         <Label Grid.Column="1" Text="{Binding ServiceName}" Style="{StaticResource Strong}" />
-                        <Label Grid.Row="1" Text="{l:Word Done.When}" Style="{StaticResource Small}" FontSize="14" />
+                        <Label Grid.Row="1" Text="{l:Word Done.When}" Style="{StaticResource Muted}" />
                         <Label Grid.Row="1" Grid.Column="1" Text="{Binding WhenText}" Style="{StaticResource Strong}" />
-                        <Label Grid.Row="2" Text="{l:Word Done.Staff}" Style="{StaticResource Small}" FontSize="14" />
+                        <Label Grid.Row="2" Text="{l:Word Done.Staff}" Style="{StaticResource Muted}" />
                         <Label Grid.Row="2" Grid.Column="1" Text="{Binding StaffName}" Style="{StaticResource Strong}" />
-                        <Label Grid.Row="3" Text="{l:Word Done.Price}" Style="{StaticResource Small}" FontSize="14" />
+                        <Label Grid.Row="3" Text="{l:Word Done.Price}" Style="{StaticResource Muted}" />
                         <Label Grid.Row="3" Grid.Column="1" Text="{Binding PriceText}" Style="{StaticResource Strong}" />
                     </Grid>
                 </Border>
 
-                <Button Style="{StaticResource Outline}" Text="{l:Word Done.Manage}" Command="{Binding ManageCommand}" IsVisible="{Binding ManageUrl, Converter={StaticResource HasValue}}" />
-                <Button Text="{l:Word Done.BookAnother}" Command="{Binding BookAnotherCommand}" />
+                <VerticalStackLayout Spacing="12">
+                    <Button Style="{StaticResource Outline}" Text="{l:Word Done.Manage}" Command="{Binding ManageCommand}" IsVisible="{Binding ManageUrl, Converter={StaticResource HasValue}}" />
+                    <Button Text="{l:Word Done.BookAnother}" Command="{Binding BookAnotherCommand}" />
+                </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 
-        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Brand}" HorizontalOptions="Center" VerticalOptions="Center" SemanticProperties.Description="{l:AppWord Loading}" />
+        <!-- The visit is being read back. -->
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding IsBusy}">
+            <ActivityIndicator Style="{StaticResource Busy}" IsRunning="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
+            <Label Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Text="{l:AppWord Loading}" />
+        </VerticalStackLayout>
 
         <!-- The visit could not be read back (it is booked all the same): say why, and try again. -->
-        <VerticalStackLayout BackgroundColor="{StaticResource Page}" Padding="16,96,16,16" Spacing="16" IsVisible="{Binding HasError}">
+        <VerticalStackLayout Style="{StaticResource StatePanel}" IsVisible="{Binding HasError}">
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource Outline}" HorizontalOptions="Center" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
+            <Button HorizontalOptions="Fill" Text="{l:Word Common.Retry}" Command="{Binding RetryCommand}" />
             <Button Style="{StaticResource Link}" HorizontalOptions="Center" Text="{l:Word Done.BookAnother}" Command="{Binding BookAnotherCommand}" />
         </VerticalStackLayout>
     </Grid>
