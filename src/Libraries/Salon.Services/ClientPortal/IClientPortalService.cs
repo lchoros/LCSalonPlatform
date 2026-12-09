@@ -38,6 +38,14 @@ public interface IClientPortalService
     Task<IReadOnlyList<ClientPortalVisit>?> GetUpcomingVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The visits of the last <see cref="ClientPortalService.PastMonths"/> months that have started, newest first, at
+    /// most <see cref="ClientPortalService.MaxPastVisits"/>, of every client card with the number of card
+    /// <paramref name="clientId"/> (ADR 0113): what, with whom, when, and how it ended. Null when the session no longer
+    /// stands, as <see cref="FindClientAsync"/> says.
+    /// </summary>
+    Task<IReadOnlyList<ClientPortalPastVisit>?> GetPastVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The client a session hangs on, for the booking's last step (ADR 0102). Null when the session no longer stands:
     /// the card is gone, erased, merged away or has no number, the number was changed after
     /// <paramref name="signedInAt"/>, or the client signed out after it (on any device).
@@ -46,7 +54,8 @@ public interface IClientPortalService
 
     /// <summary>
     /// Ends every sign-in of the card that began before now (ADR 0102): the cookie on this device is the caller's to
-    /// remove, a copy of it anywhere else stops opening anything. Nothing happens for a card that does not exist here.
+    /// remove, a copy of it anywhere else stops opening anything, and so does every personal link of the card (ADR 0113),
+    /// wherever it was left. Nothing happens for a card that does not exist here.
     /// </summary>
     Task SignOutEverywhereAsync(Guid clientId, CancellationToken cancellationToken = default);
 }
@@ -86,3 +95,24 @@ public sealed record ClientPortalSignIn(ClientPortalSignInOutcome Outcome, Guid?
 /// </summary>
 /// <param name="PublicToken">The secret of the client's own change and cancel pages (ADR 0014); null on a visit booked at the desk before ADR 0029.</param>
 public sealed record ClientPortalVisit(Guid AppointmentId, string ServiceName, string StaffName, Instant Start, Instant End, string? PublicToken);
+
+/// <summary>
+/// A visit that has begun, as its client may see it (ADR 0113): what, with whom, when and how it ended. No price, no
+/// note, no name of anybody else.
+/// </summary>
+/// <param name="ServiceId">For "Book again"; null when the salon no longer offers the service.</param>
+public sealed record ClientPortalPastVisit(Guid AppointmentId, string ServiceName, Guid? ServiceId, string StaffName, Instant Start, ClientPortalVisitState State);
+
+/// <summary>How a past visit ended, in the words a client is shown.</summary>
+public enum ClientPortalVisitState
+{
+    /// <summary>The salon has not said: still booked, confirmed or arrived. Nothing is shown.</summary>
+    Unrecorded = 0,
+
+    Done = 1,
+
+    Cancelled = 2,
+
+    /// <summary>The client did not come.</summary>
+    Missed = 3,
+}

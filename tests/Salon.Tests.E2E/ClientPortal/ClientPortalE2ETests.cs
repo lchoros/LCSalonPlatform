@@ -7,8 +7,8 @@ using Salon.Tests.E2E.Infrastructure;
 namespace Salon.Tests.E2E.ClientPortal;
 
 /// <summary>
-/// "My bookings" on a 390 px phone (ADR 0083): a client of the salon follows the link in the header, types their
-/// mobile number, reads the code from their "phone" (the recording sender), sees the visit ahead of them, follows its
+/// "My bookings" on a 390 px phone (ADR 0083): a client of the salon follows the link in the header, takes the way
+/// for a client without an email (ADR 0113: the page first offers to email the personal link), types their mobile number, reads the code from their "phone" (the recording sender), sees the visit ahead of them, follows its
 /// cancel link to the page that already exists, and signs out. Every screen is captured, passes axe and does not
 /// scroll sideways.
 /// </summary>
@@ -43,6 +43,8 @@ public class ClientPortalE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
             // 1. From the salon's booking page, the link in the header.
             (await page.GotoAsync(app.TenantUrl(Slug) + "/book")).ShouldNotBeNull().Ok.ShouldBeTrue();
             await page.GetByTestId("my-bookings-link").TapAsync();
+            await page.ReachAsync("**/my-bookings/link");
+            await page.GetByTestId("portal-text-code").TapAsync();
             await page.ReachAsync("**/my-bookings/sign-in");
 
             // 2. The mobile number.
@@ -79,13 +81,13 @@ public class ClientPortalE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
             (await page.GotoAsync(app.TenantUrl(Slug) + "/my-bookings")).ShouldNotBeNull().Ok.ShouldBeTrue();
             await Assertions.Expect(page.GetByTestId("portal-visit")).ToHaveCountAsync(1);
             await page.GetByTestId("portal-sign-out").TapAsync();
-            await page.ReachAsync("**/my-bookings/sign-in");
+            await page.ReachAsync("**/my-bookings/link");
             await Assertions.Expect(page.GetByTestId("portal-flash")).ToHaveTextAsync("You have signed out.");
             await CaptureAsync(page, "portal-signed-out-mobile-390.png");
 
-            // Signed out for good: the visits ask for the number again.
+            // Signed out for good: the visits ask who it is again.
             await page.GotoAsync(app.TenantUrl(Slug) + "/my-bookings");
-            await page.ReachAsync("**/my-bookings/sign-in");
+            await page.ReachAsync("**/my-bookings/link");
             (await context.CookiesAsync()).ShouldNotContain(c => c.Name == "salon.client");
         }
         finally

@@ -70,4 +70,5 @@ public sealed class RequestCodeController(
 /// <param name="Phone">What was typed, for the form to show again.</param>
 /// <param name="Flash">A one-line confirmation left by the previous request (signed out), or null.</param>
 /// <param name="ReturnPath">The booking step the client came from and goes back to (ADR 0102); null for a plain sign-in.</param>
-public sealed record RequestCodeViewModel(string? Phone, string? Flash, string BookPath, string? ReturnPath = null);
+/// <param name="LinkPagePath">The page that emails the personal link instead (ADR 0113).</param>
+public sealed record RequestCodeViewModel(string? Phone, string? Flash, string BookPath, string? ReturnPath = null, string LinkPagePath = ClientPortalDefaults.LinkPagePath);

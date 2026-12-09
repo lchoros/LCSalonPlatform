@@ -10,7 +10,8 @@ using Salon.Web.Framework.Controllers;
 namespace Salon.Web.Features.ClientPortal.SignOut;
 
 /// <summary>
-/// <c>POST /my-bookings/sign-out</c> (ADR 0083): the client's cookie goes and the sign-in says so. Only the client's
+/// <c>POST /my-bookings/sign-out</c> (ADR 0083): the client's cookie goes and the page that emails a personal link
+/// says so (ADR 0113); every personal link of the card stops opening. Only the client's
 /// own cookies are touched; a member of staff signed in on the same browser stays signed in. Since a sign-in can
 /// outlive the browser (ADR 0102), signing out also ends it on every other device, and what this device remembered
 /// for the booking form goes with it: "not you?" must leave nothing of the person before.
@@ -42,7 +43,7 @@ public sealed class SignOutController(
         }
 
         SetFlash(localizer["ClientPortal.SignIn.SignedOut"]);
-        return Redirect(ClientPortalDefaults.SignInPath);
+        return Redirect(ClientPortalDefaults.LinkPagePath);
     }
 }
 

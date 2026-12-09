@@ -26,6 +26,9 @@ public static class MessagePreviewSamples
     /// <summary>Stands in for the private part of a client's link; as long as a real one.</summary>
     public static string SampleLinkToken { get; } = string.Concat(Enumerable.Repeat("example", 7))[..PublicBookingToken.Length];
 
+    /// <summary>Stands in for the secret of a client's personal link to "My bookings" (ADR 0113); as long as a real one.</summary>
+    public static string SamplePersonalToken { get; } = string.Concat(Enumerable.Repeat("example", 7))[..Core.Clients.ClientAccessLinkRules.TokenLength];
+
     /// <summary>Stands in for a verification code; as long as a real one.</summary>
     public static string SampleCode { get; } = new('1', PhoneVerificationRules.CodeLength);
 
@@ -36,7 +39,8 @@ public static class MessagePreviewSamples
         DateTimeZone zone,
         CultureInfo culture,
         string cancelUrl,
-        string bookingUrl)
+        string bookingUrl,
+        string myBookingsUrl)
     {
         ArgumentNullException.ThrowIfNull(salonName);
         ArgumentNullException.ThrowIfNull(people);
@@ -55,6 +59,7 @@ public static class MessagePreviewSamples
             .Add("HeldUntil", BookingSmsTokens.FormatStart(start - HeldBefore, zone, culture))
             .Add("CancelUrl", cancelUrl)
             .Add("BookingUrl", bookingUrl)
-            .Add("Code", SampleCode);
+            .Add("Code", SampleCode)
+            .Add(MessageTemplateCatalog.MyBookingsUrlToken, myBookingsUrl);
     }
 }
