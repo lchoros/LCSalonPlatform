@@ -51,9 +51,9 @@ where the button to let it go is. A visit's block opens its own card page in the
   antiforgery, and back to the same view: day or week, day, person. Only a parsed day and person are put in the
   address. Another salon's offer, one let go and one whose minutes ran out are a 404, card and post alike. The card
   reads the offer with a new `IWaitlistOfferService.FindKeptAsync`, the same "kept" rule as `KeptBetweenAsync`.
-- **Words**: the question and the "Yes" match the wording of the open PR #183 for the day list and the waitlist, under
-  the calendar's own keys (`Appointments.Calendar.Kept.ReleaseSure`, `.ReleaseYes`) so the two changes do not collide.
-  Once both are merged the keys can be unified.
+- **Words**: the question and the "Yes" are the day list's and the waitlist's own (ADR 0123,
+  `Appointments.Waitlist.Held.ReleaseSure`, `.ReleaseYes`), so the three places cannot drift apart. The card had its
+  own copies while PR #183 was open; they were removed when main, with #183 in it, was merged into this branch.
 
 ## Consequences
 

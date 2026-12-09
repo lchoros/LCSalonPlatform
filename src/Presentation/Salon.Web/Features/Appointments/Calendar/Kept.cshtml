@@ -38,8 +38,8 @@
                     {
                         <input type="hidden" name="staff" value="@staff" />
                     }
-                    <p>@T.Format("Appointments.Calendar.Kept.ReleaseSure", card.ClientName)</p>
-                    <button type="submit" class="btn btn-compact btn-danger" data-testid="release-kept-yes">@T["Appointments.Calendar.Kept.ReleaseYes"]</button>
+                    <p>@T.Format("Appointments.Waitlist.Held.ReleaseSure", card.ClientName)</p>
+                    <button type="submit" class="btn btn-compact btn-danger" data-testid="release-kept-yes">@T["Appointments.Waitlist.Held.ReleaseYes"]</button>
                 </form>
             </details>
             <a href="@Model.DayListPath" data-testid="kept-day-list" class="btn-link">@T["Appointments.Calendar.Kept.DayList"]</a>

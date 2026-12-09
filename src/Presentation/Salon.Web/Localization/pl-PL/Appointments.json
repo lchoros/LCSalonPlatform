@@ -326,7 +326,5 @@
   "Appointments.Day.Kept": "Trzymany dla: {0} z listy oczekujących ({1}) do {2}. Do tego czasu nikt inny nie może go zarezerwować, ani tutaj, ani online.",
   "Appointments.Calendar.Kept": "Trzymany dla: {0}",
   "Appointments.Calendar.KeptCard.Title": "Trzymany termin",
-  "Appointments.Calendar.Kept.ReleaseSure": "Zwolnić ten termin? Nie będzie już trzymany dla: {0}. Każdy będzie mógł go zarezerwować, tutaj lub online.",
-  "Appointments.Calendar.Kept.ReleaseYes": "Tak, zwolnij",
   "Appointments.Calendar.Kept.DayList": "Zobacz na liście dnia"
 }

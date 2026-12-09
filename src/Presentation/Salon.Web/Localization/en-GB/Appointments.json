@@ -326,7 +326,5 @@
   "Appointments.Day.Kept": "Kept for {0} from the waitlist ({1}) until {2}. Nobody else can book it until then, here or online.",
   "Appointments.Calendar.Kept": "Kept for {0}",
   "Appointments.Calendar.KeptCard.Title": "Kept time",
-  "Appointments.Calendar.Kept.ReleaseSure": "Let this time go? It is no longer kept for {0}: anybody can book it, here or online.",
-  "Appointments.Calendar.Kept.ReleaseYes": "Yes, let it go",
   "Appointments.Calendar.Kept.DayList": "See it on the day list"
 }
