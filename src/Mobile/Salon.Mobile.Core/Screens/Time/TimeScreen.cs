@@ -621,11 +621,13 @@ public sealed class TimeScreen : ObservableObject, IDisposable
     {
         var currency = _answer?.Currency ?? _session.Currency;
         string staffText;
+        var isPerson = false;
         Uri? photo = null;
         if (part.StaffId is { } staffId)
         {
             var person = part.Staff.FirstOrDefault(s => s.Id == staffId) ?? _staffSeen.GetValueOrDefault(staffId);
             staffText = person?.Name ?? Text[TextKeys.TimeNoPreference];
+            isPerson = person is not null;
             photo = _session.ResolveUrl(person?.PhotoUrl);
         }
         else if (part.NeedsStaffChoice)
@@ -651,6 +653,7 @@ public sealed class TimeScreen : ObservableObject, IDisposable
             DisplayFormats.Minutes(Text, part.DurationMinutes),
             time,
             staffText,
+            isPerson,
             photo,
             part.NeedsStaffChoice,
             part.Staff.Count > 0,
