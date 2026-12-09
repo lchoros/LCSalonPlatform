@@ -33,9 +33,63 @@ public class DarkContrastTests
     public void Words_on_a_button_read_on_it_and_on_it_pressed(string name, PhoneTheme theme)
     {
         var palette = BrandPalettes.For(name, theme);
+        var fills = BrandFills.For(palette, theme);
 
-        Words(palette.OnBrand, palette.Brand, $"{name} {theme}: words on a button, the chosen day, time and face");
-        Words(palette.OnBrand, palette.BrandStrong, $"{name} {theme}: words on a busy button");
+        Words(palette.OnBrand, fills.ButtonFill, $"{name} {theme}: words on a button");
+        Words(palette.OnBrand, fills.ButtonFillBusy, $"{name} {theme}: words on a busy button");
+        Words(palette.OnBrand, fills.ChosenFill, $"{name} {theme}: the chosen day, time and face");
+    }
+
+    [Theory]
+    [MemberData(nameof(ColoursInBothSettings))]
+    public void A_button_and_a_chosen_thing_stand_out_from_the_page(string name, PhoneTheme theme)
+    {
+        var palette = BrandPalettes.For(name, theme);
+        var fills = BrandFills.For(palette, theme);
+        var page = PagePalettes.For(theme);
+
+        Mark(fills.ButtonFill, page.Page, $"{name} {theme}: the main button against the page");
+        Mark(fills.ButtonFillBusy, page.Page, $"{name} {theme}: the busy button against the page");
+        Mark(fills.TickMark, palette.Brand, $"{name} {theme}: the tick in its box");
+
+        // A chosen day, time or face shows by its fill (light) or by its edge (dark), against the page and a white tile.
+        var chosen = Math.Max(Contrast.Ratio(fills.ChosenFill, page.Page), Contrast.Ratio(fills.ChosenEdge, page.Page));
+        chosen.ShouldBeGreaterThanOrEqualTo(Contrast.AaMarks, $"{name} {theme}: a chosen day, time or face on the page");
+        var onTile = Math.Max(Contrast.Ratio(fills.ChosenFill, page.Surface), Contrast.Ratio(fills.ChosenEdge, page.Surface));
+        onTile.ShouldBeGreaterThanOrEqualTo(Contrast.AaMarks, $"{name} {theme}: a chosen time beside the others");
+    }
+
+    /// <summary>
+    /// The owner, 2026-12-09: the first dark version's bright pale buttons and chosen blocks were "overwhelming". On the
+    /// dark page no large fill is bright: the button is a matt mid tone of the colour's own hue, and a chosen thing is the
+    /// colour's deep tint with a light edge (ADR 0127).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Colours))]
+    public void On_the_dark_page_large_fills_are_matt_and_chosen_things_tonal(string name)
+    {
+        var light = BrandPalettes.For(name);
+        var dark = BrandPalettes.For(name, PhoneTheme.Dark);
+        var fills = BrandFills.For(dark, PhoneTheme.Dark);
+
+        var (hue, saturation, _) = Hsl(fills.ButtonFill);
+        var (webHue, webSaturation, _) = Hsl(light.Brand);
+        saturation.ShouldBeLessThanOrEqualTo(Math.Min(webSaturation / 2, 0.30) + 0.02, $"{name}: the button is matt");
+        if (webSaturation > 0.05)
+        {
+            HueApart(hue, webHue).ShouldBeLessThanOrEqualTo(4, $"{name}: the button is the salon's own hue");
+        }
+
+        Contrast.Luminance(fills.ButtonFill).ShouldBeLessThan(0.2, $"{name}: the button is a mid tone, not a pale block");
+        Contrast.Luminance(fills.ButtonFillBusy).ShouldBeLessThan(Contrast.Luminance(fills.ButtonFill), $"{name}: busy is a step darker");
+        fills.ChosenFill.ShouldBe(dark.BrandSoft, $"{name}: a chosen thing is the deep tint");
+        Contrast.Luminance(fills.ChosenFill).ShouldBeLessThan(0.05, $"{name}: a chosen thing is not a bright block");
+        Mark(fills.ChosenEdge, fills.ChosenFill, $"{name}: a chosen thing's light edge on its deep tint");
+        Mark(fills.ChosenEdge, PagePalettes.Dark.Surface, $"{name}: a chosen time's edge beside the others");
+        dark.OnBrand.ShouldBe(BrandFills.DarkWords, $"{name}: near-white words on the fills");
+
+        // The button ready and the button not yet allowed are told apart by more than their words.
+        Contrast.Ratio(fills.ButtonFill, PagePalettes.Dark.WaitingFill).ShouldBeGreaterThanOrEqualTo(2, $"{name}: ready against waiting");
     }
 
     [Theory]
@@ -134,5 +188,30 @@ public class DarkContrastTests
     private static void Mark(string mark, string ground, string what)
     {
         Contrast.Ratio(mark, ground).ShouldBeGreaterThanOrEqualTo(Contrast.AaMarks, $"{what}: {mark} on {ground}");
+    }
+
+    /// <summary>Hue (0 to 360), saturation and lightness (0 to 1) of a "#RRGGBB" colour.</summary>
+    private static (double Hue, double Saturation, double Lightness) Hsl(string hex)
+    {
+        var rgb = Convert.ToInt32(hex.TrimStart('#'), 16);
+        double r = ((rgb >> 16) & 0xFF) / 255.0, g = ((rgb >> 8) & 0xFF) / 255.0, b = (rgb & 0xFF) / 255.0;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var lightness = (max + min) / 2;
+        if (max - min < 1e-9)
+        {
+            return (0, 0, lightness);
+        }
+
+        var d = max - min;
+        var saturation = lightness > 0.5 ? d / (2 - max - min) : d / (max + min);
+        var hue = max == r ? ((g - b) / d) + (g < b ? 6 : 0) : max == g ? ((b - r) / d) + 2 : ((r - g) / d) + 4;
+        return (hue * 60, saturation, lightness);
+    }
+
+    private static double HueApart(double first, double second)
+    {
+        var apart = Math.Abs(first - second) % 360;
+        return Math.Min(apart, 360 - apart);
     }
 }

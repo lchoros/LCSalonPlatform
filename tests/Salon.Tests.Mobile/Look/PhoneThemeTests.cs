@@ -85,8 +85,34 @@ public partial class PhoneThemeTests
         var keys = look.Resources.Select(r => r.Key).ToList();
 
         keys.ShouldBeUnique();
-        keys.ShouldBe([.. PagePalettes.Light.Resources.Select(r => r.Key), .. BrandPalettes.Purple.Resources.Select(r => r.Key)]);
+        keys.ShouldBe(
+        [
+            .. PagePalettes.Light.Resources.Select(r => r.Key),
+            .. BrandPalettes.Purple.Resources.Select(r => r.Key),
+            "ButtonFill", "ButtonFillBusy", "ChosenFill", "ChosenEdge", "TickMark",
+        ]);
         PagePalettes.Dark.Resources.Select(r => r.Key).ShouldBe(PagePalettes.Light.Resources.Select(r => r.Key));
+        look.FollowPhone(PhoneTheme.Dark);
+        look.Resources.Select(r => r.Key).ShouldBe(keys);
+    }
+
+    /// <summary>In the light a fill is the colour itself, exactly as before ADR 0127, for every colour.</summary>
+    [Fact]
+    public void In_the_light_the_fills_are_the_colour_itself_and_the_tick_is_white()
+    {
+        foreach (var light in BrandPalettes.All)
+        {
+            BrandFills.For(light, PhoneTheme.Light).ShouldBe(new BrandFills(light.Brand, light.BrandStrong, light.Brand, light.Brand, "#FFFFFF"), light.Name);
+        }
+    }
+
+    [Fact]
+    public void On_the_dark_page_the_purples_button_is_matt_and_a_chosen_thing_is_its_deep_tint_with_a_light_edge()
+    {
+        var dark = BrandPalettes.For("purple", PhoneTheme.Dark);
+
+        BrandFills.For(dark, PhoneTheme.Dark).ShouldBe(new BrandFills("#6A5CA7", "#61559E", ChosenFill: "#241F6B", ChosenEdge: "#A19AF3", TickMark: "#241F6B"));
+        dark.OnBrand.ShouldBe("#F8FAFC");
     }
 
     [Fact]
@@ -110,7 +136,6 @@ public partial class PhoneThemeTests
             var dark = BrandPalettes.For(light.Name, PhoneTheme.Dark);
 
             dark.Brand.ShouldBe(light.BrandLine, light.Name);
-            dark.OnBrand.ShouldBe(light.BrandDeep, light.Name);
             dark.BrandStrong.ShouldBe(light.BrandEdge, light.Name);
             dark.BrandSoft.ShouldBe(light.BrandDeep, light.Name);
             dark.BrandDeep.ShouldBe(light.BrandSoft, light.Name);
@@ -133,7 +158,13 @@ public partial class PhoneThemeTests
             colours[key].ToUpperInvariant().ShouldBe(hex, key);
         }
 
-        var worn = PagePalettes.Light.Resources.Select(r => r.Key).Concat(BrandPalettes.Purple.Resources.Select(r => r.Key)).ToHashSet(StringComparer.Ordinal);
+        foreach (var (key, hex) in BrandFills.For(BrandPalettes.Purple, PhoneTheme.Light).Resources)
+        {
+            colours.ShouldContainKey(key);
+            colours[key].ToUpperInvariant().ShouldBe(hex, key);
+        }
+
+        var worn = new SalonLook(new Harness().Session, new ColourMemoryForThisRun()).Resources.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
         colours.Keys.Where(k => !worn.Contains(k)).ShouldBeEmpty("a colour in Colors.xaml the phone's setting would not replace");
     }
 
@@ -168,6 +199,23 @@ public partial class PhoneThemeTests
         }
 
         found.ShouldBeEmpty("a StaticResource is read once, when the page is built, and would keep the light colour");
+    }
+
+    /// <summary>
+    /// <c>Brand</c> is small ink on the dark page (its light tint); a background filled with it would be a large bright
+    /// block (ADR 0127). Buttons and chosen things fill with ButtonFill and ChosenFill.
+    /// </summary>
+    [Fact]
+    public void No_page_or_style_fills_a_background_with_the_ink_colour()
+    {
+        var found = new List<string>();
+        foreach (var file in XamlFiles())
+        {
+            var name = Path.GetFileName(file);
+            found.AddRange(BackgroundOfBrand().Matches(File.ReadAllText(file)).Select(m => $"{name}: {m.Value}"));
+        }
+
+        found.ShouldBeEmpty("fill with ButtonFill, ButtonFillBusy or ChosenFill instead");
     }
 
     [Fact]
@@ -214,6 +262,10 @@ public partial class PhoneThemeTests
 
     [GeneratedRegex("""\{StaticResource\s+(\w+)\}""")]
     private static partial Regex StaticResource();
+
+    /// <summary>A background (attribute or setter) given the brand's ink or its pressed shade.</summary>
+    [GeneratedRegex("""(?:BackgroundColor="|Property="BackgroundColor"\s+Value=")\{DynamicResource\s+(?:Brand|BrandStrong)\}""")]
+    private static partial Regex BackgroundOfBrand();
 
     /// <summary>A colour attribute or setter given as "#…" or a named colour other than Transparent.</summary>
     [GeneratedRegex("""(?:(?:Color|Colour|Stroke|Fill|Background|BackgroundColor|TextColor|BorderColor|PlaceholderColor|Disc|Ring)="|Value=")(?:#[0-9A-Fa-f]{3,8}|White|Black|Red|Green|Blue|Gray|Grey)\b""")]

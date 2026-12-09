@@ -54,12 +54,13 @@ public static class BrandPalettes
 
     /// <summary>
     /// A colour on the dark page (ADR 0127), from its own web shades turned end for end, as a dark page does: the colour
-    /// itself is too dark to read on near-black (charcoal 1.9 to 1), so buttons, links and rings take its light
-    /// <c>line</c> shade with its <c>deep</c> shade as their words (Material's "light colour, dark words"); its
-    /// <c>edge</c> shade when pressed or busy; the dark <c>deep</c> shade becomes the soft wash (a chosen chip, the
-    /// letter's circle) and the pale <c>soft</c> shade the words on it; resting and warmed edges take its <c>pale</c>
-    /// shade. The one shade not on the web is the misty wash behind a row's options: half way from <c>deep</c> to the
-    /// page. Every pair is checked in <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.
+    /// itself is too dark to read on near-black (charcoal 1.9 to 1), so links, rings, the Book tag and other small ink
+    /// take its light <c>line</c> shade; the dark <c>deep</c> shade becomes the soft wash (a chosen chip, the letter's
+    /// circle) and the pale <c>soft</c> shade the words on it; resting and warmed edges take its <c>pale</c> shade.
+    /// Large fills (the main button, the chosen day, time and face) are not this light tint but <see cref="BrandFills"/>,
+    /// with near-white words (<see cref="BrandPalette.OnBrand"/>). The one shade not on the web is the misty wash behind
+    /// a row's options: half way from <c>deep</c> to the page. Every pair is checked in
+    /// <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.
     /// </summary>
     private static BrandPalette OnDark(BrandPalette light)
     {
@@ -74,7 +75,7 @@ public static class BrandPalettes
             BrandSoft: light.BrandDeep,
             BrandMist: Mix(light.BrandDeep, PagePalettes.Dark.Page),
             BrandPale: light.BrandLine,
-            OnBrand: light.BrandDeep);
+            OnBrand: BrandFills.DarkWords);
     }
 
     private static int IndexOf(BrandPalette light)

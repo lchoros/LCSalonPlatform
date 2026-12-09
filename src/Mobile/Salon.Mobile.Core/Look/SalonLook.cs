@@ -52,8 +52,11 @@ public sealed class SalonLook
     /// <summary>The page's own colours for <see cref="Theme"/>.</summary>
     public PagePalette Page => PagePalettes.For(Theme);
 
-    /// <summary>Every colour the app wears, under its resource key: the page's, then the salon's.</summary>
-    public IReadOnlyList<KeyValuePair<string, string>> Resources => [.. Page.Resources, .. Palette.Resources];
+    /// <summary>The salon's colour where it fills a shape, for <see cref="Theme"/>.</summary>
+    public BrandFills Fills => BrandFills.For(Palette, Theme);
+
+    /// <summary>Every colour the app wears, under its resource key: the page's, then the salon's shades, then its fills.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Resources => [.. Page.Resources, .. Palette.Resources, .. Fills.Resources];
 
     /// <summary>The colours changed; raised on the thread that set the salon or the setting (the UI thread).</summary>
     public event EventHandler? Changed;
