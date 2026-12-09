@@ -89,7 +89,7 @@ public partial class PhoneThemeTests
         [
             .. PagePalettes.Light.Resources.Select(r => r.Key),
             .. BrandPalettes.Purple.Resources.Select(r => r.Key),
-            "ButtonFill", "ButtonFillBusy", "ChosenFill", "ChosenEdge", "TickMark",
+            "ButtonFill", "ButtonFillBusy", "ChosenFill", "ChosenEdge", "ChosenChipFill", "TickMark",
         ]);
         PagePalettes.Dark.Resources.Select(r => r.Key).ShouldBe(PagePalettes.Light.Resources.Select(r => r.Key));
         look.FollowPhone(PhoneTheme.Dark);
@@ -102,16 +102,16 @@ public partial class PhoneThemeTests
     {
         foreach (var light in BrandPalettes.All)
         {
-            BrandFills.For(light, PhoneTheme.Light).ShouldBe(new BrandFills(light.Brand, light.BrandStrong, light.Brand, light.Brand, "#FFFFFF"), light.Name);
+            BrandFills.For(light, PhoneTheme.Light).ShouldBe(new BrandFills(light.Brand, light.BrandStrong, light.Brand, light.Brand, light.BrandSoft, "#FFFFFF"), light.Name);
         }
     }
 
     [Fact]
-    public void On_the_dark_page_the_purples_button_is_matt_and_a_chosen_thing_is_its_deep_tint_with_a_light_edge()
+    public void On_the_dark_page_the_purples_button_is_matt_and_a_chosen_thing_is_a_deep_purple_with_a_light_edge()
     {
         var dark = BrandPalettes.For("purple", PhoneTheme.Dark);
 
-        BrandFills.For(dark, PhoneTheme.Dark).ShouldBe(new BrandFills("#6A5CA7", "#61559E", ChosenFill: "#241F6B", ChosenEdge: "#A19AF3", TickMark: "#241F6B"));
+        BrandFills.For(dark, PhoneTheme.Dark).ShouldBe(new BrandFills("#7064AC", "#685BA7", ChosenFill: "#493C8B", ChosenEdge: "#A19AF3", ChosenChipFill: "#493C8B", TickMark: "#241F6B"));
         dark.OnBrand.ShouldBe("#F8FAFC");
     }
 
@@ -143,7 +143,7 @@ public partial class PhoneThemeTests
             dark.BrandLine.ShouldBe(light.BrandPale, light.Name);
         }
 
-        BrandPalettes.For("purple", PhoneTheme.Dark).BrandMist.ShouldBe("#18153A");
+        BrandPalettes.For("purple", PhoneTheme.Dark).BrandMist.ShouldBe("#191A46");
     }
 
     /// <summary>The light look is the one since ADR 0115 and 0122: Colors.xaml starts in it, key for key.</summary>
@@ -216,6 +216,19 @@ public partial class PhoneThemeTests
         }
 
         found.ShouldBeEmpty("fill with ButtonFill, ButtonFillBusy or ChosenFill instead");
+    }
+
+    /// <summary>A fill key no page names would be a fill the dark page decided but never wears (ADR 0127).</summary>
+    [Fact]
+    public void Every_fill_is_worn_by_a_page_or_style()
+    {
+        var xaml = string.Concat(XamlFiles().Where(f => !f.EndsWith("Colors.xaml", StringComparison.Ordinal)).Select(File.ReadAllText));
+        var tick = File.ReadAllText(Path.Combine(AppFolder, "Look", "SalonColours.cs"));
+
+        foreach (var (key, _) in BrandFills.For(BrandPalettes.Purple, PhoneTheme.Light).Resources)
+        {
+            (xaml.Contains($"{{DynamicResource {key}}}", StringComparison.Ordinal) || tick.Contains($"nameof(BrandFills.{key})", StringComparison.Ordinal)).ShouldBeTrue($"{key} is worn nowhere");
+        }
     }
 
     [Fact]

@@ -30,6 +30,7 @@
     <Color x:Key="ButtonFillBusy">#4A30C4</Color>
     <Color x:Key="ChosenFill">#5B3FE0</Color>
     <Color x:Key="ChosenEdge">#5B3FE0</Color>
+    <Color x:Key="ChosenChipFill">#E7E5FD</Color>
     <Color x:Key="TickMark">#FFFFFF</Color>
 
     <!-- Fields, chips, tiles, faces, white cards and the bar at the bottom: white on the light page. -->

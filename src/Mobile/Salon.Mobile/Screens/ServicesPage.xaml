@@ -33,7 +33,7 @@
                         <Setter Property="Stroke" Value="{DynamicResource PaleLine}" />
                     </DataTrigger>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                        <Setter Property="BackgroundColor" Value="{DynamicResource BrandSoft}" />
+                        <Setter Property="BackgroundColor" Value="{DynamicResource ChosenChipFill}" />
                         <Setter Property="Stroke" Value="{DynamicResource Brand}" />
                     </DataTrigger>
                 </Border.Triggers>

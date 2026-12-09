@@ -38,6 +38,8 @@ public class DarkContrastTests
         Words(palette.OnBrand, fills.ButtonFill, $"{name} {theme}: words on a button");
         Words(palette.OnBrand, fills.ButtonFillBusy, $"{name} {theme}: words on a busy button");
         Words(palette.OnBrand, fills.ChosenFill, $"{name} {theme}: the chosen day, time and face");
+        Words(palette.BrandDeep, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's name");
+        Mark(palette.Brand, fills.ChosenChipFill, $"{name} {theme}: a chosen chip's edge");
     }
 
     [Theory]
@@ -82,8 +84,12 @@ public class DarkContrastTests
 
         Contrast.Luminance(fills.ButtonFill).ShouldBeLessThan(0.2, $"{name}: the button is a mid tone, not a pale block");
         Contrast.Luminance(fills.ButtonFillBusy).ShouldBeLessThan(Contrast.Luminance(fills.ButtonFill), $"{name}: busy is a step darker");
-        fills.ChosenFill.ShouldBe(dark.BrandSoft, $"{name}: a chosen thing is the deep tint");
-        Contrast.Luminance(fills.ChosenFill).ShouldBeLessThan(0.05, $"{name}: a chosen thing is not a bright block");
+        // A chosen thing is a deep tone of the colour: darker than the button, yet lighter than an unchosen tile so that
+        // it does not sink into the blue-slate (the first deep tint was 1.0 to 1 against a tile in blue and charcoal).
+        Contrast.Luminance(fills.ChosenFill).ShouldBeLessThan(Contrast.Luminance(fills.ButtonFill), $"{name}: a chosen thing is darker than the button");
+        Contrast.Luminance(fills.ChosenFill).ShouldBeGreaterThan(Contrast.Luminance(PagePalettes.Dark.Surface), $"{name}: a chosen thing is lighter than a tile");
+        Contrast.Ratio(fills.ChosenFill, PagePalettes.Dark.Surface).ShouldBeGreaterThanOrEqualTo(1.5, $"{name}: a chosen thing stands off a tile by its fill too");
+        fills.ChosenChipFill.ShouldBe(fills.ChosenFill, $"{name}: a chosen chip is chosen the same way");
         Mark(fills.ChosenEdge, fills.ChosenFill, $"{name}: a chosen thing's light edge on its deep tint");
         Mark(fills.ChosenEdge, PagePalettes.Dark.Surface, $"{name}: a chosen time's edge beside the others");
         dark.OnBrand.ShouldBe(BrandFills.DarkWords, $"{name}: near-white words on the fills");
@@ -165,6 +171,33 @@ public class DarkContrastTests
     /// Pairs the dark set keeps that the light set (ADR 0115, unchanged) does not quite: grey words in a grey card (light
     /// 4.3), the waiting button (light 3.9), the edges of fields (light 1.4) and the green mark (light 2.5). ADR 0127.
     /// </summary>
+    /// <summary>
+    /// The owner, 2026-12-09: "maybe different color than full black … text that nice match it". The dark page is a
+    /// deep navy-slate (after a dark look he chose), the same for every salon colour, and its words are a cool
+    /// off-white, not pure white.
+    /// </summary>
+    [Fact]
+    public void The_dark_page_is_blue_slate_not_black_and_its_words_a_light_blue_white()
+    {
+        var page = PagePalettes.Dark;
+
+        foreach (var (ground, what) in new[] { (page.Page, "the page"), (page.CardFill, "a grey card"), (page.Surface, "a tile") })
+        {
+            var (hue, saturation, _) = Hsl(ground);
+            hue.ShouldBeInRange(200, 235, $"{what} is blue-grey");
+            saturation.ShouldBeGreaterThan(0.2, $"{what} carries a blue cast");
+            Contrast.Ratio(ground, "#000000").ShouldBeGreaterThanOrEqualTo(1.12, $"{what} is not black (stone-950 was 1.07)");
+        }
+
+        foreach (var (ink, what) in new[] { (page.Ink, "titles"), (page.InkSoft, "sentences") })
+        {
+            ink.ShouldNotBe("#FFFFFF", what);
+            var (hue, _, lightness) = Hsl(ink);
+            hue.ShouldBeInRange(200, 235, $"{what} are a blue-white");
+            lightness.ShouldBeLessThan(0.95, $"{what} are not pure white");
+        }
+    }
+
     [Fact]
     public void The_dark_page_keeps_what_the_light_one_falls_short_of()
     {

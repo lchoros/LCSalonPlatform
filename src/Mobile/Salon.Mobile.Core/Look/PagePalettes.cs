@@ -5,10 +5,12 @@ namespace Salon.Mobile.Core.Look;
 /// </summary>
 /// <remarks>
 /// The light set is the app's look since ADR 0115, unchanged. The web has no dark page yet (ADR 0105 left it for later),
-/// so the dark set is built from the same Tailwind scales the web's pages use, a step from the other end: the page
-/// stone-950, the grey cards stone-900 and the white things stone-800 (lighter is nearer, as a dark page shows depth);
-/// words slate-100, -200 and -400; edges slate-500 and -700; the red of an error red-400 on red-950. Every pair a page
-/// draws is checked in <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.
+/// so the dark set follows a dark look the owner chose (2026-12-09, a picture of a back office; colours sampled from it):
+/// a deep navy-slate page <c>#0D1420</c> rather than black, grey cards <c>#131B2A</c>, the things on them a step lighter
+/// (lighter is nearer, as a dark page shows depth), thin low edges <c>#243049</c>; words off-white with a cool cast
+/// (Tailwind gray-200 and -300) and slate-400 for hints; field edges slate-500; the red of an error red-400 on red-950.
+/// One page for every salon colour. Every pair a page draws is checked in
+/// <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.
 /// </remarks>
 public static class PagePalettes
 {
@@ -38,26 +40,26 @@ public static class PagePalettes
 
     public static PagePalette Dark { get; } = new(
         "dark",
-        Surface: "#292524",
-        Page: "#0C0A09",
-        CardFill: "#1C1917",
-        Line: "#334155",
+        Surface: "#1B2537",
+        Page: "#0D1420",
+        CardFill: "#131B2A",
+        Line: "#243049",
         LineStrong: "#64748B",
-        Ink: "#F1F5F9",
-        InkSoft: "#E2E8F0",
+        Ink: "#E5E7EB",
+        InkSoft: "#D1D5DB",
         MutedInk: "#94A3B8",
         Faint: "#64748B",
         Disabled: "#475569",
-        WaitingFill: "#1E293B",
+        WaitingFill: "#263247",
         WaitingInk: "#94A3B8",
-        CountFill: "#44403C",
-        CountInk: "#D6D3D1",
-        PaleInk: "#A8A29E",
-        PaleLine: "#44403C",
+        CountFill: "#334155",
+        CountInk: "#CBD5E1",
+        PaleInk: "#94A3B8",
+        PaleLine: "#243049",
         Free: "#10B981",
         Danger: "#F87171",
         DangerSoft: "#450A0A",
-        DangerEdge: "#B91C1C",
+        DangerEdge: "#DC2626",
         DangerStrike: "#EF4444");
 
     public static PagePalette For(PhoneTheme theme)

@@ -57,7 +57,7 @@ public static class BrandPalettes
     /// itself is too dark to read on near-black (charcoal 1.9 to 1), so links, rings, the Book tag and other small ink
     /// take its light <c>line</c> shade; the dark <c>deep</c> shade becomes the soft wash (a chosen chip, the letter's
     /// circle) and the pale <c>soft</c> shade the words on it; resting and warmed edges take its <c>pale</c> shade.
-    /// Large fills (the main button, the chosen day, time and face) are not this light tint but <see cref="BrandFills"/>,
+    /// Large fills (the main button, the chosen day, time, face and chip) are not this light tint but <see cref="BrandFills"/>,
     /// with near-white words (<see cref="BrandPalette.OnBrand"/>). The one shade not on the web is the misty wash behind
     /// a row's options: half way from <c>deep</c> to the page. Every pair is checked in
     /// <c>tests/Salon.Tests.Mobile/Look/DarkContrastTests.cs</c>.

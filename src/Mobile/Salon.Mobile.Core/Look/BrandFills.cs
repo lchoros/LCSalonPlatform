@@ -1,35 +1,38 @@
 namespace Salon.Mobile.Core.Look;
 
 /// <summary>
-/// The salon's colour where it fills a shape (ADR 0127): the main button, the chosen day, time and face, and the tick in a
-/// ticked box. In the light these are the colour itself, exactly as before. On the dark page a large bright area glows,
-/// so the button takes a matt version of the colour (its own hue, half its saturation and at most 30 %, a mid tone) with
-/// near-white words, and a chosen thing is tonal: the colour's deep tint with a light edge and light words. The light
-/// tint stays for small ink (links, rings, the Book tag, the tick's box), which is <see cref="BrandPalette.Brand"/>.
+/// The salon's colour where it fills a shape (ADR 0127): the main button, the chosen day, time, face and chip, and the
+/// tick in a ticked box. In the light these are exactly the colours they always were. On the dark page a large bright
+/// area glows, so the button takes a matt version of the colour and a chosen thing a tonal one, both with near-white
+/// words. The light tint stays for small ink (links, rings, the Book tag, the tick's box), which is
+/// <see cref="BrandPalette.Brand"/>.
 /// </summary>
 /// <param name="ButtonFill">The main button of a step (Continue, Send code, Try again, Book another appointment).</param>
 /// <param name="ButtonFillBusy">That button while its call is on its way.</param>
 /// <param name="ChosenFill">The chosen day, time and face.</param>
 /// <param name="ChosenEdge">Their edge.</param>
+/// <param name="ChosenChipFill">The chosen filter chip (in the light the colour's soft wash, as before).</param>
 /// <param name="TickMark">The tick inside a ticked box, which is filled with <see cref="BrandPalette.Brand"/>.</param>
-public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string ChosenFill, string ChosenEdge, string TickMark)
+public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string ChosenFill, string ChosenEdge, string ChosenChipFill, string TickMark)
 {
     /// <summary>Near-white words on the dark page's fills: Tailwind's slate-50.</summary>
     public const string DarkWords = "#F8FAFC";
 
     /// <summary>
-    /// The matt button of each colour on the dark page, then the same a step darker for busy: the web's brand shade's hue,
-    /// its saturation halved and no more than 30 %, its lightness set so that slate-50 words read at about 5.4 to 1 and
-    /// the button stands off the page at about 3.5 to 1 (busy: 6.1 and 3.1). Checked in DarkContrastTests.
+    /// Each colour's fills on the dark (blue-slate) page, all in the hue of the web's brand shade. The button and its busy
+    /// step: saturation halved and no more than 30 %, lightness set so that slate-50 words read at about 4.9 to 1 (busy
+    /// 5.5) and the button stands off the page at about 3.5 to 1 (busy 3.1). The chosen tint: the colour's own saturation
+    /// up to 40 %, a deep tone (luminance 0.065) that is lighter than a tile, so it stands off one at about 1.6 to 1, and
+    /// darker than the button, with its light edge at 3.4 to 1 or more on it. Checked in DarkContrastTests.
     /// </summary>
-    private static readonly Dictionary<string, (string Fill, string Busy)> DarkButtons = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (string Button, string Busy, string Chosen)> DarkFills = new(StringComparer.Ordinal)
     {
-        ["purple"] = ("#6A5CA7", "#61559E"),
-        ["lavender"] = ("#6A6286", "#625B7C"),
-        ["sage"] = ("#546D61", "#4D655A"),
-        ["blue"] = ("#536A7F", "#4D6276"),
-        ["rose"] = ("#845C69", "#7A5562"),
-        ["charcoal"] = ("#63676F", "#5C6066"),
+        ["purple"] = ("#7064AC", "#685BA7", "#493C8B"),
+        ["lavender"] = ("#70698F", "#696185", "#4B4078"),
+        ["sage"] = ("#597468", "#536B61", "#2E4F40"),
+        ["blue"] = ("#597188", "#52687E", "#2D4B68"),
+        ["rose"] = ("#8C6271", "#825B68", "#71354A"),
+        ["charcoal"] = ("#6A6E75", "#62666D", "#434953"),
     };
 
     /// <summary>Each colour under the app's resource key, in the order of <c>Colors.xaml</c>.</summary>
@@ -39,6 +42,7 @@ public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string
         new(nameof(ButtonFillBusy), ButtonFillBusy),
         new(nameof(ChosenFill), ChosenFill),
         new(nameof(ChosenEdge), ChosenEdge),
+        new(nameof(ChosenChipFill), ChosenChipFill),
         new(nameof(TickMark), TickMark),
     ];
 
@@ -48,11 +52,11 @@ public sealed record BrandFills(string ButtonFill, string ButtonFillBusy, string
         ArgumentNullException.ThrowIfNull(palette);
         if (theme == PhoneTheme.Light)
         {
-            return new BrandFills(palette.Brand, palette.BrandStrong, palette.Brand, palette.Brand, palette.OnBrand);
+            return new BrandFills(palette.Brand, palette.BrandStrong, palette.Brand, palette.Brand, palette.BrandSoft, palette.OnBrand);
         }
 
-        var (fill, busy) = DarkButtons.TryGetValue(palette.Name, out var button) ? button : DarkButtons[BrandPalettes.DefaultName];
+        var (button, busy, chosen) = DarkFills.TryGetValue(palette.Name, out var fills) ? fills : DarkFills[BrandPalettes.DefaultName];
         var light = BrandPalettes.For(palette.Name);
-        return new BrandFills(fill, busy, ChosenFill: palette.BrandSoft, ChosenEdge: palette.Brand, TickMark: light.BrandDeep);
+        return new BrandFills(button, busy, chosen, ChosenEdge: palette.Brand, ChosenChipFill: chosen, TickMark: light.BrandDeep);
     }
 }
