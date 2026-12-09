@@ -11,6 +11,8 @@
   "Identity.Denied.Title": "Access denied",
   "Identity.Denied.Description": "You do not have access to this page. Ask the salon owner if you need it.",
   "Identity.Denied.Back": "Back to services",
+  "Identity.Denied.Team.Description": "This page is not part of your login. Ask the salon's owner if you need it.",
+  "Identity.Denied.Team.Back": "Back to the dashboard",
   "Identity.SignUp.Title": "Start your salon",
   "Identity.SignUp.Lead": "Your salon's diary, clients, price list and till in one place. Fill this in once and you are in.",
   "Identity.SignUp.SalonName": "Salon name",

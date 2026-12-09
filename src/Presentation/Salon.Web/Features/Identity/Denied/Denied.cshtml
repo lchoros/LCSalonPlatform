@@ -1,8 +1,19 @@
+@using Salon.Web.Features.Identity.Denied
+@model DeniedViewModel
 @{
     ViewData["Title"] = T["Identity.Denied.Title"];
 }
 <section class="mx-auto max-w-lg space-y-4" data-testid="access-denied">
     <h1 class="page-title">@T["Identity.Denied.Title"]</h1>
-    <p class="max-w-prose text-stone-600">@T["Identity.Denied.Description"]</p>
-    <a href="/book" class="btn btn-compact btn-secondary">@T["Identity.Denied.Back"]</a>
+    @if (Model.ForTeam)
+    {
+        @* A member of the team: no blame, and the way back to where they start the day (ADR 0084). *@
+        <p class="max-w-prose text-stone-600">@T["Identity.Denied.Team.Description"]</p>
+        <a href="@Model.BackPath" data-testid="denied-back" class="btn btn-compact btn-primary">@T["Identity.Denied.Team.Back"]</a>
+    }
+    else
+    {
+        <p class="max-w-prose text-stone-600">@T["Identity.Denied.Description"]</p>
+        <a href="@Model.BackPath" data-testid="denied-back" class="btn btn-compact btn-secondary">@T["Identity.Denied.Back"]</a>
+    }
 </section>

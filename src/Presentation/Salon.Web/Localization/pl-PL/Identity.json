@@ -11,6 +11,8 @@
   "Identity.Denied.Title": "Brak dostępu",
   "Identity.Denied.Description": "Twoja rola nie pozwala otworzyć tej strony. Jeśli potrzebujesz dostępu, poproś właściciela salonu.",
   "Identity.Denied.Back": "Wróć do usług",
+  "Identity.Denied.Team.Description": "Ta strona nie należy do Twojego konta. Jeśli jej potrzebujesz, poproś właściciela salonu.",
+  "Identity.Denied.Team.Back": "Wróć do pulpitu",
   "Identity.SignUp.Title": "Załóż swój salon",
   "Identity.SignUp.Lead": "Terminarz, klienci, cennik i kasa Twojego salonu w jednym miejscu. Wypełnij to raz i gotowe.",
   "Identity.SignUp.SalonName": "Nazwa salonu",
