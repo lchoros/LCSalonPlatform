@@ -55,7 +55,15 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
             new ChooseServiceQuery(Guid.TryParse(category, out var id) ? id : null, q, page, category == PopularCategory, visit, person),
             cancellationToken);
         var carried = adding?.Carried ?? choice.With?.Carried ?? [];
-        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, carried), Search(choice, carried), Pager(choice, carried)) { Adding = adding, Subfilter = Subfilter(choice, carried) });
+        var pager = Pager(choice, carried);
+        return View(new ChooseServiceViewModel(tenant?.Name ?? string.Empty, choice, Filter(choice, carried), Search(choice, carried), pager)
+        {
+            Adding = adding,
+            Subfilter = Subfilter(choice, carried),
+            Miss = Miss(choice, carried),
+            // Without a pager the list still says how much it holds, for the status line that announces a change (ADR 0114).
+            ResultCount = choice.ShowFilters && choice.Entries.Total > 0 && !pager.IsNeeded ? localizer.Plural("Booking.Public.ResultCount", choice.Entries.Total) : null,
+        });
     }
 
     /// <summary>A day or a time passed through to the time page, which reads it and drops what it cannot read.</summary>
@@ -69,18 +77,44 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
             PublicBookingDefaults.BookPath,
             [(CategoryParameter, category), (ListUrl.SearchParameter, search), (ListUrl.PageParameter, page.ToString(CultureInfo.InvariantCulture)), .. carried]);
 
-    /// <summary>"All" and one tile per category in use; choosing a category keeps the search and starts at page one.</summary>
+    /// <summary>
+    /// "All" and one tile per category in use; choosing a category keeps the search and starts at page one. Each tile
+    /// says how many entries it holds under the search and the person (ADR 0114); one that holds none stays in its place.
+    /// </summary>
     private FilterTilesModel Filter(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
     {
-        var tiles = new List<FilterTile> { new("all", localizer["Booking.Public.AllCategories"], ListAddress(null, choice.Search, carried), choice.CategoryId is null && !choice.PopularOnly) };
+        var tiles = new List<FilterTile> { Counted(new("all", localizer["Booking.Public.AllCategories"], ListAddress(null, choice.Search, carried), choice.CategoryId is null && !choice.PopularOnly), choice.AllCount) };
         if (choice.HasPopular)
         {
-            tiles.Add(new FilterTile(PopularCategory, localizer["Booking.Public.Popular"], ListAddress(PopularCategory, choice.Search, carried), choice.PopularOnly));
+            tiles.Add(Counted(new FilterTile(PopularCategory, localizer["Booking.Public.Popular"], ListAddress(PopularCategory, choice.Search, carried), choice.PopularOnly), choice.PopularCount));
         }
 
         // Calm over carnival (ADR 0080): the public page stopped wearing the five category accents.
-        tiles.AddRange(choice.Categories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.CategoryId)));
+        tiles.AddRange(choice.Categories.Select(c => Counted(new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.CategoryId), c.Count)));
         return new FilterTilesModel(localizer["Booking.Public.Categories"], tiles);
+    }
+
+    /// <summary>A tile with its count, and a name that says it for a screen reader ("Hair, 12 services").</summary>
+    private FilterTile Counted(FilterTile tile, int count) => tile with { Count = count, CountLabel = localizer.Plural("Booking.Public.TileCount", count, tile.Label) };
+
+    /// <summary>
+    /// What a search that found nothing says and offers (ADR 0114): what was searched, in which tile, a way to clear the
+    /// search that keeps the tile, and with a tile chosen a way to search everything. Null without a search.
+    /// </summary>
+    private SearchMiss? Miss(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
+    {
+        if (choice.Search is not { } search)
+        {
+            return null;
+        }
+
+        var within = choice.PopularOnly
+            ? localizer["Booking.Public.Popular"]
+            : choice.Subcategories.FirstOrDefault(c => c.Id == choice.SubcategoryId)?.Name ?? choice.Categories.FirstOrDefault(c => c.Id == choice.CategoryId)?.Name;
+        return new SearchMiss(
+            within is null ? localizer.Format("Booking.Public.NoMatchSearched", search) : localizer.Format("Booking.Public.NoMatchSearchedIn", search, within),
+            ListAddress(Current(choice), null, carried),
+            within is null ? null : ListAddress(null, search, carried));
     }
 
     /// <summary>
@@ -94,8 +128,8 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
             return null;
         }
 
-        var tiles = new List<FilterTile> { new("all", localizer.Format("Booking.Public.AllInCategory", parent.Name), ListAddress(parent.Id.ToString(), choice.Search, carried), choice.SubcategoryId is null) };
-        tiles.AddRange(choice.Subcategories.Select(c => new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.SubcategoryId)));
+        var tiles = new List<FilterTile> { Counted(new("all", localizer.Format("Booking.Public.AllInCategory", parent.Name), ListAddress(parent.Id.ToString(), choice.Search, carried), choice.SubcategoryId is null), parent.Count) };
+        tiles.AddRange(choice.Subcategories.Select(c => Counted(new FilterTile(c.Id.ToString(), c.Name, ListAddress(c.Id.ToString(), choice.Search, carried), c.Id == choice.SubcategoryId), c.Count)));
         return new FilterTilesModel(localizer.Format("Booking.Public.Subcategories", parent.Name), tiles) { IsSecondRow = true };
     }
 
@@ -105,7 +139,11 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
             choice.Search,
             localizer["Booking.Public.SearchServices"],
             [(CategoryParameter, Current(choice)), .. carried],
-            ListAddress(Current(choice), null, carried));
+            ListAddress(Current(choice), null, carried))
+        {
+            // Search as you type (ADR 0114): this list only, so far.
+            Live = true,
+        };
 
     private static PagerModel Pager(ServiceChoice choice, IReadOnlyList<(string Name, string? Value)> carried)
         => PagerModel.For(choice.Entries, page => ListAddress(Current(choice), choice.Search, carried, page));
@@ -114,8 +152,11 @@ public sealed class ChooseServiceController(IDispatcher dispatcher, ITenantConte
 /// <param name="Filter">The category tiles, shown when <see cref="ServiceChoice.ShowFilters"/>.</param>
 public sealed record ChooseServiceViewModel(string SalonName, ServiceChoice Choice, FilterTilesModel Filter, SearchBoxModel Search, PagerModel Pager)
 {
-    /// <summary>The entries of the page as one list, in the order of their categories; the names of the categories are on the filter tiles only.</summary>
-    public IEnumerable<IGrouping<string?, BookableEntry>> Groups => Choice.Entries.Items.GroupBy(_ => (string?)null);
+    /// <summary>What a search that found nothing says and offers (ADR 0114); null without a search.</summary>
+    public SearchMiss? Miss { get; init; }
+
+    /// <summary>"14 services": how much a list without a pager holds, for the status line (ADR 0114); null otherwise.</summary>
+    public string? ResultCount { get; init; }
 
     /// <summary>Set while the list is adding a service to a booking already begun (ADR 0095); null on the ordinary first step.</summary>
     public AddingTo? Adding { get; init; }
@@ -183,3 +224,9 @@ public sealed record AddingTo(Guid First, IReadOnlyList<Guid> Extras, string? St
 
     private IEnumerable<(string Name, string? Value)> Query(IEnumerable<Guid> extras) => [(VisitBasket.Parameter, VisitBasket.Write(extras)), (StaffParameter, Staff), .. Kept];
 }
+
+/// <summary>A search that found nothing (ADR 0114): what was searched and the ways out.</summary>
+/// <param name="Searched">"You searched for “cut” in Brows.", already localized.</param>
+/// <param name="ClearPath">The list without the search, the tile and the person kept.</param>
+/// <param name="EverywherePath">The same search over every service when a tile narrowed it; null otherwise.</param>
+public sealed record SearchMiss(string Searched, string ClearPath, string? EverywherePath);

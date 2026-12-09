@@ -43,25 +43,36 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         }
 
         var categories = await db.ServiceCategories.AsNoTracking().ToListAsync(cancellationToken);
+        var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
+
+        // What every tile holds under this search and person, whichever tile is chosen (ADR 0114): one pass over the
+        // services already read, no query per tile, and nothing priced for it.
+        var popular = services.Where(s => s.IsPopular).ToList();
+        var counts = CatalogueCounts.Count(ServiceCatalogue.Entries(services, categories, null, search));
+        var popularCount = popular.Count == 0 ? 0 : ServiceCatalogue.Entries(popular, categories, null, search).Count;
 
         // Top-level categories in use, in display order (ADR 0101); each keeps its colour whatever the filter, so a tile
         // and its cards match, and a subcategory wears its parent's.
         var groups = ServiceGrouping.Group(services, categories);
         var inUse = CategoryFilter.For(groups, categories, null).Tops
-            .Select((c, index) => new BookableCategory(c.Id, c.Name, (index % Accents) + 1))
+            .Select((c, index) => new BookableCategory(c.Id, c.Name, (index % Accents) + 1) { Count = counts.For(c.Id) })
             .ToList();
         var accents = groups.Where(g => g.Top is not null).ToDictionary(g => g.Category!.Id, g => inUse.Single(c => c.Id == g.Top!.Id).Accent);
 
         // The owner's pick (ADR 0094): "Popular" narrows the list to the services the salon ticked, across categories.
-        var hasPopular = services.Any(s => s.IsPopular);
+        var hasPopular = popular.Count > 0;
         var popularOnly = request.Popular && hasPopular;
         // A category, or a subcategory that also chooses its parent (ADR 0101); an id the list cannot offer chooses less.
         var filter = CategoryFilter.For(groups, categories, popularOnly ? null : request.CategoryId);
         var categoryId = filter.NarrowTo;
-        var search = string.IsNullOrWhiteSpace(request.Search) ? null : string.Join(' ', ServiceCatalogue.Words(request.Search));
-        // The page is cut first and only its services are priced (ADR 0103): a tile or a page shows twelve entries, so
-        // the staff prices of the rest of the catalogue are not read for it.
-        var page = Pages.Cut(ServiceCatalogue.Entries(popularOnly ? [.. services.Where(s => s.IsPopular)] : services, categories, categoryId, search), request.Page, ServiceChoice.PageSize);
+        var listed = ServiceCatalogue.Entries(popularOnly ? popular : services, categories, categoryId, search);
+        // A category chosen with subcategories to offer, and none of them chosen, is shown under their headings (ADR
+        // 0114), all of it on one page while it is not long.
+        var bySubcategory = filter.Top is not null && filter.Subcategory is null && filter.Subcategories.Count > 0;
+        var pageSize = bySubcategory && listed.Count <= ServiceChoice.WholeCategoryLimit ? ServiceChoice.WholeCategoryLimit : ServiceChoice.PageSize;
+        // The page is cut first and only its services are priced (ADR 0103): a tile or a page shows twelve entries (or
+        // the one page of a category under its headings), so the staff prices of the rest of the catalogue are not read.
+        var page = Pages.Cut(listed, request.Page, pageSize);
 
         // What the people who offer a service charge for it (ADR 0018): one price when they agree, "from" the cheapest when not.
         // The services of the booking being added to are priced too: the card beside the list shows them (ADR 0094).
@@ -76,22 +87,27 @@ public sealed class ChooseServiceHandler(SalonDbContext db, IServiceOfferingReso
         BookableService Bookable(Service s, string name) => new(s.Id, name, s.Description, Length(s), new Money(Span(s).Min, s.Currency), Span(s).IsRange, ServicePhotoAddress.For(s.Id, versions));
 
         var visit = await VisitAsync(request.Visit ?? [], services, Bookable, cancellationToken);
-        var entries = page.Items
-            .Select(e => new BookableEntry(
-                e.Category?.Name,
-                e.Category is { } category ? accents[category.Id] : 0,
-                e.Title,
-                e.IsVariantGroup,
-                e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
-                new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
-                new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency)))
+        BookableEntry Entry(CatalogueEntry e) => new(
+            e.Category?.Name,
+            e.Category is { } category ? accents[category.Id] : 0,
+            e.Title,
+            e.IsVariantGroup,
+            e.Services.Select(s => Bookable(s, e.IsVariantGroup ? s.VariantLabel ?? s.Name : s.Name)).ToList(),
+            new Money(e.Services.Min(s => Span(s).Min), e.Services[0].Currency),
+            new Money(e.Services.Max(s => Span(s).Max), e.Services[0].Currency));
+        var sections = (bySubcategory ? CatalogueSections.BySubcategory(page.Items) : CatalogueSections.Whole(page.Items))
+            .Select(s => new BookableSection(s.Subcategory?.Name, [.. s.Entries.Select(Entry)]))
             .ToList();
+        var entries = sections.SelectMany(s => s.Entries).ToList();
 
         return new ServiceChoice(new Paged<BookableEntry>(entries, page.Page, page.PageSize, page.Total), inUse, filter.Top?.Id, search, services.Count)
         {
+            Sections = sections,
+            AllCount = counts.Total,
+            PopularCount = popularCount,
             HasPopular = hasPopular,
             PopularOnly = popularOnly,
-            Subcategories = [.. filter.Subcategories.Select(c => new BookableCategory(c.Id, c.Name, accents[c.Id]))],
+            Subcategories = [.. filter.Subcategories.Select(c => new BookableCategory(c.Id, c.Name, accents[c.Id]) { Count = counts.For(c.Id) })],
             SubcategoryId = filter.Subcategory?.Id,
             Visit = visit,
             HasSubcategories = inUse.Any(top => CategoryFilter.For(groups, categories, top.Id).Subcategories.Count > 0),

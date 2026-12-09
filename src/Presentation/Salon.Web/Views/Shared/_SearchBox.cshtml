@@ -1,8 +1,10 @@
 @using Salon.Web.Framework.Lists
 @model SearchBoxModel
 @* Shared search (ADR 0032): a GET form, so a search is an address. Other filters ride along as hidden fields. With
-   script only the part of the page that changed is swapped (data-swap, ADR 0103). *@
-<form method="get" action="@Model.Action" role="search" class="search-box" data-testid="search-form" data-swap>
+   script only the part of the page that changed is swapped (data-swap, ADR 0103); a live search (ADR 0114) follows
+   the field as it is typed in, and its "clear" empties the field and keeps it focused. It is marked with a class:
+   Razor writes a data- attribute even when its value is null, so every other list would carry it too. *@
+<form method="get" action="@Model.Action" role="search" class="search-box @(Model.Live ? "is-live" : null)" data-testid="search-form" data-swap>
     @foreach (var (name, value) in Model.Keep)
     {
         if (!string.IsNullOrWhiteSpace(value))
