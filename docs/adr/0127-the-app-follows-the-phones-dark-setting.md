@@ -274,6 +274,10 @@ bars over the page with the system's own icons and needs nothing.
   was also looked at, not kept. A light run with that build matched the kept light set again (one level in 255 in 1
   to 28 pixels of `07` to `10` and `14`).
 - **After the owner's third feedback** (purple, not blue) every dark picture changed again and all 36 were replaced.
+- **After the fourth** (no green; one chosen look): the light time screens `11` to `15`, `large-text/15` and
+  `colours/sage/15` (the mark under a day is the salon's colour; nothing else in the light changed for it, the light
+  chosen chip included: `07` is unchanged), and in the dark `03` to `08`, `11` to `15` and their large-text, sage and
+  charcoal pictures. `dark/16-time-who-with` did not change: a chosen face already had a two-wide ring.
 
 ### The masked number on one line (ADR 0115, "Not done")
 
