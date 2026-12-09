@@ -52,8 +52,9 @@ screen and Android's own text cursor are set when the app is built and stay purp
 ## Light or dark
 
 The app follows the phone's own light or dark setting, and changes while it is open when the phone switches (ADR
-0127). There is no switch in the app. The dark page is Tailwind's stone and slate; the salon's colour turns its own web
-shades round (light buttons with dark words). On Android the status and navigation bars take the page's colour. The
+0127). There is no switch in the app. The dark page is Tailwind's stone and slate; on it the salon's colour is a matt
+button with near-white words, chosen days, times and faces are its deep tint with a light edge, and links and rings are
+its light tint. On Android the status and navigation bars take the page's colour. The
 Windows build should follow the desk's own setting the same way (not tried by switching the desk); to see the dark page
 on a light desk, use a picture run with `--dark` (below).
 
