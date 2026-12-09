@@ -243,9 +243,10 @@ internal sealed class ClientService(
             client.SessionsValidFrom = now;
         }
 
-        if (client.Email is not null && client.Email != normalisedEmail)
+        if (client.Phone != normalisedPhone || (client.Email is not null && client.Email != normalisedEmail))
         {
-            // The personal links of ADR 0113 went to the old address, which may never have been the client's: they stop.
+            // The personal links of ADR 0113 went to the old number or address, which may never have been the
+            // client's: they stop.
             await db.ClientAccessLinks
                 .Where(l => l.ClientId == clientId && l.RevokedAt == null)
                 .ExecuteUpdateAsync(l => l.SetProperty(x => x.RevokedAt, now), cancellationToken)

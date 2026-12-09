@@ -55,7 +55,8 @@ Tier 2: it changes how a client signs in (auth/identity) and adds a tenant table
   `/my-bookings` without a session now goes here; the text-code sign-in stays at `/my-bookings/sign-in`, reached by
   "No email? Get a code by text". The booking flow's own offer still points to the text-code page.
 - **Taking links back**: "Sign out" (ADR 0102, everywhere) revokes every link of the card. A changed email address
-  on the card revokes them (the old address may never have been the client's). Merging cards moves links to the kept
+  or mobile number on the card revokes them (the old address or number may never have been the client's, and a salon
+  may put the link in its texts). Merging cards moves links to the kept
   card; erasure deletes them. The data copy does not list links: they are credentials, not facts about the person.
 - **The booking's own code signs in** (point 4 of the brief): ADR 0102 already starts the session on the correct code
   in `VerifyCode`; a test now proves `/my-bookings` opens afterwards without another text. No change.

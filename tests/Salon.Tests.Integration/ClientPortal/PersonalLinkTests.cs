@@ -512,6 +512,23 @@ public partial class PersonalLinkTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
+    public async Task Another_mobile_number_on_the_card_takes_back_every_link()
+    {
+        // A salon may put the link in its texts: one sent to a number typed wrongly must stop when the desk corrects it.
+        var texted = new Uri(await IssueAsync(_studio.Id, _olivia, MessageChannel.Sms)).AbsolutePath;
+        var link = "/my-bookings/link/" + texted[(texted.LastIndexOf('/') + 1)..];
+        using (var before = factory.ClientFor(HostA))
+        {
+            (await before.GetAsync(new Uri(link, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.Redirect, "the link opens while the number stands");
+        }
+
+        await ScopedAsync<IClientService>(_studio.Id, s => s.UpdateDetailsAsync(_olivia, "Olivia", "Brown", "07700 900555", OliviaEmail, "Prefers oat milk"));
+
+        using var after = factory.ClientFor(HostA);
+        (await after.GetAsync(new Uri(link, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound, "the text may have gone to a number that was not hers");
+    }
+
+    [Fact]
     public async Task A_merged_card_hands_its_links_on_and_an_erased_card_loses_them()
     {
         var duplicate = await VisitSeed.ClientAsync(factory, _studio.Id, "Olivia", "B", "+447700900999");
