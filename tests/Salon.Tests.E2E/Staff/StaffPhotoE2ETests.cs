@@ -97,8 +97,9 @@ public class StaffPhotoE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAp
             await CheckPageAsync(visitor, await StylesheetLoadedAsync(visitor), null, "book-slots-faces-mobile-390.png");
         }
 
-        // Removing it brings the letter back, here and for clients.
+        // Removing it, after the question (ADR 0123), brings the letter back, here and for clients.
         await page.GetByTestId("staff-photo-remove").ClickAsync();
+        await page.GetByTestId("staff-photo-remove-yes").ClickAsync();
         await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("Photo removed.");
         (await photo.Locator("img[data-avatar=photo]").CountAsync()).ShouldBe(0);
         (await photo.Locator("[data-avatar=letter]").TextContentAsync()).ShouldBe("A");
