@@ -29,6 +29,18 @@ salon's own host; the API answers under `/api/v1/booking` on it). In **Debug** b
 In a Debug build the demo can also be switched on without the file: start the app with `--demo`, or set
 `SALON_DEMO=1` in its environment.
 
+## Several services in one visit: switched off
+
+The owner switched it off on 2026-12-09, as on the web, where several services are kept as a disabled feature
+(ADR 0115). `appsettings.json` has `"SeveralServices": false`: the app offers one service a visit whatever the salon
+answers. The time screen shows no "Add another service", the list that adds cannot be reached, and a second service
+is refused (`BookingSession.CanHoldAnotherService`, `SalonAppOptions.SeveralServices`). The code stays.
+
+To see it in a **Debug** build, put `{ "SeveralServices": true }` in `appsettings.Local.json` (with `"Demo": true` for
+the demo salon, whose answer allows three) and rebuild, or start the app with `--several-services`. The app then follows
+the salon as before: the button shows only when the salon's own answer allows several services. A Release build reads
+only `appsettings.json`.
+
 ## Demo mode (no server)
 
 The demo salon (`Salon.Mobile.Core/Demo/DemoBookingApi.cs`) answers every call from memory: Studio Lumen in London,
@@ -66,6 +78,23 @@ src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobi
 Or `dotnet run --project src/Mobile/Salon.Mobile/Salon.Mobile.csproj -f net10.0-windows10.0.19041.0`. The Windows
 build is unpackaged and is for looking at the screens on a desk. If it closes as soon as it opens, the reason is in
 `%TEMP%\salon-mobile-crash.txt`.
+
+## Pictures of every screen
+
+A Debug build on Windows can walk the whole booking by itself on the demo salon and save a picture of every screen
+and state (ADR 0115):
+
+```
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots
+src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-large --large-text
+```
+
+It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 22
+PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
+`shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
+draws every word 1.3 times larger. With several services switched on (`--several-services` or the local file) it also
+pictures "Add another service" and saves into a `several-services` folder inside the one named. The kept set, and
+what each picture shows, is in `docs/mobile/screens/`.
 
 ## Android (emulator)
 
