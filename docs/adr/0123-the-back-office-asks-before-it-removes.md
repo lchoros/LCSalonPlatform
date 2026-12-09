@@ -53,8 +53,6 @@ Stays one tap, and why:
 - **Steps that are already a deliberate form or page**: a product return and a voucher refund (already behind a
   disclosure), a stock write-off (quantity), waiving a fee (a reason is required), closing the till, the erase and
   merge pages, and the import previews (each is its own confirm page).
-- **Returning a deposit** (`Payments/VisitDeposit`): a form with the method chosen and the amount on the button. It
-  could ask first too, but payments are Tier 2, so it is left for the owner to decide.
 - **The salon's photos on About us** (`Components/SalonPhotosForm`): being reworked in another lane at the same time;
   the same rule should be applied there.
 
@@ -66,3 +64,26 @@ Stays one tap, and why:
   question as ordinary text; the keyboard opens and closes it with Enter or Space.
 - Tests: integration tests read each question (summary, question, red button, the only form that posts) and post the
   answer; browser walks open, keep and answer the undo import, time off and waitlist questions with axe passing.
+
+## Follow-up 2026-12-09: returning a deposit asks first
+
+The first version left **returning a deposit** (`Payments/VisitDeposit`) one tap, because payments are Tier 2, for the
+owner to decide. The owner answered the same day: "do what's best". It asks first.
+
+Why: a return recorded by mistake cannot be taken back. The client account is append-only (a line is never edited or
+deleted), and no kind of line cancels a return. Nor can the deposit be recorded again: the deposit page offers
+"Record the deposit" only while the visit has none, `RecordDepositAsync` refuses a visit that already has one (held or
+returned), and the database allows one deposit per visit and one return per deposit. What can still be put right is
+only the method: on the day it was recorded, the till offers to correct the method of the return line (ADR 0064), not
+to undo it.
+
+How: the method select stays where it was, in the same one form, which still posts `method` and the anti-forgery token
+to `…/return`. The button "Record the return of £20.00" is now the summary of a `<details class="confirm">`; it opens
+"Record the return of £20.00? It cannot be undone, and no deposit can be recorded for this visit again." with the red
+"Yes, record the return", the form's only submit. Unlike the other places, the question is a `div class="confirm-panel"`
+inside the form rather than a form of its own, so the method chosen above it is posted with the answer. No script.
+
+Deliberately not touched: **"Record the deposit"** stays one tap (a deposit recorded by mistake can be returned), and
+nothing that decides what is written to the ledger changed: `ClientAccountService`, the return command and its
+handler, `VisitDepositController` and the payment provider are as they were. Only the view, its two language files and
+the tests changed.

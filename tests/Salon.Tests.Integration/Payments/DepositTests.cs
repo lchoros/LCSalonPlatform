@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -224,6 +225,46 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Returning_a_deposit_asks_first_inside_the_one_form_that_posts_the_method()
+    {
+        var visit = await VisitAsync(Now + Duration.FromDays(2), AppointmentStatus.Booked, deposit: 5m);
+        await AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, null, PaymentMethod.Cash, null));
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+
+        var page = await GetAsync(client, DepositPath(visit));
+
+        // One form posts the return, as before: the method, the token and the question with its red button are all in it.
+        var postsTo = $"action=\"{DepositPath(visit)}/return\"";
+        page.Split(postsTo).Length.ShouldBe(2, "one form posts the return");
+        var form = Regex.Match(page, $"<form method=\"post\" {Regex.Escape(postsTo)}[^>]*data-testid=\"return-deposit-form\">(?<body>.*?)</form>", RegexOptions.Singleline);
+        form.Success.ShouldBeTrue("the return form is on the page of a held deposit");
+        var body = form.Groups["body"].Value;
+        body.ShouldContain("<select id=\"method\" name=\"method\"");
+        body.ShouldContain("name=\"__RequestVerificationToken\"");
+
+        // The button that was the submit only opens the question (ADR 0123); the red one inside is the form's only submit.
+        var details = Regex.Match(body, "<details class=\"confirm\" data-testid=\"confirm-return-deposit\">(?<inner>.*?)</details>", RegexOptions.Singleline);
+        details.Success.ShouldBeTrue("returning the deposit asks first");
+        var inner = details.Groups["inner"].Value;
+        Text(Regex.Match(inner, "<summary[^>]*data-testid=\"return-deposit\">(?<text>.*?)</summary>", RegexOptions.Singleline).Groups["text"].Value)
+            .ShouldBe("Record the return of £5.00");
+        Text(Regex.Match(inner, "<p[^>]*>(?<text>.*?)</p>", RegexOptions.Singleline).Groups["text"].Value)
+            .ShouldBe("Record the return of £5.00? It cannot be undone, and no deposit can be recorded for this visit again.");
+        var yes = Regex.Match(inner, "<button type=\"submit\" class=\"(?<class>[^\"]*)\"[^>]*>(?<text>.*?)</button>", RegexOptions.Singleline);
+        yes.Success.ShouldBeTrue("the button that records it is inside the question");
+        yes.Groups["class"].Value.ShouldContain("btn-danger");
+        Text(yes.Groups["text"].Value).ShouldBe("Yes, record the return");
+        Regex.Count(body, "<button").ShouldBe(1, "nothing else in the form posts it");
+
+        // Answered with the method chosen in the select: that method is recorded, nothing else is.
+        var returned = await PostAsync(client, DepositPath(visit) + "/return", new() { ["method"] = "CardAtSalonTerminal" }, page);
+
+        returned.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await GetAsync(client, DepositPath(visit))).ShouldContain("Returned: Card at the salon's terminal.");
+        (await EntriesAsync(_studio.Id)).Select(r => (r.Kind, r.Method)).ShouldBe([(ClientAccountEntryKind.DepositPaid, (PaymentMethod?)PaymentMethod.Cash), (ClientAccountEntryKind.DepositReturned, PaymentMethod.CardAtSalonTerminal)]);
+    }
+
+    [Fact]
     public async Task The_fee_page_takes_the_deposit_off_what_is_left_to_add()
     {
         await SavePolicyAsync(_studio.Id, hours: 24, latePercent: 50m, noShowPercent: 100m);
@@ -387,6 +428,10 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
     }
+
+    /// <summary>The words of a piece of markup, tags taken out and runs of space made one.</summary>
+    private static string Text(string html)
+        => Regex.Replace(Regex.Replace(html, "<[^>]+>", string.Empty), "\\s+", " ").Trim();
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, Dictionary<string, string> fields, string pageWithToken)
     {

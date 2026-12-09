@@ -70,6 +70,8 @@
   "Payments.Deposit.Return.Hint": "Oddaj pieniądze jak zwykle, a potem zapisz to tutaj. Jeśli klient nie przyszedł lub odwołał wizytę za późno, zadatek zostaje w salonie i zalicza się na poczet opłaty.",
   "Payments.Deposit.Return.Method": "Sposób zwrotu",
   "Payments.Deposit.Return.Submit": "Zapisz zwrot {0}",
+  "Payments.Deposit.Return.Sure": "Zapisać zwrot {0}? Tego nie można cofnąć, a dla tej wizyty nie da się już zapisać zadatku.",
+  "Payments.Deposit.Return.Yes": "Tak, zapisz zwrot",
   "Payments.Deposit.Recorded": "Zadatek został zapisany.",
   "Payments.Deposit.Returned": "Zwrot zadatku został zapisany.",
   "Payments.Deposit.Validation.Amount": "Podaj kwotę większą od zera, najwyżej z dwoma miejscami po przecinku.",

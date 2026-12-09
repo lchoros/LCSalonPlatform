@@ -70,6 +70,8 @@
   "Payments.Deposit.Return.Hint": "Give the money back as usual, then record it here. If the client missed the visit or cancelled late, the deposit stays with the salon and counts toward the fee.",
   "Payments.Deposit.Return.Method": "How it was returned",
   "Payments.Deposit.Return.Submit": "Record the return of {0}",
+  "Payments.Deposit.Return.Sure": "Record the return of {0}? It cannot be undone, and no deposit can be recorded for this visit again.",
+  "Payments.Deposit.Return.Yes": "Yes, record the return",
   "Payments.Deposit.Recorded": "The deposit has been recorded.",
   "Payments.Deposit.Returned": "The return of the deposit has been recorded.",
   "Payments.Deposit.Validation.Amount": "Enter an amount above zero, with at most two decimal places.",

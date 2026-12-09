@@ -9,8 +9,8 @@ namespace Salon.Tests.E2E.Payments;
 
 /// <summary>
 /// The demo owner on a phone opens a visit that asks for a deposit, records that it arrived by bank transfer, sees it on
-/// the visit and on the client's card, and records that it went back in cash (ADR 0023). 390 px, axe clean, no
-/// horizontal scroll.
+/// the visit and on the client's card, and records that it went back in cash (ADR 0023), through a question that names
+/// the amount and is answered only on the second press (ADR 0123). 390 px, axe clean, no horizontal scroll.
 /// </summary>
 public class VisitDepositE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
 {
@@ -74,11 +74,42 @@ public class VisitDepositE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         (await page.GetByTestId("deposit-row-amount").TextContentAsync()).ShouldBe("£9.00");
         await CheckPageAsync(page, styled, null, "client-deposits-mobile-390.png");
 
-        // 4. The client cancels in time: the deposit goes back in cash.
+        // 4. The client cancels in time: the deposit goes back in cash. The button only opens the question (ADR 0123):
+        //    pressed alone it records nothing, and the page still holds the deposit after a reload.
         await page.GetByTestId("deposit-link").ClickAsync();
         await page.ReachAsync($"**/admin/payments/deposits/{appointmentId}");
+        var returnStep = page.GetByTestId("return-step");
+        var ask = returnStep.Locator("summary", new LocatorLocatorOptions { HasText = "Record the return of £9.00" });
+        var yes = returnStep.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Yes, record the return" });
+        var question = returnStep.GetByText("Record the return of £9.00? It cannot be undone, and no deposit can be recorded for this visit again.");
+        await Assertions.Expect(yes).ToBeHiddenAsync();
+        await ask.ClickAsync();
+        await Assertions.Expect(question).ToBeVisibleAsync();
+        await Assertions.Expect(yes).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        (await page.GetByTestId("deposit-status").TextContentAsync()).ShouldBe("Held", "opening the question records nothing");
+        (await page.GetByTestId("deposit-history-returned").CountAsync()).ShouldBe(0, "opening the question records nothing");
+
+        // Asked with the method chosen above it: the question names the amount, and the method and the red button are
+        // in the one form that posts.
         await page.GetByTestId("return-method").SelectOptionAsync("Cash");
-        await page.GetByTestId("return-deposit").ClickAsync();
+        await ask.ClickAsync();
+        await Assertions.Expect(question).ToBeVisibleAsync();
+        (await page.EvaluateAsync<bool>("() => { const yes = document.querySelector('[data-testid=return-deposit-yes]'); return yes !== null && yes.form !== null && yes.form === document.querySelector('[data-testid=return-method]').form; }"))
+            .ShouldBeTrue("the method chosen is posted with the answer");
+        // Scrolled to the end as a thumb would, so the phone's bottom bar does not sit over the answer in the picture.
+        await page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
+        await CheckPageAsync(page, styled, "return-deposit-yes", "admin-confirm-deposit-return-mobile-390.png");
+
+        // Kept, from the keyboard: the same button closes the question and nothing was recorded.
+        await ask.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(yes).ToBeHiddenAsync();
+        (await page.GetByTestId("deposit-history-returned").CountAsync()).ShouldBe(0, "closing the question records nothing");
+
+        // Asked again and answered.
+        await ask.ClickAsync();
+        await yes.ClickAsync();
         (await page.GetByTestId("flash").TextContentAsync()).ShouldBe("The return of the deposit has been recorded.");
         (await page.GetByTestId("deposit-status").TextContentAsync()).ShouldBe("Returned");
         (await page.GetByTestId("deposit-history-returned").TextContentAsync()).ShouldNotBeNull().ShouldContain("Returned: Cash. Recorded by Studio 20 Owner");
