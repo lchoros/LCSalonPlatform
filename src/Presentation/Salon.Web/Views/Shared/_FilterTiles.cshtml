@@ -1,13 +1,16 @@
 @using Salon.Web.Framework.Lists
 @model FilterTilesModel
 @* Shared filter (ADR 0032): one squared tile per choice, each a link; the chosen one is marked for eyes and for screen readers.
-   A second row (ADR 0101) narrows the first: the same links as small pills under it. *@
+   A second row (ADR 0101) narrows the first: the same links as small pills under it. A list that counts (ADR 0114)
+   gives each tile its count, drawn beside the label from data-count so the tile's text stays its label, and a name
+   that says it ("Hair, 12 services"), written first so the rest of the tile's markup is as it was. A list without
+   counts gets neither. *@
 @if (Model.IsSecondRow)
 {
     <nav aria-label="@Model.Label" class="filter-pills" data-testid="subfilter-tiles" data-swap>
         @foreach (var tile in Model.Tiles)
         {
-            <a href="@tile.Url" class="filter-pill @(tile.Selected ? "is-on" : string.Empty)" aria-current="@(tile.Selected ? "true" : null)" data-testid="subfilter-tile" data-key="@tile.Key">@tile.Label</a>
+            <a aria-label="@tile.CountLabel" href="@tile.Url" class="filter-pill @(tile.Selected ? "is-on" : string.Empty)" aria-current="@(tile.Selected ? "true" : null)" data-testid="subfilter-tile" data-key="@tile.Key">@tile.Label@if (tile.Count is { } count) {<span class="tile-count" data-count="@count" aria-hidden="true"></span>}</a>
         }
     </nav>
 }
@@ -16,7 +19,7 @@ else
     <nav aria-label="@Model.Label" class="filter-tiles" data-testid="filter-tiles" data-swap>
         @foreach (var tile in Model.Tiles)
         {
-            <a href="@tile.Url" class="filter-tile accent-@tile.Accent @(tile.Selected ? "is-on" : string.Empty)" aria-current="@(tile.Selected ? "true" : null)" data-testid="filter-tile" data-key="@tile.Key">@tile.Label</a>
+            <a aria-label="@tile.CountLabel" href="@tile.Url" class="filter-tile accent-@tile.Accent @(tile.Selected ? "is-on" : string.Empty)" aria-current="@(tile.Selected ? "true" : null)" data-testid="filter-tile" data-key="@tile.Key">@tile.Label@if (tile.Count is { } count) {<span class="tile-count" data-count="@count" aria-hidden="true"></span>}</a>
         }
     </nav>
 }

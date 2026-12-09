@@ -289,6 +289,31 @@
     box-shadow: inset 0 0 0 1px var(--color-brand);
   }
 
+  /* A tile's count (ADR 0114): a small grey number beside the label, drawn from data-count so the tile's text stays
+     its label (the tile's name says it in words). A tile that holds nothing under the search stays where it is, pale,
+     so the row never jumps while the client types. */
+  .tile-count {
+    @apply ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-stone-100 px-1.5 text-xs font-medium text-stone-600 tabular-nums;
+  }
+
+  .tile-count::after {
+    content: attr(data-count);
+  }
+
+  .is-on > .tile-count {
+    @apply bg-white text-brand;
+  }
+
+  .filter-tile:has(> .tile-count[data-count="0"]) {
+    @apply font-medium text-stone-500 shadow-none;
+    --accent-from: var(--color-stone-200);
+    --accent-to: var(--color-stone-200);
+  }
+
+  .filter-pill:has(> .tile-count[data-count="0"]) {
+    @apply border-stone-200 text-stone-500;
+  }
+
   /* Subcategories on the admin categories page (ADR 0101): indented under their parent behind a brand line. */
   .subcategory-list {
     @apply ml-2 space-y-3 border-l-2 border-brand-edge pl-3 sm:ml-4 sm:pl-4;

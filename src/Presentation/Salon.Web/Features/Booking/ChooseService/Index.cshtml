@@ -56,20 +56,45 @@
     }
     else if (choice.Entries.Total == 0)
     {
-        <div class="space-y-3 rounded-xl border border-dashed border-stone-300 p-6 text-center" data-testid="no-match">
-            <p class="text-stone-700">@T["Booking.Public.NoMatch"]</p>
-            <a href="@Model.ShowAllPath" class="btn btn-secondary" data-testid="show-all">@T["Booking.Public.ShowAll"]</a>
+        @* Nothing found (ADR 0114): what was searched and where, and the ways out, swapped in place like the tiles. *@
+        <div class="space-y-3 rounded-xl border border-dashed border-stone-300 p-6 text-center" data-testid="no-match" data-swap>
+            <p class="text-stone-700" data-swap-summary>@T["Booking.Public.NoMatch"]</p>
+            @if (Model.Miss is { } miss)
+            {
+                <p class="text-sm text-stone-600" data-testid="no-match-search">@miss.Searched</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <a href="@miss.ClearPath" class="btn btn-secondary" data-testid="no-match-clear">@T["Booking.Public.ClearSearch"]</a>
+                    @if (miss.EverywherePath is { } everywhere)
+                    {
+                        <a href="@everywhere" class="btn btn-secondary" data-testid="no-match-everywhere">@T["Booking.Public.SearchEverywhere"]</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <a href="@Model.ShowAllPath" class="btn btn-secondary" data-testid="show-all">@T["Booking.Public.ShowAll"]</a>
+            }
         </div>
     }
     else
     {
-        @foreach (var group in Model.Groups)
+        @if (Model.ResultCount is { } resultCount)
+        {
+            @* What the status line announces after a change when there is no pager to say "1 to 12 of 14" (ADR 0114). *@
+            <p class="sr-only" data-swap-summary data-testid="result-count">@resultCount</p>
+        }
+        @foreach (var section in choice.Sections)
         {
             @* One list, in the order of the categories, without their names over it (the owner, 2026-11-25): the
-               category tiles above filter it, and that is where the names are. *@
+               category tiles above filter it, and that is where the names are. A chosen category with subcategories
+               (ADR 0114) lists its own services first, then each subcategory's under its name. *@
             <section class="space-y-3" data-testid="service-group">
+                @if (section.Heading is { } heading)
+                {
+                    <h2 class="subgroup-heading" data-testid="service-subheading">@heading</h2>
+                }
                 <ul class="service-rows" data-testid="service-list">
-                    @foreach (var entry in group)
+                    @foreach (var entry in section.Entries)
                     {
                         // A service already in the booking being added to (ADR 0095) is not offered twice.
                         if (!entry.IsVariantGroup && !Model.Offers(entry.Services[0].Id))
