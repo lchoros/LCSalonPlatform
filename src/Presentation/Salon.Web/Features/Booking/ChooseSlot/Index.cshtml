@@ -118,7 +118,7 @@
 
     @if (r.Days.Count > 0)
     {
-        <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="vt-days day-strip scroll-row">
+        <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="vt-days day-strip scroll-row day-fit">
             @foreach (var day in r.Days)
             {
                 var on = day.Date == r.SelectedDate;

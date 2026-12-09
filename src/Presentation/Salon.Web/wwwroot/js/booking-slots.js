@@ -6,9 +6,10 @@
 const page = document.querySelector('[data-booking]');
 
 // On a phone the days and the times of one part of the day each run in a single line; bring what is chosen into sight.
+// A row of whole days (ADR 0130) snaps to a day's edge, so the browser settles the centred day on whole days.
 function showChosen(root) {
-    for (const chosen of root.querySelectorAll('.day-strip [aria-current="date"], .slot-row .is-chosen')) {
-        const row = chosen.closest('.day-strip, .slot-row');
+    for (const chosen of root.querySelectorAll('.day-fit [aria-current="date"], .slot-row .is-chosen')) {
+        const row = chosen.closest('.day-fit, .slot-row');
         if (!row || row.scrollWidth <= row.clientWidth) {
             continue;
         }
@@ -113,8 +114,9 @@ async function go(link) {
     }
 }
 
+// The client's change page has the same row of days and no time page around it: only the chosen day is shown there.
+showChosen(page ?? document);
 if (page) {
-    showChosen(page);
     page.addEventListener('click', event => {
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
         if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) {
