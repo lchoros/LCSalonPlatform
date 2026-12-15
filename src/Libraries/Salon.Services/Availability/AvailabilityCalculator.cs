@@ -1,4 +1,5 @@
 using NodaTime;
+using Salon.Core.Appointments;
 using Salon.Core.Staff;
 
 namespace Salon.Services.Availability;
@@ -10,6 +11,11 @@ namespace Salon.Services.Availability;
 /// <see cref="DateTimeZone.AtLeniently"/>, so a rota that spans a DST gap or overlap never throws; starts that collapse onto
 /// the same instant in a gap are reported once.
 /// </summary>
+/// <remarks>
+/// "Overlaps no busy interval" is asked part by part (ADR 0135): a visit's staff time is its two active parts, so a
+/// candidate is tested against the parts of the visits already booked, and its own processing gap is not counted as
+/// taken. A visit with no processing time is one solid block, and the engine answers exactly as it did before.
+/// </remarks>
 public static class AvailabilityCalculator
 {
     /// <summary>Every slot of every candidate staff member, ordered by start, then by the staff order in the request.</summary>
@@ -61,11 +67,12 @@ public static class AvailabilityCalculator
     }
 
     /// <summary>
-    /// Whether one person can hold <c>[start, start + length)</c>: it lies inside one of their working ranges of that
-    /// local day and overlaps nothing they are busy with. For a part of a visit that starts where another part ends
-    /// (ADR 0096), which need not be on a step of the clock.
+    /// Whether one person can hold a visit that starts at <paramref name="start"/> and takes <paramref name="duration"/>,
+    /// with <paramref name="buffer"/> after it: every one of its active parts (ADR 0135) overlaps nothing they are busy
+    /// with, and the whole visit still lies inside one of their working ranges of that local day. For a part of a visit
+    /// that starts where another part ends (ADR 0096), which need not be on a step of the clock.
     /// </summary>
-    public static bool IsFree(DateTimeZone zone, StaffAvailabilityInput staff, Instant start, Duration length)
+    public static bool IsFree(DateTimeZone zone, StaffAvailabilityInput staff, Instant start, Duration duration, Duration buffer, ProcessingGap gap)
     {
         ArgumentNullException.ThrowIfNull(zone);
         ArgumentNullException.ThrowIfNull(staff);
@@ -75,10 +82,20 @@ public static class AvailabilityCalculator
             return false;
         }
 
-        var end = start.Plus(length);
-        var held = new Interval(start, end);
-        return !staff.Busy.Any(b => Overlaps(b, held))
+        var end = start.Plus(duration).Plus(buffer);
+        return !Parts(start, duration, buffer, gap).Any(part => staff.Busy.Any(b => Overlaps(b, part)))
             && ranges.Any(r => zone.AtLeniently(day.At(r.Start)).ToInstant() <= start && end <= zone.AtLeniently(day.At(r.End)).ToInstant());
+    }
+
+    /// <summary>
+    /// A candidate visit's own staff time (ADR 0135): its processing window, worked out from the service's fields and
+    /// the duration this booking actually takes, split out of <c>[start, start + duration + buffer)</c>. No processing
+    /// time, or a window that does not fit, leaves one solid block.
+    /// </summary>
+    internal static IReadOnlyList<Interval> Parts(Instant start, Duration duration, Duration buffer, ProcessingGap gap)
+    {
+        var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(start, duration, gap.Minutes, gap.StartsAfterMinutes);
+        return AppointmentGapRules.StaffTime(start, start.Plus(duration).Plus(buffer), gapStart, gapEnd);
     }
 
     private static IEnumerable<Slot> SlotsFor(AvailabilityRequest request, StaffAvailabilityInput staff)
@@ -109,8 +126,7 @@ public static class AvailabilityCalculator
                     }
 
                     var endInstant = startInstant.Plus(duration);
-                    var held = new Interval(startInstant, endInstant.Plus(request.Buffer));
-                    if (staff.Busy.Any(b => Overlaps(b, held)))
+                    if (Parts(startInstant, duration, request.Buffer, request.Gap).Any(part => staff.Busy.Any(b => Overlaps(b, part))))
                     {
                         continue;
                     }

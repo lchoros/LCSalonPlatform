@@ -155,6 +155,243 @@ public class AvailabilityCalculatorPropertyTests
         });
     }
 
+    /// <summary>A processing window of a service (ADR 0135): where inside the service the gap starts and how long it is.
+    /// Zero minutes is no processing time at all, so the visit is one solid block.</summary>
+    private static readonly Gen<ProcessingGap> GapGen =
+        from startsAfter in Gen.Elements(0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180)
+        from minutes in Gen.Elements(0, 0, 5, 10, 15, 20, 30, 45, 60, 90)
+        select new ProcessingGap(startsAfter, minutes);
+
+    /// <summary>The same requests, some with a processing window on the service being offered.</summary>
+    private static Gen<AvailabilityRequest> GapRequestGen() => from request in RequestGen() from gap in GapGen select request with { Gap = gap };
+
+    /// <summary>
+    /// ADR 0135: a candidate is tested part by part. Every part of the visit being offered — the time before the gap and
+    /// the time after it, each with the buffer at the end of the visit — has to be clear, and the two parts are the
+    /// person's own staff time, so no two of them ever overlap.
+    /// </summary>
+    [Property(MaxTest = 200)]
+    public Property No_two_active_parts_of_one_person_overlap_in_the_slots_offered()
+    {
+        return Prop.ForAll(GapRequestGen().ToArbitrary(), request =>
+        {
+            var busyByStaff = request.Staff.ToDictionary(s => s.StaffMemberId, s => s.Busy);
+            var lengthByStaff = request.Staff.ToDictionary(s => s.StaffMemberId, s => s.ServiceDuration ?? request.ServiceDuration);
+            return AvailabilityCalculator.Slots(request).All(slot =>
+            {
+                var parts = PartsOf(slot.Start, lengthByStaff[slot.StaffMemberId], request.Buffer, request.Gap);
+                var clear = parts.All(part => !busyByStaff[slot.StaffMemberId].Any(busy => Overlaps(busy, part)));
+                var apart = parts.Zip(parts.Skip(1)).All(pair => pair.First.End <= pair.Second.Start);
+                var inside = parts.All(part => part.Start >= slot.Start && part.End <= slot.End.Plus(request.Buffer));
+                return clear && apart && inside;
+            });
+        });
+    }
+
+    /// <summary>
+    /// The regression guard ADR 0135 asks for: with no processing gap anywhere — none on the service being offered and
+    /// none inside the busy intervals — the engine offers exactly what it offered before the gap existed.
+    /// </summary>
+    [Property(MaxTest = 200)]
+    public Property With_no_gap_anywhere_the_slots_are_exactly_the_solid_blocks()
+    {
+        return Prop.ForAll(GapRequestGen().ToArbitrary(), request =>
+            AvailabilityCalculator.Slots(request with { Gap = ProcessingGap.None }).SequenceEqual(SolidBlocks(request)));
+    }
+
+    /// <summary>Opening the gap can only add times: a start that was free as one solid block is still free part by part.</summary>
+    [Property(MaxTest = 200)]
+    public Property Opening_the_gap_never_takes_a_slot_away()
+    {
+        return Prop.ForAll(GapRequestGen().ToArbitrary(), request =>
+        {
+            var solid = AvailabilityCalculator.Slots(request with { Gap = ProcessingGap.None }).ToHashSet();
+            var parted = AvailabilityCalculator.Slots(request);
+            return solid.All(parted.Contains);
+        });
+    }
+
+    /// <summary>The part-by-part test the engine offers slots by is the same one <see cref="AvailabilityCalculator.IsFree"/> answers by.</summary>
+    [Property(MaxTest = 200)]
+    public Property IsFree_agrees_with_the_slots_part_by_part()
+    {
+        return Prop.ForAll(GapRequestGen().ToArbitrary(), request =>
+        {
+            var offered = AvailabilityCalculator.Slots(request).ToHashSet();
+            var earliest = request.Now.Plus(request.MinNotice);
+            var lastDay = request.Now.InZone(request.Zone).Date.PlusDays(request.MaxAdvanceDays);
+            foreach (var staff in request.Staff)
+            {
+                var length = staff.ServiceDuration ?? request.ServiceDuration;
+                for (var day = request.From; day <= request.To && day <= lastDay; day = day.PlusDays(1))
+                {
+                    if (!staff.WorkingRanges.TryGetValue(day.DayOfWeek, out var ranges))
+                    {
+                        continue;
+                    }
+
+                    foreach (var range in ranges)
+                    {
+                        var minuteOfDay = (range.Start.Hour * 60) + range.Start.Minute;
+                        var aligned = range.Start.Second != 0 || minuteOfDay % request.StepMinutes != 0
+                            ? ((minuteOfDay / request.StepMinutes) + 1) * request.StepMinutes
+                            : minuteOfDay;
+                        for (var start = day.AtMidnight().PlusMinutes(aligned); start.PlusTicks(length.Plus(request.Buffer).BclCompatibleTicks) <= day.At(range.End); start = start.PlusMinutes(request.StepMinutes))
+                        {
+                            var instant = request.Zone.AtLeniently(start).ToInstant();
+                            if (instant < earliest)
+                            {
+                                continue;
+                            }
+
+                            var free = AvailabilityCalculator.IsFree(request.Zone, staff, instant, length, request.Buffer, request.Gap);
+                            var onTheList = offered.Any(s => s.StaffMemberId == staff.StaffMemberId && s.Start == instant);
+                            if (free != onTheList)
+                            {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// The other half of ADR 0135: a start the engine passes over must really be blocked. A start on the clock's step,
+    /// inside a working range, after the notice and inside the horizon, whose every part is clear of the person's busy
+    /// parts, is offered — the gap is not a reason to hide a time that is there.
+    /// </summary>
+    [Property(MaxTest = 200)]
+    public Property Every_start_whose_parts_are_all_clear_is_offered()
+    {
+        return Prop.ForAll(GapRequestGen().ToArbitrary(), request =>
+        {
+            var offered = AvailabilityCalculator.Slots(request).ToHashSet();
+            var earliest = request.Now.Plus(request.MinNotice);
+            var lastDay = request.Now.InZone(request.Zone).Date.PlusDays(request.MaxAdvanceDays);
+            foreach (var staff in request.Staff)
+            {
+                var length = staff.ServiceDuration ?? request.ServiceDuration;
+                for (var day = request.From; day <= request.To && day <= lastDay; day = day.PlusDays(1))
+                {
+                    if (!staff.WorkingRanges.TryGetValue(day.DayOfWeek, out var ranges))
+                    {
+                        continue;
+                    }
+
+                    foreach (var range in ranges)
+                    {
+                        var minuteOfDay = (range.Start.Hour * 60) + range.Start.Minute;
+                        var aligned = range.Start.Second != 0 || range.Start.NanosecondOfSecond != 0 || minuteOfDay % request.StepMinutes != 0
+                            ? ((minuteOfDay / request.StepMinutes) + 1) * request.StepMinutes
+                            : minuteOfDay;
+                        for (var start = day.AtMidnight().PlusMinutes(aligned); start.PlusTicks(length.Plus(request.Buffer).BclCompatibleTicks) <= day.At(range.End); start = start.PlusMinutes(request.StepMinutes))
+                        {
+                            var instant = request.Zone.AtLeniently(start).ToInstant();
+                            if (instant < earliest)
+                            {
+                                continue;
+                            }
+
+                            var clear = PartsOf(instant, length, request.Buffer, request.Gap)
+                                .All(part => !staff.Busy.Any(busy => Overlaps(busy, part)));
+                            if (clear && !offered.Any(s => s.StaffMemberId == staff.StaffMemberId && s.Start == instant))
+                            {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// The engine as ADR 0012 wrote it, before ADR 0135: one solid block per start, whole ranges and whole busy
+    /// intervals. Written out here so the guard above compares against something the engine cannot quietly redefine.
+    /// </summary>
+    private static List<Slot> SolidBlocks(AvailabilityRequest request)
+    {
+        var slots = new List<Slot>();
+        var earliest = request.Now.Plus(request.MinNotice);
+        var lastDay = request.Now.InZone(request.Zone).Date.PlusDays(request.MaxAdvanceDays);
+        foreach (var staff in request.Staff)
+        {
+            var length = staff.ServiceDuration ?? request.ServiceDuration;
+            var occupied = length.Plus(request.Buffer).BclCompatibleTicks;
+            var seen = new HashSet<Instant>();
+            for (var day = request.From; day <= request.To && day <= lastDay; day = day.PlusDays(1))
+            {
+                if (!staff.WorkingRanges.TryGetValue(day.DayOfWeek, out var ranges))
+                {
+                    continue;
+                }
+
+                foreach (var range in ranges.OrderBy(r => r.Start))
+                {
+                    var minuteOfDay = (range.Start.Hour * 60) + range.Start.Minute;
+                    var aligned = range.Start.Second != 0 || range.Start.NanosecondOfSecond != 0 || minuteOfDay % request.StepMinutes != 0
+                        ? ((minuteOfDay / request.StepMinutes) + 1) * request.StepMinutes
+                        : minuteOfDay;
+                    for (var start = day.AtMidnight().PlusMinutes(aligned); start.PlusTicks(occupied) <= day.At(range.End); start = start.PlusMinutes(request.StepMinutes))
+                    {
+                        var instant = request.Zone.AtLeniently(start).ToInstant();
+                        if (instant < earliest || !seen.Add(instant))
+                        {
+                            continue;
+                        }
+
+                        var end = instant.Plus(length);
+                        var held = new Interval(instant, end.Plus(request.Buffer));
+                        if (staff.Busy.Any(busy => Overlaps(busy, held)))
+                        {
+                            continue;
+                        }
+
+                        slots.Add(new Slot(staff.StaffMemberId, instant, end));
+                    }
+                }
+            }
+        }
+
+        return [.. slots.OrderBy(s => s.Start).ThenBy(s => request.Staff.ToList().FindIndex(x => x.StaffMemberId == s.StaffMemberId))];
+    }
+
+    /// <summary>
+    /// A visit's own staff time, worked out here from the service's processing fields rather than from the engine: the
+    /// window fails closed when it does not fit the time the booking actually takes, so a person's own shorter duration
+    /// (ADR 0018) leaves one solid block.
+    /// </summary>
+    private static List<Interval> PartsOf(Instant start, Duration length, Duration buffer, ProcessingGap gap)
+    {
+        var end = start.Plus(length).Plus(buffer);
+        var window = Duration.FromMinutes(gap.StartsAfterMinutes + gap.Minutes);
+        if (gap.Minutes <= 0 || gap.StartsAfterMinutes < 0 || window > length)
+        {
+            return [new Interval(start, end)];
+        }
+
+        var gapStart = start.Plus(Duration.FromMinutes(gap.StartsAfterMinutes));
+        var gapEnd = gapStart.Plus(Duration.FromMinutes(gap.Minutes));
+        var parts = new List<Interval>(2);
+        if (gapStart > start)
+        {
+            parts.Add(new Interval(start, gapStart));
+        }
+
+        if (gapEnd < end)
+        {
+            parts.Add(new Interval(gapEnd, end));
+        }
+
+        return parts.Count == 0 ? [new Interval(start, end)] : parts;
+    }
+
     private static Gen<AvailabilityRequest> RequestGen()
         => from zone in ZoneGen
            from firstDay in DateGen

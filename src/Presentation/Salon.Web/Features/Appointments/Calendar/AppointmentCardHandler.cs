@@ -64,7 +64,9 @@ public sealed class AppointmentCardHandler(
         {
             try
             {
-                slots = (await availability.GetSlotsAsync(appointment.ServiceId, moveStaffId, moveDate, moveDate, appointment.Id, cancellationToken))
+                // The diary is the desk: reception can see the processing gap of a visit and drop this one into it
+                // whatever the salon's online setting says (ADR 0135).
+                slots = (await availability.GetSlotsAsync(appointment.ServiceId, moveStaffId, moveDate, moveDate, appointment.Id, GapAudience.Desk, cancellationToken))
                     .Where(s => !(s.StaffMemberId == appointment.StaffMemberId && s.Start == appointment.Start))
                     .Select(s => new MoveSlot(s.Start, s.Start.InZone(zone).TimeOfDay))
                     .ToArray();

@@ -156,6 +156,7 @@ public class DarkSweepE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
                 ("/admin/settings/about-us", "about-us", null),
                 ("/admin/settings/look", "logo-and-colour", UploadLogoAsync),
                 ("/admin/settings/start-times", "start-times", null),
+                ("/admin/settings/booking-gaps", "booking-gaps", null),
                 ("/admin/settings/cancellation-policy", "cancellation-policy", null),
                 ("/admin/settings/payment-methods", "payment-methods", null),
                 ("/admin/settings/next-visit", "next-visit", null),

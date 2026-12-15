@@ -36,7 +36,8 @@ public static class TidyStarts
     /// <summary>
     /// The moments one person's time opens up in the requested days: the start of each working range and the end of
     /// each busy block inside one, where their service with its buffer fits from there without touching anything busy,
-    /// no sooner than the notice allows and no later than the last bookable day. Ordered, each once.
+    /// no sooner than the notice allows and no later than the last bookable day. Ordered, each once. The service is
+    /// tested part by part (ADR 0135), so a start inside another visit's processing gap is an opening too.
     /// </summary>
     public static IReadOnlyList<Instant> FlushStarts(AvailabilityRequest request, StaffAvailabilityInput staff)
     {
@@ -44,7 +45,8 @@ public static class TidyStarts
         ArgumentNullException.ThrowIfNull(staff);
         var earliest = request.Now.Plus(request.MinNotice);
         var lastDay = request.Now.InZone(request.Zone).Date.PlusDays(request.MaxAdvanceDays);
-        var length = (staff.ServiceDuration ?? request.ServiceDuration).Plus(request.Buffer);
+        var duration = staff.ServiceDuration ?? request.ServiceDuration;
+        var length = duration.Plus(request.Buffer);
         var found = new SortedSet<Instant>();
         for (var day = request.From; day <= request.To && day <= lastDay; day = day.PlusDays(1))
         {
@@ -58,8 +60,8 @@ public static class TidyStarts
                 var (from, to) = Edges(request.Zone, day, range);
                 foreach (var start in staff.Busy.Select(b => b.End).Where(end => from < end && end < to).Append(from))
                 {
-                    var held = new Interval(start, start.Plus(length));
-                    if (start >= earliest && held.End <= to && start.InZone(request.Zone).Date == day && !staff.Busy.Any(b => Overlaps(b, held)))
+                    var parts = AvailabilityCalculator.Parts(start, duration, request.Buffer, request.Gap);
+                    if (start >= earliest && start.Plus(length) <= to && start.InZone(request.Zone).Date == day && !staff.Busy.Any(b => parts.Any(part => Overlaps(b, part))))
                     {
                         found.Add(start);
                     }

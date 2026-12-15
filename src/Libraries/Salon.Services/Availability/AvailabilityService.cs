@@ -19,16 +19,16 @@ internal sealed class AvailabilityService(
     IServiceOfferingResolver offerings,
     IClock clock) : IAvailabilityService
 {
-    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
-        => GetSlotsAsync(serviceId, staffMemberId, fromDate, toDate, null, cancellationToken);
+    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, GapAudience audience, CancellationToken cancellationToken = default)
+        => GetSlotsAsync(serviceId, staffMemberId, fromDate, toDate, null, audience, cancellationToken);
 
-    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, CancellationToken cancellationToken = default)
-        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, SlotRule.Grid, cancellationToken);
+    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, GapAudience audience, CancellationToken cancellationToken = default)
+        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, SlotRule.Grid, audience, cancellationToken);
 
-    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken = default)
-        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, rule, cancellationToken);
+    public Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, GapAudience audience, CancellationToken cancellationToken = default)
+        => SlotsAsync([serviceId], staffMemberId, fromDate, toDate, excludeAppointmentId, rule, audience, cancellationToken);
 
-    public Task<IReadOnlyList<Slot>> GetVisitSlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Slot>> GetVisitSlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, GapAudience audience, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(serviceIds);
         if (serviceIds.Count == 0 || serviceIds.Distinct().Count() != serviceIds.Count)
@@ -36,13 +36,13 @@ internal sealed class AvailabilityService(
             throw new ArgumentException("A visit needs at least one service and each service once.", nameof(serviceIds));
         }
 
-        return SlotsAsync(serviceIds, staffMemberId, fromDate, toDate, null, SlotRule.Grid, cancellationToken);
+        return SlotsAsync(serviceIds, staffMemberId, fromDate, toDate, null, SlotRule.Grid, audience, cancellationToken);
     }
 
-    public Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default)
-        => GetVisitPlanAsync(parts, fromDate, toDate, SlotRule.Grid, cancellationToken);
+    public Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, GapAudience audience, CancellationToken cancellationToken = default)
+        => GetVisitPlanAsync(parts, fromDate, toDate, SlotRule.Grid, audience, cancellationToken);
 
-    public async Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, GapAudience audience, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(parts);
         var serviceIds = parts.Select(p => p.ServiceId).ToList();
@@ -59,18 +59,25 @@ internal sealed class AvailabilityService(
         // One person for every part, or nobody named at all for a single service: the plain engine answers.
         if (parts.Count == 1 || (parts[0].StaffMemberId is { } one && parts.All(p => p.StaffMemberId == one)))
         {
-            var alone = await SlotsAsync(serviceIds, parts[0].StaffMemberId, fromDate, toDate, null, rule, cancellationToken).ConfigureAwait(false);
+            var alone = await SlotsAsync(serviceIds, parts[0].StaffMemberId, fromDate, toDate, null, rule, audience, cancellationToken).ConfigureAwait(false);
             return [.. alone.Select(s => new VisitSlot(s.Start, s.End, [.. parts.Select(_ => s.StaffMemberId)]))];
         }
 
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
-        var active = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var listed = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id) && s.IsActive)
+            .Select(s => new { s.Id, s.ProcessingMinutes, s.ProcessingStartsAfterMinutes })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var active = listed.Select(s => s.Id).ToList();
         if (serviceIds.FirstOrDefault(id => !active.Contains(id)) is { } missing && missing != Guid.Empty)
         {
             throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
+        // ADR 0135: each part carries its own service's processing window, and only when this caller may book into one.
+        var gapsBookable = GapsBookable(audience, settings);
+        var gaps = listed.ToDictionary(s => s.Id, s => new ProcessingGap(s.ProcessingStartsAfterMinutes, s.ProcessingMinutes));
         var staffIds = await BookableStaffAsync(null, cancellationToken).ConfigureAwait(false);
         var offered = new Dictionary<Guid, IReadOnlyDictionary<Guid, ServiceOffering>>();
         foreach (var serviceId in serviceIds)
@@ -89,12 +96,13 @@ internal sealed class AvailabilityService(
             return [];
         }
 
-        var (inputs, now, buffer) = await InputsAsync(staffIds, zone, settings, fromDate, toDate, null, _ => null, cancellationToken).ConfigureAwait(false);
+        var (inputs, now, buffer) = await InputsAsync(staffIds, zone, settings, fromDate, toDate, null, _ => null, gapsBookable, cancellationToken).ConfigureAwait(false);
         var byId = inputs.ToDictionary(i => i.StaffMemberId);
 
         // Where the visit may begin: every start the engine offers for the first part with any of its people, so the
         // notice, the booking horizon and the step of the clock are the engine's own.
         var first = parts[0];
+        var firstGap = gapsBookable ? gaps[first.ServiceId] : ProcessingGap.None;
         var firstRequest = new AvailabilityRequest(
             zone,
             fromDate,
@@ -105,7 +113,8 @@ internal sealed class AvailabilityService(
             now,
             Duration.FromMinutes(settings.MinNoticeMinutes),
             settings.MaxAdvanceDays,
-            [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })]);
+            [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })],
+            firstGap);
         var starts = AvailabilityCalculator.Slots(firstRequest)
             .Select(s => s.Start)
             .Distinct()
@@ -152,7 +161,7 @@ internal sealed class AvailabilityService(
                     foreach (var part in parts)
                     {
                         var length = offered[part.ServiceId][person].Duration;
-                        if (!AvailabilityCalculator.IsFree(zone, byId[person], cursor, length.Plus(buffer)))
+                        if (!AvailabilityCalculator.IsFree(zone, byId[person], cursor, length, buffer, gapsBookable ? gaps[part.ServiceId] : ProcessingGap.None))
                         {
                             return ((Guid Person, Instant End)?)null;
                         }
@@ -195,7 +204,7 @@ internal sealed class AvailabilityService(
                     {
                         var length = offered[parts[index].ServiceId][person].Duration;
                         // The buffer after a part is the person's own time before their next client; the visit itself goes on.
-                        if (!AvailabilityCalculator.IsFree(zone, byId[person], from, length.Plus(buffer)))
+                        if (!AvailabilityCalculator.IsFree(zone, byId[person], from, length, buffer, gapsBookable ? gaps[parts[index].ServiceId] : ProcessingGap.None))
                         {
                             continue;
                         }
@@ -224,7 +233,7 @@ internal sealed class AvailabilityService(
         }
     }
 
-    private async Task<IReadOnlyList<Slot>> SlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Slot>> SlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, GapAudience audience, CancellationToken cancellationToken)
     {
         if (toDate < fromDate)
         {
@@ -232,19 +241,26 @@ internal sealed class AvailabilityService(
         }
 
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
-        var durations = await db.Services.AsNoTracking()
-            .Where(s => serviceIds.Contains(s.Id) && s.IsActive)
-            .Select(s => new { s.Id, s.Duration })
+        var listed = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id) && s.IsActive)
+            .Select(s => new { s.Id, s.Duration, s.ProcessingMinutes, s.ProcessingStartsAfterMinutes })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        if (serviceIds.FirstOrDefault(id => durations.All(d => d.Id != id)) is { } missing && missing != Guid.Empty)
+        if (serviceIds.FirstOrDefault(id => listed.All(d => d.Id != id)) is { } missing && missing != Guid.Empty)
         {
             throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         // One service after another without a gap: the visit is as long as its services together.
-        var listDuration = durations.Aggregate(Duration.Zero, (sum, d) => sum + d.Duration);
+        var listDuration = listed.Aggregate(Duration.Zero, (sum, d) => sum + d.Duration);
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
+
+        // ADR 0135: the processing gap of the service being offered. Only for a visit of one service — a visit of
+        // several is one stretch of the person's day, and its own gap is not modelled across the change of service, so
+        // such a visit stays one block and can still be booked into another visit's gap.
+        var gapsBookable = GapsBookable(audience, settings);
+        var gap = serviceIds.Count == 1 && gapsBookable
+            ? new ProcessingGap(listed.Single(d => d.Id == serviceIds[0]).ProcessingStartsAfterMinutes, listed.Single(d => d.Id == serviceIds[0]).ProcessingMinutes)
+            : ProcessingGap.None;
 
         var staffIds = await BookableStaffAsync(staffMemberId, cancellationToken).ConfigureAwait(false);
         // Staff-specific durations; people who do not offer a service drop out here, also under "any staff" (ADR 0018).
@@ -265,7 +281,7 @@ internal sealed class AvailabilityService(
             return [];
         }
 
-        var (staff, now, buffer) = await InputsAsync(staffIds, zone, settings, fromDate, toDate, excludeAppointmentId, id => ownDuration[id], cancellationToken).ConfigureAwait(false);
+        var (staff, now, buffer) = await InputsAsync(staffIds, zone, settings, fromDate, toDate, excludeAppointmentId, id => ownDuration[id], gapsBookable, cancellationToken).ConfigureAwait(false);
         var request = new AvailabilityRequest(
             zone,
             fromDate,
@@ -276,7 +292,8 @@ internal sealed class AvailabilityService(
             now,
             Duration.FromMinutes(settings.MinNoticeMinutes),
             settings.MaxAdvanceDays,
-            staff);
+            staff,
+            gap);
 
         var plain = staffMemberId is null ? AvailabilityCalculator.ForAnyStaff(request) : AvailabilityCalculator.Slots(request);
         if (rule == SlotRule.Grid || !settings.TidyStartTimes || await ShortestServiceAsync(cancellationToken).ConfigureAwait(false) is not { } shortest)
@@ -286,6 +303,24 @@ internal sealed class AvailabilityService(
 
         var client = staffMemberId is null ? TidyStarts.ForAnyStaff(request, shortest) : TidyStarts.Slots(request, shortest);
         return rule == SlotRule.Client ? client : Either(client, plain, s => s.Start);
+    }
+
+    /// <summary>
+    /// Whether a visit's processing gap counts as free for this call (ADR 0135). The desk and the diary always may —
+    /// reception can see the gap and drop a booking into it — and the client's own pages only when the salon has
+    /// switched <see cref="BookingSettings.OnlineBookingInGaps"/> on, which it is not by default.
+    /// </summary>
+    private static bool GapsBookable(GapAudience audience, BookingSettings settings)
+        => audience == GapAudience.Desk || settings.OnlineBookingInGaps;
+
+    /// <summary>
+    /// What one booked visit takes of its staff member's day (ADR 0135): its active parts when this caller may book
+    /// into a gap, and the whole visit otherwise, exactly as before ADR 0135.
+    /// </summary>
+    private static IReadOnlyList<Interval> StaffTime(Instant start, Instant end, Instant? gapStart, Instant? gapEnd, Duration buffer, bool gapsBookable)
+    {
+        var taken = end.Plus(buffer);
+        return gapsBookable ? AppointmentGapRules.StaffTime(start, taken, gapStart, gapEnd) : [new Interval(start, taken)];
     }
 
     /// <summary>The salon's shortest active service, by its own length (ADR 0111); null when there is none to measure by.</summary>
@@ -323,6 +358,7 @@ internal sealed class AvailabilityService(
         LocalDate toDate,
         Guid? excludeAppointmentId,
         Func<Guid, Duration?> ownDuration,
+        bool gapsBookable,
         CancellationToken cancellationToken)
     {
         var hours = await db.WorkingHours.AsNoTracking()
@@ -338,7 +374,7 @@ internal sealed class AvailabilityService(
         var active = AppointmentStateMachine.Active.ToArray();
         var appointments = await db.Appointments.AsNoTracking()
             .Where(a => staffIds.Contains(a.StaffMemberId) && active.Contains(a.Status) && a.Start < windowEnd && a.End > busyFrom && (excludeAppointmentId == null || a.Id != excludeAppointmentId))
-            .Select(a => new { a.StaffMemberId, a.Start, a.End })
+            .Select(a => new { a.StaffMemberId, a.Start, a.End, a.GapStart, a.GapEnd })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -363,8 +399,10 @@ internal sealed class AvailabilityService(
                 hours.Where(h => h.StaffMemberId == id)
                     .GroupBy(h => h.Day)
                     .ToDictionary(g => g.Key, g => (IReadOnlyList<TimeRange>)g.Select(h => h.Range).OrderBy(r => r.Start).ToArray()),
-                appointments.Where(a => a.StaffMemberId == id).Select(a => new Interval(a.Start, a.End.Plus(buffer)))
+                appointments.Where(a => a.StaffMemberId == id).SelectMany(a => StaffTime(a.Start, a.End, a.GapStart, a.GapEnd, buffer, gapsBookable))
                     .Concat(timeOff.Where(t => t.StaffMemberId == id).SelectMany(t => StaffTimeOffRules.ToIntervals(t, zone)))
+                    // A hold keeps the whole freed stretch (ADR 0065): the visit that freed it is gone, so no gap is
+                    // left in it for anybody else to book into.
                     .Concat(held.Where(h => h.StaffMemberId == id).Select(h => new Interval(h.Start, h.End.Plus(buffer))))
                     .ToArray(),
                 ownDuration(id)))

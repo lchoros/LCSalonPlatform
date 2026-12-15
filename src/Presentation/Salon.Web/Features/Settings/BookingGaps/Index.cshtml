@@ -1,0 +1,29 @@
+@using Salon.Web.Features.Settings.BookingGaps
+@model BookingGapsViewModel
+@{
+    ViewData["Title"] = T["Settings.BookingGaps.Title"];
+    const string buttonClass = "btn btn-compact btn-primary w-full sm:w-auto";
+}
+<section class="mx-auto max-w-xl space-y-6">
+    <partial name="_SettingsNav" model="@("booking-gaps")" />
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Settings.BookingGaps.Title"]</h1>
+        <p class="text-stone-600">@T["Settings.BookingGaps.Lead"]</p>
+    </header>
+
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+
+    <form method="post" asp-action="Index" class="space-y-6 panel" novalidate data-testid="booking-gaps-form">
+        <div class="space-y-1">
+            <label class="flex min-h-11 items-center gap-3">
+                <input id="OnlineBookingInGaps" name="OnlineBookingInGaps" type="checkbox" value="true" checked="@Model.Form.OnlineBookingInGaps" aria-describedby="gaps-hint" data-testid="booking-in-gaps" class="size-5 shrink-0 rounded border-stone-400" />
+                <span class="font-medium">@T["Settings.BookingGaps.Gaps"]</span>
+            </label>
+            <p id="gaps-hint" class="text-sm text-stone-600">@T["Settings.BookingGaps.GapsHint"]</p>
+        </div>
+        <button type="submit" class="@buttonClass" data-testid="save-booking-gaps">@T["Settings.BookingGaps.Submit"]</button>
+    </form>
+</section>

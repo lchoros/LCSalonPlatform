@@ -5,6 +5,7 @@ using Salon.Core.Cqrs;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Appointments;
+using Salon.Services.Availability;
 using Salon.Services.Tenancy;
 
 namespace Salon.Web.Features.Appointments.Calendar;
@@ -35,7 +36,9 @@ public sealed class MoveAppointmentHandler(
             ? LocalDatePattern.Iso.Parse(request.Date!.Trim()).GetValueOrThrow().At(LocalTime.FromMinutesSinceMidnight(minute)).InZoneLeniently(zone).ToInstant()
             : InstantPattern.ExtendedIso.Parse(request.Start!.Trim()).GetValueOrThrow();
 
-        var appointment = await booking.MoveAsync(request.AppointmentId, request.StaffMemberId!.Value, start, request.ByUserId, cancellationToken);
+        // A drop on the diary is the desk: the processing gap of another visit is free for this one, whatever the
+        // salon's online setting says (ADR 0135).
+        var appointment = await booking.MoveAsync(request.AppointmentId, request.StaffMemberId!.Value, start, request.ByUserId, GapAudience.Desk, cancellationToken);
 
         var clientName = await db.Clients.AsNoTracking()
             .Where(c => c.Id == appointment.ClientId)
