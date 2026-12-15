@@ -29,6 +29,7 @@ internal sealed class ClientAccessLinkService(
     ISettingService settings,
     ILocationService locations,
     IEmailSender email,
+    IClientEmailHtml html,
     IClock clock,
     ILogger<ClientAccessLinkService> logger) : IClientAccessLinkService
 {
@@ -78,7 +79,7 @@ internal sealed class ClientAccessLinkService(
             .Add(MessageTemplateCatalog.MyBookingsUrlToken, urls.SalonUrl(tenant.Slug, ClientAccessLinkPaths.LinkPath(token)));
         var rendered = await templates.RenderAsync(MessageTemplateCatalog.ClientPortalLink, MessageChannel.Email, tenant.Culture, tokens, cancellationToken).ConfigureAwait(false);
         var body = AppointmentNotifier.WithFooter(rendered.Body, tenant.Name, await locations.GetMainAsync(cancellationToken).ConfigureAwait(false));
-        await email.SendAsync(new EmailMessage(to, rendered.Subject ?? tenant.Name, EmailBodies.ToHtml(body), body), cancellationToken).ConfigureAwait(false);
+        await email.SendAsync(new EmailMessage(to, rendered.Subject ?? tenant.Name, await html.ToHtmlAsync(body, tenant, cancellationToken).ConfigureAwait(false), body), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Personal link emailed to client {ClientId} of tenant {TenantId}: {Delivery}", card.Id, tenant.Id, delivery);
     }
 

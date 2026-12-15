@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -28,6 +29,29 @@ public static partial class EmailBodies
 
         Append(html, plain[position..]);
         return html.Append("</p>").ToString();
+    }
+
+    /// <summary>
+    /// The HTML part with the salon's logo above the text (ADR 0132, follow-up): a paragraph holding the picture at its
+    /// absolute address, in its box, with the salon's name as its alt text. Without a logo it is exactly
+    /// <see cref="ToHtml(string)"/>.
+    /// </summary>
+    public static string ToHtml(string text, EmailLogo? logo)
+    {
+        var body = ToHtml(text);
+        if (logo is null)
+        {
+            return body;
+        }
+
+        return new StringBuilder("<p><img src=\"")
+            .Append(WebUtility.HtmlEncode(logo.Url))
+            .Append("\" alt=\"").Append(WebUtility.HtmlEncode(logo.Alt))
+            .Append("\" width=\"").Append(logo.Width.ToString(CultureInfo.InvariantCulture))
+            .Append("\" height=\"").Append(logo.Height.ToString(CultureInfo.InvariantCulture))
+            .Append("\"></p>\n")
+            .Append(body)
+            .ToString();
     }
 
     private static void Append(StringBuilder html, string text)
