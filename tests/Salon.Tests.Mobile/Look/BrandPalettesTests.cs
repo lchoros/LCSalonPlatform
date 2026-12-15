@@ -126,8 +126,10 @@ public partial class BrandPalettesTests
         var accents = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         foreach (Match block in AccentBlock().Matches(css))
         {
-            accents[block.Groups["name"].Value] = BrandShade().Matches(block.Groups["body"].Value)
-                .ToDictionary(m => m.Groups["shade"].Value, m => m.Groups["hex"].Value, StringComparer.Ordinal);
+            // The light set, which comes first in the file. The back office's dark look (ADR 0128) names each colour
+            // again further down with its dark shades; the app has its own dark palettes (ADR 0127), not held to those.
+            accents.TryAdd(block.Groups["name"].Value, BrandShade().Matches(block.Groups["body"].Value)
+                .ToDictionary(m => m.Groups["shade"].Value, m => m.Groups["hex"].Value, StringComparer.Ordinal));
         }
 
         accents.ShouldNotBeEmpty("the web's stylesheet has no [data-accent] blocks to compare with");
