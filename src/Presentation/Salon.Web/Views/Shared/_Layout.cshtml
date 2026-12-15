@@ -55,7 +55,8 @@
         <div class="flex min-h-screen">
             <input type="checkbox" id="nav-drawer" class="peer sr-only" aria-hidden="true" tabindex="-1" />
             <aside data-testid="sidebar" class="sidebar screen-only">
-                <a href="/admin" data-testid="brand-link" class="brand-line flex min-h-14 items-center border-b border-stone-200 px-4 text-lg font-semibold tracking-tight">@T["Layout.Brand"]</a>
+                @* The salon's own logo when it has one, else the platform's name as before (ADR 0132, follow-up). *@
+                @await Component.InvokeAsync("BackOfficeLogo", new { place = "Sidebar" })
                 <nav aria-label="@T["Layout.Nav.Admin"]" data-testid="admin-nav" class="flex flex-1 flex-col gap-1 overflow-y-auto p-3 text-sm">
                     @if (canDashboard)
                     {
@@ -121,7 +122,7 @@
                         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                         <span class="sr-only">@T["Layout.Nav.Menu"]</span>
                     </label>
-                    <span class="truncate text-lg font-semibold tracking-tight">@T["Layout.Brand"]</span>
+                    @await Component.InvokeAsync("BackOfficeLogo", new { place = "TopBar" })
                 </header>
                 <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 lg:pb-6">
                     @RenderBody()

@@ -149,6 +149,37 @@ public partial class DarkLookStylesheetTests
     }
 
     [Fact]
+    public void The_calendar_keeps_closed_hours_apart_and_lifts_the_chosen_view_out_of_its_track()
+    {
+        var neutral = Neutral();
+
+        // Hours outside work a clear step darker than the working card (the first pass had them almost alike).
+        var closed = neutral[DarkToken(@"\.cal-cell\.is-off", "background-color")];
+        Contrast(neutral["--color-white"], closed).ShouldBeGreaterThanOrEqualTo(1.1, "closed hours against the working card");
+        Luminance(closed).ShouldBeLessThan(Luminance(neutral["--color-white"]));
+
+        // Day or week: the chosen one lighter than its track (slate-100), as in the light look, with its words readable.
+        var chosen = neutral[DarkToken(@"\.cal-switch a\[aria-current=""page""\]", "background-color")];
+        Luminance(chosen).ShouldBeGreaterThan(Luminance(neutral["--color-slate-100"]));
+        foreach (var colour in ButtonColours.All)
+        {
+            Contrast(DarkSet(colour)["--color-brand"], chosen).ShouldBeGreaterThanOrEqualTo(4.5, $"{colour}: the chosen view's words");
+        }
+    }
+
+    [Fact]
+    public void The_reports_meter_is_a_dark_track_with_a_mark_that_shows()
+    {
+        var neutral = Neutral();
+        var track = neutral[DarkToken("meter", "background")];
+        var mark = neutral[DarkToken("meter", "background", "&::-webkit-meter-optimum-value")];
+
+        track.ShouldBe(neutral["--color-stone-100"]);
+        Contrast(mark, track).ShouldBeGreaterThanOrEqualTo(3, "the filled part of a bar against its track");
+        Contrast(mark, neutral["--color-white"]).ShouldBeGreaterThanOrEqualTo(3, "the filled part of a bar against the card");
+    }
+
+    [Fact]
     public void The_light_sets_still_come_first_so_the_light_look_is_untouched()
     {
         var stylesheet = Stylesheet();
@@ -174,6 +205,28 @@ public partial class DarkLookStylesheetTests
         var block = DarkSetPattern(colour).Match(Stylesheet());
         block.Success.ShouldBeTrue($"no dark set for {colour} in the stylesheet");
         return Declarations(block.Groups[1].Value);
+    }
+
+    /// <summary>
+    /// The colour name a rule of the dark layer gives <paramref name="property"/>: the first rule whose selector starts a
+    /// line with <paramref name="selector"/> (a pattern) and opens with <c>@variant own-dark</c>, inside its
+    /// <paramref name="part"/> when given (a nested pseudo-element).
+    /// </summary>
+    private static string DarkToken(string selector, string property, string? part = null)
+    {
+        var stylesheet = Stylesheet();
+        var rule = new Regex($"(?m)^\\s*{selector}[^{{;}}]*\\{{\\s*@variant own-dark\\s*\\{{").Match(stylesheet);
+        rule.Success.ShouldBeTrue($"no dark rule for {selector}");
+        var from = rule.Index + rule.Length;
+        if (part is not null)
+        {
+            from = stylesheet.IndexOf(part, from, StringComparison.Ordinal);
+            from.ShouldBeGreaterThan(0, $"no {part} in the dark rule for {selector}");
+        }
+
+        var value = new Regex($"(?<![\\w-]){Regex.Escape(property)}:\\s*var\\((--[a-z0-9-]+)\\)").Match(stylesheet, from);
+        value.Success.ShouldBeTrue($"no {property} in the dark rule for {selector}");
+        return value.Groups[1].Value;
     }
 
     private static Regex DarkSetPattern(string colour)
