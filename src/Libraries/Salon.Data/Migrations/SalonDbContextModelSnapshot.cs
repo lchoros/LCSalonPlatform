@@ -78,6 +78,14 @@ namespace Salon.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("end_at");
 
+                    b.Property<Instant?>("GapEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gap_end_at");
+
+                    b.Property<Instant?>("GapStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gap_start_at");
+
                     b.Property<Guid?>("ImportBatchId")
                         .HasColumnType("uuid")
                         .HasColumnName("import_batch_id");

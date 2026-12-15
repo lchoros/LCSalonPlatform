@@ -89,9 +89,19 @@ internal sealed class AppointmentImportService(
         // all, so a file read in by mistake can be taken out again (ADR 0074).
         var batchId = Guid.CreateVersion7();
         var added = new List<Appointment>();
+        var servicesById = context.Services.ToDictionary(s => s.Id);
         foreach (var row in rows.Where(r => r.Status == AppointmentImportStatus.New))
         {
             var match = row.Match;
+            // The gap of the visit the file brings over (ADR 0135), from the service's processing fields and the
+            // length the row gives. Fails closed like every other rule of the import: no gap when the window does
+            // not fit inside the visit.
+            var service = servicesById[match.ServiceId!.Value];
+            var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(
+                match.Start!.Value,
+                Duration.FromMinutes(match.Minutes!.Value),
+                service.ProcessingMinutes,
+                service.ProcessingStartsAfterMinutes);
             var appointment = new Appointment
             {
                 TenantId = tenant.Id,
@@ -100,6 +110,8 @@ internal sealed class AppointmentImportService(
                 ServiceId = match.ServiceId!.Value,
                 Start = match.Start!.Value,
                 End = match.End!.Value,
+                GapStart = gapStart,
+                GapEnd = gapEnd,
                 Status = AppointmentStatus.Booked,
                 Source = AppointmentSource.Import,
                 ImportBatchId = batchId,
@@ -225,7 +237,7 @@ internal sealed class AppointmentImportService(
             .Select(c => new ImportClient(c.Id, c.FirstName, c.LastName, c.Phone, c.Email))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var services = await db.Services.AsNoTracking()
-            .Select(s => new ImportService(s.Id, s.Name, s.IsActive))
+            .Select(s => new ImportService(s.Id, s.Name, s.IsActive, s.ProcessingMinutes, s.ProcessingStartsAfterMinutes))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var staff = await db.StaffMembers.AsNoTracking()
             .OrderBy(s => s.SortOrder).ThenBy(s => s.DisplayName).ThenBy(s => s.Id)

@@ -655,6 +655,7 @@ public sealed class DemoSeeder(
     private static void AddCompletedYesterday(SalonDbContext db, Guid tenantId, Guid clientId, Guid staffMemberId, Service service, Instant start)
     {
         var createdAt = start.Minus(Duration.FromDays(2));
+        var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(start, service.Duration, service.ProcessingMinutes, service.ProcessingStartsAfterMinutes);
         var appointment = new Appointment
         {
             TenantId = tenantId,
@@ -663,6 +664,8 @@ public sealed class DemoSeeder(
             ServiceId = service.Id,
             Start = start,
             End = start.Plus(service.Duration),
+            GapStart = gapStart,
+            GapEnd = gapEnd,
             Status = AppointmentStatus.Booked,
             Source = AppointmentSource.Admin,
             PriceAmount = service.Price,
