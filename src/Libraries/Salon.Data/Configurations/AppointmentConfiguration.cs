@@ -15,6 +15,9 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Start).HasColumnName("start_at");
         builder.Property(a => a.End).HasColumnName("end_at");
+        // The processing gap of the visit (ADR 0135): the staff member is free between them. Null when there is no gap.
+        builder.Property(a => a.GapStart).HasColumnName("gap_start_at");
+        builder.Property(a => a.GapEnd).HasColumnName("gap_end_at");
         builder.Property(a => a.Status).HasConversion<int>();
         builder.Property(a => a.Source).HasConversion<int>();
         // The undo of a diary import (ADR 0074) asks "the visits of this read-in".
@@ -38,7 +41,7 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.HasIndex(a => new { a.TenantId, a.ClientId });
         // The day view and the availability engine both ask "this person's appointments in this window".
         builder.HasIndex(a => new { a.TenantId, a.StaffMemberId, a.Start });
-        // The exclusion constraint (no two active appointments of one person overlap) is raw SQL in the Appointments migration.
+        // The exclusion constraint (no two active appointments of one person overlap in their staff time, ADR 0135) is raw SQL in the migrations.
         builder.HasOne<Client>().WithMany().HasForeignKey(a => a.ClientId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StaffMember>().WithMany().HasForeignKey(a => a.StaffMemberId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Service>().WithMany().HasForeignKey(a => a.ServiceId).OnDelete(DeleteBehavior.Restrict);

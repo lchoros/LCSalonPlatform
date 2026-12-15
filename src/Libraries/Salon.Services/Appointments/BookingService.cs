@@ -114,6 +114,9 @@ internal sealed class BookingService(
             var service = services[i];
             var offering = offered[i];
             var depositPercent = DepositRules.Percent(bookingRules.DefaultDepositPercent, service.DepositPercent, clientDepositPercent);
+            // The processing gap of this visit (ADR 0135): the service's window inside the duration this booking
+            // actually takes. A person's own shorter duration fails closed: the visit is one solid block.
+            var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(start, offering.Duration, service.ProcessingMinutes, service.ProcessingStartsAfterMinutes);
             var appointment = new Appointment
             {
                 TenantId = tenantContext.TenantId!.Value,
@@ -122,6 +125,8 @@ internal sealed class BookingService(
                 ServiceId = service.Id,
                 Start = start,
                 End = start.Plus(offering.Duration),
+                GapStart = gapStart,
+                GapEnd = gapEnd,
                 // Every booking gets the secret of the client's own link (ADR 0014, ADR 0029), so a visit booked at the desk can be
                 // confirmed, changed and cancelled by the client like one booked online.
                 PublicToken = PublicBookingToken.Generate(),
@@ -251,6 +256,8 @@ internal sealed class BookingService(
         var now = clock.GetCurrentInstant();
         var oldStart = appointment.Start;
         var oldStaffMemberId = appointment.StaffMemberId;
+        // The gap travels with the visit (ADR 0135): the same window, the same length, relative to the new start.
+        (appointment.GapStart, appointment.GapEnd) = AppointmentGapRules.Shifted(appointment.GapStart, appointment.GapEnd, oldStart, newStart);
         appointment.Start = newStart;
         appointment.End = newStart.Plus(Duration.FromMinutes(appointment.DurationMinutes));
         appointment.StaffMemberId = staffMemberId;

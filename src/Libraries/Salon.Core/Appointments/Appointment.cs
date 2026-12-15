@@ -9,8 +9,8 @@ namespace Salon.Core.Appointments;
 /// the salon's zone applies only when they are shown. Price and duration are copied from the service at booking time so
 /// later catalogue edits do not rewrite history. <see cref="Status"/> changes only through
 /// <see cref="AppointmentStateMachine"/>, which also produces the <see cref="AppointmentStatusChange"/> row to keep.
-/// Postgres refuses two active appointments of one staff member that overlap (exclusion constraint, see the Appointments
-/// migration), whatever code path inserts them.
+/// Postgres refuses two active appointments of one staff member whose staff times overlap — the whole visit minus its
+/// processing gap (ADR 0135) — whatever code path inserts them.
 /// </summary>
 public class Appointment : BaseEntity, ITenantEntity
 {
@@ -32,6 +32,16 @@ public class Appointment : BaseEntity, ITenantEntity
 
     /// <summary>Exclusive; <see cref="Start"/> plus <see cref="DurationMinutes"/>. Buffers are not part of the booked range.</summary>
     public Instant End { get; set; }
+
+    /// <summary>
+    /// Where the processing gap of this visit begins (ADR 0135): the client waits (colour develops) and the staff
+    /// member is free for someone else. Written at booking from the service's processing fields and this booking's
+    /// duration, and kept on the visit, so later catalogue edits do not reshape it. Null when the visit has no gap.
+    /// </summary>
+    public Instant? GapStart { get; set; }
+
+    /// <summary>Where the processing gap ends; the second part of the visit begins here. Null with <see cref="GapStart"/>.</summary>
+    public Instant? GapEnd { get; set; }
 
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Booked;
 

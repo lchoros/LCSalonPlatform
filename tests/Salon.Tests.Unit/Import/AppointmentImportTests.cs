@@ -23,9 +23,10 @@ public class AppointmentImportTests
     private static readonly ImportClient JaneTwo = new(Guid.NewGuid(), "Jane", "Brown", null, null);
     private static readonly ImportClient Lucja = new(Guid.NewGuid(), "Łucja", "Kowalska", null, null);
 
-    private static readonly ImportService Cut = new(Guid.NewGuid(), "Cut & blow-dry", true);
-    private static readonly ImportService Colour = new(Guid.NewGuid(), "Colour", true);
-    private static readonly ImportService Perm = new(Guid.NewGuid(), "Perm", false);
+    // The classifier reads only Id, Name and InUse; the processing fields (ADR 0135) matter when the visit is written.
+    private static readonly ImportService Cut = new(Guid.NewGuid(), "Cut & blow-dry", true, 0, 0);
+    private static readonly ImportService Colour = new(Guid.NewGuid(), "Colour", true, 0, 0);
+    private static readonly ImportService Perm = new(Guid.NewGuid(), "Perm", false, 0, 0);
 
     private static readonly ImportStaff Anna = new(Guid.NewGuid(), "Anna Kowalska", true);
     private static readonly ImportStaff Tom = new(Guid.NewGuid(), "Tom", true);

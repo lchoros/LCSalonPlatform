@@ -8,8 +8,11 @@ namespace Salon.Services.Appointments.Import;
 /// <summary>A client of the salon a row can be matched to: in use, not merged, not forgotten.</summary>
 internal sealed record ImportClient(Guid Id, string FirstName, string LastName, string? Phone, string? Email);
 
-/// <summary>A service of the salon, in use or not: one not in use is named as such rather than unknown.</summary>
-internal sealed record ImportService(Guid Id, string Name, bool InUse);
+/// <summary>
+/// A service of the salon, in use or not: one not in use is named as such rather than unknown. The processing fields
+/// go with it, so a visit the file brings over keeps its gap (ADR 0135).
+/// </summary>
+internal sealed record ImportService(Guid Id, string Name, bool InUse, int ProcessingMinutes, int ProcessingStartsAfterMinutes);
 
 /// <summary>A person of the salon, bookable or not: one who left is named as such rather than unknown.</summary>
 internal sealed record ImportStaff(Guid Id, string Name, bool Bookable);
