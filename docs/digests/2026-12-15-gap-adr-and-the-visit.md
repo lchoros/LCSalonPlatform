@@ -44,6 +44,10 @@
 - **Nothing has been published since 2026-12-08.** The next publish applies six additive migrations
   (`ClientAccessLinks`, `SalonPhotos`, `StaffMemberLoginLink`, `UserLook`, `SalonLogos`, `AppointmentGaps`) and waits
   for the owner's word. `AppointmentGaps` alters the double-booking rule, so it is the one to watch.
+  Its SQL has now been run against a scratch table on PostgreSQL 17.11 and behaves as the ADR promises: a visit inside
+  another's gap is **accepted**, a visit overlapping an active part is **refused**, and a visit with no gap behaves
+  exactly as before. The constraint name matches the one the original `Appointments` migration created, so the
+  `DROP CONSTRAINT` will find it on the pilot.
 - The app has never run on Android or iOS.
 - ADR 0135 follow-ups not started: the service's own recovery time (`Service.BufferAfterMinutes`) is documented as
   blocking time after the service but availability uses only the salon-wide buffer; prep time; chairs and basins stay
