@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NodaTime.Text;
@@ -12,6 +13,7 @@ using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Services.Appointments;
 using Salon.Services.Availability;
+using Salon.Services.Booking;
 using Salon.Services.Settings;
 using Salon.Tests.Integration.Infrastructure;
 
@@ -133,6 +135,48 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task A_client_cannot_reschedule_into_a_gap_while_the_setting_is_off()
+    {
+        await BookColourAsync(At(10, 0));
+        var visit = await BookCutAsync(At(13, 0), AppointmentSource.Online);
+        await GapsAsync(false);
+
+        // Both ways a client asks: "anyone", refused when the times are offered, and a named person, refused when the
+        // move itself is checked. The client's page turns either refusal into "pick another time" (ADR 0021).
+        var anyone = await RescheduleAsync(visit.PublicToken, null, At(11, 0));
+        var byName = await RescheduleAsync(visit.PublicToken, _annaId, At(11, 0));
+
+        anyone.Outcome.ShouldBe(PublicRescheduleOutcome.SlotTaken);
+        byName.Outcome.ShouldBe(PublicRescheduleOutcome.SlotTaken);
+        (await StartOfAsync(visit.Id)).ShouldBe(At(13, 0), "the visit has not moved");
+
+        await GapsAsync(true);
+        var moved = await RescheduleAsync(visit.PublicToken, null, At(11, 0));
+
+        moved.Outcome.ShouldBe(PublicRescheduleOutcome.Moved);
+        (await StartOfAsync(visit.Id)).ShouldBe(At(11, 0));
+    }
+
+    [Fact]
+    public async Task MoveAsync_without_an_audience_follows_the_setting()
+    {
+        await BookColourAsync(At(10, 0));
+        var visit = await BookCutAsync(At(13, 0));
+        await GapsAsync(false);
+
+        // A caller that does not say who is moving is held by the salon's switch: the default is the client's, not the
+        // desk's, so a missing argument can never open a gap by itself.
+        await Should.ThrowAsync<SlotNoLongerAvailableException>(
+            () => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().MoveAsync(visit.Id, _annaId, At(11, 0))));
+        (await StartOfAsync(visit.Id)).ShouldBe(At(13, 0));
+
+        await GapsAsync(true);
+        var moved = await InTenantAsync(sp => sp.GetRequiredService<IBookingService>().MoveAsync(visit.Id, _annaId, At(11, 0)));
+
+        moved.Start.ShouldBe(At(11, 0));
+    }
+
+    [Fact]
     public async Task The_desk_books_into_a_gap_whatever_the_setting_says()
     {
         await BookColourAsync(At(10, 0));
@@ -172,9 +216,20 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
         => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().BookAsync(
             new BookAppointmentRequest(_clientId, _annaId, _colourId, start, AppointmentSource.Admin, null, UserId)));
 
-    private Task<Appointment> BookCutAsync(Instant start)
+    private Task<Appointment> BookCutAsync(Instant start, AppointmentSource source = AppointmentSource.Admin)
         => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().BookAsync(
-            new BookAppointmentRequest(_clientId, _annaId, _cutId, start, AppointmentSource.Admin, null, UserId)));
+            new BookAppointmentRequest(_clientId, _annaId, _cutId, start, source, null, UserId)));
+
+    /// <summary>The client's own "change the time" link, as the page posts it (ADR 0021).</summary>
+    private Task<PublicReschedule> RescheduleAsync(string? token, Guid? staffMemberId, Instant newStart)
+        => InTenantAsync(sp => sp.GetRequiredService<IPublicBookingService>()
+            .RescheduleByTokenAsync(token, staffMemberId, newStart));
+
+    private Task<Instant> StartOfAsync(Guid appointmentId)
+        => InTenantAsync(async sp => await sp.GetRequiredService<Salon.Data.SalonDbContext>().Appointments
+            .Where(a => a.Id == appointmentId)
+            .Select(a => a.Start)
+            .SingleAsync());
 
     private Task GapsAsync(bool on) => SaveSettingsAsync(on);
 
