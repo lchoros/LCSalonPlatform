@@ -67,8 +67,10 @@ public sealed class BookForClientFormHandler(
 
         var serviceId = services.Any(s => s.Id == request.ServiceId) ? request.ServiceId : null;
         var staffMemberId = staff.Any(s => s.Id == request.StaffMemberId) ? request.StaffMemberId : null;
+        // The back office is the desk: reception sees the processing gap of a visit and may book into it whatever the
+        // salon's online setting says (ADR 0135).
         var slots = serviceId is { } chosenService
-            ? (await availability.GetSlotsAsync(chosenService, staffMemberId, day, day, cancellationToken))
+            ? (await availability.GetSlotsAsync(chosenService, staffMemberId, day, day, GapAudience.Desk, cancellationToken))
                 .Select(s => new SlotOption(s.StaffMemberId, staff.First(p => p.Id == s.StaffMemberId).DisplayName, s.Start, s.Start.InZone(zone).TimeOfDay))
                 .ToArray()
             : [];
@@ -82,7 +84,7 @@ public sealed class BookForClientFormHandler(
         {
             var today = clock.GetCurrentInstant().InZone(zone).Date;
             var from = LocalDate.Max(day.PlusDays(1), today);
-            var ahead = await availability.GetSlotsAsync(wanted, staffMemberId, from, from.PlusDays(LookAheadDays - 1), cancellationToken);
+            var ahead = await availability.GetSlotsAsync(wanted, staffMemberId, from, from.PlusDays(LookAheadDays - 1), GapAudience.Desk, cancellationToken);
             nextFree = ahead.Select(s => (Instant?)s.Start).Min()?.InZone(zone).Date;
         }
 

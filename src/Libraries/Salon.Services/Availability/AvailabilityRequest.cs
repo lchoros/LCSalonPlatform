@@ -9,6 +9,8 @@ namespace Salon.Services.Availability;
 /// the candidate staff. <see cref="MaxAdvanceDays"/> means the last bookable local day is today (in <see cref="Zone"/>)
 /// plus that many days.
 /// </summary>
+/// <param name="Gap">Where the service's processing time falls inside it (ADR 0135), so a candidate is tested part by
+/// part; <see cref="ProcessingGap.None"/> is the service with no processing time, and the visit is one solid block.</param>
 public sealed record AvailabilityRequest(
     DateTimeZone Zone,
     LocalDate From,
@@ -19,7 +21,8 @@ public sealed record AvailabilityRequest(
     Instant Now,
     Duration MinNotice,
     int MaxAdvanceDays,
-    IReadOnlyList<StaffAvailabilityInput> Staff);
+    IReadOnlyList<StaffAvailabilityInput> Staff,
+    ProcessingGap Gap = default);
 
 /// <summary>
 /// One candidate staff member: the weekly rota (ADR 0010, local times, several ranges per day for split shifts) and the

@@ -91,7 +91,7 @@ internal sealed class BookingService(
         // services the whole visit has to fit, one service after another, each with its own person (ADR 0095, ADR 0096).
         // A start on the grid or one a client may have been offered (ADR 0111) is accepted.
         var day = request.Start.InZone(zone).Date;
-        var plan = await availability.GetVisitPlanAsync([.. services.Select((s, i) => new VisitPart(s.Id, staffIds[i]))], day, day, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
+        var plan = await availability.GetVisitPlanAsync([.. services.Select((s, i) => new VisitPart(s.Id, staffIds[i]))], day, day, SlotRule.Bookable, AudienceOf(request.Source), cancellationToken).ConfigureAwait(false);
         if (!plan.Any(s => s.Start == request.Start))
         {
             throw new SlotNoLongerAvailableException();
@@ -199,6 +199,15 @@ internal sealed class BookingService(
             KeepCommissionRatesAsync);
 
     /// <summary>
+    /// Who is booking decides whether a visit's processing gap counts as free (ADR 0135): the salon's own people and its
+    /// imported diary may drop a booking into the gap whatever the setting says, a client on the public page only when
+    /// the salon has switched <see cref="BookingSettings.OnlineBookingInGaps"/> on. The source is the booking's own record of
+    /// who made it, set by server code at every entry point, so no caller can forget to say.
+    /// </summary>
+    private static GapAudience AudienceOf(AppointmentSource source)
+        => source == AppointmentSource.Online ? GapAudience.Online : GapAudience.Desk;
+
+    /// <summary>
     /// The person's commission rates of today go with the visit, so a later raise does not rewrite this month
     /// (ADR 0059). Set before the event is published, whose save writes the visit.
     /// </summary>
@@ -227,7 +236,7 @@ internal sealed class BookingService(
         return TransitionAsync(appointmentId, to, byUserId, reason, (a, at) => new AppointmentCancelled(a.Id, a.TenantId, at, a.Status), cancellationToken);
     }
 
-    public async Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    public async Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default)
     {
         var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
             ?? throw new AppointmentNotFoundException(appointmentId);
@@ -247,7 +256,7 @@ internal sealed class BookingService(
         // The same rules as a new booking, except that the time this visit holds now is free for it.
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
         var day = newStart.InZone(zone).Date;
-        var slots = await availability.GetSlotsAsync(appointment.ServiceId, staffMemberId, day, day, appointment.Id, SlotRule.Bookable, cancellationToken).ConfigureAwait(false);
+        var slots = await availability.GetSlotsAsync(appointment.ServiceId, staffMemberId, day, day, appointment.Id, SlotRule.Bookable, audience, cancellationToken).ConfigureAwait(false);
         if (!slots.Any(s => s.Start == newStart))
         {
             throw new SlotNoLongerAvailableException();

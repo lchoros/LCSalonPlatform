@@ -377,6 +377,13 @@
   "Settings.StartTimes.TidyHint": "Clients are offered the time straight after another appointment, and no time that would leave a gap shorter than your shortest service.",
   "Settings.StartTimes.Submit": "Save",
   "Settings.StartTimes.Saved": "The start times setting has been saved.",
+  "Settings.Nav.BookingGaps": "Booking gaps",
+  "Settings.BookingGaps.Title": "Booking into a service's gap",
+  "Settings.BookingGaps.Lead": "Some services have time inside them when the client waits — colour developing, a mask settling — and the staff member is free for somebody else. Choose whether clients may book that time.",
+  "Settings.BookingGaps.Gaps": "Offer clients a time inside another visit's gap",
+  "Settings.BookingGaps.GapsHint": "With this off, the time a client waits inside a visit counts as taken, exactly as before. Your own diary is never held by it: reception can always see the gap and book into it.",
+  "Settings.BookingGaps.Submit": "Save",
+  "Settings.BookingGaps.Saved": "The booking gap setting has been saved.",
   "Settings.Messages.Token.MyBookingsUrl": "Link to all their bookings",
   "Settings.Messages.Name.ClientPortal.Link": "Your link to your bookings",
   "Settings.Messages.When.ClientPortal.Link": "Sent when a client asks for their link under My bookings, while My bookings is switched on."
