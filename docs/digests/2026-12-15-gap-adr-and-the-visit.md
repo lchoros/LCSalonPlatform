@@ -25,9 +25,11 @@
   browser's *default link red*, which only appears when no CSS has loaded. The remaining two are 30 s timeouts in the
   photo walks; those tests already carry a `StylesheetLoadedAsync` guard, so the authors knew the sheet can be
   missing, and the timeouts are consistent with the same cause but **not proven** — re-run after the fix to confirm.
-  The fix is a pinned Tailwind download and build step (v4.3.5, verified to exist; the patch applies cleanly to
-  `main`), drafted and waiting on the owner: the agent has a deny rule on `.github/**`, so it cannot apply it.
-  **Until it lands, no PR can be proven green**, and a real regression cannot be told apart from this known noise.
+  The fix is a pinned Tailwind download and build step, drafted and waiting on the owner: the agent has a deny rule on
+  `.github/**`, so it cannot apply it. The patch is saved at `C:/ChorosApps/ci-stylesheet.patch` and `git apply
+  --check` passes against `main`. Its pin is checked against the owner's own `tools/tailwindcss.exe`, which reports
+  v4.3.5, and the build command was run: 172 KB of CSS in 236 ms, non-empty. **Until it lands, no PR can be proven
+  green**, and a real regression cannot be told apart from this known noise.
 - ADR 0135 steps 3–6 are unblocked by #201 but cannot be *proven* while CI is red.
 
 ## In flight
