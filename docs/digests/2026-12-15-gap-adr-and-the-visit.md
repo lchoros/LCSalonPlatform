@@ -40,14 +40,33 @@
   (`PublicBookingService` validates a client's chosen start with it) and the desk. Gating gaps on the rule alone would
   let a crafted online request into a gap while the setting is off, so the audience is an explicit flag.
 
-## Still open
-- **Nothing has been published since 2026-12-08.** The next publish applies six additive migrations
+## Before the next publish
+- **Nothing has been published since 2026-12-08.** The next publish applies six migrations
   (`ClientAccessLinks`, `SalonPhotos`, `StaffMemberLoginLink`, `UserLook`, `SalonLogos`, `AppointmentGaps`) and waits
-  for the owner's word. `AppointmentGaps` alters the double-booking rule, so it is the one to watch.
-  Its SQL has now been run against a scratch table on PostgreSQL 17.11 and behaves as the ADR promises: a visit inside
-  another's gap is **accepted**, a visit overlapping an active part is **refused**, and a visit with no gap behaves
-  exactly as before. The constraint name matches the one the original `Appointments` migration created, so the
-  `DROP CONSTRAINT` will find it on the pilot.
+  for the owner's word. All six were read for additivity; five are clean (new tables, or one `NOT NULL DEFAULT 0`
+  column that is metadata-only on PostgreSQL 11+). Their `Down` drops the new tables, so links, photos and logos
+  created after a publish are lost on rollback — acceptable, but worth knowing.
+- **One check to run on the pilot first.** `StaffMemberLoginLink` adds a **unique** index over the existing,
+  populated `staff_members` table (`tenant_id, user_id` where `user_id IS NOT NULL`). If the pilot already holds two
+  staff members of one salon linked to the same login, the index build **fails**, and because EF applies migrations in
+  order the publish stops with 2 of 6 applied while the new code expects all 6. The failure is real, not theoretical:
+  reproduced on a scratch table (`ERROR: could not create unique index`). The check, which should return no rows:
+
+      SELECT tenant_id, user_id, count(*) FROM salon.staff_members
+      WHERE user_id IS NOT NULL GROUP BY 1,2 HAVING count(*) > 1;
+
+  It is probably clean — `StaffLoginService` is the only writer of that column and it postdates the last publish — but
+  the check costs a second and a failed publish costs more.
+- **Two things the owner must confirm on the pilot that no agent can:** the PostgreSQL version is **14 or newer**
+  (`AppointmentGaps` needs `tstzmultirange`), and `btree_gist` is installed (the old rule already used it, so it
+  almost certainly is). Neither can be checked without production access, which agents do not use.
+- `AppointmentGaps` drops and re-adds `ex_appointments_staff_time` in one transaction, so there is no moment without
+  the rule, but re-adding it builds a GiST index over all of `appointments` under an exclusive lock: bookings block
+  for the build. Seconds at pilot size, but publish outside opening hours.
+- `AppointmentGaps`' SQL has been run against a scratch table on PostgreSQL 17.11 and behaves as the ADR promises: a
+  visit inside another's gap is **accepted**, a visit overlapping an active part is **refused**, and a visit with no
+  gap behaves exactly as before. The constraint name matches the one the original `Appointments` migration created,
+  so the `DROP CONSTRAINT` will find it.
 - The app has never run on Android or iOS.
 - ADR 0135 follow-ups not started: the service's own recovery time (`Service.BufferAfterMinutes`) is documented as
   blocking time after the service but availability uses only the salon-wide buffer; prep time; chairs and basins stay
