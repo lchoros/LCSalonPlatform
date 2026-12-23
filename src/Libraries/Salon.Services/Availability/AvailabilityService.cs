@@ -241,7 +241,9 @@ internal sealed class AvailabilityService(
         var gapsBookable = GapsBookable(audience, settings);
         var day = start.InZone(zone).Date;
         var (staff, _, recovery) = await InputsAsync([staffMemberId], zone, settings, day, day, excludeAppointmentId, _ => null, gapsBookable, cancellationToken).ConfigureAwait(false);
-        var buffer = recovery.For(Guid.Empty);
+        // The time kept after the visit is its own service's (ADR 0136), as it is in every list of times.
+        var serviceId = await db.Appointments.AsNoTracking().Where(a => a.Id == excludeAppointmentId).Select(a => a.ServiceId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var buffer = recovery.For(serviceId);
 
         // As for a slot: where this caller may not book into gaps, the visit's own gap is not free time either.
         return AvailabilityCalculator.IsFree(zone, staff[0], start, duration, buffer, gapsBookable ? gap : ProcessingGap.None);
