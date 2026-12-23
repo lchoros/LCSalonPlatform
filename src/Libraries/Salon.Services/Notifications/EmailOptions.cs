@@ -11,7 +11,7 @@ public sealed class EmailOptions
 
     public string FromAddress { get; set; } = "no-reply@salon.local";
 
-    public string FromName { get; set; } = "Salon Platform";
+    public string FromName { get; set; } = "Bookleo";
 
     /// <summary>SMTP username; empty means an unauthenticated server such as the local Mailpit.</summary>
     public string Username { get; set; } = string.Empty;

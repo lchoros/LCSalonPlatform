@@ -226,6 +226,7 @@ public partial class LocalizationResourceTests
 
     [Theory]
     [InlineData("Salon Platform")]
+    [InlineData("Bookleo")]
     [InlineData("Online booking")]
     public void Views_do_not_hard_code_the_copy(string literal)
     {
