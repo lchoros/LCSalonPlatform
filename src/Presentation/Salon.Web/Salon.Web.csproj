@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\Plugins\Salon.Plugin.Payments.Manual\Salon.Plugin.Payments.Manual.csproj" />
     <ProjectReference Include="..\..\Plugins\Salon.Plugin.Payments.Stripe\Salon.Plugin.Payments.Stripe.csproj" />
     <ProjectReference Include="..\..\Plugins\Salon.Plugin.Sms.Log\Salon.Plugin.Sms.Log.csproj" />
+    <ProjectReference Include="..\..\Plugins\Salon.Plugin.Sms.Twilio\Salon.Plugin.Sms.Twilio.csproj" />
   </ItemGroup>
 
   <ItemGroup>

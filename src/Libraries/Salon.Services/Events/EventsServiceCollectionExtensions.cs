@@ -58,6 +58,7 @@ public static class EventsServiceCollectionExtensions
             .Validate(o => o.MaxAttempts >= 1 && o.BatchSize >= 1, "Outbox:MaxAttempts and Outbox:BatchSize must be at least 1.")
             .ValidateOnStart();
         services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
+        services.AddScoped<IOutboxStatus, OutboxStatus>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IScheduleTask, OutboxDispatchTask>());
     }
 

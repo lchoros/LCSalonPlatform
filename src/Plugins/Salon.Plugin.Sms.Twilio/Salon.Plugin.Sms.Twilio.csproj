@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compile-time plugin (ADR 0142). May reference Salon.Services and Salon.Core only.
+    Twilio's REST API is called with the framework's HttpClient: no Twilio SDK, no new package.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Libraries\Salon.Core\Salon.Core.csproj" />
+    <ProjectReference Include="..\..\Libraries\Salon.Services\Salon.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="plugin.json" />
+  </ItemGroup>
+
+</Project>
