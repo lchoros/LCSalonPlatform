@@ -71,7 +71,7 @@
     @if (Model.SlotTaken)
     {
         <p role="alert" data-testid="slot-taken" class="notice notice-warn">
-            @T["Booking.Public.SlotTaken"] <a href="/book/@Model.Form.ServiceId@(Model.Form.Also is { } takenAlso ? $"?also={takenAlso}" : null)" class="font-medium underline underline-offset-4">@T["Booking.Public.Verify.PickAnother"]</a>
+            @T[Model.TakenKey] <a href="/book/@Model.Form.ServiceId@(Model.Form.Also is { } takenAlso ? $"?also={takenAlso}" : null)" class="font-medium underline underline-offset-4">@T["Booking.Public.Verify.PickAnother"]</a>
         </p>
     }
 

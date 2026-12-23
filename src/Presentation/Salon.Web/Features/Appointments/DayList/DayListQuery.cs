@@ -49,4 +49,8 @@ public sealed record DayAppointment(Guid Id, LocalTime Start, LocalTime End, str
 /// <param name="Board">The day.</param>
 /// <param name="Flash">Confirmation left by the previous request (post-redirect-get), if any.</param>
 /// <param name="Error">A refused status change, already localized, shown above the board.</param>
-public sealed record DayListViewModel(DayBoard Board, string? Flash, string? Error);
+public sealed record DayListViewModel(DayBoard Board, string? Flash, string? Error)
+{
+    /// <summary>A warning about what was just done anyway (ADR 0135), already localized; shown under the confirmation.</summary>
+    public string? Notice { get; init; }
+}

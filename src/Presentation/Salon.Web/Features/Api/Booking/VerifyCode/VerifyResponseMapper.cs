@@ -14,6 +14,8 @@ public static class VerifyResponseMapper
         PublicBookingVerificationOutcome.Expired => VerifyOutcomes.Expired,
         PublicBookingVerificationOutcome.TooManyAttempts => VerifyOutcomes.TooManyAttempts,
         PublicBookingVerificationOutcome.SlotTaken => VerifyOutcomes.SlotTaken,
+        // The contract has no word of its own for it (ADR 0135): "pick another time" is what the app must do either way.
+        PublicBookingVerificationOutcome.AlreadyBooked => VerifyOutcomes.SlotTaken,
         PublicBookingVerificationOutcome.NotFound => null,
         _ => throw new InvalidOperationException($"Unexpected verification outcome {outcome}."),
     };

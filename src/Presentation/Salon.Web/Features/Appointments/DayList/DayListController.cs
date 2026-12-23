@@ -38,7 +38,7 @@ public sealed class DayListController(IDispatcher dispatcher, ILocalizationServi
         // An unparsable date falls back to today rather than failing the page a receptionist opens from a bookmark.
         var day = date is { Length: > 0 } && LocalDatePattern.Iso.Parse(date).Success ? LocalDatePattern.Iso.Parse(date).Value : (LocalDate?)null;
         var board = await dispatcher.SendAsync(new DayListQuery(day), cancellationToken);
-        return View(new DayListViewModel(board, TakeFlash(), null));
+        return View(new DayListViewModel(board, TakeFlash(), null) { Notice = TakeNotice() });
     }
 
     [HttpPost("{id:guid}/{transition}")]

@@ -35,6 +35,7 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
 
     private Tenant _tenant = null!;
     private Guid _clientId;
+    private Guid _colourClientId;
     private Guid _annaId;
     private Guid _colourId;
     private Guid _cutId;
@@ -44,7 +45,7 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
     {
         await factory.ResetDatabaseAsync();
         _tenant = await factory.CreateTenantAsync("gap-b");
-        (_clientId, _annaId, _colourId, _cutId) = await SeedSalonAsync(_tenant.Id);
+        (_clientId, _colourClientId, _annaId, _colourId, _cutId) = await SeedSalonAsync(_tenant.Id);
         _day = SystemClock.Instance.GetCurrentInstant().InZone(London).Date.PlusDays(1);
     }
 
@@ -214,7 +215,7 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
 
     private Task<Appointment> BookColourAsync(Instant start)
         => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().BookAsync(
-            new BookAppointmentRequest(_clientId, _annaId, _colourId, start, AppointmentSource.Admin, null, UserId)));
+            new BookAppointmentRequest(_colourClientId, _annaId, _colourId, start, AppointmentSource.Admin, null, UserId)));
 
     private Task<Appointment> BookCutAsync(Instant start, AppointmentSource source = AppointmentSource.Admin)
         => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().BookAsync(
@@ -248,7 +249,7 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
         return await action(scope.ServiceProvider);
     }
 
-    private async Task<(Guid ClientId, Guid StaffId, Guid ColourId, Guid CutId)> SeedSalonAsync(Guid tenantId)
+    private async Task<(Guid ClientId, Guid ColourClientId, Guid StaffId, Guid ColourId, Guid CutId)> SeedSalonAsync(Guid tenantId)
     {
         await using var scope = factory.CreateTenantScope(tenantId);
         var db = scope.ServiceProvider.GetRequiredService<Salon.Data.SalonDbContext>();
@@ -262,10 +263,12 @@ public partial class AvailabilityInGapsTests(SalonWebApplicationFactory factory)
         var colour = new Service { Name = "Colour", Duration = Duration.FromMinutes(180), Price = 90m, Currency = "GBP", ProcessingMinutes = 60, ProcessingStartsAfterMinutes = 30 };
         var cut = new Service { Name = "Cut", Duration = Duration.FromMinutes(30), Price = 20m, Currency = "GBP" };
         var client = new Client { FirstName = "Olivia", LastName = "Brown", CreatedAt = anna.CreatedAt, UpdatedAt = anna.CreatedAt };
-        db.Clients.Add(client);
+        // The colour is somebody else's: a client cannot book themselves into their own visit online (ADR 0135 step 6).
+        var colourClient = new Client { FirstName = "Maya", LastName = "Green", CreatedAt = anna.CreatedAt, UpdatedAt = anna.CreatedAt };
+        db.Clients.AddRange(client, colourClient);
         db.Services.AddRange(colour, cut);
         await db.SaveChangesAsync();
-        return (client.Id, anna.Id, colour.Id, cut.Id);
+        return (client.Id, colourClient.Id, anna.Id, colour.Id, cut.Id);
     }
 
     private static async Task<string> GetAsync(HttpClient client, string path)

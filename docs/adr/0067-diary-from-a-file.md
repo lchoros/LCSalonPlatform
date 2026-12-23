@@ -56,8 +56,8 @@ cases) and a judge who checked each finding against the code. Ten findings chang
 - **The diary is taken as it is.** No rota, notice, advance-limit or step rule: a visit outside the rota is shown
   by the calendar. What is refused is what the database itself refuses: two visits of one person at one time. A
   row that overlaps the diary, an earlier row of the file, or a time held for a waiting client (ADR 0065) is
-  refused with its own reason; the one for an earlier row says that a second client during processing time cannot
-  be booked yet (review).
+  refused with its own reason. Since ADR 0135 step 6 (2026-12-23) "overlaps" means the person's time, the active parts
+  of each visit: a row inside another visit's processing gap is brought over, as the old diary holds it.
 - **A second file never brings a visit over twice (review).** A row whose client, service and day match a visit
   brought over before, in any status (since moved or cancelled here), or that is the very visit already in the
   diary, is "already there". A cancelled row whose visit was brought over before and is still booked here is shown

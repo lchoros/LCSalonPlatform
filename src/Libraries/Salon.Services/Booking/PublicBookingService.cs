@@ -185,6 +185,11 @@ internal sealed class PublicBookingService(
             // The client is named only here, where the code was right a moment ago: this is what may sign them in (ADR 0102).
             return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: appointment.ClientId);
         }
+        catch (ClientAlreadyBookedException)
+        {
+            logger.LogInformation("Verification {VerificationId} passed but the client already has a visit at that time", row.Id);
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.AlreadyBooked, ServiceId: row.ServiceId);
+        }
         catch (SlotNoLongerAvailableException ex)
         {
             logger.LogInformation(ex, "Verification {VerificationId} passed but the slot was gone", row.Id);
@@ -273,6 +278,11 @@ internal sealed class PublicBookingService(
             }
 
             await booking.MoveAsync(appointment.Id, staff.Value, newStart, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch (ClientAlreadyBookedException)
+        {
+            logger.LogInformation("Reschedule of appointment {AppointmentId} refused: the client has another visit at that time", appointment.Id);
+            return new PublicReschedule(PublicRescheduleOutcome.AlreadyBooked, appointment);
         }
         catch (Exception ex) when (ex is SlotNoLongerAvailableException or InvalidOperationException)
         {
