@@ -218,7 +218,7 @@ public partial class ForgotPasswordTests(SalonWebApplicationFactory factory) : I
         (await IdentityTestClient.LoginAsync(factory.ClientFor(Host), "owner@reset-a.test", NewPassword)).StatusCode.ShouldBe(HttpStatusCode.Redirect, "the lockout outlived the new password");
         using var stale = await desk.GetAsync(new Uri("/admin", UriKind.Relative));
         stale.StatusCode.ShouldBe(HttpStatusCode.Redirect, "the session from before the new password still opens the back office");
-        stale.Headers.Location!.OriginalString.ShouldStartWith(IdentityTestClient.LoginPath);
+        stale.Headers.Location!.AbsolutePath.ShouldBe(IdentityTestClient.LoginPath);
     }
 
     [Fact]
