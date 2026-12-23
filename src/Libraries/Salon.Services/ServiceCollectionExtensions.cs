@@ -105,6 +105,7 @@ public static class ServiceCollectionExtensions
 
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName);
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSmsProviderSelection();
         return services;
     }
 }

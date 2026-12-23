@@ -1,0 +1,8 @@
+{
+  "systemName": "Sms.Twilio",
+  "displayNameKey": "Plugins.Sms.Twilio.DisplayName",
+  "group": "Sms",
+  "author": "Bookleo",
+  "version": "0.1.0",
+  "description": "Sends text messages through Twilio's Messages API. Used only while Sms:Provider is Sms.Twilio."
+}
