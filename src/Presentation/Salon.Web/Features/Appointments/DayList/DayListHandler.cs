@@ -66,7 +66,12 @@ public sealed class DayListHandler(
                         a.End.InZone(zone).TimeOfDay,
                         clients.GetValueOrDefault(a.ClientId, string.Empty),
                         services.GetValueOrDefault(a.ServiceId, string.Empty),
-                        a.Status))
+                        a.Status)
+                    {
+                        Gap = a is { GapStart: { } gapStart, GapEnd: { } gapEnd }
+                            ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
+                            : null,
+                    })
                     .ToArray(),
                 kept.Where(k => k.StaffMemberId == s.Id)
                     .Select(k => new DayKeptTime(

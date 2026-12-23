@@ -63,7 +63,7 @@ public sealed class MyDayHandler(
             .Where(a => a.StaffMemberId == staffMemberId && a.Start >= start && a.Start < end
                 && a.Status != AppointmentStatus.CancelledByClient && a.Status != AppointmentStatus.CancelledBySalon)
             .OrderBy(a => a.Start).ThenBy(a => a.Id)
-            .Select(a => new { a.Id, a.Start, a.End, a.DurationMinutes, a.Status, a.ClientId, a.ServiceId })
+            .Select(a => new { a.Id, a.Start, a.End, a.GapStart, a.GapEnd, a.DurationMinutes, a.Status, a.ClientId, a.ServiceId })
             .ToListAsync(cancellationToken);
         if (rows.Count == 0)
         {
@@ -89,7 +89,12 @@ public sealed class MyDayHandler(
                 services.GetValueOrDefault(r.ServiceId, string.Empty),
                 clients.GetValueOrDefault(r.ClientId, string.Empty),
                 r.Status,
-                seesCards ? MyDayController.CardPath(r.Id) : null))
+                seesCards ? MyDayController.CardPath(r.Id) : null)
+            {
+                Gap = r.GapStart is { } gapStart && r.GapEnd is { } gapEnd
+                    ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
+                    : null,
+            })
             .ToArray();
     }
 
