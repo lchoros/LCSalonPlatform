@@ -20,9 +20,10 @@ public interface IClientAccessLinkService
     /// Emails a new link to the client whose email address or mobile number was typed, when this salon knows one, the
     /// card has an email address and a number, emails are on, and the client has not asked
     /// <see cref="Core.Clients.ClientAccessLinkRules.MaxAskedPerWindow"/> times within the hour. It answers nothing,
-    /// so the caller can say only one thing, whoever typed what.
+    /// so the caller can say only one thing, whoever typed what. A <paramref name="returnPath"/>, already held to the
+    /// booking flow by the caller, is where the link leads after signing in (ADR 0140).
     /// </summary>
-    Task RequestAsync(string? emailOrPhone, CancellationToken cancellationToken = default);
+    Task RequestAsync(string? emailOrPhone, string? returnPath = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The card a link signs in as, after stamping its use; null for a link that does not open, for whatever reason:

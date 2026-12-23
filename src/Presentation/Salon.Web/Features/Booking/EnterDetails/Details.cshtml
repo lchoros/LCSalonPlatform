@@ -117,7 +117,7 @@
         <div class="notice flex flex-wrap items-center justify-between gap-3 border-stone-200 bg-white text-stone-700" data-testid="sign-in-offer">
             <div class="min-w-0 flex-1 basis-56">
                 <p class="font-medium text-stone-900">@T["Booking.Public.SignIn.Title"]</p>
-                <p>@T["Booking.Public.SignIn.Lead"]</p>
+                <p>@(Model.SignInByEmail ? T["Booking.Public.SignIn.LeadEmail"] : T["Booking.Public.SignIn.Lead"])</p>
             </div>
             <a href="@signInPath" class="btn btn-compact btn-secondary shrink-0" data-testid="sign-in-link">@T["Booking.Public.SignIn.Link"]</a>
         </div>

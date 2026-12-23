@@ -22,6 +22,7 @@ namespace Salon.Web.Features.ClientPortal.EnterCode;
 /// address (<see cref="PublicBookingDefaults.CodeVerifyRateLimitPolicy"/>).
 /// </summary>
 [ClientPortalGate]
+[TextSignInGate]
 public sealed class EnterCodeController(
     IDispatcher dispatcher,
     ILocalizationService localizer,

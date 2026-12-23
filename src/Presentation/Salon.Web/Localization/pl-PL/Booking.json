@@ -228,6 +228,7 @@
   "Booking.Held.Invalid": "Nie znamy tego linku. Być może skopiowano go bez ostatnich znaków. Możesz zobaczyć terminy, które są teraz wolne.",
   "Booking.Public.SignIn.Title": "Rezerwujesz u nas kolejny raz?",
   "Booking.Public.SignIn.Lead": "Zaloguj się numerem telefonu i pomiń ten formularz. Bez hasła: wyślemy Ci kod SMS-em.",
+  "Booking.Public.SignIn.LeadEmail": "Zaloguj się adresem e-mail i pomiń ten formularz. Wyślemy Ci link: bez hasła i bez kodu.",
   "Booking.Public.SignIn.Link": "Zaloguj się",
   "Booking.Public.SignIn.NewHere": "Jesteś tu pierwszy raz? Podaj dane tylko raz. Po pierwszej rezerwacji możesz pozostać zalogowanym i rezerwować jednym dotknięciem.",
   "Booking.Public.SignedIn.As": "Rezerwujesz jako",

@@ -21,6 +21,7 @@ namespace Salon.Web.Features.ClientPortal.RequestCode;
 /// and is only ever an address inside this salon's booking flow.
 /// </summary>
 [ClientPortalGate]
+[TextSignInGate]
 public sealed class RequestCodeController(
     IDispatcher dispatcher,
     ILocalizationService localizer,

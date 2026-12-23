@@ -284,9 +284,10 @@ internal sealed class ClientService(
         }
 
         var now = clock.GetCurrentInstant();
-        if (client.Phone != normalisedPhone)
+        if (client.Phone != normalisedPhone || (client.Email is not null && client.Email != normalisedEmail))
         {
-            // The number is what a client's own sign-in proved (ADR 0102): with another number those sign-ins are over.
+            // The number, or the address the emailed link went to (ADR 0113, ADR 0140), is what a client's own sign-in
+            // proved (ADR 0102): with another one those sign-ins are over.
             client.SessionsValidFrom = now;
         }
 

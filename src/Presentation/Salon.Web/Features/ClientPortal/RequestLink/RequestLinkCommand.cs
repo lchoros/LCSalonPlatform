@@ -11,7 +11,8 @@ namespace Salon.Web.Features.ClientPortal.RequestLink;
 /// Asking for the personal link to "My bookings" (ADR 0113): the email address or mobile number a client books with.
 /// The answer is the same whoever typed what; an email goes out only to a client this salon knows.
 /// </summary>
-public sealed record RequestLinkCommand(string? EmailOrPhone) : ICommand<bool>
+/// <param name="ReturnPath">The step of a booking the link leads back to (ADR 0140); the controller has held it to the booking flow.</param>
+public sealed record RequestLinkCommand(string? EmailOrPhone, string? ReturnPath = null) : ICommand<bool>
 {
     /// <summary>Keeps what was typed out of any log line that prints the request.</summary>
     public override string ToString() => nameof(RequestLinkCommand);
@@ -54,7 +55,7 @@ public sealed class RequestLinkHandler(IClientAccessLinkService links) : IReques
     public async Task<bool> HandleAsync(RequestLinkCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        await links.RequestAsync(request.EmailOrPhone, cancellationToken);
+        await links.RequestAsync(request.EmailOrPhone, request.ReturnPath, cancellationToken);
 
         // Nothing to tell: the page says the same whether or not anybody matched.
         return true;

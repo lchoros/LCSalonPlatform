@@ -230,7 +230,7 @@ public sealed class EnterDetailsController(
     }
 
     /// <summary>Where "sign in" leads, with the way back to this step; null while the salon's clients cannot sign in.</summary>
-    private string? SignInPath(string here) => signIn.IsOffered ? ClientPortalDefaults.WithReturn(ClientPortalDefaults.SignInPath, here) : null;
+    private string? SignInPath(string here) => signIn.PathFrom(here);
 
     /// <summary>This step's own address for what was chosen: where a sign-in, a sign-out or a lapsed session comes back to.</summary>
     private static string DetailsPath(StartBookingCommand form)
@@ -284,6 +284,9 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
 
     /// <summary>Where "sign in" leads, with the way back to this step; null when the salon's clients cannot sign in.</summary>
     public string? SignInPath { get; init; }
+
+    /// <summary>True when that sign-in is by the emailed link (ADR 0140), not by a texted code: the offer says so.</summary>
+    public bool SignInByEmail => SignInPath?.StartsWith(ClientPortalDefaults.LinkPagePath, StringComparison.Ordinal) == true;
 
     /// <summary>Where "not you?" posts.</summary>
     public string? SignOutPath { get; init; }
