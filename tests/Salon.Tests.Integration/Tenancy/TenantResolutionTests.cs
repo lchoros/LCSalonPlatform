@@ -15,16 +15,18 @@ public class TenantResolutionTests(SalonWebApplicationFactory factory) : IAsyncL
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task Salon_subdomain_shows_the_salon_page()
+    public async Task Salon_subdomain_opens_on_the_salon_s_service_list()
     {
+        // ADR 0139: a salon's own address opens on its services, as clients know from Versum.
         using var client = ClientFor("studio-20.localhost");
 
         var response = await client.GetAsync(new Uri("/", UriKind.Relative));
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync();
-        html.ShouldContain("data-testid=\"tenant-name\"");
-        html.ShouldContain("Studio 20");
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/book");
+        var list = await client.GetAsync(new Uri("/book", UriKind.Relative));
+        list.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await list.Content.ReadAsStringAsync()).ShouldContain("Studio 20");
     }
 
     [Fact]

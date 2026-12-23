@@ -93,16 +93,15 @@ public partial class ListServicesTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
-    public async Task The_salon_home_page_invites_a_booking_first()
+    public async Task The_salon_home_page_opens_on_the_service_list()
     {
+        // ADR 0139: the salon's address shows its services first; the list is where a booking starts (ADR 0094).
         using var client = ClientFor("studio-20.localhost");
 
-        var html = await (await client.GetAsync(new Uri("/", UriKind.Relative))).Content.ReadAsStringAsync();
+        var response = await client.GetAsync(new Uri("/", UriKind.Relative));
 
-        html.ShouldContain("data-testid=\"book-lead\">Book your appointment online at any time.");
-        html.ShouldContain("<a href=\"/book\" data-testid=\"book-now\" class=\"btn btn-primary\">Book an appointment</a>");
-        html.ShouldNotContain("data-testid=\"view-services\"", Case.Sensitive, "booking is the one thing offered");
-        html.ShouldNotContain("opens here", Case.Insensitive, "no build notes on a page clients read");
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/book");
     }
 
     [Fact]
