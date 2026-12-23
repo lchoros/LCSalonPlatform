@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Playwright;
@@ -683,6 +684,10 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
                 services.AddSingleton<RecordingEmailSender>();
                 services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<RecordingEmailSender>());
             });
+
+            // The older walks sign in with a texted code, so that sign-in stays open here; a salon has it closed (ADR 0140)
+            // and EmailSignInAppFixture closes it again for the walk that signs in by the emailed link.
+            builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Features:TextSignIn"] = "true" }));
 
             // Last, so a fixture for one feature has the final word (ADR 0082: the Stripe flag and its pretend gateway).
             _configureHost(builder);

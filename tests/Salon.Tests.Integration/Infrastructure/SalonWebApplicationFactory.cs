@@ -41,6 +41,9 @@ public sealed class SalonWebApplicationFactory : WebApplicationFactory<Program>,
         Environment.SetEnvironmentVariable("Features__ClientImport", "true");
         Environment.SetEnvironmentVariable("Features__SignUp", "true");
         Environment.SetEnvironmentVariable("Features__ClientPortal", "true");
+        // The older tests sign in with a texted code; a salon has that sign-in closed (ADR 0140), and the tests of signing
+        // in by email close it for their own host.
+        Environment.SetEnvironmentVariable("Features__TextSignIn", "true");
         // Likewise for the public booking limits (ADR 0014); the per-phone limit is a domain rule and stays.
         Environment.SetEnvironmentVariable("PublicBooking__SmsCodeRateLimit__PermitLimit", "100000");
         Environment.SetEnvironmentVariable("PublicBooking__CodeVerifyRateLimit__PermitLimit", "100000");
