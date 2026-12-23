@@ -4,6 +4,7 @@ using Salon.Plugin.Import;
 using Salon.Plugin.Payments.Manual;
 using Salon.Plugin.Payments.Stripe;
 using Salon.Plugin.Sms.Log;
+using Salon.Plugin.Sms.Twilio;
 using Salon.Services.Seeding;
 using Salon.Web.Framework.Alerts;
 using Salon.Web.Framework.Identity;
@@ -25,6 +26,8 @@ builder.Services.AddManualPaymentProvider();
 // and a test-mode key is configured; money taken on the floor stays with the manual provider above.
 builder.Services.AddStripeDeposits();
 builder.Services.AddLogSmsProvider();
+// Real texts through Twilio (ADR 0142), only while Sms:Provider is Sms.Twilio; the log provider stays the default.
+builder.Services.AddTwilioSms();
 builder.Services.AddCsvClientImport();
 builder.Services.AddCsvProductImport();
 builder.Services.AddCsvServiceImport();

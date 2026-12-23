@@ -39,6 +39,9 @@ Issue: the owner, 2026-12-23: "I want be able to track queue easy".
 
 - To use it on live, the owner adds `"Ops": { "Username": "…", "Password": "…" }` (16+ characters) to the server's
   settings file. Until then `/ops/jobs` stays a 404.
-- The dashboard shows the outbox job's runs, not each text: a text waiting for a retry, or one that gave up after
-  5 tries, sits in the outbox table. Showing those counts is a follow-up.
+- Texts and emails travel in the outbox (ADR 0007), not as Hangfire jobs, so the dashboard alone shows only the
+  outbox job's runs. Its first page therefore also shows three numbers from the outbox table: **waiting** (not tried
+  yet), **retrying** (failed, booked for another try) and **given up** (failed on the last of `Outbox:MaxAttempts`;
+  nobody will send them now). Given up is red when above zero. Counted once per page, from the platform's whole
+  outbox (it belongs to no salon).
 - Rollback: remove the `Ops` section; the page is gone. No data changes.

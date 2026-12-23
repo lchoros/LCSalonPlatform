@@ -25,6 +25,7 @@
     <Project Path="src/Plugins/Salon.Plugin.Payments.Manual/Salon.Plugin.Payments.Manual.csproj" />
     <Project Path="src/Plugins/Salon.Plugin.Payments.Stripe/Salon.Plugin.Payments.Stripe.csproj" />
     <Project Path="src/Plugins/Salon.Plugin.Sms.Log/Salon.Plugin.Sms.Log.csproj" />
+    <Project Path="src/Plugins/Salon.Plugin.Sms.Twilio/Salon.Plugin.Sms.Twilio.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Salon.Tests.Unit/Salon.Tests.Unit.csproj" />
