@@ -1,6 +1,6 @@
 {
-  "name": "Salon Platform",
-  "short_name": "Salon",
+  "name": "Bookleo",
+  "short_name": "Bookleo",
   "description": "The salon's own appointment portal: the diary, clients and the till in your pocket.",
   "start_url": "/admin/appointments",
   "display": "standalone",

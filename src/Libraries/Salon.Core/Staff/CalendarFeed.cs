@@ -87,7 +87,7 @@ public static class CalendarFeedWriter
         var text = new StringBuilder();
         Line(text, "BEGIN:VCALENDAR");
         Line(text, "VERSION:2.0");
-        Line(text, "PRODID:-//Salon Platform//Calendar feed//EN");
+        Line(text, "PRODID:-//Bookleo//Calendar feed//EN");
         Line(text, "CALSCALE:GREGORIAN");
         Line(text, "METHOD:PUBLISH");
         Line(text, "X-WR-CALNAME:" + Escape(calendarName));

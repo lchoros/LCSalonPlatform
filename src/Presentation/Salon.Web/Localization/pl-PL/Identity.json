@@ -112,5 +112,10 @@
   "Identity.Look.Saved.Dark": "Zapisano. Twój panel jest ciemny.",
   "Identity.Look.Saved.Device": "Zapisano. Twój panel wygląda tak jak to urządzenie.",
   "Identity.Look.Validation": "Wybierz jasny, ciemny lub tak jak to urządzenie.",
-  "Identity.Look.Password": "Zmień hasło"
+  "Identity.Look.Password": "Zmień hasło",
+  "Identity.FindSalon.Title": "Zaloguj się do swojego salonu",
+  "Identity.FindSalon.Lead": "Każdy salon ma własny adres. Wpisz swój, a przeniesiemy Cię do logowania.",
+  "Identity.FindSalon.Label": "Adres Twojego salonu",
+  "Identity.FindSalon.Go": "Przejdź do logowania",
+  "Identity.FindSalon.NotFound": "Nie znaleźliśmy salonu pod tym adresem. Sprawdź pisownię albo zapytaj właściciela salonu."
 }

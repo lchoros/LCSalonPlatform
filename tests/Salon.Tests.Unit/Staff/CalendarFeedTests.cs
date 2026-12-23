@@ -80,7 +80,7 @@ public class CalendarFeedTests
         [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//Salon Platform//Calendar feed//EN",
+            "PRODID:-//Bookleo//Calendar feed//EN",
             "CALSCALE:GREGORIAN",
             "METHOD:PUBLISH",
             "X-WR-CALNAME:Tom Reed · Studio 20",

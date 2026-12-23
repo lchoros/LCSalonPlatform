@@ -15,7 +15,7 @@ public class HomePageTests(SalonWebApplicationFactory factory)
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
-        html.ShouldContain("Salon Platform");
+        html.ShouldContain("Bookleo");
         html.ShouldContain("<html lang=\"");
     }
 
@@ -27,5 +27,16 @@ public class HomePageTests(SalonWebApplicationFactory factory)
         var response = await client.GetAsync(new Uri("/does-not-exist", UriKind.Relative));
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task The_installed_app_is_called_Bookleo()
+    {
+        using var client = factory.CreateClient();
+
+        var manifest = await client.GetStringAsync(new Uri("/manifest.webmanifest", UriKind.Relative));
+
+        manifest.ShouldContain("\"name\": \"Bookleo\"");
+        manifest.ShouldContain("\"short_name\": \"Bookleo\"");
     }
 }

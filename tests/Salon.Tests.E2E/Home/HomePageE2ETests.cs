@@ -21,7 +21,7 @@ public class HomePageE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppF
 
         response.ShouldNotBeNull();
         response.Ok.ShouldBeTrue();
-        (await page.TitleAsync()).ShouldContain("Salon Platform");
+        (await page.TitleAsync()).ShouldContain("Bookleo");
         await page.ScreenshotAsync(new PageScreenshotOptions
         {
             Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, $"home-{label}-{width}.png"),

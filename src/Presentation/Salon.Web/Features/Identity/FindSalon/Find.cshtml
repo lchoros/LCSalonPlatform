@@ -1,0 +1,25 @@
+@using Salon.Web.Features.Identity.FindSalon
+@model FindSalonViewModel
+@{
+    ViewData["Title"] = T["Identity.FindSalon.Title"];
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="page-title">@T["Identity.FindSalon.Title"]</h1>
+        <p class="text-stone-600">@T["Identity.FindSalon.Lead"]</p>
+    </header>
+    <form method="get" action="/signin" class="space-y-5" novalidate data-testid="find-salon-form">
+        @if (Model.NotFound)
+        {
+            <p class="notice notice-error" role="alert" data-testid="find-salon-not-found">@T["Identity.FindSalon.NotFound"]</p>
+        }
+        <div class="space-y-1">
+            <label for="salon" class="field-label">@T["Identity.FindSalon.Label"]</label>
+            <div class="flex items-center gap-2">
+                <input id="salon" name="salon" value="@Model.Salon" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="studio20" required class="field field-compact min-w-0 flex-1" />
+                <span class="shrink-0 text-stone-600" data-testid="find-salon-suffix">@Model.AddressSuffix</span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full">@T["Identity.FindSalon.Go"]</button>
+    </form>
+</section>
