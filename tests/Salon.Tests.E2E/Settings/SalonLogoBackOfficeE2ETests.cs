@@ -57,7 +57,7 @@ public class SalonLogoBackOfficeE2ETests(KestrelAppFixture app) : IClassFixture<
             var styled = await StylesheetLoadedAsync(page);
 
             // No logo: the platform's name, as before.
-            (await page.GetByTestId("brand-link").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Salon Platform");
+            (await page.GetByTestId("brand-link").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Bookleo");
             (await page.GetByTestId("menu-salon-logo").CountAsync()).ShouldBe(0);
             var barWithName = (await page.GetByRole(AriaRole.Banner).BoundingBoxAsync()).ShouldNotBeNull().Height;
 
@@ -149,7 +149,7 @@ public class SalonLogoBackOfficeE2ETests(KestrelAppFixture app) : IClassFixture<
             await SetLookAsync(tenantId, Look.Light);
             await page.SetViewportSizeAsync(390, 844);
             (await page.GotoAsync(root + "/admin")).ShouldNotBeNull().Ok.ShouldBeTrue();
-            (await page.GetByTestId("brand-link").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Salon Platform");
+            (await page.GetByTestId("brand-link").TextContentAsync()).ShouldNotBeNull().Trim().ShouldBe("Bookleo");
             (await page.GetByTestId("bar-salon-logo").CountAsync()).ShouldBe(0);
             (await page.GetByRole(AriaRole.Banner).BoundingBoxAsync()).ShouldNotBeNull().Height.ShouldBe(barWithName, 0.5);
         }

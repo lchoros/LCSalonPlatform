@@ -16,10 +16,13 @@
     {
         <h1 class="page-title">@T["Layout.Brand"]</h1>
         <p class="max-w-prose text-stone-600">@T["Home.PlatformTagline"]</p>
-        @if (Model.SignUpAvailable)
-        {
-            <p><a href="/signup" data-testid="start-signup" class="btn btn-primary">@T["Home.StartSalon"]</a></p>
-        }
+        <div class="flex flex-col gap-3 sm:flex-row">
+            @if (Model.SignUpAvailable)
+            {
+                <a href="/signup" data-testid="start-signup" class="btn btn-primary">@T["Home.StartSalon"]</a>
+            }
+            <a href="/signin" data-testid="find-salon-link" class="btn btn-secondary">@T["Home.FindSalon"]</a>
+        </div>
     }
     <widget-zone name="@WidgetZones.PublicHomeBottom" />
 </section>

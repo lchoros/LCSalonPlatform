@@ -112,5 +112,10 @@
   "Identity.Look.Saved.Dark": "Saved. Your back office is dark.",
   "Identity.Look.Saved.Device": "Saved. Your back office follows this device.",
   "Identity.Look.Validation": "Choose light, dark or the same as this device.",
-  "Identity.Look.Password": "Change your password"
+  "Identity.Look.Password": "Change your password",
+  "Identity.FindSalon.Title": "Sign in to your salon",
+  "Identity.FindSalon.Lead": "Each salon has its own address. Type yours and we will take you to its sign-in.",
+  "Identity.FindSalon.Label": "Your salon's address",
+  "Identity.FindSalon.Go": "Go to sign-in",
+  "Identity.FindSalon.NotFound": "We cannot find a salon at that address. Check the spelling, or ask the salon owner for it."
 }
