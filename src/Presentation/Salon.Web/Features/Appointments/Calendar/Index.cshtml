@@ -133,20 +133,46 @@
                                     var working = CalendarLayout.IsWorking(column.WorkingRanges, minute);
                                     <div class="cal-cell @(minute % 60 == 0 ? "is-hour" : null) @(working ? null : "is-off")" style="grid-row: @row" data-row="@row" data-minute="@minute" data-working="@(working ? "true" : "false")" aria-hidden="true"></div>
                                 }
+                                @* A visit's processing gap (ADR 0135): free time for the person while the client waits. Drawn
+                                   before the visits so one booked into it lies on top at full width; what shows of it leads to
+                                   the desk's booking form for this person and day. *@
+                                @foreach (var gap in column.Gaps)
+                                {
+                                    var gapText = CalendarText.Gap(T, gap.Start, gap.End, culture);
+                                    <a href="@(CalendarController.DayListPath)/new?date=@column.Date.ToIso()&staffId=@column.Staff.Id"
+                                       data-testid="calendar-gap"
+                                       data-appointment-id="@gap.AppointmentId"
+                                       class="cal-gap"
+                                       style="@CalendarBlockStyle.For(gap)"
+                                       title="@gapText · @gap.ClientFirstName · @T["Appointments.Calendar.Gap.Book"]">
+                                        <span class="truncate">@gapText</span>
+                                    </a>
+                                }
                                 @foreach (var block in column.Blocks)
                                 {
+                                    var partLabel = CalendarText.Part(T, block);
                                     <a href="@CalendarController.CardPath(block.Id)"
                                        data-testid="calendar-block"
                                        data-appointment-id="@block.Id"
                                        data-staff-id="@column.Staff.Id"
                                        data-status="@block.Status"
+                                       data-part="@(block.Part?.Number ?? 0)"
+                                       data-visit-row="@block.Part?.VisitRow"
+                                       data-visit-span="@block.Part?.VisitSpan"
                                        class="cal-block"
                                        style="@CalendarBlockStyle.For(block)"
-                                       title="@block.Start.ToShortTime(culture)–@block.End.ToShortTime(culture) @block.ClientFirstName · @block.ServiceName">
+                                       title="@CalendarText.Title(T, block, culture)">
                                         @* The block only shows what its height can hold (the owner's bug report, 2026-11-20): one line
                                            when it spans a single row, the service on the second, the badge from the third; the title
-                                           attribute and the card behind the tap always carry the whole story. *@
-                                        <span class="truncate"><span class="font-semibold tabular-nums">@block.Start.ToShortTime(culture)</span> @block.ClientFirstName@(block.Span <= 1 ? $" · {block.ServiceName}" : string.Empty)</span>
+                                           attribute and the card behind the tap always carry the whole story. A part of a visit with
+                                           a gap says which part it is on its first line, as the old diary does. *@
+                                        <span class="flex min-w-0 items-baseline gap-1">
+                                            <span class="truncate"><span class="font-semibold tabular-nums">@block.ShownStart.ToShortTime(culture)</span> @block.ClientFirstName@(block.Span <= 1 ? $" · {block.ServiceName}" : string.Empty)</span>
+                                            @if (partLabel is not null)
+                                            {
+                                                <span class="cal-part" data-testid="part-label">@partLabel</span>
+                                            }
+                                        </span>
                                         @if (block.Span >= 2)
                                         {
                                             <span class="truncate">@block.ServiceName</span>
@@ -213,7 +239,7 @@
                         else
                         {
                             <ul class="divide-y divide-stone-200">
-                                @foreach (var block in column.Blocks)
+                                @foreach (var block in column.Visits)
                                 {
                                     <li>
                                         <a href="@CalendarController.CardPath(block.Id)" data-testid="calendar-list-item" data-status="@block.Status" class="flex min-h-11 items-center gap-3 py-2">
@@ -221,6 +247,10 @@
                                             <span class="min-w-0 flex-1">
                                                 <span class="block truncate">@block.ClientFirstName</span>
                                                 <span class="block truncate text-sm text-stone-600">@block.ServiceName</span>
+                                                @if (block.Part is { } listPart)
+                                                {
+                                                    <span class="block truncate text-sm text-stone-600" data-testid="calendar-list-gap">@CalendarText.Gap(T, listPart.GapStart, listPart.GapEnd, culture)</span>
+                                                }
                                             </span>
                                             <span class="rounded px-1.5 py-0.5 text-xs font-medium @Badges.AppointmentInList(block.Status)">@T[$"Appointments.Status.{block.Status}"]</span>
                                         </a>

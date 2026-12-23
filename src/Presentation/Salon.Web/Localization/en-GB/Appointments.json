@@ -326,5 +326,10 @@
   "Appointments.Day.Kept": "Kept for {0} from the waitlist ({1}) until {2}. Nobody else can book it until then, here or online.",
   "Appointments.Calendar.Kept": "Kept for {0}",
   "Appointments.Calendar.KeptCard.Title": "Kept time",
-  "Appointments.Calendar.Kept.DayList": "See it on the day list"
+  "Appointments.Calendar.Kept.DayList": "See it on the day list",
+  "Appointments.Calendar.Gap": "Processing {0}–{1}",
+  "Appointments.Calendar.Gap.Book": "free for another client",
+  "Appointments.Calendar.Part": "{0}/{1}",
+  "Appointments.Calendar.Card.Gap": "Processing",
+  "Appointments.Calendar.Card.GapFree": "{0} is free for another client in this time."
 }

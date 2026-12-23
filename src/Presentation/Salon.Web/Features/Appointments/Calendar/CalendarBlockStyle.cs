@@ -25,6 +25,13 @@ public static class CalendarBlockStyle
         return $"grid-row: {block.Row} / span {block.Span}; grid-column: 1; margin-left: {Percent(block.Lane, block.Lanes)}%; width: {Percent(1, block.Lanes)}%";
     }
 
+    /// <summary>Row placement of a processing gap: the whole width, under the visits (ADR 0135).</summary>
+    public static string For(CalendarGap gap)
+    {
+        ArgumentNullException.ThrowIfNull(gap);
+        return $"grid-row: {gap.Row} / span {gap.Span}; grid-column: 1";
+    }
+
     /// <summary>A share as a CSS percentage: a point as the decimal sign whatever the reader's language.</summary>
     public static string Percent(int part, int whole) => (part * 100m / whole).ToString("0.##", CultureInfo.InvariantCulture);
 }

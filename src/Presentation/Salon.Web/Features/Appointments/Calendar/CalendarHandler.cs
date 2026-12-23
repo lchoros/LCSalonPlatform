@@ -43,7 +43,7 @@ public sealed class CalendarHandler(
         var appointments = await db.Appointments.AsNoTracking()
             .Where(a => active.Contains(a.Status) && a.Start >= windowStart && a.Start < windowEnd)
             .OrderBy(a => a.Start)
-            .Select(a => new { a.Id, a.StaffMemberId, a.ClientId, a.ServiceId, a.Start, a.End, a.Status })
+            .Select(a => new { a.Id, a.StaffMemberId, a.ClientId, a.ServiceId, a.Start, a.End, a.GapStart, a.GapEnd, a.Status })
             .ToListAsync(cancellationToken);
         var kept = await waitlistOffers.KeptBetweenAsync(windowStart, windowEnd, clock.GetCurrentInstant(), cancellationToken);
 
@@ -90,14 +90,17 @@ public sealed class CalendarHandler(
                 .OrderBy(h => h.Start)
                 .Select(h => h.Range)
                 .ToArray();
+            // A visit with a processing gap is laid out as its active parts (ADR 0135), the same parts the availability
+            // engine counts as the person's time, so a visit booked into the gap sits at full width beside nothing.
             var blocks = appointments
                 .Where(a => a.StaffMemberId == cell.Staff.Id && a.Start >= dayStart && a.Start < dayEnd)
-                .Select(a => new BlockInput(a.Id, MinutesInto(dayStart, a.Start), MinutesInto(dayStart, a.End)))
+                .SelectMany(a => ActiveParts(a.Start, a.End, a.GapStart, a.GapEnd)
+                    .Select(p => new BlockInput(a.Id, MinutesInto(dayStart, p.Interval.Start), MinutesInto(dayStart, p.Interval.End), p.Number)))
                 .Concat(kept
                     .Where(k => k.StaffMemberId == cell.Staff.Id && k.Start >= dayStart && k.Start < dayEnd)
                     .Select(k => new BlockInput(k.OfferId, MinutesInto(dayStart, k.Start), MinutesInto(dayStart, k.End))))
                 .ToArray();
-            return (cell.Date, cell.Staff, Ranges: (IReadOnlyList<TimeRange>)ranges, Blocks: (IReadOnlyList<BlockInput>)blocks);
+            return (cell.Date, cell.Staff, DayStart: dayStart, Ranges: (IReadOnlyList<TimeRange>)ranges, Blocks: (IReadOnlyList<BlockInput>)blocks);
         }).ToList();
 
         var grid = CalendarLayout.Range(inputs.SelectMany(i => i.Ranges), inputs.SelectMany(i => i.Blocks));
@@ -114,6 +117,22 @@ public sealed class CalendarHandler(
                     .Select(p =>
                     {
                         var a = byId[p.Id];
+                        CalendarVisitPart? part = null;
+                        if (p.Part > 0)
+                        {
+                            var parts = ActiveParts(a.Start, a.End, a.GapStart, a.GapEnd);
+                            var startMinute = MinutesInto(i.DayStart, a.Start);
+                            var endMinute = MinutesInto(i.DayStart, a.End);
+                            part = new CalendarVisitPart(
+                                p.Part,
+                                parts.Count,
+                                parts[p.Part - 1].Interval.Start.InZone(zone).TimeOfDay,
+                                a.GapStart!.Value.InZone(zone).TimeOfDay,
+                                a.GapEnd!.Value.InZone(zone).TimeOfDay,
+                                CalendarLayout.RowOf(grid, startMinute),
+                                CalendarLayout.SpanOf(grid, startMinute, endMinute));
+                        }
+
                         return new CalendarBlock(
                             a.Id,
                             a.Start.InZone(zone).TimeOfDay,
@@ -124,7 +143,8 @@ public sealed class CalendarHandler(
                             p.Row,
                             p.Span,
                             p.Lane,
-                            p.Lanes);
+                            p.Lanes,
+                            part);
                     })
                     .ToArray(),
                 placed[n]
@@ -143,10 +163,40 @@ public sealed class CalendarHandler(
                             p.Lane,
                             p.Lanes);
                     })
+                    .ToArray(),
+                placed[n]
+                    .Where(p => p.Part == 1 && byId.ContainsKey(p.Id))
+                    .Select(p => byId[p.Id])
+                    .Select(a =>
+                    {
+                        var gapStart = MinutesInto(i.DayStart, a.GapStart!.Value);
+                        var gapEnd = MinutesInto(i.DayStart, a.GapEnd!.Value);
+                        return new CalendarGap(
+                            a.Id,
+                            a.GapStart.Value.InZone(zone).TimeOfDay,
+                            a.GapEnd.Value.InZone(zone).TimeOfDay,
+                            clients.GetValueOrDefault(a.ClientId, string.Empty),
+                            CalendarLayout.RowOf(grid, gapStart),
+                            CalendarLayout.SpanOf(grid, gapStart, gapEnd));
+                    })
                     .ToArray()))
             .ToArray();
 
         return new CalendarBoard(request.View, day, from, to, staff, selected, grid, columns);
+    }
+
+    /// <summary>
+    /// The pieces of a visit to lay out: its active parts numbered from 1 when it has a processing gap that sits inside
+    /// it (<see cref="AppointmentGapRules.StaffTime"/>, the engine's own rule, without the buffer the diary does not
+    /// draw), otherwise the whole visit as part 0.
+    /// </summary>
+    private static IReadOnlyList<(int Number, Interval Interval)> ActiveParts(Instant start, Instant end, Instant? gapStart, Instant? gapEnd)
+    {
+        var parts = AppointmentGapRules.StaffTime(start, end, gapStart, gapEnd);
+        var whole = new Interval(start, end);
+        return parts.Count == 1 && parts[0] == whole
+            ? [(0, whole)]
+            : [.. parts.Select((p, n) => (n + 1, p))];
     }
 
     /// <summary>Whole minutes from the start of the local day, kept inside the day (a visit that runs past midnight ends at 1440).</summary>

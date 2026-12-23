@@ -326,5 +326,10 @@
   "Appointments.Day.Kept": "Trzymany dla: {0} z listy oczekujących ({1}) do {2}. Do tego czasu nikt inny nie może go zarezerwować, ani tutaj, ani online.",
   "Appointments.Calendar.Kept": "Trzymany dla: {0}",
   "Appointments.Calendar.KeptCard.Title": "Trzymany termin",
-  "Appointments.Calendar.Kept.DayList": "Zobacz na liście dnia"
+  "Appointments.Calendar.Kept.DayList": "Zobacz na liście dnia",
+  "Appointments.Calendar.Gap": "Przerwa {0}–{1}",
+  "Appointments.Calendar.Gap.Book": "wolny czas dla innego klienta",
+  "Appointments.Calendar.Part": "{0}/{1}",
+  "Appointments.Calendar.Card.Gap": "Przerwa",
+  "Appointments.Calendar.Card.GapFree": "{0} może w tym czasie przyjąć innego klienta."
 }
