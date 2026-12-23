@@ -53,7 +53,7 @@ public static class SubdomainTenantSlugParser
             var candidate = hostName[..^suffix.Length];
             if (candidate.Length == 0
                 || candidate.Contains('.', StringComparison.Ordinal)
-                || string.Equals(candidate, "www", StringComparison.OrdinalIgnoreCase))
+                || IsPlatformLabel(candidate))
             {
                 return false;
             }
@@ -64,4 +64,13 @@ public static class SubdomainTenantSlugParser
 
         return false;
     }
+
+    /// <summary>
+    /// www and app stand for the platform, never a salon: app.bookleo.co.uk holds the app's own pages (sign in to your
+    /// salon, sign-up, the jobs dashboard) while the base domain itself is the product's website. Both names are
+    /// reserved, so no salon can have them (<see cref="Core.Tenancy.TenantSlugRules"/>).
+    /// </summary>
+    private static bool IsPlatformLabel(string label)
+        => string.Equals(label, "www", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(label, "app", StringComparison.OrdinalIgnoreCase);
 }
