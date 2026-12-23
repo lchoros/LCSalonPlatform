@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Salon.Core.Tenancy;
+using Salon.Services.Events;
 
 namespace Salon.Web.Framework.Jobs;
 
@@ -30,6 +31,7 @@ public static class JobsDashboard
     public static IApplicationBuilder UseSalonJobsDashboard(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        AddOutboxMetricsOnce();
 
         app.UseWhen(context => context.Request.Path.StartsWithSegments(Path), dashboard =>
         {
@@ -105,6 +107,46 @@ public static class JobsDashboard
 
     private static bool Same(string given, string expected)
         => CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(given)), SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+
+    private static int _outboxMetricsAdded;
+
+    /// <summary>
+    /// The outbox's numbers on the dashboard's first page (ADR 0143): texts and emails travel in the outbox, not as
+    /// Hangfire jobs, so without these a message that gave up after its last try would show nowhere. Hangfire keeps its
+    /// metrics in one list for the whole process, so they are added once however many hosts start (tests start many).
+    /// </summary>
+    private static void AddOutboxMetricsOnce()
+    {
+        if (Interlocked.Exchange(ref _outboxMetricsAdded, 1) == 1)
+        {
+            return;
+        }
+
+        GlobalConfiguration.Configuration.UseDashboardMetrics(
+            OutboxMetric("bookleo:outbox:waiting", "Outbox waiting", counts => counts.Waiting, MetricStyle.Info),
+            OutboxMetric("bookleo:outbox:retrying", "Outbox retrying", counts => counts.Retrying, MetricStyle.Warning),
+            OutboxMetric("bookleo:outbox:given-up", "Outbox given up", counts => counts.GivenUp, MetricStyle.Danger));
+    }
+
+    private static DashboardMetric OutboxMetric(string name, string title, Func<OutboxCounts, int> pick, MetricStyle whenAny)
+        => new(name, title, page =>
+        {
+            var value = pick(OutboxCountsFor(page.Context.GetHttpContext()));
+            return new Metric(value) { Style = value > 0 ? whenAny : MetricStyle.Default, Highlighted = value > 0 && whenAny == MetricStyle.Danger };
+        });
+
+    /// <summary>One count per request, however many of the three metrics ask.</summary>
+    private static OutboxCounts OutboxCountsFor(HttpContext context)
+    {
+        const string Key = "Bookleo.OutboxCounts";
+        if (context.Items[Key] is not OutboxCounts counts)
+        {
+            counts = context.RequestServices.GetRequiredService<IOutboxStatus>().Count();
+            context.Items[Key] = counts;
+        }
+
+        return counts;
+    }
 
     private sealed class CheckedAbove : IDashboardAuthorizationFilter
     {
