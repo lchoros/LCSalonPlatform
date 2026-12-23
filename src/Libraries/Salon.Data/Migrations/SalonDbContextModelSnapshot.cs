@@ -1148,6 +1148,62 @@ namespace Salon.Data.Migrations
                     b.ToTable("outbox_messages", "salon");
                 });
 
+            modelBuilder.Entity("Salon.Core.Identity.StaffLoginLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Instant>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer")
+                        .HasColumnName("purpose");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Instant?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_login_links");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_staff_login_links_tenant_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_staff_login_links_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_staff_login_links_user_id");
+
+                    b.HasIndex("TenantId", "UserId", "CreatedAt")
+                        .HasDatabaseName("ix_staff_login_links_user_created");
+
+                    b.ToTable("staff_login_links", "salon");
+                });
+
             modelBuilder.Entity("Salon.Core.Identity.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2774,6 +2830,23 @@ namespace Salon.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_consultation_records_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Salon.Core.Identity.StaffLoginLink", b =>
+                {
+                    b.HasOne("Salon.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_login_links_tenants_tenant_id");
+
+                    b.HasOne("Salon.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_login_links_users_user_id");
                 });
 
             modelBuilder.Entity("Salon.Core.Identity.User", b =>
