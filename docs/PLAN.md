@@ -148,5 +148,5 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
 ## v1.1 Grow
 Waitlist · gift vouchers · Przelewy24 + BLIK · consultation forms · resources · public API + webhooks · AI receptionist
 
-## Later: other kinds of business (ADR 0136, proposed)
-Massage and beauty first (kind of business + words per kind), then resources (rooms, bays) and capacity, then the first customer's module (rooms, time-of-day pricing, or physio clinical notes as Tier 2). Golf ranges and simulators fit; golf-club tee sheets are out (owner 2026-12-23). Nothing built before a first non-salon customer
+## Later: other kinds of business (ADR 0136, parked by the owner 2026-12-23)
+Massage and beauty first (kind of business + words per kind), then resources (rooms, bays) and capacity, then the first customer's module (rooms, time-of-day pricing, or physio clinical notes as Tier 2). Golf ranges and simulators fit; golf-club tee sheets are out of scope. Nothing built before a first non-salon customer

@@ -1,6 +1,6 @@
 # 0136. Other kinds of business on Bookleo (massage, physiotherapy, golf)
 
-Status: Proposed — direction for later; nothing is built until the owner picks the first non-salon customer
+Status: Parked by the owner (2026-12-23: "i mean golf massages for now"). Kept as the written direction for when he picks the first non-salon customer; nothing is built before then
 Date: 2026-12-23
 Issue: the owner, 2026-12-23: **"we need to be able to add, extend booking system later e.g. golf centers etc but we
 still want to use bookleo but we want to be able to easy extend things ... or physiotherapist massages"**, and **"if it
@@ -45,7 +45,7 @@ Most of that is not specific to hair. What is specific:
   not a tweak. Without clinical notes (a clinic that keeps notes elsewhere), physio fits as well as massage does.
 - **Golf: only part of it.** Driving-range bays, golf simulators and lessons with a pro fit once we have resources,
   capacity and pricing by time of day. A golf *club's* tee sheet (members, handicaps, competitions, ballots, green
-  fees, buggies) is a different product with specialist competitors. **We will not try to be that (owner, 2026-12-23: "ok lets skip it then").** If golf comes,
+  fees, buggies) is a different product with specialist competitors. **We should not try to be that.** If golf comes,
   it should be "indoor golf, simulators and range bays", which looks like a salon with rooms and no stylist.
 
 So the answer is: extending makes sense, and the same work (resources, capacity, words per kind) serves all three.
@@ -111,4 +111,4 @@ step 3 about a week, step 4 depends on the module.
   reminders, till, reports, the app) is reused as it is.
 - Resources and capacity are real engine work, but salons get them as well (chairs, basins, group classes), so the work
   is not wasted if no golf customer ever comes.
-- Golf-club tee sheets are out (owner, 2026-12-23). Clinical records wait for their own GDPR work.
+- We say no to golf-club tee sheets and to running clinical records before the GDPR work is done.
