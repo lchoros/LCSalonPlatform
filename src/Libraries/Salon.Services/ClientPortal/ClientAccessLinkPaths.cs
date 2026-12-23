@@ -15,5 +15,12 @@ public static class ClientAccessLinkPaths
 
     public static string LinkPath(string token) => $"{LinkPrefix}/{Uri.EscapeDataString(token)}";
 
+    /// <summary>
+    /// A link that leads back to a step of a booking once it has signed the client in (ADR 0140). The caller has already
+    /// held the way back to the booking flow; the page that opens the link holds it to that again.
+    /// </summary>
+    public static string LinkPath(string token, string? returnPath)
+        => string.IsNullOrEmpty(returnPath) ? LinkPath(token) : $"{LinkPath(token)}?return={Uri.EscapeDataString(returnPath)}";
+
     public static string ShortPath(string token) => $"{ShortPrefix}/{Uri.EscapeDataString(token)}";
 }

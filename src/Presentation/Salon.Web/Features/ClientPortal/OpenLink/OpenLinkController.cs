@@ -18,7 +18,7 @@ namespace Salon.Web.Features.ClientPortal.OpenLink;
 public sealed class OpenLinkController(IDispatcher dispatcher, ITenantContext tenantContext, IClientPortalSession session) : SalonControllerBase
 {
     [HttpGet(ClientPortalDefaults.LinkPagePath + "/{token}")]
-    public async Task<IActionResult> Open(string token, CancellationToken cancellationToken)
+    public async Task<IActionResult> Open(string token, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
     {
         KeepPrivate();
         var clientId = await dispatcher.SendAsync(new OpenLinkCommand(token), cancellationToken);
@@ -32,7 +32,9 @@ public sealed class OpenLinkController(IDispatcher dispatcher, ITenantContext te
 
         // Not remembered: a link may be opened on a borrowed device, so the session ends as ADR 0083 says.
         session.Start(Response, tenantId, client, remember: false);
-        return LocalRedirect(ClientPortalDefaults.VisitsPath);
+        // Asked for from a booking (ADR 0140): back to its step. The address may have been written by anybody, so only a
+        // step of this salon's booking is kept.
+        return LocalRedirect(ClientPortalDefaults.SafeReturn(returnPath) ?? ClientPortalDefaults.VisitsPath);
     }
 
     /// <summary>

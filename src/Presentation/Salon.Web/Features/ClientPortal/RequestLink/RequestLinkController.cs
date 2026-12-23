@@ -15,7 +15,8 @@ namespace Salon.Web.Features.ClientPortal.RequestLink;
 /// <c>/my-bookings/link</c> (ADR 0113): where "My bookings" sends a visitor without a session. The client types the
 /// email address or mobile number they book with and is always told the same sentence, "if we know you, we have sent
 /// your link", whether or not anybody matched; the link goes by email only to a client of this salon. A client without
-/// an email address takes the text-code sign-in of ADR 0083, which stays as it was. The POST is anti-forgery protected
+/// an email address takes the text-code sign-in of ADR 0083 while that is open (off by default, ADR 0140). Asked for from
+/// a booking, the page keeps the way back to its step and the link leads there (ADR 0140). The POST is anti-forgery protected
 /// and shares the code request's limit per address (<see cref="PublicBookingDefaults.SmsCodeRateLimitPolicy"/>); the
 /// service limits how many links one client is sent in an hour.
 /// </summary>
@@ -24,18 +25,22 @@ public sealed class RequestLinkController(
     IDispatcher dispatcher,
     ILocalizationService localizer,
     ITenantContext tenantContext,
-    IClientPortalSession session) : SalonControllerBase
+    IClientPortalSession session,
+    IClientSignIn signIn) : SalonControllerBase
 {
     [HttpGet(ClientPortalDefaults.LinkPagePath)]
-    public IActionResult Ask()
+    public IActionResult Ask([FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath)
     {
-        // Already in: straight on. The list decides whether the session still stands.
+        // The address is the visitor's to write: only a step of this salon's booking is kept.
+        var back = ClientPortalDefaults.SafeReturn(returnPath);
+
+        // Already in: straight on. The list, or the step, decides whether the session still stands.
         if (tenantContext.TenantId is { } tenantId && session.Read(Request, tenantId) is not null)
         {
-            return LocalRedirect(ClientPortalDefaults.VisitsPath);
+            return LocalRedirect(back ?? ClientPortalDefaults.VisitsPath);
         }
 
-        return View(ViewModelFor(null, TakeFlash()));
+        return View(ViewModelFor(null, TakeFlash(), back));
     }
 
     [HttpPost(ClientPortalDefaults.LinkPagePath)]
@@ -44,26 +49,28 @@ public sealed class RequestLinkController(
     public async Task<IActionResult> Ask(RequestLinkCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        var back = ClientPortalDefaults.SafeReturn(command.ReturnPath);
         try
         {
-            await dispatcher.SendAsync(command, cancellationToken);
+            await dispatcher.SendAsync(command with { ReturnPath = back }, cancellationToken);
         }
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return View(ViewModelFor(command.EmailOrPhone, null));
+            return View(ViewModelFor(command.EmailOrPhone, null, back));
         }
 
         SetFlash(localizer["ClientPortal.Link.Sent"]);
-        return LocalRedirect(ClientPortalDefaults.LinkPagePath);
+        return LocalRedirect(ClientPortalDefaults.WithReturn(ClientPortalDefaults.LinkPagePath, back));
     }
 
-    private static RequestLinkViewModel ViewModelFor(string? typed, string? flash)
-        => new(typed, flash, ClientPortalDefaults.LinkPagePath, ClientPortalDefaults.SignInPath, PublicBookingDefaults.BookPath);
+    private RequestLinkViewModel ViewModelFor(string? typed, string? flash, string? back)
+        => new(typed, flash, ClientPortalDefaults.LinkPagePath, signIn.ByText ? ClientPortalDefaults.WithReturn(ClientPortalDefaults.SignInPath, back) : null, PublicBookingDefaults.BookPath, back);
 }
 
 /// <param name="EmailOrPhone">What was typed, for the form to show again after a refusal.</param>
 /// <param name="Flash">The one answer after a request, or "signed out"; null otherwise.</param>
 /// <param name="FormPath">Where the form posts.</param>
-/// <param name="TextCodePath">The text-code sign-in, for a client with no email address.</param>
-public sealed record RequestLinkViewModel(string? EmailOrPhone, string? Flash, string FormPath, string TextCodePath, string BookPath);
+/// <param name="TextCodePath">The text-code sign-in, for a client with no email address; null while it is closed (ADR 0140).</param>
+/// <param name="ReturnPath">The step of a booking this was asked from (ADR 0140); the form sends it on and the page links back to it.</param>
+public sealed record RequestLinkViewModel(string? EmailOrPhone, string? Flash, string FormPath, string? TextCodePath, string BookPath, string? ReturnPath = null);

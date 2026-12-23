@@ -51,7 +51,7 @@ internal sealed class ClientAccessLinkService(
         return urls.SalonUrl(tenant.Slug, channel == MessageChannel.Sms ? ClientAccessLinkPaths.ShortPath(token) : ClientAccessLinkPaths.LinkPath(token));
     }
 
-    public async Task RequestAsync(string? emailOrPhone, CancellationToken cancellationToken = default)
+    public async Task RequestAsync(string? emailOrPhone, string? returnPath = null, CancellationToken cancellationToken = default)
     {
         if (!availability.IsOn)
         {
@@ -76,7 +76,7 @@ internal sealed class ClientAccessLinkService(
         var tokens = MessageTokens.Empty
             .Add("SalonName", tenant.Name)
             .Add("ClientFirstName", card.FirstName)
-            .Add(MessageTemplateCatalog.MyBookingsUrlToken, urls.SalonUrl(tenant.Slug, ClientAccessLinkPaths.LinkPath(token)));
+            .Add(MessageTemplateCatalog.MyBookingsUrlToken, urls.SalonUrl(tenant.Slug, ClientAccessLinkPaths.LinkPath(token, returnPath)));
         var rendered = await templates.RenderAsync(MessageTemplateCatalog.ClientPortalLink, MessageChannel.Email, tenant.Culture, tokens, cancellationToken).ConfigureAwait(false);
         var body = AppointmentNotifier.WithFooter(rendered.Body, tenant.Name, await locations.GetMainAsync(cancellationToken).ConfigureAwait(false));
         await email.SendAsync(new EmailMessage(to, rendered.Subject ?? tenant.Name, await html.ToHtmlAsync(body, tenant, cancellationToken).ConfigureAwait(false), body), cancellationToken).ConfigureAwait(false);
