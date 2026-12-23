@@ -53,6 +53,18 @@ public interface IBookingService
     Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes the processing gap of one active visit <paramref name="gapMinutes"/> long (ADR 0135 step 5): the gap starts
+    /// where it did, and the second part and the visit's end move later or earlier with it. Checked like a move, through
+    /// <see cref="IAvailabilityService.CanHoldAsync"/> as the desk; the price stays as booked. Writes a history row
+    /// (<see cref="AppointmentGapRules.ChangedReason"/>) and publishes nothing: nobody is texted. Throws
+    /// <see cref="ArgumentOutOfRangeException"/> for a length outside <see cref="AppointmentGapRules.LengthChoices"/>,
+    /// <see cref="AppointmentNotFoundException"/>, <see cref="AppointmentNotActiveException"/>,
+    /// <see cref="InvalidOperationException"/> for a visit with no gap, and <see cref="SlotNoLongerAvailableException"/>
+    /// when the person is not free for the new length.
+    /// </summary>
+    Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The first of the client's other active visits that overlaps <paramref name="appointmentId"/> (ADR 0135), for the
     /// desk to be told: the client is in the salon for the whole visit, so a second visit at the same time is a choice
     /// the desk should know it made. The parts of the same visit (ADR 0095) do not count. Null when there is none.

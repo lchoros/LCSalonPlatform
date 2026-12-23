@@ -223,6 +223,60 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     public static string ViewSegment(CalendarView view) => view == CalendarView.Week ? "week" : "day";
 
     /// <summary>The same card with fresh times for the person and day the form showed.</summary>
+    /// <summary>
+    /// The card's change of processing time (ADR 0135 step 5): back to the calendar's day with what changed, or the card
+    /// again with why not. The booking service decides, as for a move.
+    /// </summary>
+    [HttpPost("{id:guid}/gap")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Gap(Guid id, int? minutes, CancellationToken cancellationToken)
+    {
+        ChangeGapResult result;
+        try
+        {
+            result = await dispatcher.SendAsync(new ChangeGapCommand(id, minutes, CurrentUserId()), cancellationToken);
+        }
+        catch (ValidationException ex)
+        {
+            ModelState.AddValidationFailures(ex.Errors);
+            return await RenderCardAsync(id, _ => null, cancellationToken);
+        }
+        catch (AppointmentNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (AppointmentNotActiveException)
+        {
+            return await RenderCardAsync(id, _ => localizer["Appointments.Calendar.Move.NotActive"], cancellationToken);
+        }
+        catch (SlotNoLongerAvailableException)
+        {
+            return await RenderCardAsync(id, card => localizer.Format("Appointments.Calendar.Gap.NotFree", card.StaffName), cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // The visit has no gap: the card never offers the change then, so only a hand-made post lands here.
+            return await RenderCardAsync(id, _ => localizer["Appointments.Calendar.Gap.NoGap"], cancellationToken);
+        }
+
+        SetFlash(localizer.Format("Appointments.Calendar.Gap.Changed", result.ClientName, result.Minutes, result.End.ToString("t", CultureInfo.CurrentCulture)));
+        return Redirect(Path(CalendarView.Day, result.Day, result.StaffMemberId));
+    }
+
+    /// <summary>The card as it is now, with a message that may name what is on it.</summary>
+    private async Task<IActionResult> RenderCardAsync(Guid id, Func<AppointmentCard, string?> error, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var card = await dispatcher.SendAsync(new AppointmentCardQuery(id, null, null), cancellationToken);
+            return View("Card", new AppointmentCardViewModel(card, error(card)));
+        }
+        catch (AppointmentNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
     private async Task<IActionResult> RenderCardAgainAsync(MoveAppointmentCommand command, string? error, CancellationToken cancellationToken)
     {
         try

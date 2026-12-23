@@ -98,4 +98,46 @@ public class AppointmentGapRulesTests
         AppointmentGapRules.StaffMinutes(Start, end, Start.Minus(Duration.FromMinutes(10)), Start.Plus(Duration.FromMinutes(20))).ShouldBe(90, "a gap outside the visit is not a gap");
         AppointmentGapRules.StaffMinutes(Start, end, Start, end).ShouldBe(90, "a gap over the whole visit leaves it one block");
     }
+
+    [Fact]
+    public void A_stretched_gap_moves_the_second_part_and_the_end_later()
+    {
+        // ADR 0135 step 5: 10:00–13:00 with the gap 11:00–12:00; the colour needs 15 minutes more.
+        var end = Start.Plus(Duration.FromMinutes(180));
+        var gapStart = Start.Plus(Duration.FromMinutes(60));
+
+        var resized = AppointmentGapRules.Resized(end, gapStart, gapStart.Plus(Duration.FromMinutes(60)), 75).ShouldNotBeNull();
+
+        resized.GapEnd.ShouldBe(gapStart.Plus(Duration.FromMinutes(75)));
+        resized.End.ShouldBe(end.Plus(Duration.FromMinutes(15)));
+    }
+
+    [Fact]
+    public void A_shortened_gap_moves_the_second_part_and_the_end_earlier()
+    {
+        var end = Start.Plus(Duration.FromMinutes(180));
+        var gapStart = Start.Plus(Duration.FromMinutes(60));
+
+        var resized = AppointmentGapRules.Resized(end, gapStart, gapStart.Plus(Duration.FromMinutes(60)), 45).ShouldNotBeNull();
+
+        resized.GapEnd.ShouldBe(gapStart.Plus(Duration.FromMinutes(45)));
+        resized.End.ShouldBe(end.Minus(Duration.FromMinutes(15)));
+    }
+
+    [Fact]
+    public void A_visit_without_a_gap_has_none_to_stretch()
+        => AppointmentGapRules.Resized(Start.Plus(Duration.FromMinutes(60)), null, null, 30).ShouldBeNull();
+
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(75, true)]
+    [InlineData(240, true)]
+    [InlineData(0, false)]
+    [InlineData(7, false)]
+    [InlineData(245, false)]
+    public void A_gap_is_five_minutes_to_the_service_limit_in_steps_of_five(int minutes, bool allowed)
+    {
+        AppointmentGapRules.IsLengthAllowed(minutes).ShouldBe(allowed);
+        AppointmentGapRules.LengthChoices.Contains(minutes).ShouldBe(allowed);
+    }
 }

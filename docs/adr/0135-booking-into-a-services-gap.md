@@ -151,6 +151,21 @@ visit, as now. The staff calendar feed (ICS) keeps one event per visit with the 
   free for another client in this time."
 - Not in step 4: the day list, My day and the dashboard's occupancy (next), stretching a gap (step 5).
 
+## Step 5 as built (2026-12-23)
+
+- The visit's card has a "Processing time" choice (5 to 240 minutes, in steps of 5, the current length chosen) and a
+  Change button, only while the visit is active and has a gap. `IBookingService.ChangeGapAsync` keeps the gap's start,
+  moves the gap's end, and moves the second part and `End` with it; `DurationMinutes` follows, and the price stays as
+  booked.
+- It is checked like a move, as the desk: `IAvailabilityService.CanHoldAsync` tests the visit's own new shape against
+  everything the person is busy with (the visit itself left out) and their working hours that day, with no notice or
+  step rule, because the visit is often already under way. The database's rule still has the last word.
+- A history row like a move's, with the reason `GapChanged`, reads "Processing time changed" on the card. No event is
+  published: the client's visit changes by minutes while they are in the chair, and nobody is texted.
+- Found on the way and fixed here: a move was checked against the service's standard length only. Once a gap can be
+  stretched, that would let a longer visit be moved to where its extra minutes run past closing. `MoveAsync` now also
+  checks the visit's own length and gap with `CanHoldAsync`.
+
 ## Follow-ups (not in this ADR)
 
 - Use the service's own `BufferAfterMinutes` (recovery time) in availability, as its comment already promises; today
