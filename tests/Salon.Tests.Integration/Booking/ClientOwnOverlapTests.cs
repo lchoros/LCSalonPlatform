@@ -123,6 +123,29 @@ public class ClientOwnOverlapTests(SalonWebApplicationFactory factory) : IAsyncL
     }
 
     [Fact]
+    public async Task A_visit_the_desk_moves_onto_another_of_the_client_s_visits_is_moved_and_the_calendar_warns()
+    {
+        await BookAsync(_oliviaId, _annaId, _colourId, At(10, 0), AppointmentSource.Admin);
+        var nails = await BookAsync(_oliviaId, _bellaId, _nailsId, At(14, 0), AppointmentSource.Admin);
+        using var client = await factory.SignedInClientAsync(Host, _tenant.Id, Role.Owner);
+        var card = await GetAsync(client, $"/admin/appointments/calendar/{nails.Id}");
+
+        var response = await client.PostAsync(new Uri($"/admin/appointments/calendar/{nails.Id}/move", UriKind.Relative), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["staffMemberId"] = _bellaId.ToString(),
+            ["start"] = InstantPattern.ExtendedIso.Format(At(11, 0)),
+            ["date"] = LocalDatePattern.Iso.Format(_day),
+            ["__RequestVerificationToken"] = IdentityTestClient.AntiForgeryToken(card),
+        }));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());
+        (await AppointmentsAsync()).Single(a => a.Id == nails.Id).Start.ShouldBe(At(11, 0), "the desk is warned, not refused");
+        var calendar = await GetAsync(client, response.Headers.Location!.OriginalString);
+        calendar.ShouldContain("data-testid=\"notice\"");
+        calendar.ShouldContain("Olivia Brown is also booked for Colour with Anna at 10:00 at this time.");
+    }
+
+    [Fact]
     public async Task The_desk_is_not_warned_when_there_is_nothing_to_say()
     {
         await BookAsync(_oliviaId, _annaId, _colourId, At(10, 0), AppointmentSource.Admin);
