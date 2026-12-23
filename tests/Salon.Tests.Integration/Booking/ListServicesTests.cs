@@ -96,7 +96,7 @@ public partial class ListServicesTests(SalonWebApplicationFactory factory) : IAs
     public async Task The_salon_home_page_opens_on_the_service_list()
     {
         // ADR 0139: the salon's address shows its services first; the list is where a booking starts (ADR 0094).
-        using var client = ClientFor("studio-20.localhost");
+        using var client = factory.ClientFor("studio-20.localhost");
 
         var response = await client.GetAsync(new Uri("/", UriKind.Relative));
 

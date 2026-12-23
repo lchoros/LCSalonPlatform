@@ -18,7 +18,7 @@ public class TenantResolutionTests(SalonWebApplicationFactory factory) : IAsyncL
     public async Task Salon_subdomain_opens_on_the_salon_s_service_list()
     {
         // ADR 0139: a salon's own address opens on its services, as clients know from Versum.
-        using var client = ClientFor("studio-20.localhost");
+        using var client = factory.ClientFor("studio-20.localhost");
 
         var response = await client.GetAsync(new Uri("/", UriKind.Relative));
 
