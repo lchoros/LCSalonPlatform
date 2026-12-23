@@ -93,7 +93,7 @@
             <div class="grid gap-5 sm:grid-cols-2">
                 <div class="space-y-1">
                     <label asp-for="ProcessingMinutes" class="field-label">@T["Catalog.CreateService.ProcessingMinutes"]</label>
-                    <input asp-for="ProcessingMinutes" type="number" inputmode="numeric" min="0" max="@ServiceRules.MaxProcessingMinutes" step="@ServiceRules.StepMinutes" aria-describedby="processing-hint processing-error" class="@inputClass" />
+                    <input asp-for="ProcessingMinutes" type="number" inputmode="numeric" min="0" max="@ServiceRules.MaxProcessingMinutes" step="@ServiceRules.StepMinutes" aria-describedby="processing-hint processing-online processing-error" class="@inputClass" />
                     <span asp-validation-for="ProcessingMinutes" id="processing-error" class="field-error"></span>
                 </div>
                 <div class="space-y-1">
@@ -103,6 +103,7 @@
                 </div>
             </div>
             <p id="processing-hint" class="text-sm text-stone-500">@T["Catalog.CreateService.ProcessingHint"]</p>
+            <p id="processing-online" class="text-sm text-stone-500" data-testid="processing-online">@T["Catalog.CreateService.ProcessingOnline"]</p>
         </fieldset>
 
         <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
