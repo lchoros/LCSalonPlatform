@@ -40,7 +40,7 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     public async Task<IActionResult> Index(string? view, string? date, Guid? staff, CancellationToken cancellationToken)
     {
         var board = await dispatcher.SendAsync(new CalendarQuery(ParseView(view), ParseDate(date), staff), cancellationToken);
-        return View(new CalendarViewModel(board, TakeFlash()));
+        return View(new CalendarViewModel(board, TakeFlash()) { Notice = TakeNotice() });
     }
 
     [HttpGet("{id:guid}")]
@@ -129,6 +129,7 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
             result.Start.Date.ToString("d", culture),
             result.Start.TimeOfDay.ToString("t", culture),
             result.StaffName));
+        WarnIfAlsoBooked(result);
         return Redirect(Path(CalendarView.Day, result.Start.Date, result.StaffMemberId));
     }
 
@@ -179,7 +180,17 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
             result.Start.Date.ToString("d", culture),
             result.Start.TimeOfDay.ToString("t", culture),
             result.StaffName));
+        WarnIfAlsoBooked(result);
         return NoContent();
+    }
+
+    /// <summary>The desk moved a visit over another of the same client's (ADR 0135): allowed, and said under the confirmation.</summary>
+    private void WarnIfAlsoBooked(MoveAppointmentResult result)
+    {
+        if (result.AlsoBooked is { } also)
+        {
+            SetNotice(localizer.Format("Appointments.Book.AlsoBooked", result.ClientName, also.ServiceName, also.StaffName, also.Start.ToString("t", CultureInfo.CurrentCulture)));
+        }
     }
 
     private static ContentResult Refused(string message)

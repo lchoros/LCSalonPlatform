@@ -105,4 +105,8 @@ public sealed record CalendarKeptBlock(
     int Lanes);
 
 /// <param name="Flash">Confirmation left by the previous request (post-redirect-get), if any.</param>
-public sealed record CalendarViewModel(CalendarBoard Board, string? Flash);
+public sealed record CalendarViewModel(CalendarBoard Board, string? Flash)
+{
+    /// <summary>A warning about what was just done anyway (ADR 0135), already localized; shown under the confirmation.</summary>
+    public string? Notice { get; init; }
+}
