@@ -35,8 +35,8 @@ public partial class SalonLogoInMorePlacesTests(SalonWebApplicationFactory facto
     private const string HostB = "salon-pl.localhost";
 
     /// <summary>The side menu's brand link and the phone's top bar, character for character as they were before logos.</summary>
-    private const string BrandLinkAsBefore = "<a href=\"/admin\" data-testid=\"brand-link\" class=\"brand-line flex min-h-14 items-center border-b border-stone-200 px-4 text-lg font-semibold tracking-tight\">Salon Platform</a>";
-    private const string TopBarAsBefore = "<span class=\"truncate text-lg font-semibold tracking-tight\">Salon Platform</span>";
+    private const string BrandLinkAsBefore = "<a href=\"/admin\" data-testid=\"brand-link\" class=\"brand-line flex min-h-14 items-center border-b border-stone-200 px-4 text-lg font-semibold tracking-tight\">Bookleo</a>";
+    private const string TopBarAsBefore = "<span class=\"truncate text-lg font-semibold tracking-tight\">Bookleo</span>";
 
     private static readonly DateTimeZone London = DateTimeZoneProviders.Tzdb["Europe/London"];
     private static readonly Instant ReminderNow = London.AtStrictly(new LocalDateTime(2026, 11, 20, 14, 0)).ToInstant();
@@ -87,13 +87,13 @@ public partial class SalonLogoInMorePlacesTests(SalonWebApplicationFactory facto
             brand.Value.ShouldContain(image, Case.Sensitive, role.ToString());
             brand.Value.ShouldContain("data-testid=\"menu-salon-logo\"");
             brand.Value.ShouldContain("class=\"salon-logo-plate");
-            brand.Value.ShouldNotContain("Salon Platform", Case.Sensitive, "the picture replaces the words");
+            brand.Value.ShouldNotContain("Bookleo", Case.Sensitive, "the picture replaces the words");
 
             var bar = TopBarPattern().Match(html);
             bar.Success.ShouldBeTrue(role.ToString());
             bar.Value.ShouldContain(image, Case.Sensitive, role.ToString());
             bar.Value.ShouldContain("data-testid=\"bar-salon-logo\"");
-            bar.Value.ShouldNotContain("Salon Platform");
+            bar.Value.ShouldNotContain("Bookleo");
 
             html.ShouldNotContain(BrandLinkAsBefore);
             html.ShouldNotContain(TopBarAsBefore);
@@ -391,7 +391,7 @@ public partial class SalonLogoInMorePlacesTests(SalonWebApplicationFactory facto
     [GeneratedRegex("<a href=\"/admin\" data-testid=\"brand-link\".*?</a>", RegexOptions.Singleline)]
     private static partial Regex BrandLinkPattern();
 
-    [GeneratedRegex("<span class=\"truncate text-lg font-semibold tracking-tight\">Salon Platform</span>|<span class=\"salon-logo-plate[^\"]*\"[^>]*>\\s*<img[^>]*data-testid=\"bar-salon-logo\"[^>]*>\\s*</span>", RegexOptions.Singleline)]
+    [GeneratedRegex("<span class=\"truncate text-lg font-semibold tracking-tight\">Bookleo</span>|<span class=\"salon-logo-plate[^\"]*\"[^>]*>\\s*<img[^>]*data-testid=\"bar-salon-logo\"[^>]*>\\s*</span>", RegexOptions.Singleline)]
     private static partial Regex TopBarPattern();
 
     [GeneratedRegex("<article [^>]*data-testid=\"receipt\".*?</article>", RegexOptions.Singleline)]
