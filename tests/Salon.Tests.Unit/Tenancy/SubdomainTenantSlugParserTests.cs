@@ -33,6 +33,17 @@ public class SubdomainTenantSlugParserTests
     }
 
     [Theory]
+    [InlineData("app.localhost")]
+    [InlineData("APP.localhost:5000")]
+    [InlineData("app.salon.local")]
+    public void The_app_address_is_the_platform_never_a_salon(string host)
+    {
+        // app.bookleo.co.uk is where the app's own pages live (sign in to your salon, sign-up, the jobs dashboard), while
+        // bookleo.co.uk itself is the product's website. No salon can be called "app" (TenantSlugRules).
+        SubdomainTenantSlugParser.TryGetSlug(new HostString(host), BaseDomains, out _).ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData("app.bookleo.example")]
     [InlineData("APP.Bookleo.Example:443")]
     public void A_host_named_in_the_host_map_belongs_to_its_salon(string host)
