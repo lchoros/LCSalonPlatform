@@ -50,7 +50,7 @@ public partial class NoDeadEndsTests(SalonWebApplicationFactory factory) : IAsyn
     {
         using var client = await factory.SignedInClientAsync(Host, _studio.Id, role);
 
-        foreach (var page in new[] { "/account/password", "/" })
+        foreach (var page in new[] { "/account/password", "/book" })
         {
             var html = await GetOkAsync(client, page);
             html.ShouldContain("<a href=\"/admin\" data-testid=\"back-to-admin\"", customMessage: $"{role} on {page}");
@@ -178,9 +178,9 @@ public partial class NoDeadEndsTests(SalonWebApplicationFactory factory) : IAsyn
         using var client = await factory.SignedInClientAsync(Host, _studio.Id, role);
 
         // The dashboard, the guide and the password page carry the sidebar, the bottom bar and the "Salon admin"
-        // button between them; the public home page carries the button too.
+        // button between them; the salon's public front page (the service list, ADR 0139) carries the button too.
         var links = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var page in new[] { "/admin", "/admin/guide", "/account/password", "/" })
+        foreach (var page in new[] { "/admin", "/admin/guide", "/account/password", "/book" })
         {
             foreach (var href in HrefPattern().Matches(await GetOkAsync(client, page)).Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)))
             {
