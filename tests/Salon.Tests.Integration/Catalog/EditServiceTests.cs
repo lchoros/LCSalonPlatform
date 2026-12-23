@@ -68,6 +68,21 @@ public partial class EditServiceTests(SalonWebApplicationFactory factory) : IAsy
     }
 
     [Fact]
+    public async Task Both_service_forms_say_clients_online_book_the_processing_time_only_if_the_owner_allows_it()
+    {
+        // ADR 0135: online booking into a gap is off until the owner turns it on; a manager setting processing time
+        // should not expect clients to fill it. Words only: a manager may not open the salon's settings.
+        using var client = await OwnerClientAsync("studio-20.localhost", _studio.Id);
+        var create = await client.GetAsync(new Uri("/admin/services/new", UriKind.Relative));
+        create.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        foreach (var html in new[] { await GetFormAsync(client, _cutId), await create.Content.ReadAsStringAsync() })
+        {
+            WebUtility.HtmlDecode(html).ShouldContain("Clients booking online are offered this time only if the owner allows it in Settings, under \"Booking into a service's gap\".");
+        }
+    }
+
+    [Fact]
     public async Task A_service_in_an_inactive_category_keeps_it_in_the_picker()
     {
         var permId = await AddServiceAsync(_studio.Id, "Perm", 120, 60m, "GBP", 3, _retiredId);
