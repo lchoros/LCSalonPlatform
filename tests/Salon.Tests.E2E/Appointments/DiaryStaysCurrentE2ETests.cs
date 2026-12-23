@@ -16,7 +16,7 @@ namespace Salon.Tests.E2E.Appointments;
 /// <summary>
 /// An open diary keeps itself current (ADR 0147), on a desk: with the page's clock under the test's hand, half a
 /// minute with nothing new leaves the page exactly as it was (not even reloaded); a visit booked elsewhere (online, or
-/// at another desk) appears by itself at the next look, once nobody has touched the page for a moment.
+/// at another desk) waits while someone is in a field, and appears by itself once nobody has touched the page for a moment.
 /// </summary>
 public class DiaryStaysCurrentE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
 {
@@ -56,7 +56,16 @@ public class DiaryStaysCurrentE2ETests(KestrelAppFixture app) : IClassFixture<Ke
         // Maya books online meanwhile; the next look finds it and the diary shows it without a touch.
         await app.InTenantAsync(tenantId, sp => sp.GetRequiredService<IBookingService>().BookAsync(
             new BookAppointmentRequest(mayaId, staffId, cutId, At(day, 13, 0), AppointmentSource.Online)));
-        await page.Clock.FastForwardAsync("00:40");
+
+        // Someone is in the date field: the page does not change under their hand, however long they take.
+        await page.GetByTestId("jump-date").FocusAsync();
+        await page.Clock.FastForwardAsync("01:10");
+        (await page.EvaluateAsync<bool>("() => window.diaryStayed === true")).ShouldBeTrue("a field has the focus, so the new visit waits");
+        await Assertions.Expect(blocks).ToHaveCountAsync(1);
+
+        // They leave the field: the next look a few seconds later brings the visit in.
+        await page.EvaluateAsync("() => document.activeElement.blur()");
+        await page.Clock.FastForwardAsync("00:10");
 
         await Assertions.Expect(blocks).ToHaveCountAsync(2);
         await Assertions.Expect(page.GetByTestId("calendar-grid")).ToContainTextAsync("Maya");
