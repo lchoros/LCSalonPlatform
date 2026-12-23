@@ -35,7 +35,10 @@ internal sealed class PublicUrlBuilder(IOptions<TenancyOptions> options, IHostEn
         var settings = options.Value;
         var baseDomain = settings.BaseDomains.FirstOrDefault() ?? TenancyOptions.DefaultBaseDomain;
         var scheme = settings.PublicScheme ?? (environment.IsDevelopment() ? Uri.UriSchemeHttp : Uri.UriSchemeHttps);
-        var builder = new UriBuilder(scheme, $"{tenantSlug.ToLowerInvariant()}.{baseDomain}") { Path = path };
+        // A salon served on a host of its own (ADR 0137) is linked there; every other salon on its subdomain.
+        var slug = tenantSlug.ToLowerInvariant();
+        var ownHost = settings.Hosts.FirstOrDefault(h => string.Equals(h.Value?.Trim(), slug, StringComparison.OrdinalIgnoreCase)).Key;
+        var builder = new UriBuilder(scheme, ownHost ?? $"{slug}.{baseDomain}") { Path = path };
         if (settings.PublicPort is { } port)
         {
             builder.Port = port;

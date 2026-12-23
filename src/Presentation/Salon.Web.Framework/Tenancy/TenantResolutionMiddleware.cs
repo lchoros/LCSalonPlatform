@@ -31,7 +31,7 @@ public sealed class TenantResolutionMiddleware(
         var claimedTenantId = ClaimedTenantId(context.User, settings.TenantClaimType);
         TenantInfo? tenant = null;
 
-        if (SubdomainTenantSlugParser.TryGetSlug(context.Request.Host, settings.BaseDomains, out var slug))
+        if (SubdomainTenantSlugParser.TryGetSlug(context.Request.Host, settings.BaseDomains, settings.Hosts, out var slug))
         {
             tenant = await lookup.FindBySlugAsync(slug, context.RequestAborted);
             if (tenant is null || !tenant.IsActive)

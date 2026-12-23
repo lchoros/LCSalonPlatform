@@ -54,6 +54,18 @@ public class PublicUrlBuilderTests
         Should.Throw<ArgumentException>(() => builder.CancelBookingUrl("glam", blank));
     }
 
+    [Fact]
+    public void A_salon_reached_through_a_mapped_host_gets_links_on_that_host()
+    {
+        // ADR 0137: the client must land where the salon is served, not on a subdomain nobody answers.
+        var options = new TenancyOptions { BaseDomains = ["bookleo.example"] };
+        options.Hosts["app.bookleo.example"] = "booking24";
+        var builder = Build(options, "Production");
+
+        builder.BookingUrl("Booking24").ShouldBe("https://app.bookleo.example/book");
+        builder.BookingUrl("glam").ShouldBe("https://glam.bookleo.example/book");
+    }
+
     private static PublicUrlBuilder Build(TenancyOptions options, string environment)
     {
         var host = Substitute.For<IHostEnvironment>();

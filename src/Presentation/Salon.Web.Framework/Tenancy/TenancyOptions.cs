@@ -16,6 +16,13 @@ public sealed class TenancyOptions
     public IList<string> BaseDomains { get; set; } = [];
 
     /// <summary>
+    /// Exact host names that each stand for one salon, by its slug (ADR 0137), checked before <see cref="BaseDomains"/>:
+    /// for an address that is neither a salon subdomain nor the platform site, such as <c>app.bookleo.co.uk</c> before
+    /// salon subdomains are served. Links in SMS and email for that salon use the host. Empty unless the server sets it.
+    /// </summary>
+    public IDictionary<string, string> Hosts { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
     /// Claim carrying the tenant id for signed-in admin users; the sign-in cookie writes <see cref="UserClaimTypes.TenantId"/>,
     /// so only change this together with a custom claims factory.
     /// </summary>

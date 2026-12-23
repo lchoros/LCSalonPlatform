@@ -31,4 +31,27 @@ public class SubdomainTenantSlugParserTests
     {
         SubdomainTenantSlugParser.TryGetSlug(new HostString(host), BaseDomains, out _).ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("app.bookleo.example")]
+    [InlineData("APP.Bookleo.Example:443")]
+    public void A_host_named_in_the_host_map_belongs_to_its_salon(string host)
+    {
+        // ADR 0137: one exact host can stand for one salon, ahead of the base-domain rule (a host with two labels in front
+        // of a base domain, or a base domain itself, would otherwise have no salon).
+        var hosts = new Dictionary<string, string> { ["app.bookleo.example"] = "Booking24" };
+
+        SubdomainTenantSlugParser.TryGetSlug(new HostString(host), ["bookleo.example"], hosts, out var slug).ShouldBeTrue();
+        slug.ShouldBe("booking24");
+    }
+
+    [Fact]
+    public void A_host_not_in_the_map_falls_back_to_the_base_domain_rule()
+    {
+        var hosts = new Dictionary<string, string> { ["app.bookleo.example"] = "booking24" };
+
+        SubdomainTenantSlugParser.TryGetSlug(new HostString("glam.localhost"), BaseDomains, hosts, out var slug).ShouldBeTrue();
+        slug.ShouldBe("glam");
+        SubdomainTenantSlugParser.TryGetSlug(new HostString("localhost"), BaseDomains, hosts, out _).ShouldBeFalse();
+    }
 }
