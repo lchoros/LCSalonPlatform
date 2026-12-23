@@ -109,4 +109,7 @@ public sealed record CalendarViewModel(CalendarBoard Board, string? Flash)
 {
     /// <summary>A warning about what was just done anyway (ADR 0135), already localized; shown under the confirmation.</summary>
     public string? Notice { get; init; }
+
+    /// <summary>The stamp of what this page draws (<see cref="CalendarStamp"/>, ADR 0147).</summary>
+    public string Stamp { get; init; } = string.Empty;
 }

@@ -91,7 +91,7 @@
     else
     {
         @* The timetable. Week view scrolls sideways inside this box only; the day view with every person is replaced by a list on a phone. *@
-        <div data-testid="calendar-grid" data-view="@CalendarController.ViewSegment(board.View)" data-drop-path="@CalendarController.CalendarPath" data-refused="@T["Appointments.Calendar.Drag.Refused"]" class="cal @(isWeek ? "overflow-x-auto" : string.Empty) @(allStaffDay ? "hidden sm:block" : string.Empty)">
+        <div data-testid="calendar-grid" data-stamp="@Model.Stamp" data-stamp-path="@CalendarController.StampPath(board)" data-view="@CalendarController.ViewSegment(board.View)" data-drop-path="@CalendarController.CalendarPath" data-refused="@T["Appointments.Calendar.Drag.Refused"]" class="cal @(isWeek ? "overflow-x-auto" : string.Empty) @(allStaffDay ? "hidden sm:block" : string.Empty)">
             <div class="flex @(isWeek ? "min-w-[42rem]" : string.Empty)">
                 <div class="cal-gutter" aria-hidden="true">
                     <div class="cal-corner"></div>
@@ -272,5 +272,6 @@
 </section>
 @section Scripts {
     <script type="module" src="~/js/calendar-drag.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/diary-live.js" asp-append-version="true"></script>
     <script type="module" src="~/js/auto-submit.js" asp-append-version="true"></script>
 }

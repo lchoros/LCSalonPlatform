@@ -40,7 +40,19 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     public async Task<IActionResult> Index(string? view, string? date, Guid? staff, CancellationToken cancellationToken)
     {
         var board = await dispatcher.SendAsync(new CalendarQuery(ParseView(view), ParseDate(date), staff), cancellationToken);
-        return View(new CalendarViewModel(board, TakeFlash()) { Notice = TakeNotice() });
+        return View(new CalendarViewModel(board, TakeFlash()) { Notice = TakeNotice(), Stamp = CalendarStamp.Of(board) });
+    }
+
+    /// <summary>
+    /// What the diary at this address draws, as a short stamp (ADR 0147). An open diary asks every half minute and reloads
+    /// when the answer differs from the stamp it was drawn with. Never cached: a stale answer would hide a new booking.
+    /// </summary>
+    [HttpGet("stamp")]
+    public async Task<IActionResult> Stamp(string? view, string? date, Guid? staff, CancellationToken cancellationToken)
+    {
+        var board = await dispatcher.SendAsync(new CalendarQuery(ParseView(view), ParseDate(date), staff), cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Content(CalendarStamp.Of(board), "text/plain");
     }
 
     [HttpGet("{id:guid}")]
@@ -199,6 +211,13 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     /// <summary>The calendar for <paramref name="view"/> on <paramref name="day"/>; <paramref name="staff"/> null is "All" (day) or the first person (week).</summary>
     public static string Path(CalendarView view, LocalDate day, Guid? staff)
         => $"{CalendarPath}?view={ViewSegment(view)}&date={LocalDatePattern.Iso.Format(day)}{StaffQuery(staff)}";
+
+    /// <summary>Where the diary showing <paramref name="board"/> asks for its stamp again (ADR 0147): the same view, day and person.</summary>
+    public static string StampPath(CalendarBoard board)
+    {
+        ArgumentNullException.ThrowIfNull(board);
+        return $"{CalendarPath}/stamp?view={ViewSegment(board.View)}&date={board.Day.ToIso()}{StaffQuery(board.SelectedStaffId)}";
+    }
 
     /// <summary>The day list of one day, where a kept time says until when and can be let go (ADR 0069).</summary>
     public static string DayListDayPath(LocalDate day) => $"{DayListPath}?date={day.ToIso()}";
