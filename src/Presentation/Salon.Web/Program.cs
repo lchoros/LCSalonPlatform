@@ -66,6 +66,8 @@ app.UseSalonPlugins();
 // Authentication first, so the tenant middleware can compare the cookie's tenant claim with the host's tenant (ADR 0009).
 app.UseSalonAuthentication();
 app.UseSalonTenancy();
+// Hangfire's pages for the platform's operator, on the platform's address only (ADR 0143).
+app.UseSalonJobsDashboard();
 app.UseSalonLocalization();
 app.UseSalonScheduleTasks();
 app.UseAuthorization();

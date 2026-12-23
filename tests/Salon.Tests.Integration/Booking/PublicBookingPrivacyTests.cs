@@ -67,10 +67,13 @@ public partial class PublicBookingTests
         // The time page collects nothing about the client and carries no footer (the owner, 2026-11-25; ADR 0096): the
         // notice is one tap away on the page before it and on the page that asks for the details.
         (await GetAsync(visitor, $"/book/{_serviceId}")).ShouldNotContain("data-testid=\"footer-privacy\"");
-        foreach (var path in new[] { "/book", DetailsPath(At(10, 0), _annaId), "/privacy" })
+        // The salon's own pages end with its footer (ADR 0141); the step that asks for the details keeps the one line.
+        foreach (var path in new[] { "/book", "/privacy" })
         {
-            (await GetAsync(visitor, path)).ShouldContain("href=\"/privacy\" class=\"underline underline-offset-2\" data-testid=\"footer-privacy\"", Case.Sensitive, path);
+            (await GetAsync(visitor, path)).ShouldContain("href=\"/privacy\" class=\"footer-link\" data-testid=\"footer-privacy\"", Case.Sensitive, path);
         }
+
+        (await GetAsync(visitor, DetailsPath(At(10, 0), _annaId))).ShouldContain("href=\"/privacy\" class=\"underline underline-offset-2\" data-testid=\"footer-privacy\"");
 
         var details = await GetAsync(visitor, DetailsPath(At(10, 0), _annaId));
         details.ShouldContain("We use what you type here to book your visit and to contact you about it.");

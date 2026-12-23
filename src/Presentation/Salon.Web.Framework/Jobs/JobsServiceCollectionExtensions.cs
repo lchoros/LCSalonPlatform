@@ -18,6 +18,8 @@ public static class JobsServiceCollectionExtensions
 
         var options = configuration.GetSection(JobsOptions.SectionName).Get<JobsOptions>() ?? new JobsOptions();
         services.AddOptions<JobsOptions>().BindConfiguration(JobsOptions.SectionName);
+        // The operator of the jobs dashboard (ADR 0143).
+        services.AddOptions<OpsOptions>().BindConfiguration(OpsOptions.SectionName);
 
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
