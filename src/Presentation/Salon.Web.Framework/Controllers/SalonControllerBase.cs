@@ -18,6 +18,18 @@ public abstract class SalonControllerBase : Controller
     protected string? TakeFlash() => TempData[FlashTempDataKey] as string;
 
     /// <summary>
+    /// TempData key of a one-line warning about something that was done anyway, shown next to the confirmation after a
+    /// redirect: the thing happened, but the user should know (ADR 0135: the client already has a visit then).
+    /// </summary>
+    public const string NoticeTempDataKey = "Notice";
+
+    /// <summary>Stores an already localized warning for the page the user is redirected to.</summary>
+    protected void SetNotice(string message) => TempData[NoticeTempDataKey] = message;
+
+    /// <summary>Reads and clears the warning left by the previous request, if any.</summary>
+    protected string? TakeNotice() => TempData[NoticeTempDataKey] as string;
+
+    /// <summary>
     /// TempData key of the one-line reason a request was refused, shown on the next page after a redirect. For a slice
     /// whose form sits on another slice's page: it cannot re-render that page, so it redirects back with the reason.
     /// </summary>

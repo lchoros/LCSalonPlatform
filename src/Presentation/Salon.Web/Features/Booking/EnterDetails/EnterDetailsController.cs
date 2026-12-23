@@ -126,9 +126,9 @@ public sealed class EnterDetailsController(
             ModelState.AddModelError(nameof(StartBookingCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
             return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
-        catch (SlotNoLongerAvailableException)
+        catch (SlotNoLongerAvailableException ex)
         {
-            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, AlreadyBooked = ex is ClientAlreadyBookedException });
         }
         catch (VerificationCodeNotSentException notSent)
         {
@@ -191,10 +191,10 @@ public sealed class EnterDetailsController(
         {
             booked = await dispatcher.SendAsync(new BookSignedInCommand(session.ClientId, session.IssuedAt, serviceId, form.Start, posted.StaffMemberId, posted.MarketingConsent, form.Also, form.With), cancellationToken);
         }
-        catch (SlotNoLongerAvailableException)
+        catch (SlotNoLongerAvailableException ex)
         {
             Response.Headers.CacheControl = "no-store";
-            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
+            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, AlreadyBooked = ex is ClientAlreadyBookedException });
         }
 
         if (booked is not { } appointmentId)
@@ -290,4 +290,10 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
 
     /// <summary>This step's own address, for the sign-out to come back to.</summary>
     public string? ReturnPath { get; init; }
+
+    /// <summary>The time was refused because the client already has a visit then (ADR 0135), not because it went.</summary>
+    public bool AlreadyBooked { get; init; }
+
+    /// <summary>The sentence <see cref="SlotTaken"/> shows.</summary>
+    public string TakenKey => AlreadyBooked ? "Booking.Public.AlreadyBooked" : "Booking.Public.SlotTaken";
 }

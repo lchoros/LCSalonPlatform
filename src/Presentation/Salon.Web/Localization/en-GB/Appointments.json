@@ -48,6 +48,7 @@
   "Appointments.Book.SlotTaken": "That time has just been taken. Pick another one below.",
   "Appointments.Book.Unavailable": "This service or staff member can no longer be booked.",
   "Appointments.Book.Booked": "Booked {0} for {1} at {2}.",
+  "Appointments.Book.AlsoBooked": "{0} is also booked for {1} with {2} at {3} at this time.",
   "Appointments.Book.Validation.ClientRequired": "Choose a client first.",
   "Appointments.Book.Validation.ClientUnknown": "This client does not exist in this salon.",
   "Appointments.Book.Validation.ServiceRequired": "Choose a service.",

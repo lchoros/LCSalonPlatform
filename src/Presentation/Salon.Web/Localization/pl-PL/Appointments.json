@@ -48,6 +48,7 @@
   "Appointments.Book.SlotTaken": "Ta godzina została właśnie zajęta. Wybierz inną poniżej.",
   "Appointments.Book.Unavailable": "Tej usługi lub tego pracownika nie można już zarezerwować.",
   "Appointments.Book.Booked": "Zarezerwowano wizytę dla {0}: {1}, {2}.",
+  "Appointments.Book.AlsoBooked": "{0} ma w tym czasie także wizytę: {1}, {2}, {3}.",
   "Appointments.Book.Validation.ClientRequired": "Najpierw wybierz klienta.",
   "Appointments.Book.Validation.ClientUnknown": "Ten klient nie istnieje w tym salonie.",
   "Appointments.Book.Validation.ServiceRequired": "Wybierz usługę.",

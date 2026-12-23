@@ -34,6 +34,7 @@
   "Booking.Public.SendCode": "Send code",
   "Booking.Public.Book": "Book",
   "Booking.Public.SlotTaken": "Sorry, that time has just been taken. Please pick another.",
+  "Booking.Public.AlreadyBooked": "You already have a visit booked at this time. Please pick another time, or call the salon.",
   "Booking.Public.Validation.StartInvalid": "Choose a time first.",
   "Booking.Public.Validation.FirstNameRequired": "Enter your first name.",
   "Booking.Public.Validation.LastNameRequired": "Enter your last name.",

@@ -44,7 +44,12 @@ public sealed class RescheduleController(IDispatcher dispatcher, ILocalizationSe
         // Taken meanwhile: the same page again with fresh times and a message. Every other outcome is a state of its own.
         var staff = staffMemberId is { } id ? id.ToString() : RescheduleQuery.AnyStaff;
         var options = await dispatcher.SendAsync(new RescheduleQuery(token, null, staff), cancellationToken);
-        var message = result.Outcome == PublicRescheduleOutcome.SlotTaken ? localizer["Booking.Public.SlotTaken"] : null;
+        var message = result.Outcome switch
+        {
+            PublicRescheduleOutcome.SlotTaken => localizer["Booking.Public.SlotTaken"],
+            PublicRescheduleOutcome.AlreadyBooked => localizer["Booking.Public.AlreadyBooked"],
+            _ => null,
+        };
         return View("Change", new RescheduleViewModel(token, options, message));
     }
 
