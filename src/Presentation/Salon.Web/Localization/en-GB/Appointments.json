@@ -299,7 +299,7 @@
   "Appointments.Import.Problem.StaffNotBookable": "{0} has left or does not take bookings.",
   "Appointments.Import.Problem.StaffDoesNotOffer": "This person does not do this service.",
   "Appointments.Import.Problem.ClashesWithDiary": "The person already has a visit at this time.",
-  "Appointments.Import.Problem.ClashesInFile": "An earlier row gives the person a visit at this time. A second client during processing time cannot be booked yet.",
+  "Appointments.Import.Problem.ClashesInFile": "An earlier row gives the person a visit at this time.",
   "Appointments.Import.Problem.ClashesWithHeldTime": "This time is kept for a waiting client.",
   "Appointments.Import.File.Column.Row": "Row",
   "Appointments.Import.File.Column.Date": "Date",
