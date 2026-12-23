@@ -1,5 +1,5 @@
 namespace Salon.Web.Models;
 
-/// <param name="TenantName">Set when the request arrived on a salon's subdomain.</param>
-/// <param name="SignUpAvailable">True on the bare base domain while <c>Features:SignUp</c> is on (ADR 0075).</param>
-public sealed record HomeViewModel(string? TenantName, bool SignUpAvailable = false);
+/// <summary>The platform's own page; a salon's address goes straight to its service list (ADR 0139).</summary>
+/// <param name="SignUpAvailable">True while <c>Features:SignUp</c> is on (ADR 0075).</param>
+public sealed record HomeViewModel(bool SignUpAvailable = false);

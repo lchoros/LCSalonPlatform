@@ -65,19 +65,20 @@ public class SalonDetailsE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         (await page.GetByTestId("Phone").InputValueAsync()).ShouldBe("020 7946 0020");
         await CheckPageAsync(page, styled, "save-salon-details", "salon-details-mobile-390.png");
 
-        // 4. A client, not signed in, opens the booking page on their own phone.
+        // 4. A client, not signed in, opens About us on their own phone: the salon's address opens on the service list
+        // (ADR 0139), and where to find the salon is on About us.
         await using var clientContext = await app.Browser.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = 390, Height = 844 },
         });
         var clientPage = await clientContext.NewPageAsync();
-        (await clientPage.GotoAsync(app.TenantUrl(Slug) + "/")).ShouldNotBeNull().Ok.ShouldBeTrue();
-        (await clientPage.GetByTestId("salon-contact-address").TextContentAsync()).ShouldBe($"{street}, London N1 9GU");
-        (await clientPage.GetByTestId("salon-contact-phone").GetAttributeAsync("href")).ShouldBe("tel:02079460020");
-        (await clientPage.GetByTestId("salon-contact-phone").TextContentAsync()).ShouldBe("Call 020 7946 0020");
-        (await clientPage.GetByTestId("salon-contact-map").GetAttributeAsync("href")).ShouldNotBeNull().ShouldStartWith("https://www.google.com/maps/search/?api=1&query=");
-        (await clientPage.GetByTestId("salon-contact-email").CountAsync()).ShouldBe(0, "no email address was entered");
-        await CheckPageAsync(clientPage, styled, "salon-contact-map", "booking-where-to-find-us-mobile-390.png");
+        (await clientPage.GotoAsync(app.TenantUrl(Slug) + "/about")).ShouldNotBeNull().Ok.ShouldBeTrue();
+        (await clientPage.GetByTestId("about-address").TextContentAsync()).ShouldBe($"{street}, London N1 9GU");
+        (await clientPage.GetByTestId("about-phone").GetAttributeAsync("href")).ShouldBe("tel:02079460020");
+        (await clientPage.GetByTestId("about-phone").TextContentAsync()).ShouldBe("Call 020 7946 0020");
+        (await clientPage.GetByTestId("about-map").GetAttributeAsync("href")).ShouldNotBeNull().ShouldStartWith("https://www.google.com/maps/search/?api=1&query=");
+        (await clientPage.GetByTestId("about-email").CountAsync()).ShouldBe(0, "no email address was entered");
+        await CheckPageAsync(clientPage, styled, "about-map", "about-where-to-find-us-mobile-390.png");
     }
 
     /// <summary>Touch target (when styled), no sideways scroll, a screenshot for the PR and an axe pass.</summary>

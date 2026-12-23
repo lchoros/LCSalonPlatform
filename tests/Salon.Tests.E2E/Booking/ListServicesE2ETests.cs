@@ -19,7 +19,7 @@ public class ListServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
     [Theory]
     [InlineData("mobile", 390, 844)]
     [InlineData("desktop", 1280, 800)]
-    public async Task A_client_reaches_the_price_list_from_the_salon_home_page(string label, int width, int height)
+    public async Task The_salon_address_opens_on_the_price_list(string label, int width, int height)
     {
         await app.EnsureTenantAsync(Slug, "Studio 20", Services);
         await using var context = await app.Browser.NewContextAsync(new BrowserNewContextOptions
@@ -28,22 +28,12 @@ public class ListServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         });
         var page = await context.NewPageAsync();
 
-        var home = await page.GotoAsync(app.TenantUrl(Slug) + "/");
-        home.ShouldNotBeNull().Ok.ShouldBeTrue();
-        (await page.GetByTestId("tenant-name").TextContentAsync()).ShouldBe("Studio 20");
-
-        // CI builds no Tailwind output yet, so layout (tap target, overflow) is only asserted when the stylesheet is present.
-        var styled = await StylesheetLoadedAsync(page);
-        var link = page.GetByTestId("book-now");
-        if (styled)
-        {
-            (await link.BoundingBoxAsync()).ShouldNotBeNull().Height.ShouldBeGreaterThanOrEqualTo(44);
-        }
-
-        // One page lists the services and starts a booking (ADR 0094, stage 4): the home page has one way in.
-        (await page.GetByTestId("view-services").CountAsync()).ShouldBe(0);
-        await link.ClickAsync();
+        // The salon's address opens on the list (ADR 0139), which is also where a booking starts (ADR 0094, stage 4).
+        await page.GotoAsync(app.TenantUrl(Slug) + "/");
         await page.ReachAsync("**/book");
+
+        // CI builds no Tailwind output yet, so layout is only asserted when the stylesheet is present.
+        var styled = await StylesheetLoadedAsync(page);
 
         var rows = page.GetByTestId("book-service");
         (await rows.CountAsync()).ShouldBe(Services.Length);

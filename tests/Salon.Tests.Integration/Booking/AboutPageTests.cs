@@ -216,14 +216,14 @@ public partial class AboutPageTests(SalonWebApplicationFactory factory) : IAsync
 
         var about = await GetAsync(client, "/about");
         var book = await GetAsync(client, "/book");
-        var home = await GetAsync(client, "/");
 
         about.ShouldContain("data-testid=\"public-menu\"");
         about.ShouldContain("<a href=\"/about\" class=\"public-menu-link\" data-testid=\"public-menu-about\" aria-current=\"page\">About us</a>");
         about.ShouldContain("<a href=\"/book\" class=\"public-menu-link\" data-testid=\"public-menu-services\">Services</a>");
         book.ShouldContain("<a href=\"/book\" class=\"public-menu-link\" data-testid=\"public-menu-services\" aria-current=\"page\">Services</a>");
-        home.ShouldContain("data-testid=\"public-menu\"");
-        home.ShouldNotContain("aria-current=\"page\">Services<");
+        // The salon's address itself opens on Services (ADR 0139).
+        var home = await client.GetAsync(new Uri("/", UriKind.Relative));
+        home.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/book");
     }
 
     [Fact]

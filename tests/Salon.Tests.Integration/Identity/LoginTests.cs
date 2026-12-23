@@ -70,7 +70,7 @@ public partial class LoginTests(SalonWebApplicationFactory factory) : IAsyncLife
         html.ShouldContain("data-testid=\"user-name\"");
         html.ShouldContain("Olivia Owner");
         html.ShouldContain("data-testid=\"sign-out\"");
-        (await (await client.GetAsync(new Uri("/", UriKind.Relative))).Content.ReadAsStringAsync()).ShouldContain("data-testid=\"back-to-admin\"");
+        (await (await client.GetAsync(new Uri("/book", UriKind.Relative))).Content.ReadAsStringAsync()).ShouldContain("data-testid=\"back-to-admin\"");
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public partial class LoginTests(SalonWebApplicationFactory factory) : IAsyncLife
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/");
         response.Headers.GetValues("Set-Cookie").ShouldContain(v => v.StartsWith("salon.auth=;", StringComparison.Ordinal) || v.Contains("salon.auth=; expires", StringComparison.OrdinalIgnoreCase));
-        (await (await client.GetAsync(new Uri("/", UriKind.Relative))).Content.ReadAsStringAsync()).ShouldNotContain("data-testid=\"back-to-admin\"");
+        (await (await client.GetAsync(new Uri("/book", UriKind.Relative))).Content.ReadAsStringAsync()).ShouldNotContain("data-testid=\"back-to-admin\"");
     }
 
     [Fact]

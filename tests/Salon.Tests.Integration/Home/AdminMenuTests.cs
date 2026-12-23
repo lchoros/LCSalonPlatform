@@ -53,7 +53,7 @@ public partial class AdminMenuTests(SalonWebApplicationFactory factory) : IAsync
     {
         using var client = await factory.SignedInClientAsync("studio-20.localhost", _studio.Id, Role.Owner);
 
-        var html = await GetAsync(client, "/");
+        var html = await GetAsync(client, "/book");
 
         // The dashboard shell belongs to /admin only (ADR 0080): staff see the client's page as the client does.
         html.ShouldNotContain("data-testid=\"admin-nav\"");

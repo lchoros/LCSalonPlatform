@@ -10,8 +10,8 @@ namespace Salon.Tests.Integration.Localization;
 [Collection(SharedDatabase.Name)]
 public class RequestCultureTests(SalonWebApplicationFactory factory) : IAsyncLifetime
 {
-    private const string PolishBookingText = "Zarezerwuj wizytę online o dowolnej porze.";
-    private const string EnglishBookingText = "Book your appointment online at any time.";
+    private const string PolishBookingText = "Wybierz usługę";
+    private const string EnglishBookingText = "Choose a service";
     private const string PolishTagline = "Rezerwacje online i zarządzanie salonem dla Wielkiej Brytanii i Polski.";
     private const string EnglishTagline = "Booking and salon management for the UK and Poland.";
 
@@ -28,7 +28,7 @@ public class RequestCultureTests(SalonWebApplicationFactory factory) : IAsyncLif
     {
         using var client = ClientFor("salon-pl.localhost");
 
-        var html = await GetHtmlAsync(client, "/");
+        var html = await GetHtmlAsync(client, "/book");
 
         html.ShouldContain("<html lang=\"pl-PL\"");
         html.ShouldContain(PolishBookingText);
@@ -40,7 +40,7 @@ public class RequestCultureTests(SalonWebApplicationFactory factory) : IAsyncLif
     {
         using var client = ClientFor("salon-pl.localhost");
 
-        var html = await GetHtmlAsync(client, "/?culture=en-GB");
+        var html = await GetHtmlAsync(client, "/book?culture=en-GB");
 
         html.ShouldContain("<html lang=\"en-GB\"");
         html.ShouldContain(EnglishBookingText);
@@ -51,7 +51,7 @@ public class RequestCultureTests(SalonWebApplicationFactory factory) : IAsyncLif
     {
         using var client = ClientFor("salon-pl.localhost");
 
-        var html = await GetHtmlAsync(client, "/?culture=de-DE");
+        var html = await GetHtmlAsync(client, "/book?culture=de-DE");
 
         html.ShouldContain("<html lang=\"pl-PL\"");
         html.ShouldContain(PolishBookingText);

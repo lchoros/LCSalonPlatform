@@ -1,28 +1,16 @@
 @model HomeViewModel
 @{
-    ViewData["Title"] = Model.TenantName ?? T["Home.DefaultTitle"];
+    ViewData["Title"] = T["Home.DefaultTitle"];
 }
 <section class="space-y-4">
-    @if (Model.TenantName is { } tenantName)
-    {
-        <h1 class="page-title" data-testid="tenant-name">@tenantName</h1>
-        <p class="max-w-prose text-stone-600" data-testid="book-lead">@T["Home.BookLead"]</p>
-        <div class="flex flex-col gap-3 sm:flex-row">
-            <a href="/book" data-testid="book-now" class="btn btn-primary">@T["Home.Book"]</a>
-        </div>
-        @await Component.InvokeAsync("SalonContact")
-    }
-    else
-    {
-        <h1 class="page-title">@T["Layout.Brand"]</h1>
-        <p class="max-w-prose text-stone-600">@T["Home.PlatformTagline"]</p>
-        <div class="flex flex-col gap-3 sm:flex-row">
-            @if (Model.SignUpAvailable)
-            {
-                <a href="/signup" data-testid="start-signup" class="btn btn-primary">@T["Home.StartSalon"]</a>
-            }
-            <a href="/signin" data-testid="find-salon-link" class="btn btn-secondary">@T["Home.FindSalon"]</a>
-        </div>
-    }
+    <h1 class="page-title">@T["Layout.Brand"]</h1>
+    <p class="max-w-prose text-stone-600">@T["Home.PlatformTagline"]</p>
+    <div class="flex flex-col gap-3 sm:flex-row">
+        @if (Model.SignUpAvailable)
+        {
+            <a href="/signup" data-testid="start-signup" class="btn btn-primary">@T["Home.StartSalon"]</a>
+        }
+        <a href="/signin" data-testid="find-salon-link" class="btn btn-secondary">@T["Home.FindSalon"]</a>
+    </div>
     <widget-zone name="@WidgetZones.PublicHomeBottom" />
 </section>

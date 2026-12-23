@@ -2,23 +2,24 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Salon.Core.Tenancy;
-using Salon.Services.Tenancy;
+using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Infrastructure;
 using Salon.Web.Models;
 
 namespace Salon.Web.Controllers;
 
-public sealed class HomeController(ITenantContext tenantContext, ITenantLookup tenantLookup, IOptionsMonitor<FeaturesOptions> features) : SalonControllerBase
+public sealed class HomeController(ITenantContext tenantContext, IOptionsMonitor<FeaturesOptions> features) : SalonControllerBase
 {
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
-    {
-        var tenant = tenantContext.TenantId is { } id
-            ? await tenantLookup.FindByIdAsync(id, cancellationToken)
-            : null;
-
-        return View(new HomeViewModel(tenant?.Name, tenant is null && features.CurrentValue.SignUp));
-    }
+    /// <summary>
+    /// A salon's own address opens on its service list (ADR 0139), where each service has its price and a Book button,
+    /// as clients know from Versum; not a permanent redirect, so the choice can be taken back. The platform's own address
+    /// shows Bookleo's page.
+    /// </summary>
+    public IActionResult Index()
+        => tenantContext.TenantId is not null
+            ? Redirect(PublicBookingDefaults.BookPath)
+            : View(new HomeViewModel(features.CurrentValue.SignUp));
 
     /// <summary>
     /// The page behind an unhandled error. The pipeline re-executes here with the method of the request that failed,

@@ -1,3 +1,4 @@
+- [x] A salon's address opens on its services (ADR 0139): `/` on a salon's host redirects (302) to `/book`, the price list with Book buttons, as on Versum; the old landing page is gone
 # PLAN — Salon Platform
 
 Status key: [ ] todo · [~] in progress · [x] done · [!] needs owner

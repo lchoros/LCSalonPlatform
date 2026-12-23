@@ -608,7 +608,7 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
             c.AddInMemoryCollection(new Dictionary<string, string?> { ["Features:ClientPortal"] = "false" })));
         using var visitor = ClientOf(off, HostA);
         (await GetAsync(visitor, "/book")).ShouldNotContain("my-bookings");
-        (await GetAsync(visitor, "/")).ShouldNotContain("my-bookings");
+        (await GetAsync(visitor, "/about")).ShouldNotContain("my-bookings");
         foreach (var address in new[] { VisitsPath, SignInPath, path, $"/my-bookings/code/{Guid.NewGuid()}" })
         {
             (await visitor.GetAsync(new Uri(address, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound, address);

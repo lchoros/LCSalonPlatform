@@ -5,8 +5,8 @@ using Salon.Tests.Integration.Infrastructure;
 namespace Salon.Tests.Integration.Booking;
 
 /// <summary>
-/// Where to find the salon (ADR 0027): once the salon has entered its address, every step of the public booking shows
-/// it with a maps link and the phone number, and the emails end with it. Without an address nothing is shown and the
+/// Where to find the salon (ADR 0027): once the salon has entered its address, About us shows it with a maps link and
+/// the phone number (ADR 0139), the confirmation, change and cancel pages carry it, and the emails end with it. Without an address nothing is shown and the
 /// messages are what they were. Another salon's address never appears.
 /// </summary>
 public partial class PublicBookingTests
@@ -23,33 +23,30 @@ public partial class PublicBookingTests
     }
 
     [Fact]
-    public async Task With_an_address_the_price_list_says_where_to_find_the_salon_and_the_booking_steps_stay_free_of_it()
+    public async Task With_an_address_about_us_says_where_to_find_the_salon_and_the_booking_steps_stay_free_of_it()
     {
         await SaveLocationAsync(_studio.Id, new LocationDetails(null, "12 High Street", null, "London", "N1 9GU", "020 7946 0020", "hello@studio20.example"));
         // The other salon's address must never show up on this salon's pages.
         await SaveLocationAsync(_polish.Id, new LocationDetails(null, "ul. Piękna 12", null, "Warszawa", "00-549", "22 123 45 67", null));
         using var client = factory.ClientFor(HostA);
 
-        foreach (var path in new[] { "/book", "/", $"/book/{_serviceId}", DetailsPath(At(10, 0), _annaId) })
+        // Inside a booking the page is only the booking (ADR 0094), and the salon's address opens on that list (ADR 0139):
+        // where to find the salon is on About us, the confirmation and the emails, not under every step.
+        foreach (var path in new[] { "/book", $"/book/{_serviceId}", DetailsPath(At(10, 0), _annaId) })
         {
             var page = await GetAsync(client, path);
-            if (path != "/")
-            {
-                // Inside a booking the page is only the booking (ADR 0094): the address is on the home page, the
-                // confirmation and the emails, not under every step.
-                page.ShouldNotContain("Where to find us", Case.Sensitive, path);
-                page.ShouldNotContain("Piękna", Case.Sensitive, path);
-                continue;
-            }
-
-            page.ShouldContain("Where to find us", Case.Sensitive, path);
-            page.ShouldContain("data-testid=\"salon-contact-address\">12 High Street, London N1 9GU<", Case.Sensitive, path);
-            page.ShouldContain(MapHref, Case.Sensitive, path);
-            page.ShouldContain("href=\"tel:02079460020\"", Case.Sensitive, path);
-            page.ShouldContain("Call 020 7946 0020", Case.Sensitive, path);
-            page.ShouldContain("href=\"mailto:hello@studio20.example\"", Case.Sensitive, path);
+            page.ShouldNotContain("Where to find us", Case.Sensitive, path);
+            page.ShouldNotContain("data-testid=\"salon-contact\"", Case.Sensitive, path);
             page.ShouldNotContain("Piękna", Case.Sensitive, path);
         }
+
+        var about = await GetAsync(client, "/about");
+        about.ShouldContain("data-testid=\"about-address\">12 High Street, London N1 9GU<");
+        about.ShouldContain(MapHref);
+        about.ShouldContain("href=\"tel:02079460020\"");
+        about.ShouldContain("Call 020 7946 0020");
+        about.ShouldContain("href=\"mailto:hello@studio20.example\"");
+        about.ShouldNotContain("Piękna");
 
         var (appointment, donePath) = await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
         var done = await GetAsync(client, donePath);
@@ -65,14 +62,14 @@ public partial class PublicBookingTests
         await SaveLocationAsync(_polish.Id, new LocationDetails("Salon PL Centrum", "ul. Piękna 12", null, "Warszawa", "00-549", "22 123 45 67", null));
         using var client = factory.ClientFor(HostB);
 
-        var page = await GetAsync(client, "/");
+        var page = await GetAsync(client, "/about");
 
-        page.ShouldContain("Gdzie nas znaleźć");
-        page.ShouldContain("data-testid=\"salon-contact-name\">Salon PL Centrum<");
-        page.ShouldContain("data-testid=\"salon-contact-address\">ul. Piękna 12, 00-549 Warszawa<");
+        page.ShouldContain("Kontakt");
+        page.ShouldContain("Salon PL Centrum");
+        page.ShouldContain("data-testid=\"about-address\">ul. Piękna 12, 00-549 Warszawa<");
         page.ShouldContain("Otwórz w mapach");
         page.ShouldContain("Zadzwoń: 22 123 45 67");
-        page.ShouldNotContain("data-testid=\"salon-contact-email\"");
+        page.ShouldNotContain("data-testid=\"about-email\"");
     }
 
     [Fact]
