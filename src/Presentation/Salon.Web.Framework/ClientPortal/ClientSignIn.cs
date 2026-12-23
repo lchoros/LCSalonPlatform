@@ -16,6 +16,15 @@ public interface IClientSignIn
     /// <summary>True when this salon's clients can sign in: the flag is on and the request is on a salon's host.</summary>
     bool IsOffered { get; }
 
+    /// <summary>True when the text-code sign-in (ADR 0083) is open as well; off by default (ADR 0140).</summary>
+    bool ByText { get; }
+
+    /// <summary>
+    /// Where "Sign in" leads from a step of the booking, with the way back to it: the page that emails the link (ADR 0140),
+    /// or the text-code page while that is open. Null while sign-in is not offered.
+    /// </summary>
+    string? PathFrom(string returnPath);
+
     /// <summary>The session the request carries for this salon, or null: not offered, no cookie, or one that is not alive.</summary>
     ClientPortalSession? Current(HttpRequest request);
 
@@ -32,6 +41,11 @@ public interface IClientSignIn
 public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, ITenantContext tenantContext, IClientPortalSession cookie) : IClientSignIn
 {
     public bool IsOffered => features.CurrentValue.ClientPortal && tenantContext.TenantId is not null;
+
+    public bool ByText => IsOffered && features.CurrentValue.TextSignIn;
+
+    public string? PathFrom(string returnPath)
+        => IsOffered ? ClientPortalDefaults.WithReturn(ByText ? ClientPortalDefaults.SignInPath : ClientPortalDefaults.LinkPagePath, returnPath) : null;
 
     public ClientPortalSession? Current(HttpRequest request)
         => IsOffered && tenantContext.TenantId is { } tenantId ? cookie.Read(request, tenantId) : null;
