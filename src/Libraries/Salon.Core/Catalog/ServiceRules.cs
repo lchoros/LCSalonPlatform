@@ -55,6 +55,9 @@ public static class ServiceRules
 
     public static bool IsBufferInRange(int minutes) => minutes is >= 0 and <= MaxBufferAfterMinutes;
 
+    /// <summary>Stub: replaced with the rule in the next commit.</summary>
+    public static int RecoveryMinutes(int salonMinutes, int serviceMinutes) => salonMinutes;
+
     public static bool IsProcessingInRange(int minutes) => minutes is >= 0 and <= MaxProcessingMinutes;
 
     /// <summary>True when the processing window <c>[startsAfter, startsAfter + processing)</c> lies inside <c>[0, duration]</c>.</summary>
