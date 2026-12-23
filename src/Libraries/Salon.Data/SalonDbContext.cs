@@ -92,6 +92,8 @@ public class SalonDbContext : DbContext
     /// <summary>Personal links to a client's own pages, kept as the hash of their secret (ADR 0113).</summary>
     public DbSet<ClientAccessLink> ClientAccessLinks => Set<ClientAccessLink>();
 
+    public DbSet<StaffLoginLink> StaffLoginLinks => Set<StaffLoginLink>();
+
     /// <summary>One row per reminder handled for an appointment; the unique row is what prevents a second SMS (ADR 0020).</summary>
     public DbSet<AppointmentReminder> AppointmentReminders => Set<AppointmentReminder>();
 

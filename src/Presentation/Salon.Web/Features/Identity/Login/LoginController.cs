@@ -29,13 +29,15 @@ public sealed class LoginController(IDispatcher dispatcher, ITenantContext tenan
     private const string DefaultLanding = "/admin";
 
     [HttpGet("login")]
-    public IActionResult Login(string? returnUrl)
+    public IActionResult Login(string? returnUrl, string? reset = null)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return LocalRedirect(SafeReturnUrl(returnUrl));
         }
 
+        // Back from "Forgot password?" (ADR 0145): the new password is set, now the ordinary sign-in.
+        ViewData["PasswordChanged"] = reset == "done";
         return View(new LoginForm(string.Empty, string.Empty, returnUrl));
     }
 

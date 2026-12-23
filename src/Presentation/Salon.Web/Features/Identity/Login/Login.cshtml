@@ -12,6 +12,10 @@
             <h1 class="text-2xl font-bold tracking-tight">@T["Identity.Login.Title"]</h1>
             <p class="text-sm text-stone-600">@T["Identity.Login.Lead"]</p>
         </header>
+        @if (ViewData["PasswordChanged"] is true)
+        {
+            <p class="notice notice-success" role="status" data-testid="password-changed">@T["Identity.Login.PasswordChanged"]</p>
+        }
         <form method="post" asp-action="Login" class="space-y-5" novalidate data-testid="login-form">
             <div asp-validation-summary="ModelOnly" data-testid="login-error" class="notice notice-error" role="alert"></div>
             <input type="hidden" asp-for="ReturnUrl" />
@@ -30,5 +34,6 @@
 
             <button type="submit" class="btn btn-primary w-full">@T["Identity.Login.Submit"]</button>
         </form>
+        <p class="text-center text-sm"><a href="/account/forgot-password" class="btn-link" data-testid="forgot-password-link">@T["Identity.Login.Forgot"]</a></p>
     </div>
 </section>

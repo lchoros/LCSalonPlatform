@@ -1,0 +1,35 @@
+@using Salon.Web.Features.Identity.ResetPassword
+@model ResetPasswordForm
+@{
+    ViewData["Title"] = T["Identity.Reset.Title"];
+}
+@* The page a reset link opens (ADR 0145): a new password typed twice, or the way to ask for a new link. *@
+<section class="mx-auto flex min-h-[60vh] max-w-sm flex-col justify-center">
+    <div class="space-y-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8" data-testid="reset-card">
+        <header class="space-y-1 text-center">
+            <h1 class="text-2xl font-bold tracking-tight">@T["Identity.Reset.Title"]</h1>
+        </header>
+        @if (Model.LinkWorks)
+        {
+            <form method="post" action="/account/reset-password" class="space-y-5" novalidate data-testid="reset-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert" data-testid="reset-error"></div>
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <div class="space-y-1">
+                    <label for="Password" class="field-label">@T["Identity.Reset.Password"]</label>
+                    <input id="Password" name="Password" type="password" autocomplete="new-password" required class="field" />
+                </div>
+                <div class="space-y-1">
+                    <label for="ConfirmPassword" class="field-label">@T["Identity.Reset.Confirm"]</label>
+                    <input id="ConfirmPassword" name="ConfirmPassword" type="password" autocomplete="new-password" required class="field" />
+                </div>
+                <button type="submit" class="btn btn-primary w-full">@T["Identity.Reset.Submit"]</button>
+            </form>
+        }
+        else
+        {
+            <p class="notice notice-error" role="alert" data-testid="reset-link-dead">@T["Identity.Reset.Dead"]</p>
+            <p class="text-center"><a href="/account/forgot-password" class="btn btn-secondary" data-testid="ask-again">@T["Identity.Reset.AskAgain"]</a></p>
+        }
+    </div>
+</section>
