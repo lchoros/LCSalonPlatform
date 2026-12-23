@@ -97,6 +97,14 @@ internal sealed class BookingService(
             throw new SlotNoLongerAvailableException();
         }
 
+        // The client is in the salon for the whole visit (ADR 0135): online they cannot book a second visit over one they
+        // already have. The desk may, and is told after.
+        if (request.Source == AppointmentSource.Online)
+        {
+            var visitEnd = request.Start.Plus(offered.Aggregate(Duration.Zero, (sum, o) => sum + o.Duration));
+            await RefuseClientOverlapAsync(request.ClientId, request.Start, visitEnd, null, null, cancellationToken).ConfigureAwait(false);
+        }
+
         // The deposit this booking asks for (ADR 0023): the client's own rule, else the service's, else the salon's.
         var bookingRules = await settings.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
         var clientDepositPercent = await db.Clients.AsNoTracking()
@@ -262,6 +270,14 @@ internal sealed class BookingService(
             throw new SlotNoLongerAvailableException();
         }
 
+        // The client moving their own visit cannot land it on another of theirs (ADR 0135); the visit itself and the
+        // other parts of it do not count. The desk is not refused for that.
+        if (audience == GapAudience.Online)
+        {
+            var newEnd = newStart.Plus(Duration.FromMinutes(appointment.DurationMinutes));
+            await RefuseClientOverlapAsync(appointment.ClientId, newStart, newEnd, appointment.Id, appointment.VisitGroupId, cancellationToken).ConfigureAwait(false);
+        }
+
         var now = clock.GetCurrentInstant();
         var oldStart = appointment.Start;
         var oldStaffMemberId = appointment.StaffMemberId;
@@ -306,6 +322,50 @@ internal sealed class BookingService(
         }
 
         return appointment;
+    }
+
+    public async Task<ClientOwnOverlap?> FindClientOverlapAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+    {
+        var visit = await db.Appointments.AsNoTracking()
+            .Where(a => a.Id == appointmentId)
+            .Select(a => new { a.ClientId, a.Start, a.End, a.VisitGroupId })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (visit is null)
+        {
+            return null;
+        }
+
+        return await (
+                from a in ClientOverlaps(visit.ClientId, visit.Start, visit.End, appointmentId, visit.VisitGroupId)
+                join s in db.Services on a.ServiceId equals s.Id
+                join m in db.StaffMembers on a.StaffMemberId equals m.Id
+                orderby a.Start, a.Id
+                select new ClientOwnOverlap(a.Id, a.Start, a.End, s.Name, m.DisplayName))
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Throws <see cref="ClientAlreadyBookedException"/> when the client has another active visit in [start, end).</summary>
+    private async Task RefuseClientOverlapAsync(Guid clientId, Instant start, Instant end, Guid? exceptId, Guid? exceptVisitGroupId, CancellationToken cancellationToken)
+    {
+        if (await ClientOverlaps(clientId, start, end, exceptId, exceptVisitGroupId).AnyAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new ClientAlreadyBookedException();
+        }
+    }
+
+    /// <summary>
+    /// The client's active visits that overlap [start, end) by the client's own time, the whole visit, gaps included: the
+    /// client waits in the chair while the colour develops. Half-open, so one ending as the other starts is fine.
+    /// </summary>
+    private IQueryable<Appointment> ClientOverlaps(Guid clientId, Instant start, Instant end, Guid? exceptId, Guid? exceptVisitGroupId)
+    {
+        var active = AppointmentStateMachine.Active.ToArray();
+        return db.Appointments.AsNoTracking()
+            .Where(a => a.ClientId == clientId && active.Contains(a.Status) && a.Start < end && a.End > start)
+            .Where(a => exceptId == null || a.Id != exceptId)
+            .Where(a => exceptVisitGroupId == null || a.VisitGroupId == null || a.VisitGroupId != exceptVisitGroupId);
     }
 
     public async Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default)

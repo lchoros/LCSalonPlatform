@@ -85,6 +85,8 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 return View(ViewModelFor(pending, VerifyState.StartAgain, localizer["Booking.Public.Verify.TooMany"]));
             case PublicBookingVerificationOutcome.SlotTaken:
                 return View(ViewModelFor(pending, VerifyState.PickAnother, localizer["Booking.Public.SlotTaken"]));
+            case PublicBookingVerificationOutcome.AlreadyBooked:
+                return View(ViewModelFor(pending, VerifyState.PickAnother, localizer["Booking.Public.AlreadyBooked"]));
             case PublicBookingVerificationOutcome.NotFound:
                 return NotFound();
             default:

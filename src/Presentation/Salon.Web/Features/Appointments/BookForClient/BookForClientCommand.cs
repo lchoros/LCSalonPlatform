@@ -24,4 +24,11 @@ public sealed record BookForClientCommand(
 
 /// <param name="ClientName">For the confirmation.</param>
 /// <param name="Start">Local to the salon, for the confirmation and the redirect to that day.</param>
-public sealed record BookForClientResult(Guid AppointmentId, string ClientName, LocalDateTime Start);
+public sealed record BookForClientResult(Guid AppointmentId, string ClientName, LocalDateTime Start)
+{
+    /// <summary>
+    /// Another visit of the same client at the same time (ADR 0135), local to the salon: booked anyway, because the desk
+    /// may, and told. Null when there is none.
+    /// </summary>
+    public (string ServiceName, string StaffName, LocalTime Start)? AlsoBooked { get; init; }
+}
