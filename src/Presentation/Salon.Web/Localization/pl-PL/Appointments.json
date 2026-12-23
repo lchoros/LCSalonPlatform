@@ -332,5 +332,14 @@
   "Appointments.Calendar.Gap.Book": "wolny czas dla innego klienta",
   "Appointments.Calendar.Part": "{0}/{1}",
   "Appointments.Calendar.Card.Gap": "Przerwa",
-  "Appointments.Calendar.Card.GapFree": "{0} może w tym czasie przyjąć innego klienta."
+  "Appointments.Calendar.Card.GapFree": "{0} może w tym czasie przyjąć innego klienta.",
+  "Appointments.Calendar.Gap.Length": "Czas przerwy",
+  "Appointments.Calendar.Gap.Minutes": "{0} min",
+  "Appointments.Calendar.Gap.Change": "Zmień",
+  "Appointments.Calendar.Gap.Hint": "Dłuższa lub krótsza przerwa przesuwa resztę wizyty i jej koniec.",
+  "Appointments.Calendar.Gap.Changed": "Przerwa dla {0} trwa teraz {1} min. Wizyta kończy się o {2}.",
+  "Appointments.Calendar.Gap.NotFree": "{0} nie ma tyle wolnego czasu: przeszkadza inna wizyta albo koniec dnia pracy.",
+  "Appointments.Calendar.Gap.NoGap": "Ta wizyta nie ma przerwy do zmiany.",
+  "Appointments.Calendar.Gap.Validation.Minutes": "Wybierz czas przerwy z listy.",
+  "Appointments.Calendar.History.Kind.GapChanged": "Zmieniono czas przerwy"
 }

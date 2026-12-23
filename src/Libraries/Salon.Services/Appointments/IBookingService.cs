@@ -50,9 +50,19 @@ public interface IBookingService
     /// </summary>
     Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
-    /// <summary>The active (booked, confirmed, arrived) appointments starting on <paramref name="day"/> in the salon's zone, ordered by start.</summary>
+    /// <summary>
+    /// Makes the processing gap of one active visit <paramref name="gapMinutes"/> long (ADR 0135 step 5): the gap starts
+    /// where it did, and the second part and the visit's end move later or earlier with it. Checked like a move, through
+    /// <see cref="IAvailabilityService.CanHoldAsync"/> as the desk; the price stays as booked. Writes a history row
+    /// (<see cref="AppointmentGapRules.ChangedReason"/>) and publishes nothing: nobody is texted. Throws
+    /// <see cref="ArgumentOutOfRangeException"/> for a length outside <see cref="AppointmentGapRules.LengthChoices"/>,
+    /// <see cref="AppointmentNotFoundException"/>, <see cref="AppointmentNotActiveException"/>,
+    /// <see cref="InvalidOperationException"/> for a visit with no gap, and <see cref="SlotNoLongerAvailableException"/>
+    /// when the person is not free for the new length.
+    /// </summary>
     Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>The active (booked, confirmed, arrived) appointments starting on <paramref name="day"/> in the salon's zone, ordered by start.</summary>
     Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default);
 
     /// <summary>The <see cref="AppointmentStatusChange.Reason"/> written by <see cref="MoveAsync"/>.</summary>

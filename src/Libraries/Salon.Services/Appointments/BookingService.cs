@@ -4,6 +4,7 @@ using Npgsql;
 using Salon.Core.Appointments;
 using Salon.Core.Appointments.Events;
 using Salon.Core.Booking;
+using Salon.Core.Catalog;
 using Salon.Core.Events;
 using Salon.Core.Payments;
 using Salon.Core.Settings;
@@ -262,6 +263,16 @@ internal sealed class BookingService(
             throw new SlotNoLongerAvailableException();
         }
 
+        // The slot list measures the service; the visit keeps its own length and gap, which differ once its gap was
+        // stretched (ADR 0135 step 5) or when the new person's own duration is not the one booked. What is written must fit.
+        var ownGap = appointment is { GapStart: { } ownGapStart, GapEnd: { } ownGapEnd }
+            ? new ProcessingGap((int)(ownGapStart - appointment.Start).TotalMinutes, (int)(ownGapEnd - ownGapStart).TotalMinutes)
+            : ProcessingGap.None;
+        if (!await availability.CanHoldAsync(staffMemberId, newStart, Duration.FromMinutes(appointment.DurationMinutes), ownGap, appointment.Id, audience, cancellationToken).ConfigureAwait(false))
+        {
+            throw new SlotNoLongerAvailableException();
+        }
+
         var now = clock.GetCurrentInstant();
         var oldStart = appointment.Start;
         var oldStaffMemberId = appointment.StaffMemberId;
@@ -308,7 +319,71 @@ internal sealed class BookingService(
         return appointment;
     }
 
-    public Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    public async Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    {
+        if (!AppointmentGapRules.IsLengthAllowed(gapMinutes))
+        {
+            throw new ArgumentOutOfRangeException(nameof(gapMinutes), gapMinutes, $"A gap is {AppointmentGapRules.MinLengthMinutes} to {ServiceRules.MaxProcessingMinutes} minutes, in steps of {AppointmentGapRules.MinLengthMinutes}.");
+        }
+
+        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
+            ?? throw new AppointmentNotFoundException(appointmentId);
+        if (!AppointmentStateMachine.IsActive(appointment.Status))
+        {
+            throw new AppointmentNotActiveException(appointmentId, appointment.Status);
+        }
+
+        var resized = AppointmentGapRules.Resized(appointment.End, appointment.GapStart, appointment.GapEnd, gapMinutes)
+            ?? throw new InvalidOperationException($"Appointment {appointmentId} has no processing gap to change.");
+        if (resized.GapEnd == appointment.GapEnd)
+        {
+            return appointment;
+        }
+
+        // Checked like a move (ADR 0135 step 5): the new second part must be clear of everything the person is busy with,
+        // and the visit must still end inside their hours. The desk is doing it, so other visits' gaps are free.
+        var duration = resized.End - appointment.Start;
+        var shape = new ProcessingGap((int)(appointment.GapStart!.Value - appointment.Start).TotalMinutes, gapMinutes);
+        if (!await availability.CanHoldAsync(appointment.StaffMemberId, appointment.Start, duration, shape, appointment.Id, GapAudience.Desk, cancellationToken).ConfigureAwait(false))
+        {
+            throw new SlotNoLongerAvailableException("The person is not free for the visit's new length.");
+        }
+
+        appointment.GapEnd = resized.GapEnd;
+        appointment.End = resized.End;
+        appointment.DurationMinutes = (int)duration.TotalMinutes;
+        // History like a move (the status stays), with its own marker; no event: the client's time changes by minutes
+        // while they are in the chair, and nobody is texted for it.
+        db.AppointmentStatusChanges.Add(new AppointmentStatusChange
+        {
+            TenantId = appointment.TenantId,
+            AppointmentId = appointment.Id,
+            From = appointment.Status,
+            To = appointment.Status,
+            At = clock.GetCurrentInstant(),
+            ByUserId = byUserId,
+            Reason = AppointmentGapRules.ChangedReason,
+        });
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        {
+            // Somebody booked the time between the check and the save: put the visit back as loaded.
+            var entry = db.Entry(appointment);
+            entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = EntityState.Unchanged;
+            foreach (var added in db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).ToList())
+            {
+                added.State = EntityState.Detached;
+            }
+
+            throw new SlotNoLongerAvailableException("The time has just been taken; the gap was not changed.", ex);
+        }
+
+        return appointment;
+    }
 
     public async Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default)
     {

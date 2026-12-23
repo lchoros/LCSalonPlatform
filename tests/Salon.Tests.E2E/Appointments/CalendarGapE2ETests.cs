@@ -110,6 +110,50 @@ public class CalendarGapE2ETests(KestrelAppFixture app) : IClassFixture<KestrelA
         }
     }
 
+    /// <summary>
+    /// ADR 0135 step 5 on a phone: the colour's card offers its processing time, 60 minutes chosen; picking 75 and
+    /// pressing Change lands on the calendar with what changed, the second part 15 minutes later. Its own salon, so the
+    /// walk above is not disturbed.
+    /// </summary>
+    [Fact]
+    public async Task The_card_stretches_a_visit_s_gap_on_a_phone()
+    {
+        const string slug = "gap-stretch-walk";
+        const string email = "owner@gap-stretch-walk.local";
+        var tenantId = await app.EnsureTenantAsync(slug, "Gap Stretch Walk", [("Colour", 180, 90m), ("Cut", 60, 30m)]);
+        await app.EnsureUserAsync(tenantId, email, "Gap Stretch Owner", Role.Owner, Password);
+        var day = SystemClock.Instance.GetCurrentInstant().InZone(London).Date.PlusDays(1);
+        var (_, colourId, _) = await SeedDayAsync(tenantId, day);
+
+        await using var context = await app.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            ViewportSize = new ViewportSize { Width = 390, Height = 844 },
+        });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{app.TenantUrl(slug)}/admin/appointments/calendar/{colourId}");
+        await page.GetByLabel("Email").FillAsync(email);
+        await page.GetByLabel("Password").FillAsync(Password);
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await page.ReachAsync($"**/admin/appointments/calendar/{colourId}");
+
+        var length = page.GetByTestId("gap-minutes");
+        (await length.InputValueAsync()).ShouldBe("60");
+        await length.SelectOptionAsync("75");
+        await page.GetByTestId("gap-form").ScrollIntoViewIfNeededAsync();
+        await page.ScreenshotAsync(new PageScreenshotOptions
+        {
+            Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, "calendar-gap-stretch-mobile-390.png"),
+            FullPage = true,
+        });
+        (await page.RunAxe()).Violations.ShouldBeEmpty();
+
+        await page.GetByTestId("gap-change").ClickAsync();
+        await page.ReachAsync("**/admin/appointments/calendar?*");
+        await Assertions.Expect(page.GetByTestId("flash")).ToContainTextAsync("is now 75 minutes");
+        var stretched = await AppointmentAsync(tenantId, colourId);
+        (stretched.GapEnd, stretched.End).ShouldBe(((Instant?)At(day, 12, 15), At(day, 13, 15)));
+    }
+
     private static Instant At(LocalDate day, int hour, int minute) => London.AtLeniently(day.At(new LocalTime(hour, minute))).ToInstant();
 
     private async Task<Appointment> AppointmentAsync(Guid tenantId, Guid appointmentId)
