@@ -44,7 +44,7 @@ internal sealed class TodayService(
         var visits = await db.Appointments.AsNoTracking()
             .Where(a => a.Start >= start && a.Start < end)
             .OrderBy(a => a.Start).ThenBy(a => a.Id)
-            .Select(a => new VisitRow(a.Id, a.Status, a.StaffMemberId, a.ServiceId, a.ClientId, a.PriceAmount, a.DurationMinutes, a.Start, a.End))
+            .Select(a => new VisitRow(a.Id, a.Status, a.StaffMemberId, a.ServiceId, a.ClientId, a.PriceAmount, AppointmentGapRules.StaffMinutes(a.Start, a.End, a.GapStart, a.GapEnd), a.Start, a.End))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         // Still to come: it holds its time and has not ended. A client who is a few minutes late, or in the chair, is
@@ -137,7 +137,7 @@ internal sealed class TodayService(
         return people
             .Select(person =>
             {
-                var booked = visits.Where(v => v.StaffMemberId == person.Id && ReportSums.FillsTime(v.Status)).Sum(v => v.Minutes);
+                var booked = visits.Where(v => v.StaffMemberId == person.Id && ReportSums.FillsTime(v.Status)).Sum(v => v.StaffMinutes);
                 var working = ReportSums.WorkingMinutes(day, hours.Where(h => h.StaffMemberId == person.Id).ToArray(), timeOff.Where(t => t.StaffMemberId == person.Id).ToArray());
                 return new StaffOccupancy(person.Id, person.Name, person.Colour, booked, working, ReportRules.Utilisation(booked, working));
             })
@@ -206,5 +206,5 @@ internal sealed class TodayService(
             .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
     }
 
-    private sealed record VisitRow(Guid Id, AppointmentStatus Status, Guid StaffMemberId, Guid ServiceId, Guid ClientId, decimal Price, int Minutes, Instant Start, Instant End);
+    private sealed record VisitRow(Guid Id, AppointmentStatus Status, Guid StaffMemberId, Guid ServiceId, Guid ClientId, decimal Price, int StaffMinutes, Instant Start, Instant End);
 }

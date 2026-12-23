@@ -79,4 +79,23 @@ public class AppointmentGapRulesTests
         gapStart.ShouldBeNull();
         gapEnd.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_person_s_time_on_a_visit_with_a_gap_leaves_the_gap_out()
+    {
+        // ADR 0135: 180 minutes with 60 of processing; the person is busy for 120 of them.
+        var end = Start.Plus(Duration.FromMinutes(180));
+
+        AppointmentGapRules.StaffMinutes(Start, end, Start.Plus(Duration.FromMinutes(60)), Start.Plus(Duration.FromMinutes(120))).ShouldBe(120);
+    }
+
+    [Fact]
+    public void A_person_s_time_on_a_visit_without_a_usable_gap_is_the_whole_visit()
+    {
+        var end = Start.Plus(Duration.FromMinutes(90));
+
+        AppointmentGapRules.StaffMinutes(Start, end, null, null).ShouldBe(90);
+        AppointmentGapRules.StaffMinutes(Start, end, Start.Minus(Duration.FromMinutes(10)), Start.Plus(Duration.FromMinutes(20))).ShouldBe(90, "a gap outside the visit is not a gap");
+        AppointmentGapRules.StaffMinutes(Start, end, Start, end).ShouldBe(90, "a gap over the whole visit leaves it one block");
+    }
 }
