@@ -42,6 +42,15 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
 
     public IBrowser Browser { get; private set; } = null!;
 
+    /// <summary>
+    /// A second Chromium that draws classic scrollbars, which headless Chromium hides by default: for walks about what a
+    /// scrollbar does to the layout (a page that grows must not shift sideways). Launched on first use.
+    /// </summary>
+    public async Task<IBrowser> BrowserWithScrollbarsAsync()
+        => _browserWithScrollbars ??= await _playwright!.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"], Args = ["--force-prefers-reduced-motion"] });
+
+    private IBrowser? _browserWithScrollbars;
+
     /// <summary>The platform site, e.g. http://127.0.0.1:54321.</summary>
     public string BaseUrl { get; private set; } = string.Empty;
 
@@ -637,6 +646,11 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         if (Browser is not null)
         {
             await Browser.DisposeAsync();
+        }
+
+        if (_browserWithScrollbars is not null)
+        {
+            await _browserWithScrollbars.DisposeAsync();
         }
 
         _playwright?.Dispose();
