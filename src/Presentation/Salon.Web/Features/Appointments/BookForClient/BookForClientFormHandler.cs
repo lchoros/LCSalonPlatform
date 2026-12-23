@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
+using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
 using Salon.Core.Tenancy;
@@ -74,6 +75,16 @@ public sealed class BookForClientFormHandler(
                 .Select(s => new SlotOption(s.StaffMemberId, staff.First(p => p.Id == s.StaffMemberId).DisplayName, s.Start, s.Start.InZone(zone).TimeOfDay))
                 .ToArray()
             : [];
+
+        // Arriving from the diary's gap band (ADR 0146): the visit is read again through the tenant filter, so a visit
+        // that moved, was cancelled or is another salon's shows nothing, nor does another person or "anyone"; the times
+        // that start inside its gap are marked.
+        var gap = request.GapOf is { } gapOf ? await GapAsync(gapOf, day, staffMemberId, staff, zone, cancellationToken) : null;
+        if (gap is not null)
+        {
+            slots = [.. slots.Select(s => s with { InGap = s.StaffMemberId == gap.StaffMemberId && gap.Span.Contains(s.Start) })];
+        }
+
         var offering = serviceId is { } chosen
             ? await SummarizeAsync(services.First(s => s.Id == chosen), staffMemberId is { } id ? staff.First(p => p.Id == id) : null, cancellationToken)
             : null;
@@ -88,7 +99,37 @@ public sealed class BookForClientFormHandler(
             nextFree = ahead.Select(s => (Instant?)s.Start).Min()?.InZone(zone).Date;
         }
 
-        return new BookForClientForm(request.Query, matches, client, services, staff, serviceId, staffMemberId, day, slots, offering) { NextFreeDay = nextFree };
+        return new BookForClientForm(request.Query, matches, client, services, staff, serviceId, staffMemberId, day, slots, offering)
+        {
+            NextFreeDay = nextFree,
+            GapOf = request.GapOf,
+            Gap = gap,
+        };
+    }
+
+    /// <summary>
+    /// The live visit's gap when it lies on <paramref name="day"/> and its person is the one chosen; null otherwise. Under
+    /// "anyone" each time goes to the least busy person (<see cref="AvailabilityCalculator.ForAnyStaff"/>), not to the gap,
+    /// so there is no line to show.
+    /// </summary>
+    private async Task<GapWindow?> GapAsync(Guid appointmentId, LocalDate day, Guid? staffMemberId, IReadOnlyList<StaffOption> staff, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        var active = AppointmentStateMachine.Active.ToArray();
+        var visit = await (from a in db.Appointments.AsNoTracking()
+                           join c in db.Clients.AsNoTracking() on a.ClientId equals c.Id
+                           where a.Id == appointmentId && a.GapStart != null && a.GapEnd != null && active.Contains(a.Status)
+                           select new { a.StaffMemberId, a.GapStart, a.GapEnd, ClientFirstName = c.FirstName })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (visit is null || staffMemberId != visit.StaffMemberId || staff.FirstOrDefault(p => p.Id == visit.StaffMemberId) is not { } person)
+        {
+            return null;
+        }
+
+        var span = new Interval(visit.GapStart!.Value, visit.GapEnd!.Value);
+        var start = span.Start.InZone(zone);
+        return start.Date == day
+            ? new GapWindow(appointmentId, visit.StaffMemberId, visit.ClientFirstName, person.DisplayName, span, start.TimeOfDay, span.End.InZone(zone).TimeOfDay)
+            : null;
     }
 
     /// <summary>The chosen person's own duration and price (ADR 0018); under "any", the list duration and the cheapest price with "from" when staff differ.</summary>

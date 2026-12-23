@@ -139,11 +139,11 @@
                                 }
                                 @* A visit's processing gap (ADR 0135): free time for the person while the client waits. Drawn
                                    before the visits so one booked into it lies on top at full width; what shows of it leads to
-                                   the desk's booking form for this person and day. *@
+                                   the desk's booking form for this person, day and gap (ADR 0146). *@
                                 @foreach (var gap in column.Gaps)
                                 {
                                     var gapText = CalendarText.Gap(T, gap.Start, gap.End, culture);
-                                    <a href="@(CalendarController.DayListPath)/new?date=@column.Date.ToIso()&staffId=@column.Staff.Id"
+                                    <a href="@CalendarController.GapBookingPath(column.Date, column.Staff.Id, gap.AppointmentId)"
                                        data-testid="calendar-gap"
                                        data-appointment-id="@gap.AppointmentId"
                                        class="cal-gap"

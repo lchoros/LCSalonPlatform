@@ -547,6 +547,17 @@
     @apply border-brand text-brand;
   }
 
+  /* The desk form opened from a gap band (ADR 0146): the line says whose gap it is, and a time that starts inside the
+     gap wears the band's stripes, so the two read as the same free time. */
+  .notice-gap {
+    @apply border-dashed border-brand-edge bg-brand-mist text-brand-deep;
+  }
+
+  .slot-in-gap {
+    @apply border-brand text-brand-deep hover:bg-brand-soft;
+    background-image: repeating-linear-gradient(135deg, var(--color-slate-100) 0 6px, transparent 6px 12px);
+  }
+
   /* "1/2" and "2/2" on the two parts of a visit with a gap, as the old diary writes them. */
   .cal-part {
     @apply ml-auto shrink-0 rounded px-1 text-[10px] font-semibold tabular-nums ring-1 ring-current/40;

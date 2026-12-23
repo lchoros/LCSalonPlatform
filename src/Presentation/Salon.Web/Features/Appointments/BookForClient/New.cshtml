@@ -42,6 +42,10 @@
         {
             <form method="get" action="@BookForClientController.FormPath" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-end is-live" data-testid="client-search-form" data-swap>
                 <input type="hidden" name="date" value="@day" />
+                @if (form.GapOf is { } searchGap)
+                {
+                    <input type="hidden" name="gap" value="@searchGap" />
+                }
                 @if (form.ServiceId is { } searchService)
                 {
                     <input type="hidden" name="serviceId" value="@searchService" />
@@ -117,11 +121,20 @@
             <input id="date" name="date" type="date" value="@day" data-testid="date-input" class="@inputClass" />
         </div>
         <input type="hidden" name="asked" value="true" />
+        @if (form.GapOf is { } choiceGap)
+        {
+            <input type="hidden" name="gap" value="@choiceGap" />
+        }
         <button type="submit" data-testid="show-slots" class="@secondaryClass w-full sm:w-auto">@T["Appointments.Book.ShowSlots"]</button>
     </form>
 
     <section class="@cardClass" data-testid="slots-step">
         <h2 class="text-lg font-semibold">@T["Appointments.Book.Slots"]</h2>
+        @if (form.Gap is not null)
+        {
+            @* Arriving from the diary's gap band (ADR 0146): whose processing time this is, and which times start inside it. *@
+            <p class="notice notice-gap" data-testid="gap-hint">@BookForClientText.Gap(T, form, CultureInfo.CurrentCulture)</p>
+        }
         @if (form.Offering is { } offering)
         {
             var price = offering.Price.ToDisplayString(CultureInfo.CurrentCulture);
@@ -182,11 +195,19 @@
                             <input type="hidden" name="Start" value="@slot.Start.ToIso()" />
                             <input type="hidden" name="Date" value="@day" />
                             <input type="hidden" name="AnyStaff" value="@(form.StaffMemberId is null ? "true" : "false")" />
-                            <button type="submit" data-testid="slot" class="flex min-h-11 w-full flex-col items-center justify-center rounded-md border border-stone-300 px-2 py-2 text-base font-semibold tabular-nums hover:bg-stone-100">
+                            @if (form.GapOf is { } slotGap)
+                            {
+                                <input type="hidden" name="gap" value="@slotGap" />
+                            }
+                            <button type="submit" data-testid="slot" class="flex min-h-11 w-full flex-col items-center justify-center rounded-md border px-2 py-2 text-base font-semibold tabular-nums @(slot.InGap ? "slot-in-gap" : "border-stone-300 hover:bg-stone-100")">
                                 @slot.LocalStart.ToShortTime(CultureInfo.CurrentCulture)
                                 @if (form.StaffMemberId is null)
                                 {
                                     <span class="block truncate text-xs font-normal text-stone-600">@slot.StaffName</span>
+                                }
+                                @if (slot.InGap)
+                                {
+                                    <span class="block truncate text-xs font-medium" data-testid="in-gap">@T["Appointments.Book.Gap.Slot"]</span>
                                 }
                             </button>
                         </form>

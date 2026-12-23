@@ -206,6 +206,11 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
     /// <summary>The calendar for <paramref name="view"/> on today in the salon's zone (the handler decides what "today" is).</summary>
     public static string TodayPath(CalendarView view, Guid? staff) => $"{CalendarPath}?view={ViewSegment(view)}{StaffQuery(staff)}";
 
+    /// <summary>The desk's booking form for the person and day of a visit's processing gap, naming the visit so the form marks the
+    /// times inside the gap (ADR 0146).</summary>
+    public static string GapBookingPath(LocalDate day, Guid staffId, Guid appointmentId)
+        => $"{DayListPath}/new?date={day.ToIso()}&staffId={staffId}&gap={appointmentId}";
+
     /// <summary>A kept time's card (ADR 0126), with the view of the calendar it is opened from.</summary>
     public static string KeptPath(Guid offerId, CalendarView view, LocalDate day, Guid? staff)
         => $"{CalendarPath}/kept/{offerId}?view={ViewSegment(view)}&date={day.ToIso()}{StaffQuery(staff)}";
