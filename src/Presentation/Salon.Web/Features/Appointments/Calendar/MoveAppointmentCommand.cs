@@ -20,4 +20,11 @@ namespace Salon.Web.Features.Appointments.Calendar;
 public sealed record MoveAppointmentCommand(Guid AppointmentId, Guid? StaffMemberId, string? Start, string? Date, Guid? ByUserId, int? Minute = null) : ICommand<MoveAppointmentResult>;
 
 /// <param name="Start">Local to the salon, for the confirmation and the redirect to that day.</param>
-public sealed record MoveAppointmentResult(Guid AppointmentId, Guid StaffMemberId, string StaffName, string ClientName, LocalDateTime Start);
+public sealed record MoveAppointmentResult(Guid AppointmentId, Guid StaffMemberId, string StaffName, string ClientName, LocalDateTime Start)
+{
+    /// <summary>
+    /// Another visit of the same client at the new time (ADR 0135), local to the salon: moved anyway, because the desk
+    /// may, and told. Null when there is none.
+    /// </summary>
+    public (string ServiceName, string StaffName, LocalTime Start)? AlsoBooked { get; init; }
+}

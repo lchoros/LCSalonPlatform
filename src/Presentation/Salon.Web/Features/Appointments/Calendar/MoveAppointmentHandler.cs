@@ -49,6 +49,12 @@ public sealed class MoveAppointmentHandler(
             .Select(s => s.DisplayName)
             .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
 
-        return new MoveAppointmentResult(appointment.Id, appointment.StaffMemberId, staffName, clientName, appointment.Start.InZone(zone).LocalDateTime);
+        // The desk may move a visit over another of the same client's (ADR 0135), and is told it did.
+        var overlap = await booking.FindClientOverlapAsync(appointment.Id, cancellationToken);
+
+        return new MoveAppointmentResult(appointment.Id, appointment.StaffMemberId, staffName, clientName, appointment.Start.InZone(zone).LocalDateTime)
+        {
+            AlsoBooked = overlap is null ? null : (overlap.ServiceName, overlap.StaffName, overlap.Start.InZone(zone).TimeOfDay),
+        };
     }
 }
