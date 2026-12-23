@@ -19,7 +19,7 @@ namespace Salon.Tests.Integration.Appointments;
 /// From the diary's gap band to the desk's booking form (ADR 0146): the band names its visit, and the form says whose
 /// processing time it is and when, marks the times that start inside it, and says so when nothing for the chosen
 /// service fits. The visit is looked up in the salon's own data each time, so a moved, cancelled or foreign visit
-/// shows no line. Anna works 09:00–17:00; "Colour" is 180 minutes with 60 minutes of processing after the first 60,
+/// shows no line, and so does "anyone", where each time goes to the least busy person. Anna works 09:00–17:00; "Colour" is 180 minutes with 60 minutes of processing after the first 60,
 /// so a colour at 10:00 leaves her free 11:00–12:00. "Fringe" is 30 minutes and fits; "Long" is 90 and does not.
 /// </summary>
 [Collection(SharedDatabase.Name)]
@@ -155,7 +155,7 @@ public partial class BookIntoGapTests(SalonWebApplicationFactory factory) : IAsy
     }
 
     [Fact]
-    public async Task Under_anyone_only_the_gap_s_own_person_s_times_are_marked()
+    public async Task Under_anyone_there_is_no_line_because_each_time_goes_to_the_least_busy_person_not_to_the_gap()
     {
         var colour = await BookAsync(_tenant.Id, _oliviaId, _colourId, At(10, 0));
         var maria = await AddPersonAsync("Maria");
@@ -163,11 +163,10 @@ public partial class BookIntoGapTests(SalonWebApplicationFactory factory) : IAsy
 
         var html = await GetAsync(client, $"{FormPath}?date={Iso(_day)}&serviceId={_fringeId}&gap={colour.Id}");
 
-        var slots = Slots(html);
-        slots.ShouldContain(s => s.StaffId == maria && s.Start >= At(11, 0) && s.Start < At(12, 0), "Maria is free then too");
-        slots.Where(s => s.InGap).ShouldAllBe(s => s.StaffId == _annaId);
-        slots.ShouldContain(s => s.InGap);
-        Hint(html).ShouldStartWith("Booking into Olivia's processing time with Anna");
+        Slots(html).ShouldContain(s => s.StaffId == maria && s.Start == At(11, 0), "under anyone the 11:00 goes to Maria, who has nothing booked");
+        Slots(html).ShouldNotContain(s => s.InGap);
+        NoHint(html);
+        html.ShouldContain($"name=\"gap\" value=\"{colour.Id}\"", customMessage: "the gap still travels, so choosing Anna again brings the line back");
     }
 
     [Fact]
