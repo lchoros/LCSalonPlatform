@@ -1,0 +1,31 @@
+@using Salon.Web.Components
+@model PublicFooter
+@* The salon's footer (ADR 0141): three short columns as on Versum, then the salon's name and address, the platform last. *@
+<footer class="public-footer screen-only" data-testid="public-footer">
+    <div class="public-footer-columns">
+        <ul>
+            @foreach (var item in Model.Pages)
+            {
+                <li><a href="@item.Path" class="footer-link" data-testid="footer-@item.Key">@T[item.LabelKey]</a></li>
+            }
+        </ul>
+        <ul>
+            @if (Model.MyBookingsPath is { } myBookings)
+            {
+                <li><a href="@myBookings" class="footer-link" data-testid="footer-my-bookings">@T["Layout.MyBookings"]</a></li>
+            }
+        </ul>
+        <ul>
+            @* A client on a salon's pages can always read what the salon does with their details (ADR 0063). *@
+            <li><a href="@Model.PrivacyPath" class="footer-link" data-testid="footer-privacy">@T["Layout.Privacy"]</a></li>
+        </ul>
+    </div>
+    <address class="public-footer-salon">
+        <span class="block" data-testid="footer-salon-name">@Model.SalonName</span>
+        @if (Model.Address is { } address)
+        {
+            <span class="block" data-testid="footer-address">@address</span>
+        }
+    </address>
+    <p class="public-footer-brand" data-testid="footer-brand">@T.Format("Layout.Footer.PoweredBy", T["Layout.Brand"])</p>
+</footer>

@@ -17,6 +17,7 @@
   "Layout.Nav.Look": "Light or dark",
   "Layout.Privacy": "How we use your details",
   "Layout.MyBookings": "My bookings",
+  "Layout.Footer.PoweredBy": "Online booking by {0}",
   "Layout.PublicMenu.Label": "Salon pages",
   "Layout.PublicMenu.Services": "Services",
   "Layout.PublicMenu.About": "About us",

@@ -38,6 +38,7 @@
     // the purple, which is the theme itself, where there is no salon. Settings are cached per tenant.
     var accent = TenantContext.TenantId is null ? ButtonColours.Default : ButtonColours.Normalize((await Settings.LoadAsync<LookSettings>()).ButtonColour);
     var myBookings = Features.CurrentValue.ClientPortal && TenantContext.TenantId is not null;
+    var salonFooter = Salon.Web.Components.PublicFooterViewComponent.ShowsOn(Context.Request.Path, TenantContext.TenantId is not null, focused);
 }
 <html lang="@lang" class="h-full bg-stone-50" data-accent="@accent" own-look="@adminShell">
 <head>
@@ -191,7 +192,12 @@
             <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 @(focused ? "lg:max-w-6xl" : null)">
                 @RenderBody()
             </main>
-            @if (ViewData["NoFooter"] is not true)
+            @if (ViewData["NoFooter"] is not true && salonFooter)
+            {
+                @* A salon's public page ends as on Versum: its pages, its name and address (ADR 0141). *@
+                @await Component.InvokeAsync("PublicFooter")
+            }
+            else if (ViewData["NoFooter"] is not true)
             {
             <footer class="border-t border-stone-200 py-4 text-center text-sm text-stone-600 screen-only">
                 &copy; @DateTime.UtcNow.Year @T["Layout.Brand"]
