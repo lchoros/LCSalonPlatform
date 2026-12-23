@@ -308,6 +308,8 @@ internal sealed class BookingService(
         return appointment;
     }
 
+    public Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+
     public async Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default)
     {
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);

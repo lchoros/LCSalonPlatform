@@ -51,6 +51,8 @@ public interface IBookingService
     Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>The active (booked, confirmed, arrived) appointments starting on <paramref name="day"/> in the salon's zone, ordered by start.</summary>
+    Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default);
 
     /// <summary>The <see cref="AppointmentStatusChange.Reason"/> written by <see cref="MoveAsync"/>.</summary>

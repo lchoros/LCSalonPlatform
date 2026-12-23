@@ -26,6 +26,14 @@ public class VisitHistoryRulesTests
     public void A_row_that_leaves_the_status_as_it_was_is_a_move(AppointmentStatus status)
         => VisitHistoryRules.KindOf(status, status, AppointmentSource.Admin).ShouldBe(VisitHistoryKind.Moved);
 
+    [Fact]
+    public void A_row_that_keeps_the_status_and_says_the_gap_changed_is_a_change_of_processing_time()
+    {
+        // ADR 0135 step 5: stretching a gap writes a row like a move does, with its own marker.
+        VisitHistoryRules.KindOf(AppointmentStatus.Arrived, AppointmentStatus.Arrived, AppointmentSource.Admin, AppointmentGapRules.ChangedReason).ShouldBe(VisitHistoryKind.GapChanged);
+        VisitHistoryRules.KindOf(AppointmentStatus.Booked, AppointmentStatus.Booked, AppointmentSource.Admin, "Moved").ShouldBe(VisitHistoryKind.Moved);
+    }
+
     [Theory]
     [InlineData(AppointmentStatus.Booked, AppointmentStatus.Confirmed, VisitHistoryKind.Confirmed)]
     [InlineData(AppointmentStatus.Confirmed, AppointmentStatus.Arrived, VisitHistoryKind.Arrived)]

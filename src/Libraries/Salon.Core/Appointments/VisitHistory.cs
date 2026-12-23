@@ -14,6 +14,9 @@ public enum VisitHistoryKind
 
     Moved,
 
+    /// <summary>The processing gap of the visit was made longer or shorter (ADR 0135 step 5).</summary>
+    GapChanged,
+
     Confirmed,
 
     Arrived,
@@ -38,7 +41,7 @@ public static class VisitHistoryRules
     /// A row that leaves the status as it was is a move — nothing else writes one. Every other row is named by the
     /// status it led to.
     /// </summary>
-    public static VisitHistoryKind KindOf(AppointmentStatus? from, AppointmentStatus to, AppointmentSource source)
+    public static VisitHistoryKind KindOf(AppointmentStatus? from, AppointmentStatus to, AppointmentSource source, string? reason = null)
     {
         if (from is null)
         {

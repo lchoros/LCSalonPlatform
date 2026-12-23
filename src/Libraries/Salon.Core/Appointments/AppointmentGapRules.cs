@@ -85,4 +85,14 @@ public static class AppointmentGapRules
     /// </summary>
     public static int StaffMinutes(Instant start, Instant end, Instant? gapStart, Instant? gapEnd)
         => (int)Math.Round(StaffTime(start, end, gapStart, gapEnd).Sum(p => p.Duration.TotalMinutes));
+
+    /// <summary>The marker on the history row a change of the gap writes (ADR 0135 step 5); a move writes "Moved".</summary>
+    public const string ChangedReason = "GapChanged";
+
+    /// <summary>The lengths a gap may be given on one visit: five minutes to the service limit, in steps of five.</summary>
+    public static IReadOnlyList<int> LengthChoices => throw new NotImplementedException();
+
+    public static bool IsLengthAllowed(int minutes) => throw new NotImplementedException();
+
+    public static (Instant GapEnd, Instant End)? Resized(Instant end, Instant? gapStart, Instant? gapEnd, int gapMinutes) => throw new NotImplementedException();
 }
