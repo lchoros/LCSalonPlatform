@@ -53,6 +53,9 @@ public sealed record AppointmentCard(
 
     /// <summary>Everything that happened to the visit, oldest first (ADR 0091).</summary>
     public IReadOnlyList<VisitHistoryLine> History { get; init; } = [];
+
+    /// <summary>The visit's processing gap in the salon's time (ADR 0135): the person is free for another client then; null when it has none.</summary>
+    public (LocalTime Start, LocalTime End)? Gap { get; init; }
 }
 
 /// <summary>One line of a visit's history, in the salon's time.</summary>

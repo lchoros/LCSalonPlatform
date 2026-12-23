@@ -69,7 +69,7 @@ public static class CalendarLayout
     {
         ArgumentNullException.ThrowIfNull(blocks);
 
-        var ordered = blocks.OrderBy(b => b.StartMinute).ThenByDescending(b => b.EndMinute).ThenBy(b => b.Id).ToList();
+        var ordered = blocks.OrderBy(b => b.StartMinute).ThenByDescending(b => b.EndMinute).ThenBy(b => b.Id).ThenBy(b => b.Part).ToList();
         var result = new List<PositionedBlock>(ordered.Count);
         var cluster = new List<(BlockInput Block, int Lane)>();
         var laneEnds = new List<int>();
@@ -105,7 +105,7 @@ public static class CalendarLayout
             var lanes = Math.Max(1, laneEnds.Count);
             foreach (var (block, lane) in cluster)
             {
-                result.Add(new PositionedBlock(block.Id, RowOf(grid, block.StartMinute), SpanOf(grid, block.StartMinute, block.EndMinute), lane, lanes));
+                result.Add(new PositionedBlock(block.Id, RowOf(grid, block.StartMinute), SpanOf(grid, block.StartMinute, block.EndMinute), lane, lanes, block.Part));
             }
 
             cluster.Clear();
@@ -143,10 +143,15 @@ public readonly record struct GridRange(int StartMinute, int EndMinute)
 }
 
 /// <summary>One appointment to place, in minutes of its local day; <see cref="EndMinute"/> may be 1440 for a visit that runs to midnight.</summary>
-public sealed record BlockInput(Guid Id, int StartMinute, int EndMinute);
+/// <param name="Part">
+/// 0 for a whole visit. A visit with a processing gap (ADR 0135) is placed as its active parts, numbered from 1, so
+/// another visit can sit in the gap without being pushed into a side lane; the gap itself is not placed.
+/// </param>
+public sealed record BlockInput(Guid Id, int StartMinute, int EndMinute, int Part = 0);
 
 /// <param name="Row">1-based grid row of the start.</param>
 /// <param name="Span">Rows covered; at least one.</param>
 /// <param name="Lane">0-based lane inside the overlap cluster; 0 when nothing overlaps.</param>
 /// <param name="Lanes">Lanes the cluster needs; 1 when nothing overlaps.</param>
-public sealed record PositionedBlock(Guid Id, int Row, int Span, int Lane, int Lanes);
+/// <param name="Part">The <see cref="BlockInput.Part"/> this was placed from.</param>
+public sealed record PositionedBlock(Guid Id, int Row, int Span, int Lane, int Lanes, int Part = 0);

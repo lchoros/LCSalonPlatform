@@ -106,6 +106,9 @@ public sealed class AppointmentCardHandler(
             Today = clock.GetCurrentInstant().InZone(zone).Date,
             Chosen = request.MoveStart is { } tapped ? slots.FirstOrDefault(s => s.Start == tapped) : null,
             History = await HistoryAsync(appointment, staff, zone, cancellationToken),
+            Gap = appointment is { GapStart: { } gapStart, GapEnd: { } gapEnd }
+                ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
+                : null,
         };
     }
 

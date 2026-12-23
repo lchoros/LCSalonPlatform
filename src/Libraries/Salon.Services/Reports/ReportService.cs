@@ -43,7 +43,7 @@ internal sealed class ReportService(
         var visits = await db.Appointments.AsNoTracking()
             .Where(a => a.Start >= start && a.Start < end)
             .OrderBy(a => a.Start).ThenBy(a => a.Id)
-            .Select(a => new VisitRow(a.Id, a.Status, a.Source, a.StaffMemberId, a.ServiceId, a.ClientId, a.PriceAmount, a.DurationMinutes, a.Start)
+            .Select(a => new VisitRow(a.Id, a.Status, a.Source, a.StaffMemberId, a.ServiceId, a.ClientId, a.PriceAmount, AppointmentGapRules.StaffMinutes(a.Start, a.End, a.GapStart, a.GapEnd), a.Start)
             {
                 CommissionRatesKept = a.CommissionRatesKept,
                 ServiceRate = a.ServiceCommissionPercent,
@@ -387,7 +387,7 @@ internal sealed class ReportService(
         {
             var own = visits.Where(v => v.StaffMemberId == person.Id).ToArray();
             var done = own.Where(v => v.Status == AppointmentStatus.Completed).ToArray();
-            var booked = own.Where(v => ReportSums.FillsTime(v.Status)).Sum(v => v.Minutes);
+            var booked = own.Where(v => ReportSums.FillsTime(v.Status)).Sum(v => v.StaffMinutes);
             var working = person.Works
                 ? ReportSums.WorkingMinutes(period, hours.Where(h => h.StaffMemberId == person.Id).ToArray(), timeOff.Where(t => t.StaffMemberId == person.Id).ToArray())
                 : 0;
@@ -490,7 +490,7 @@ internal sealed class ReportService(
         public string? MethodName { get; init; }
     }
 
-    private sealed record VisitRow(Guid Id, AppointmentStatus Status, AppointmentSource Source, Guid StaffMemberId, Guid ServiceId, Guid ClientId, decimal Price, int Minutes, Instant Start)
+    private sealed record VisitRow(Guid Id, AppointmentStatus Status, AppointmentSource Source, Guid StaffMemberId, Guid ServiceId, Guid ClientId, decimal Price, int StaffMinutes, Instant Start)
     {
         public bool CommissionRatesKept { get; init; }
 

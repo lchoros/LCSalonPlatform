@@ -25,6 +25,12 @@ function start(grid) {
         }
     }
 
+    // A processing gap (ADR 0135) is a link too and travels with its visit: as it slides under the pointer the browser
+    // would start its own link-drag and cancel ours.
+    for (const gap of grid.querySelectorAll('.cal-gap')) {
+        gap.setAttribute('draggable', 'false');
+    }
+
     let drag = null;
 
     grid.addEventListener('pointerdown', (event) => {
@@ -39,16 +45,24 @@ function start(grid) {
             return;
         }
 
+        // A part of a visit with a processing gap (ADR 0135) names the whole visit's first row and length: the drag
+        // proposes a new start for the visit, its outline is the whole visit, and every piece (both parts and the gap
+        // between them) travels together. A whole visit is its own single piece, as before.
+        const visitRow = parseInt(block.dataset.visitRow, 10);
+        const visitSpan = parseInt(block.dataset.visitSpan, 10);
+        const inParts = !Number.isNaN(visitRow) && !Number.isNaN(visitSpan);
+
         drag = {
             block,
+            pieces: inParts ? [...grid.querySelectorAll(`[data-appointment-id="${block.dataset.appointmentId}"]`)] : [block],
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
             active: false,
             rowHeight: firstRow.getBoundingClientRect().height,
             originRows: rows,
-            originRow: parseInt(block.style.gridRowStart, 10),
-            span: parseInt((block.style.gridRowEnd || 'span 1').replace('span', ''), 10) || 1,
+            originRow: inParts ? visitRow : parseInt(block.style.gridRowStart, 10),
+            span: inParts ? visitSpan : parseInt((block.style.gridRowEnd || 'span 1').replace('span', ''), 10) || 1,
             blockTop: block.getBoundingClientRect().top,
             hint: null,
             target: null,
@@ -83,7 +97,10 @@ function start(grid) {
             activate(event);
         }
 
-        drag.block.style.transform = `translate(${dx}px, ${dy}px)`;
+        for (const piece of drag.pieces) {
+            piece.style.transform = `translate(${dx}px, ${dy}px)`;
+        }
+
         aim(event.clientX, dy);
     });
 
@@ -129,7 +146,10 @@ function start(grid) {
         }
 
         drag.active = true;
-        drag.block.classList.add('is-dragging');
+        for (const piece of drag.pieces) {
+            piece.classList.add('is-dragging');
+        }
+
         clearToasts(); // the answer to the last move has been read once a new one begins
         try {
             drag.block.setPointerCapture(drag.pointerId);
@@ -173,14 +193,22 @@ function start(grid) {
             return;
         }
 
-        // Let the block land where the outline is while the server makes up its mind.
         const landing = drag;
         drag = null;
         landing.hint?.remove();
-        block.classList.remove('is-dragging');
-        block.style.transform = '';
-        block.style.gridRow = `${target.row} / span ${landing.span}`;
-        target.rows.appendChild(block);
+        const inParts = landing.pieces.length > 1;
+        if (inParts) {
+            // A visit in parts stays under the pointer, all its pieces together, until the server answers.
+            for (const piece of landing.pieces) {
+                piece.classList.remove('is-dragging');
+            }
+        } else {
+            // Let the block land where the outline is while the server makes up its mind.
+            block.classList.remove('is-dragging');
+            block.style.transform = '';
+            block.style.gridRow = `${target.row} / span ${landing.span}`;
+            target.rows.appendChild(block);
+        }
 
         let response = null;
         try {
@@ -204,9 +232,16 @@ function start(grid) {
             return;
         }
 
-        // Refused: put the block back where it truly is and say why in the server's own words.
-        block.style.gridRow = `${originRow} / span ${landing.span}`;
-        originRows.appendChild(block);
+        // Refused: put the visit back where it truly is and say why in the server's own words.
+        if (inParts) {
+            for (const piece of landing.pieces) {
+                piece.style.transform = '';
+            }
+        } else {
+            block.style.gridRow = `${originRow} / span ${landing.span}`;
+            originRows.appendChild(block);
+        }
+
         say(response && response.status === 409 ? await response.text() : grid.dataset.refused);
     }
 
@@ -215,11 +250,14 @@ function start(grid) {
             return;
         }
 
-        const { block, hint } = drag;
+        const { pieces, hint } = drag;
         drag = null;
         hint?.remove();
-        block.classList.remove('is-dragging'); // the transition comes back, so the block glides home
-        block.style.transform = '';
+        for (const piece of pieces) {
+            piece.classList.remove('is-dragging'); // the transition comes back, so the block glides home
+            piece.style.transform = '';
+        }
+
         grid.dataset.justDragged = 'true';
         setTimeout(() => delete grid.dataset.justDragged, 80);
     }

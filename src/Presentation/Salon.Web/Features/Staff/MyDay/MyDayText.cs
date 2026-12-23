@@ -24,6 +24,14 @@ public static class MyDayText
         return localizer.Format("Staff.MyDay.Minutes", visit.Minutes);
     }
 
+    /// <summary>"Processing 11:00–12:00, you're free" for a visit with a processing gap (ADR 0135); null for one without.</summary>
+    public static string? Gap(ILocalizationService localizer, MyVisit visit, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        ArgumentNullException.ThrowIfNull(visit);
+        return visit.Gap is { } gap ? localizer.Format("Staff.MyDay.Gap", gap.Start.ToShortTime(culture), gap.End.ToShortTime(culture)) : null;
+    }
+
     /// <summary>"Wed 9 Dec 2026": the day in the bar, short enough for a phone beside the arrows, as the day list writes it.</summary>
     public static string Day(LocalDate day, CultureInfo culture)
     {

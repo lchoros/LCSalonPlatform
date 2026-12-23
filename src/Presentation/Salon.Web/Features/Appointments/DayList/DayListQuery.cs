@@ -41,6 +41,9 @@ public sealed record DayAppointment(Guid Id, LocalTime Start, LocalTime End, str
     /// <summary>The moves the state machine allows from here, in the order the buttons appear.</summary>
     public IReadOnlyList<AppointmentTransition> Actions { get; } =
         AppointmentTransitions.All.Where(t => AppointmentStateMachine.CanTransition(Status, AppointmentTransitions.Target(t))).ToArray();
+
+    /// <summary>The visit's processing gap in the salon's time (ADR 0135): the desk can fill it; null when it has none.</summary>
+    public (LocalTime Start, LocalTime End)? Gap { get; init; }
 }
 
 /// <param name="Board">The day.</param>

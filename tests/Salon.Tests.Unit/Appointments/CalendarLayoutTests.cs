@@ -138,6 +138,60 @@ public class CalendarLayoutTests
     }
 
     [Fact]
+    public void A_visit_inside_another_visit_s_gap_takes_the_whole_width_because_only_active_parts_are_laid_out()
+    {
+        // ADR 0135 step 4: the colour's two active parts (10:00–11:00, 12:00–13:00) and a cut in its gap (11:00–12:00)
+        // merely touch, so nothing is pushed into a side lane as if it were a double booking.
+        var grid = new GridRange(9 * 60, 17 * 60);
+        BlockInput[] input =
+        [
+            new(A, 10 * 60, 11 * 60, Part: 1),
+            new(A, 12 * 60, 13 * 60, Part: 2),
+            new(B, 11 * 60, 12 * 60),
+        ];
+
+        var blocks = CalendarLayout.Position(grid, input);
+
+        blocks.Select(b => (b.Id, b.Part)).ShouldBe([(A, 1), (B, 0), (A, 2)], "start order, each part placed on its own rows");
+        blocks.ShouldAllBe(b => b.Lane == 0 && b.Lanes == 1);
+        blocks.Single(b => b.Part == 2).Row.ShouldBe(13);
+    }
+
+    [Fact]
+    public void Two_colours_woven_together_as_in_the_old_diary_need_one_lane()
+    {
+        // The pilot salon's screenshot: Michal 11–12 and 13–14, Roksana 12–13 and 14–15:30, one stylist.
+        var grid = new GridRange(9 * 60, 17 * 60);
+        BlockInput[] input =
+        [
+            new(A, 11 * 60, 12 * 60, Part: 1),
+            new(A, 13 * 60, 14 * 60, Part: 2),
+            new(B, 12 * 60, 13 * 60, Part: 1),
+            new(B, 14 * 60, 15 * 60 + 30, Part: 2),
+        ];
+
+        CalendarLayout.Position(grid, input).ShouldAllBe(b => b.Lanes == 1);
+    }
+
+    [Fact]
+    public void A_visit_over_another_s_active_part_still_gets_a_lane_of_its_own()
+    {
+        var grid = new GridRange(9 * 60, 17 * 60);
+        BlockInput[] input =
+        [
+            new(A, 10 * 60, 11 * 60, Part: 1),
+            new(A, 12 * 60, 13 * 60, Part: 2),
+            new(B, 10 * 60 + 30, 11 * 60 + 30),
+        ];
+
+        var blocks = CalendarLayout.Position(grid, input);
+
+        blocks.Single(b => b.Id == A && b.Part == 1).Lanes.ShouldBe(2);
+        blocks.Single(b => b.Id == B).Lane.ShouldBe(1);
+        blocks.Single(b => b.Id == A && b.Part == 2).Lanes.ShouldBe(1, "the second part is clear of the overlap");
+    }
+
+    [Fact]
     public void Positioning_nothing_gives_nothing()
     {
         CalendarLayout.Position(new GridRange(8 * 60, 20 * 60), []).ShouldBeEmpty();

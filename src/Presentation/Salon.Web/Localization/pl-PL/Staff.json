@@ -7,6 +7,7 @@
   "Staff.MyDay.Visits": "Twoje wizyty",
   "Staff.MyDay.Empty": "Tego dnia nie masz żadnych wizyt.",
   "Staff.MyDay.Minutes": "{0} min",
+  "Staff.MyDay.Gap": "Przerwa {0}–{1}, masz wolne",
   "Staff.MyDay.Week": "Twoje godziny w tym tygodniu",
   "Staff.MyDay.NotWorking": "Wolne",
   "Staff.MyDay.TimeOff.WholeDay": "Nieobecność",
