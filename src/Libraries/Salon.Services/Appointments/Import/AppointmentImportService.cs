@@ -260,7 +260,7 @@ internal sealed class AppointmentImportService(
         var active = AppointmentStateMachine.Active.ToArray();
         var diary = await db.Appointments.AsNoTracking()
             .Where(a => active.Contains(a.Status) && a.End > fromStartOfToday)
-            .Select(a => new DiaryVisit(a.Id, a.StaffMemberId, a.ClientId, a.Start, a.End))
+            .Select(a => new DiaryVisit(a.Id, a.StaffMemberId, a.ClientId, a.Start, a.End, a.GapStart, a.GapEnd))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var imported = (await db.Appointments.AsNoTracking()
                 .Where(a => a.Source == AppointmentSource.Import && a.Start >= fromStartOfToday)
