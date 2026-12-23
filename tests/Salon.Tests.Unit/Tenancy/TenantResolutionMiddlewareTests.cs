@@ -61,6 +61,28 @@ public class TenantResolutionMiddlewareTests
     }
 
     [Fact]
+    public async Task A_mapped_host_sets_its_salon_and_continues()
+    {
+        // ADR 0137: app.bookleo.example is neither a subdomain of the base domain nor the base domain itself.
+        _lookup.FindBySlugAsync("studio-20", Arg.Any<CancellationToken>()).Returns(Studio);
+        var options = new TenancyOptions { BaseDomains = ["localhost"] };
+        options.Hosts["app.bookleo.example"] = "studio-20";
+        var middleware = new TenantResolutionMiddleware(
+            _ =>
+            {
+                _nextCalled = true;
+                return Task.CompletedTask;
+            },
+            Options.Create(options),
+            NullLogger<TenantResolutionMiddleware>.Instance);
+
+        await middleware.InvokeAsync(Request("app.bookleo.example"), _tenantContext, _lookup);
+
+        _tenantContext.Received(1).SetTenant(TenantA);
+        _nextCalled.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Unknown_subdomain_is_404_and_stops_the_pipeline()
     {
         _lookup.FindBySlugAsync("nobody", Arg.Any<CancellationToken>()).Returns((TenantInfo?)null);

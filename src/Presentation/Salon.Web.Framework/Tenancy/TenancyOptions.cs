@@ -15,6 +15,9 @@ public sealed class TenancyOptions
     /// </summary>
     public IList<string> BaseDomains { get; set; } = [];
 
+    /// <summary>Stub: replaced in the next commit.</summary>
+    public IDictionary<string, string> Hosts { get; set; } = new Dictionary<string, string>();
+
     /// <summary>
     /// Claim carrying the tenant id for signed-in admin users; the sign-in cookie writes <see cref="UserClaimTypes.TenantId"/>,
     /// so only change this together with a custom claims factory.

@@ -5,6 +5,10 @@ namespace Salon.Web.Framework.Tenancy;
 /// <summary>Extracts the tenant slug from "{slug}.{base-domain}". Pure function, unit tested.</summary>
 public static class SubdomainTenantSlugParser
 {
+    /// <summary>Stub: replaced in the next commit.</summary>
+    public static bool TryGetSlug(HostString host, IEnumerable<string> baseDomains, IDictionary<string, string>? hosts, out string slug)
+        => TryGetSlug(host, baseDomains, out slug);
+
     public static bool TryGetSlug(HostString host, IEnumerable<string> baseDomains, out string slug)
     {
         ArgumentNullException.ThrowIfNull(baseDomains);
