@@ -48,4 +48,33 @@ public static class AppointmentGapRules
         var moved = newStart.Plus(gapStart.Value - oldStart);
         return (moved, moved.Plus(gapEnd.Value - gapStart.Value));
     }
+
+    /// <summary>
+    /// A visit's staff time (ADR 0135): everything between its start and its end that is not the processing gap, so
+    /// <c>[start, gapStart)</c> and <c>[gapEnd, end)</c>. <paramref name="end"/> is whatever the diary counts as taken,
+    /// the end of the visit plus the buffer the salon keeps after it. A visit with no gap — or with a gap that does not
+    /// sit inside it — is one solid block, exactly as before ADR 0135.
+    /// </summary>
+    public static IReadOnlyList<Interval> StaffTime(Instant start, Instant end, Instant? gapStart, Instant? gapEnd)
+    {
+        if (gapStart is not { } from || gapEnd is not { } to || from < start || to > end)
+        {
+            return [new Interval(start, end)];
+        }
+
+        var parts = new List<Interval>(2);
+        if (from > start)
+        {
+            parts.Add(new Interval(start, from));
+        }
+
+        if (to < end)
+        {
+            parts.Add(new Interval(to, end));
+        }
+
+        // A window that covers the whole visit leaves nothing of the staff member's own; that is not a gap, so the
+        // visit stays one block rather than becoming free for everybody.
+        return parts.Count == 0 ? [new Interval(start, end)] : parts;
+    }
 }

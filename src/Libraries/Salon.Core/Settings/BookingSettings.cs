@@ -43,6 +43,14 @@ public sealed class BookingSettings : ISettings
     /// </summary>
     public bool TidyStartTimes { get; set; }
 
+    /// <summary>
+    /// Whether clients booking online may be offered a time inside another visit's processing gap (ADR 0135): the
+    /// gap is the time when the client waits and the staff member is free for someone else. Off until the owner
+    /// switches it on, and then the gap counts as busy exactly as before; the desk and the diary are never restricted
+    /// by it, because reception can see the gap.
+    /// </summary>
+    public bool OnlineBookingInGaps { get; set; }
+
     /// <summary>0 means no deposit. Applied as a percentage of the service price.</summary>
     public decimal DefaultDepositPercent { get; set; }
 }

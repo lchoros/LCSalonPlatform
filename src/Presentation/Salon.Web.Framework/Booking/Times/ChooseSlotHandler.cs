@@ -58,8 +58,9 @@ public sealed class ChooseSlotHandler(
         // Until "who with" is answered the times are those of anyone who could do it (the owner, 2026-11-25): the
         // page shows them from the start, and the answer is asked for when the client goes on.
         var nobody = lines.Any(l => l.Staff.Count == 0);
-        // A client's times: with the salon's setting on, start times that suit the diary (ADR 0111).
-        var slots = nobody ? [] : await availability.GetVisitPlanAsync([.. lines.Select(l => new VisitPart(l.ServiceId, l.StaffId))], windowStart, last, SlotRule.Client, cancellationToken);
+        // A client's times: with the salon's setting on, start times that suit the diary (ADR 0111), and the processing
+        // gap of another visit is free only with the salon's gap setting on (ADR 0135).
+        var slots = nobody ? [] : await availability.GetVisitPlanAsync([.. lines.Select(l => new VisitPart(l.ServiceId, l.StaffId))], windowStart, last, SlotRule.Client, GapAudience.Online, cancellationToken);
         var byDay = slots.ToLookup(s => s.Start.InZone(zone).Date);
 
         var days = Enumerable.Range(0, dayCount).Select(windowStart.PlusDays).Select(d => new DayOption(d, byDay[d].Any())).ToList();
@@ -84,7 +85,7 @@ public sealed class ChooseSlotHandler(
                 foreach (var person in lines[i].Staff)
                 {
                     var asked = lines.Select((l, at) => new VisitPart(l.ServiceId, at == i ? person.Id : l.StaffId)).ToList();
-                    if (person.Id == lines[i].StaffId || (await availability.GetVisitPlanAsync(asked, selected, selected, SlotRule.Client, cancellationToken)).Any(s => s.Start == chosenSlot.Start))
+                    if (person.Id == lines[i].StaffId || (await availability.GetVisitPlanAsync(asked, selected, selected, SlotRule.Client, GapAudience.Online, cancellationToken)).Any(s => s.Start == chosenSlot.Start))
                     {
                         free.Add(person);
                     }

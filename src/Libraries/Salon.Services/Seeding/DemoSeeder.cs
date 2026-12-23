@@ -599,7 +599,7 @@ public sealed class DemoSeeder(
         var days = new List<LocalDate>();
         for (var day = today; day <= today.PlusDays(AppointmentLookaheadDays) && days.Count < 3; day = day.PlusDays(1))
         {
-            if ((await availability.GetSlotsAsync(services[0].Id, null, day, day, cancellationToken).ConfigureAwait(false)).Count > 0)
+            if ((await availability.GetSlotsAsync(services[0].Id, null, day, day, GapAudience.Online, cancellationToken).ConfigureAwait(false)).Count > 0)
             {
                 days.Add(day);
             }
@@ -615,7 +615,7 @@ public sealed class DemoSeeder(
 
             var day = days[dayIndex];
             var service = services[serviceIndex % services.Count];
-            var slots = await availability.GetSlotsAsync(service.Id, null, day, day, cancellationToken).ConfigureAwait(false);
+            var slots = await availability.GetSlotsAsync(service.Id, null, day, day, GapAudience.Online, cancellationToken).ConfigureAwait(false);
             var slot = slots.FirstOrDefault(s => !used.Contains((day, s.StaffMemberId))) ?? (slots.Count > 0 ? slots[0] : null);
             if (slot is null)
             {

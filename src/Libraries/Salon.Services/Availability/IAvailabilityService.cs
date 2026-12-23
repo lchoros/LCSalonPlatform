@@ -8,6 +8,11 @@ namespace Salon.Services.Availability;
 /// <see cref="AvailabilityCalculator"/>. Everything goes through the tenant filter, so another salon's bookings never
 /// shape the answer.
 /// </summary>
+/// <remarks>
+/// <paramref name="audience"/> says who is asking, and so whether a visit's processing gap counts as free (ADR 0135).
+/// It is not <see cref="SlotRule"/>: <see cref="SlotRule.Bookable"/> is asked for by the desk and by the public
+/// booking service alike, so the audience has to be said outright. The default follows the salon's own setting.
+/// </remarks>
 public interface IAvailabilityService
 {
     /// <summary>
@@ -15,22 +20,22 @@ public interface IAvailabilityService
     /// (inclusive). With <paramref name="staffMemberId"/> the slots of that person; without, "any staff" (one slot per
     /// start). Throws <see cref="InvalidOperationException"/> when the service does not exist or is inactive.
     /// </summary>
-    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, CancellationToken)"/>, but the appointment
+    /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, GapAudience, CancellationToken)"/>, but the appointment
     /// <paramref name="excludeAppointmentId"/> does not count as busy: the slots a visit could be moved to, including the
     /// time it holds now (ADR 0016).
     /// </summary>
-    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The free starts of a visit of several services that follow one another with one person (ADR 0095): only people
     /// who offer every one of them count, and the visit takes the sum of that person's own durations. A slot's
     /// <see cref="Slot.End"/> is the end of the last service. With one service this is
-    /// <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, CancellationToken)"/>.
+    /// <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, GapAudience, CancellationToken)"/>.
     /// </summary>
-    Task<IReadOnlyList<Slot>> GetVisitSlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Slot>> GetVisitSlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The free starts of a visit whose services may be done by different people (ADR 0096): each part names its
@@ -38,20 +43,20 @@ public interface IAvailabilityService
     /// one person can do every part left open, that is preferred to a change of hands. A slot says who does each part.
     /// A named person who is not bookable or does not offer their part means there is no time at all.
     /// </summary>
-    Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, Guid?, CancellationToken)"/>, for the audience
+    /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, Guid?, GapAudience, CancellationToken)"/>, for the rule
     /// <paramref name="rule"/> names (ADR 0111). The overloads without a rule are <see cref="SlotRule.Grid"/>.
     /// </summary>
-    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// As <see cref="GetVisitPlanAsync(IReadOnlyList{VisitPart}, LocalDate, LocalDate, CancellationToken)"/>, for the
-    /// audience <paramref name="rule"/> names (ADR 0111): with the salon's setting on, the rule holds for the visit as
+    /// As <see cref="GetVisitPlanAsync(IReadOnlyList{VisitPart}, LocalDate, LocalDate, GapAudience, CancellationToken)"/>, for the
+    /// rule <paramref name="rule"/> names (ADR 0111): with the salon's setting on, the rule holds for the visit as
     /// one stretch per person.
     /// </summary>
-    Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One service of a visit and who does it; no person means anyone who offers it (ADR 0096).</summary>

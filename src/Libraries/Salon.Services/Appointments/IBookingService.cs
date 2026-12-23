@@ -1,5 +1,6 @@
 using NodaTime;
 using Salon.Core.Appointments;
+using Salon.Services.Availability;
 
 namespace Salon.Services.Appointments;
 
@@ -44,8 +45,10 @@ public interface IBookingService
     /// <see cref="MoveReason"/>) and publishes <see cref="Core.Appointments.Events.AppointmentMoved"/>. Throws
     /// <see cref="AppointmentNotFoundException"/>, <see cref="AppointmentNotActiveException"/> for a finished or cancelled
     /// visit, <see cref="SlotNoLongerAvailableException"/> when the slot is not offered or Postgres refuses the overlap.
+    /// <paramref name="audience"/> says who moves it, and so whether a processing gap counts as free (ADR 0135); the
+    /// default follows the salon's own setting.
     /// </summary>
-    Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, CancellationToken cancellationToken = default);
+    Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
     /// <summary>The active (booked, confirmed, arrived) appointments starting on <paramref name="day"/> in the salon's zone, ordered by start.</summary>
     Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default);

@@ -53,7 +53,7 @@ public class TidyStartsPropertyTests
                 var staff = StaffOf(request, slot);
                 var day = slot.Start.InZone(request.Zone).Date;
                 return slot.End - slot.Start == (staff.ServiceDuration ?? request.ServiceDuration)
-                    && AvailabilityCalculator.IsFree(request.Zone, staff, slot.Start, slot.End - slot.Start + request.Buffer)
+                    && AvailabilityCalculator.IsFree(request.Zone, staff, slot.Start, slot.End - slot.Start, request.Buffer, request.Gap)
                     && slot.Start >= earliest
                     && day >= request.From && day <= request.To && day <= lastDay;
             });
