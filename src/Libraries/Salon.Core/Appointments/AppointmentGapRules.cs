@@ -77,4 +77,12 @@ public static class AppointmentGapRules
         // visit stays one block rather than becoming free for everybody.
         return parts.Count == 0 ? [new Interval(start, end)] : parts;
     }
+
+    /// <summary>
+    /// How many whole minutes of a person's time a visit takes (ADR 0135): its <see cref="StaffTime"/>, so the gap is
+    /// left out. The dashboard's occupancy and the report's utilisation count this, or a visit booked into another's
+    /// gap would count the same hour twice.
+    /// </summary>
+    public static int StaffMinutes(Instant start, Instant end, Instant? gapStart, Instant? gapEnd)
+        => (int)Math.Round(StaffTime(start, end, gapStart, gapEnd).Sum(p => p.Duration.TotalMinutes));
 }

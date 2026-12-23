@@ -52,7 +52,11 @@ public sealed record MyDayModel(
 /// <param name="Start">Local to the salon.</param>
 /// <param name="End">Local to the salon.</param>
 /// <param name="CardPath">The visit's card; null for a login that may not open it.</param>
-public sealed record MyVisit(Guid Id, LocalTime Start, LocalTime End, int Minutes, string ServiceName, string ClientName, AppointmentStatus Status, string? CardPath);
+public sealed record MyVisit(Guid Id, LocalTime Start, LocalTime End, int Minutes, string ServiceName, string ClientName, AppointmentStatus Status, string? CardPath)
+{
+    /// <summary>The visit's processing gap in the salon's time (ADR 0135): the person is free then; null when it has none.</summary>
+    public (LocalTime Start, LocalTime End)? Gap { get; init; }
+}
 
 /// <param name="Hours">The rota of that weekday, in start order; empty when the person does not work that day.</param>
 /// <param name="Off">Time off on that date, if any.</param>
