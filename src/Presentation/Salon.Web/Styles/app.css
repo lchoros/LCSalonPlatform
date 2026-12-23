@@ -41,6 +41,14 @@
    button can wear it on a page that wears another. Each set keeps the checks the purple passes: white on brand and
    brand on soft and mist at 4.5 to 1 or more, pale at 4.6 on the page. Tiles and the hairline keep their own colours. */
 @layer base {
+  /* The room for the scrollbar is kept on every page (the owner, 2026-12-23: "entire screen is moving"): in a tall
+     window a short list fits without one, and opening a service's options or picking a longer category brought it in,
+     sliding everything centred sideways under the pointer. Phones draw their scrollbar over the page, so nothing changes
+     there. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   [data-accent="purple"] {
     --color-brand: #5b3fe0;
     --color-brand-strong: #4a30c4;
