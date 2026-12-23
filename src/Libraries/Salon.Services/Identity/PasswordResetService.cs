@@ -109,14 +109,15 @@ internal sealed class PasswordResetService(
             return false;
         }
 
+        // The password first: it hashes it and rotates the security stamp, which ends every session of this login
+        // (ADR 0009). A password the user service refuses throws here, before the link is spent.
+        await users.SetPasswordAsync(user.Id, password, cancellationToken).ConfigureAwait(false);
+
         var now = clock.GetCurrentInstant();
         link.UsedAt = now;
         user.FailedLoginCount = 0;
         user.LockedOutUntil = null;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // Hashes the password and rotates the security stamp, which ends every session of this login (ADR 0009).
-        await users.SetPasswordAsync(user.Id, password, cancellationToken).ConfigureAwait(false);
         await TakeBackOpenLinksAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Password of user {UserId} of tenant {TenantId} set through reset link {LinkId}", user.Id, link.TenantId, link.Id);
         return true;
