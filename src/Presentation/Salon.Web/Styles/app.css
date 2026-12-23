@@ -1776,7 +1776,7 @@
   }
 
   .public-footer-brand {
-    @apply pb-6 text-center text-xs text-stone-500;
+    @apply pb-6 text-center text-xs text-stone-600;
   }
 
   /* "Open now" or "Closed now" on the About us page (ADR 0108): a dot in front, green while open. */
