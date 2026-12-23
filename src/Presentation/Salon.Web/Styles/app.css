@@ -1758,6 +1758,27 @@
     @apply border-brand text-brand;
   }
 
+  /* The salon's footer (ADR 0141): grey like Versum's, three short columns centred, the name and address below. */
+  .public-footer {
+    @apply border-t border-stone-200 bg-stone-100 text-sm text-stone-600;
+  }
+
+  .public-footer-columns {
+    @apply mx-auto grid max-w-2xl grid-cols-3 gap-4 px-4 pt-8 pb-4;
+  }
+
+  .footer-link {
+    @apply inline-flex min-h-8 items-center text-stone-600 underline-offset-2 transition-colors hover:text-stone-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+  }
+
+  .public-footer-salon {
+    @apply px-4 pb-3 text-center not-italic;
+  }
+
+  .public-footer-brand {
+    @apply pb-6 text-center text-xs text-stone-600;
+  }
+
   /* "Open now" or "Closed now" on the About us page (ADR 0108): a dot in front, green while open. */
   .about-status {
     @apply inline-flex items-center gap-2 text-sm font-semibold text-stone-700;
