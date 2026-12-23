@@ -20,6 +20,20 @@ public class HomePageTests(SalonWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task The_app_address_shows_the_platform_s_page_and_the_way_to_a_salon_s_login()
+    {
+        // app.bookleo.co.uk answered 404 for everything: it was read as a salon called "app", which cannot exist.
+        using var client = factory.ClientFor("app.localhost");
+
+        var home = await client.GetAsync(new Uri("/", UriKind.Relative));
+        home.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await home.Content.ReadAsStringAsync()).ShouldContain("data-testid=\"find-salon-link\"");
+
+        var signIn = await client.GetAsync(new Uri("/signin", UriKind.Relative));
+        signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Unknown_route_returns_404()
     {
         using var client = factory.CreateClient();
