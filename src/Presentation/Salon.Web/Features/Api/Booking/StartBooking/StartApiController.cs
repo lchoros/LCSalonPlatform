@@ -57,6 +57,10 @@ public sealed class StartApiController(IDispatcher dispatcher, IValidator<StartB
         {
             return TooManyCodes();
         }
+        catch (ClientAlreadyBookedException)
+        {
+            return AlreadyBooked();
+        }
         catch (SlotNoLongerAvailableException)
         {
             return Taken();

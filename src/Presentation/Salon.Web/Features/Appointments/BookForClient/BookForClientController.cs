@@ -99,6 +99,11 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
 
         var culture = CultureInfo.CurrentCulture;
         SetFlash(localizer.Format("Appointments.Book.Booked", result.ClientName, result.Start.Date.ToString("d", culture), result.Start.TimeOfDay.ToString("t", culture)));
+        if (result.AlsoBooked is { } also)
+        {
+            SetNotice(localizer.Format("Appointments.Book.AlsoBooked", result.ClientName, also.ServiceName, also.StaffName, also.Start.ToString("t", culture)));
+        }
+
         return Redirect($"{ListPath}?date={LocalDatePattern.Iso.Format(result.Start.Date)}");
     }
 

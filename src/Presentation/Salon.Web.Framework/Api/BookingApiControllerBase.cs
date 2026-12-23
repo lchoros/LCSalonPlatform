@@ -58,6 +58,12 @@ public abstract class BookingApiControllerBase : SalonControllerBase
     /// <summary>409: the time went while the client was typing.</summary>
     protected ObjectResult Taken() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.SlotTaken"]);
 
+    /// <summary>
+    /// 409: the client already has a visit at that time (ADR 0135). The same code as <see cref="Taken"/>, so the app picks
+    /// another time as it already does; the sentence says why.
+    /// </summary>
+    protected ObjectResult AlreadyBooked() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.AlreadyBooked"]);
+
     /// <summary>429: the number has had all the codes it may have this hour.</summary>
     protected ObjectResult TooManyCodes() => Refusal(StatusCodes.Status429TooManyRequests, ApiProblemCodes.TooManyCodes, Localizer["Booking.Public.Validation.TooManyCodes"]);
 

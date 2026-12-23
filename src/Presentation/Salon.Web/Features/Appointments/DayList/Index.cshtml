@@ -17,6 +17,10 @@
     {
         <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
     }
+    @if (Model.Notice is { } notice)
+    {
+        <p role="status" data-testid="notice" class="notice notice-warn">@notice</p>
+    }
     @if (Model.Error is { } error)
     {
         <p role="alert" data-testid="error" class="notice notice-error">@error</p>
