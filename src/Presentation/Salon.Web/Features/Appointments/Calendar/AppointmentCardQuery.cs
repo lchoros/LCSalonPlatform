@@ -56,6 +56,9 @@ public sealed record AppointmentCard(
 
     /// <summary>The visit's processing gap in the salon's time (ADR 0135): the person is free for another client then; null when it has none.</summary>
     public (LocalTime Start, LocalTime End)? Gap { get; init; }
+
+    /// <summary>How long the gap is, for the card's choice of a new length (ADR 0135 step 5); null when it has none.</summary>
+    public int? GapMinutes { get; init; }
 }
 
 /// <summary>One line of a visit's history, in the salon's time.</summary>

@@ -40,6 +40,23 @@
                 <dd data-testid="card-gap">
                     <span class="tabular-nums">@gap.Start.ToShortTime(culture)–@gap.End.ToShortTime(culture)</span>
                     <span class="block text-sm text-stone-600">@T.Format("Appointments.Calendar.Card.GapFree", card.StaffName)</span>
+                    @if (card.IsActive)
+                    {
+                        @* ADR 0135 step 5: the colour needs longer, or less; the rest of the visit moves with the gap's end. *@
+                        <form method="post" action="@(CalendarController.CalendarPath)/@card.Id/gap" asp-antiforgery="true" class="mt-2 flex flex-wrap items-end gap-2" data-testid="gap-form">
+                            <div class="space-y-1">
+                                <label for="gapMinutes" class="field-label">@T["Appointments.Calendar.Gap.Length"]</label>
+                                <select id="gapMinutes" name="minutes" data-testid="gap-minutes" class="@inputClass">
+                                    @foreach (var minutes in AppointmentGapRules.LengthChoices)
+                                    {
+                                        <option value="@minutes" selected="@(minutes == card.GapMinutes)">@T.Format("Appointments.Calendar.Gap.Minutes", minutes)</option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" data-testid="gap-change" class="@secondaryClass">@T["Appointments.Calendar.Gap.Change"]</button>
+                        </form>
+                        <p class="mt-1 text-sm text-stone-600">@T["Appointments.Calendar.Gap.Hint"]</p>
+                    }
                 </dd>
             }
             <dt class="text-sm text-stone-600">@T["Appointments.Calendar.Card.Service"]</dt>

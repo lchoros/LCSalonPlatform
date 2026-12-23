@@ -57,6 +57,16 @@ public interface IAvailabilityService
     /// one stretch per person.
     /// </summary>
     Task<IReadOnlyList<VisitSlot>> GetVisitPlanAsync(IReadOnlyList<VisitPart> parts, LocalDate fromDate, LocalDate toDate, SlotRule rule, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether <paramref name="staffMemberId"/> can hold a visit of exactly this shape (ADR 0135 step 5): from
+    /// <paramref name="start"/> for <paramref name="duration"/> with <paramref name="gap"/> inside it, every active part
+    /// clear of what they are busy with (<paramref name="excludeAppointmentId"/> left out) and the whole visit inside one
+    /// of their working ranges that day. For a visit already in the diary whose own shape is not the service's (its gap
+    /// was stretched), and often already under way: no notice, advance or step rule. <paramref name="audience"/> decides
+    /// whether other visits' gaps are free, as for a slot.
+    /// </summary>
+    Task<bool> CanHoldAsync(Guid staffMemberId, Instant start, Duration duration, ProcessingGap gap, Guid excludeAppointmentId, GapAudience audience, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One service of a visit and who does it; no person means anyone who offers it (ADR 0096).</summary>

@@ -98,6 +98,29 @@ public class ServiceRecoveryTimeTests(SalonWebApplicationFactory factory) : IAsy
         await Should.ThrowAsync<SlotNoLongerAvailableException>(() => BookAsync(_cutId, At(10, 45)));
     }
 
+    [Fact]
+    public async Task Stretching_a_gap_keeps_the_visit_s_own_recovery_time_clear()
+    {
+        // ADR 0135 step 5 with ADR 0136: a colour 10:00–11:00 (gap 10:15–10:45) with 15 minutes to clear up; a cut at
+        // 11:30. Stretching the gap by 15 minutes ends the colour at 11:15, clear by 11:30: fine. By 30, the clearing up
+        // would run into the cut.
+        var colourId = await InTenantAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<Salon.Data.SalonDbContext>();
+            var colour = new Service { Name = "Toner", Duration = Duration.FromMinutes(60), Price = 40m, Currency = "GBP", ProcessingStartsAfterMinutes = 15, ProcessingMinutes = 30, BufferAfterMinutes = 15 };
+            db.Services.Add(colour);
+            await db.SaveChangesAsync();
+            return colour.Id;
+        });
+        var visit = await BookAsync(colourId, At(10, 0));
+        await BookAsync(_cutId, At(11, 30));
+
+        await Should.ThrowAsync<SlotNoLongerAvailableException>(() => InTenantAsync(sp => sp.GetRequiredService<IBookingService>().ChangeGapAsync(visit.Id, 60, null)));
+        var stretched = await InTenantAsync(sp => sp.GetRequiredService<IBookingService>().ChangeGapAsync(visit.Id, 45, null));
+
+        stretched.End.ShouldBe(At(11, 15));
+    }
+
     private Task<List<Instant>> StartsAsync(Guid serviceId)
         => InTenantAsync(async sp => (await sp.GetRequiredService<IAvailabilityService>()
             .GetSlotsAsync(serviceId, _annaId, _day, _day, null, SlotRule.Grid, GapAudience.Desk)).Select(s => s.Start).ToList());

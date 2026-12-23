@@ -27,6 +27,10 @@
         {
             <p role="status" data-testid="flash" class="notice notice-ok toast">@flash</p>
         }
+        @if (Model.Notice is { } notice)
+        {
+            <p role="status" data-testid="notice" class="notice notice-warn toast">@notice</p>
+        }
     </div>
     @await Component.InvokeAsync("VisitsWithoutOutcome")
     @await Component.InvokeAsync("SetupNote")

@@ -234,6 +234,19 @@ internal sealed class AvailabilityService(
         }
     }
 
+    public async Task<bool> CanHoldAsync(Guid staffMemberId, Instant start, Duration duration, ProcessingGap gap, Guid excludeAppointmentId, GapAudience audience, CancellationToken cancellationToken = default)
+    {
+        var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
+        var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
+        var gapsBookable = GapsBookable(audience, settings);
+        var day = start.InZone(zone).Date;
+        var (staff, _, recovery) = await InputsAsync([staffMemberId], zone, settings, day, day, excludeAppointmentId, _ => null, gapsBookable, cancellationToken).ConfigureAwait(false);
+        var buffer = recovery.For(Guid.Empty);
+
+        // As for a slot: where this caller may not book into gaps, the visit's own gap is not free time either.
+        return AvailabilityCalculator.IsFree(zone, staff[0], start, duration, buffer, gapsBookable ? gap : ProcessingGap.None);
+    }
+
     private async Task<IReadOnlyList<Slot>> SlotsAsync(IReadOnlyList<Guid> serviceIds, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, SlotRule rule, GapAudience audience, CancellationToken cancellationToken)
     {
         if (toDate < fromDate)

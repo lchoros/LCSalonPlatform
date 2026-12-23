@@ -1,4 +1,5 @@
 using NodaTime;
+using Salon.Core.Catalog;
 
 namespace Salon.Core.Appointments;
 
@@ -85,4 +86,33 @@ public static class AppointmentGapRules
     /// </summary>
     public static int StaffMinutes(Instant start, Instant end, Instant? gapStart, Instant? gapEnd)
         => (int)Math.Round(StaffTime(start, end, gapStart, gapEnd).Sum(p => p.Duration.TotalMinutes));
+
+    /// <summary>The marker on the history row a change of the gap writes (ADR 0135 step 5); a move writes "Moved".</summary>
+    public const string ChangedReason = "GapChanged";
+
+    /// <summary>The shortest gap one visit may be given; shorter than that is no processing time.</summary>
+    public const int MinLengthMinutes = 5;
+
+    /// <summary>The lengths a gap may be given on one visit: five minutes to the service limit, in steps of five.</summary>
+    public static IReadOnlyList<int> LengthChoices { get; } =
+        [.. Enumerable.Range(1, ServiceRules.MaxProcessingMinutes / MinLengthMinutes).Select(i => i * MinLengthMinutes)];
+
+    /// <summary>Whether a visit's gap may be made <paramref name="minutes"/> long (ADR 0135 step 5).</summary>
+    public static bool IsLengthAllowed(int minutes)
+        => minutes is >= MinLengthMinutes and <= ServiceRules.MaxProcessingMinutes && minutes % MinLengthMinutes == 0;
+
+    /// <summary>
+    /// A visit with its gap made <paramref name="gapMinutes"/> long (ADR 0135 step 5): the gap starts where it did, the
+    /// second part moves with the gap's end, and so does the visit's end. Null when the visit has no gap.
+    /// </summary>
+    public static (Instant GapEnd, Instant End)? Resized(Instant end, Instant? gapStart, Instant? gapEnd, int gapMinutes)
+    {
+        if (gapStart is not { } from || gapEnd is not { } to)
+        {
+            return null;
+        }
+
+        var newGapEnd = from.Plus(Duration.FromMinutes(gapMinutes));
+        return (newGapEnd, end.Plus(newGapEnd - to));
+    }
 }

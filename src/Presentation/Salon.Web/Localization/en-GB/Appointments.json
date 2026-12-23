@@ -333,5 +333,14 @@
   "Appointments.Calendar.Gap.Book": "free for another client",
   "Appointments.Calendar.Part": "{0}/{1}",
   "Appointments.Calendar.Card.Gap": "Processing",
-  "Appointments.Calendar.Card.GapFree": "{0} is free for another client in this time."
+  "Appointments.Calendar.Card.GapFree": "{0} is free for another client in this time.",
+  "Appointments.Calendar.Gap.Length": "Processing time",
+  "Appointments.Calendar.Gap.Minutes": "{0} min",
+  "Appointments.Calendar.Gap.Change": "Change",
+  "Appointments.Calendar.Gap.Hint": "Longer or shorter processing moves the rest of the visit, and its end, with it.",
+  "Appointments.Calendar.Gap.Changed": "Processing for {0} is now {1} minutes. The visit ends at {2}.",
+  "Appointments.Calendar.Gap.NotFree": "{0} is not free for that long: another visit or the end of the working day is in the way.",
+  "Appointments.Calendar.Gap.NoGap": "This visit has no processing time to change.",
+  "Appointments.Calendar.Gap.Validation.Minutes": "Choose a processing time from the list.",
+  "Appointments.Calendar.History.Kind.GapChanged": "Processing time changed"
 }

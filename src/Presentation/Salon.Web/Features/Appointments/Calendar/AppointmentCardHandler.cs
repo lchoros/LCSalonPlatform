@@ -109,6 +109,7 @@ public sealed class AppointmentCardHandler(
             Gap = appointment is { GapStart: { } gapStart, GapEnd: { } gapEnd }
                 ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
                 : null,
+            GapMinutes = appointment is { GapStart: { } from, GapEnd: { } to } ? (int)(to - from).TotalMinutes : null,
         };
     }
 
@@ -147,7 +148,7 @@ public sealed class AppointmentCardHandler(
 
         return [.. changes.Select(change =>
         {
-            var kind = VisitHistoryRules.KindOf(change.From, change.To, appointment.Source);
+            var kind = VisitHistoryRules.KindOf(change.From, change.To, appointment.Source, change.Reason);
             return new VisitHistoryLine(
                 change.At.InZone(zone).LocalDateTime,
                 kind,
