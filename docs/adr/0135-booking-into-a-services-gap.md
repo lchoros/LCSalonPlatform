@@ -133,6 +133,24 @@ visit, as now. The staff calendar feed (ICS) keeps one event per visit with the 
 6. **The client's own overlap** (refused online, a warning at the desk) **and diary-file rows in a gap** (ADR 0067's
    refusal lifted when the row fits the service's gap). Tier 1.
 
+## Step 4 as built (2026-12-23)
+
+- The calendar lays out a visit's active parts, not the whole visit, with `AppointmentGapRules.StaffTime` (the
+  engine's own rule, without the buffer, which the diary has never drawn). So a visit booked into the gap, or two
+  colours woven together, sit one above the other at full width; only real overlaps of active parts take side lanes.
+- The two parts say "1/2" and "2/2". A gap at the very start or end of a visit leaves one active part, which has no
+  label. Every part's tooltip carries the whole visit, which part it is and the processing time.
+- The gap is a hatched band under the visits, "Processing 11:00–12:00". The calendar never had "click a free time to
+  book", so the band itself is the way in: it opens the desk's booking form for that person and day, where the gap's
+  times are offered because the desk may always book a gap. A time preset on that form is not built.
+- Dragging either part proposes a new start for the whole visit: each part carries the visit's first row and length
+  (`data-visit-row`, `data-visit-span`), the outline is the whole visit, and both parts and the band travel together.
+  The band is marked non-draggable, or the browser starts its own link-drag when it slides under the pointer. The server
+  still decides, through `MoveAsync` with the desk's audience, as before.
+- The phone's list and the visit card name the visit once, whole, with a "Processing" line; the card adds "{person} is
+  free for another client in this time."
+- Not in step 4: the day list, My day and the dashboard's occupancy (next), stretching a gap (step 5).
+
 ## Follow-ups (not in this ADR)
 
 - Use the service's own `BufferAfterMinutes` (recovery time) in availability, as its comment already promises; today

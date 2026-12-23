@@ -42,11 +42,19 @@ public sealed record CalendarStaff(Guid Id, string DisplayName, string Colour);
 
 /// <param name="Date">The local day of the column.</param>
 /// <param name="WorkingRanges">The person's rota for that weekday; rows outside are shaded.</param>
-/// <param name="Blocks">Active appointments, already positioned, in start order.</param>
+/// <param name="Blocks">Active appointments, already positioned, in start order; a visit with a gap is one block per active part (ADR 0135).</param>
 /// <param name="Kept">Times kept for a waiting client right now (ADR 0069), positioned beside the visits, in start order.</param>
-public sealed record CalendarColumn(LocalDate Date, CalendarStaff Staff, IReadOnlyList<TimeRange> WorkingRanges, IReadOnlyList<CalendarBlock> Blocks, IReadOnlyList<CalendarKeptBlock> Kept);
+/// <param name="Gaps">The processing gaps of the visits in <paramref name="Blocks"/>: free time for the person, drawn under the visits.</param>
+public sealed record CalendarColumn(LocalDate Date, CalendarStaff Staff, IReadOnlyList<TimeRange> WorkingRanges, IReadOnlyList<CalendarBlock> Blocks, IReadOnlyList<CalendarKeptBlock> Kept, IReadOnlyList<CalendarGap> Gaps)
+{
+    /// <summary>Each visit once, in start order: the phone's list names a visit, not its parts.</summary>
+    public IEnumerable<CalendarBlock> Visits => Blocks.Where(b => b.Part is not { Number: > 1 });
+}
 
 /// <summary>One appointment on the grid; <see cref="Row"/>, <see cref="Span"/>, <see cref="Lane"/> and <see cref="Lanes"/> come from <see cref="CalendarLayout.Position"/>.</summary>
+/// <param name="Start">The visit's start (not the part's): the title, the phone list and the card speak of the whole visit.</param>
+/// <param name="End">The visit's end.</param>
+/// <param name="Part">Set for a visit with a processing gap (ADR 0135): which active part this block is; null for a whole visit.</param>
 public sealed record CalendarBlock(
     Guid Id,
     LocalTime Start,
@@ -57,7 +65,29 @@ public sealed record CalendarBlock(
     int Row,
     int Span,
     int Lane,
-    int Lanes);
+    int Lanes,
+    CalendarVisitPart? Part = null)
+{
+    /// <summary>The time the block itself begins: the part's start, or the visit's for a whole visit.</summary>
+    public LocalTime ShownStart => Part?.Start ?? Start;
+
+    /// <summary>"1/2" and "2/2" are drawn only when the visit really is in two parts on the grid.</summary>
+    public bool IsSplit => Part is { Of: > 1 };
+}
+
+/// <summary>
+/// An active part of a visit with a processing gap (ADR 0135). <see cref="VisitRow"/> and <see cref="VisitSpan"/> are the
+/// whole visit's place on the grid, so a drag of either part proposes a new start for the visit, never for the part.
+/// </summary>
+/// <param name="Number">1 for the part before the gap, 2 for the part after it.</param>
+/// <param name="Of">How many active parts the visit has on the grid: 2, or 1 when its gap sits at its very start or end.</param>
+public sealed record CalendarVisitPart(int Number, int Of, LocalTime Start, LocalTime GapStart, LocalTime GapEnd, int VisitRow, int VisitSpan);
+
+/// <summary>
+/// A visit's processing gap on the grid (ADR 0135): the client is still in the salon, the person is free. Not laid out in
+/// lanes, so another visit sits on top of it at full width; what shows of it leads to the desk's booking form.
+/// </summary>
+public sealed record CalendarGap(Guid AppointmentId, LocalTime Start, LocalTime End, string ClientFirstName, int Row, int Span);
 
 /// <summary>
 /// A freed time kept off the booking pages for the waiting client who was told about it (ADR 0065, ADR 0069), placed on

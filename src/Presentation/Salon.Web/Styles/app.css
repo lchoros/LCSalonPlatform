@@ -535,6 +535,23 @@
     @apply bg-amber-100 font-medium text-amber-900;
   }
 
+  /* A visit's processing gap (ADR 0135): the client waits, the person is free. Hatched and quiet, under the visits (z-0
+     against their z-10), so a visit booked into it lies on top; the words say what it is, not the hatching alone. The
+     theme's slate names carry it into dark without a rule of its own. */
+  .cal-gap {
+    @apply z-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-dashed border-slate-300 px-2 py-1 text-[11px] leading-tight text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand;
+    background-image: repeating-linear-gradient(135deg, var(--color-slate-100) 0 6px, transparent 6px 12px);
+  }
+
+  .cal-gap:hover {
+    @apply border-brand text-brand;
+  }
+
+  /* "1/2" and "2/2" on the two parts of a visit with a gap, as the old diary writes them. */
+  .cal-part {
+    @apply ml-auto shrink-0 rounded px-1 text-[10px] font-semibold tabular-nums ring-1 ring-current/40;
+  }
+
   /* The status in words, for the visits tall enough to say it: colour alone never carries the meaning. */
   .cal-badge {
     @apply mt-auto self-start text-[10px] font-semibold tracking-wide uppercase;
