@@ -7,8 +7,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Salon.Core.Events;
-using Salon.Data;
 using Salon.Core.Tenancy;
+using Salon.Data;
 using Salon.Tests.Integration.Infrastructure;
 
 namespace Salon.Tests.Integration.Tasks;
