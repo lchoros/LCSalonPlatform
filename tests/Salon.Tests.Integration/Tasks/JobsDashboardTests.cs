@@ -1,8 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NodaTime;
+using Salon.Core.Events;
+using Salon.Data;
 using Salon.Core.Tenancy;
 using Salon.Tests.Integration.Infrastructure;
 
@@ -77,6 +82,37 @@ public class JobsDashboardTests(SalonWebApplicationFactory factory) : IAsyncLife
     }
 
     [Fact]
+    public async Task The_operator_sees_how_many_messages_wait_retry_and_gave_up_in_the_outbox()
+    {
+        // Texts and emails go through the outbox, not as Hangfire jobs (ADR 0007), so the dashboard says how many are
+        // waiting, how many failed and will be tried again, and how many gave up after their last try.
+        var now = SystemClock.Instance.GetCurrentInstant();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+            db.OutboxMessages.AddRange(
+                Message(now),
+                Message(now, attempts: 1, nextAttemptAt: now + Duration.FromMinutes(1)),
+                Message(now, attempts: 3, nextAttemptAt: now + Duration.FromMinutes(4)),
+                Message(now, attempts: 5, failedAt: now),
+                Message(now, attempts: 5, failedAt: now),
+                Message(now, attempts: 5, failedAt: now),
+                Message(now, processedAt: now));
+            await db.SaveChangesAsync();
+        }
+
+        using var host = Configured();
+        using var client = ClientOf(host, Platform);
+        client.DefaultRequestHeaders.Authorization = Basic(Username, Password);
+
+        var page = await client.GetStringAsync(Path);
+
+        Count(page, "Outbox waiting").ShouldBe("1");
+        Count(page, "Outbox retrying").ShouldBe("2");
+        Count(page, "Outbox given up").ShouldBe("3");
+    }
+
+    [Fact]
     public async Task A_salon_s_address_never_shows_it_even_to_the_operator()
     {
         using var host = Configured();
@@ -116,6 +152,27 @@ public class JobsDashboardTests(SalonWebApplicationFactory factory) : IAsyncLife
         var client = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri($"https://{hostName}") });
         client.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml");
         return client;
+    }
+
+    private static OutboxMessage Message(Instant now, int attempts = 0, Instant? nextAttemptAt = null, Instant? failedAt = null, Instant? processedAt = null)
+        => new()
+        {
+            EventType = "Tests.Nothing",
+            Payload = "{}",
+            OccurredAt = now,
+            Attempts = attempts,
+            NextAttemptAt = nextAttemptAt,
+            FailedAt = failedAt,
+            ProcessedAt = processedAt,
+        };
+
+    /// <summary>The number Hangfire shows in the metric whose description is <paramref name="title"/>.</summary>
+    private static string Count(string page, string title)
+    {
+        // The value is the last number standing alone in a tag before the title, with no other number in between.
+        var match = Regex.Match(page, @">\s*(\d+)\s*<[^0-9]{0,300}?" + Regex.Escape(title));
+        match.Success.ShouldBeTrue($"no metric called '{title}' on the dashboard");
+        return match.Groups[1].Value;
     }
 
     private static AuthenticationHeaderValue Basic(string username, string password)
