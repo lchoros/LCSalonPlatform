@@ -64,7 +64,8 @@ public class OwnLookE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFi
 
         // 3. Signed out, the salon's page is light; signed in again, the back office is still dark.
         await page.OpenNavAsync("sign-out");
-        await page.ReachAsync(url => new Uri(url).AbsolutePath == "/");
+        // Signing out goes to the salon's address, which opens on its services (ADR 0139).
+        await page.ReachAsync(url => new Uri(url).AbsolutePath == "/book");
         (await page.Locator("html").GetAttributeAsync("data-theme")).ShouldBeNull();
         await SignInAsync(page, root);
         (await page.Locator("html").GetAttributeAsync("data-theme")).ShouldBe("dark");

@@ -61,7 +61,8 @@ public class ChangePasswordE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
         await page.GetByTestId("back-to-admin").ClickAsync();
         await page.ReachAsync("**/admin");
         await page.OpenNavAsync("sign-out");
-        await page.ReachAsync(url => new Uri(url).AbsolutePath == "/");
+        // Signing out goes to the salon's address, which opens on its services (ADR 0139).
+        await page.ReachAsync(url => new Uri(url).AbsolutePath == "/book");
         await page.GotoAsync($"{app.TenantUrl(Slug)}/admin/appointments");
         await page.GetByLabel("Email").FillAsync(email);
         await page.GetByLabel("Password").FillAsync("My-own-pass-9");
