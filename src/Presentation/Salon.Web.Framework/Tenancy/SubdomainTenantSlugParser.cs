@@ -5,9 +5,26 @@ namespace Salon.Web.Framework.Tenancy;
 /// <summary>Extracts the tenant slug from "{slug}.{base-domain}". Pure function, unit tested.</summary>
 public static class SubdomainTenantSlugParser
 {
-    /// <summary>Stub: replaced in the next commit.</summary>
+    /// <summary>
+    /// As <see cref="TryGetSlug(HostString, IEnumerable{string}, out string)"/>, with an exact host named in
+    /// <paramref name="hosts"/> (host name to slug, any case) standing for its salon first (ADR 0137).
+    /// </summary>
     public static bool TryGetSlug(HostString host, IEnumerable<string> baseDomains, IDictionary<string, string>? hosts, out string slug)
-        => TryGetSlug(host, baseDomains, out slug);
+    {
+        if (hosts is { Count: > 0 } && !string.IsNullOrEmpty(host.Host))
+        {
+            foreach (var (name, mappedSlug) in hosts)
+            {
+                if (string.Equals(name, host.Host, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(mappedSlug))
+                {
+                    slug = mappedSlug.Trim().ToLowerInvariant();
+                    return true;
+                }
+            }
+        }
+
+        return TryGetSlug(host, baseDomains, out slug);
+    }
 
     public static bool TryGetSlug(HostString host, IEnumerable<string> baseDomains, out string slug)
     {

@@ -15,7 +15,11 @@ public sealed class TenancyOptions
     /// </summary>
     public IList<string> BaseDomains { get; set; } = [];
 
-    /// <summary>Stub: replaced in the next commit.</summary>
+    /// <summary>
+    /// Exact host names that each stand for one salon, by its slug (ADR 0137), checked before <see cref="BaseDomains"/>:
+    /// for an address that is neither a salon subdomain nor the platform site, such as <c>app.bookleo.co.uk</c> before
+    /// salon subdomains are served. Links in SMS and email for that salon use the host. Empty unless the server sets it.
+    /// </summary>
     public IDictionary<string, string> Hosts { get; set; } = new Dictionary<string, string>();
 
     /// <summary>
