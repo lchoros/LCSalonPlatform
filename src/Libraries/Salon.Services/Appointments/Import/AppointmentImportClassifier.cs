@@ -1,4 +1,5 @@
 using NodaTime;
+using Salon.Core.Appointments;
 using Salon.Core.Catalog;
 using Salon.Core.Import;
 using Salon.Services.Clients;
@@ -20,8 +21,8 @@ internal sealed record ImportStaff(Guid Id, string Name, bool Bookable);
 /// <summary>What a person charges and takes for a service; <see cref="Offers"/> false when they do not do it.</summary>
 internal sealed record ImportOffering(bool Offers, int Minutes, decimal Price);
 
-/// <summary>A visit in the diary that holds a person's time (booked, confirmed, arrived).</summary>
-internal sealed record DiaryVisit(Guid Id, Guid StaffId, Guid ClientId, Instant Start, Instant End);
+/// <summary>A visit in the diary that holds a person's time (booked, confirmed, arrived), with its processing gap (ADR 0135).</summary>
+internal sealed record DiaryVisit(Guid Id, Guid StaffId, Guid ClientId, Instant Start, Instant End, Instant? GapStart = null, Instant? GapEnd = null);
 
 /// <summary>A visit brought over by an earlier file, in any status, by client, service and day.</summary>
 internal sealed record ImportedVisit(Guid Id, Guid ClientId, Guid ServiceId, LocalDate Day, bool Active);
@@ -63,7 +64,7 @@ internal static class AppointmentImportClassifier
         var diary = context.Diary.ToLookup(v => v.StaffId);
         var held = context.Held.ToLookup(h => h.StaffId);
         var imported = context.Imported.ToLookup(v => (v.ClientId, v.ServiceId, v.Day));
-        var taken = new List<(Guid StaffId, Instant Start, Instant End)>();
+        var taken = new List<(Guid StaffId, IReadOnlyList<Interval> Parts)>();
 
         var result = new List<ClassifiedAppointmentRow>(rows.Count);
         foreach (var row in rows)
@@ -191,18 +192,24 @@ internal static class AppointmentImportClassifier
                 continue;
             }
 
-            // Half-open ranges, as the database's own rule: a visit may start when the last one ends.
-            if (diary[person].Any(v => v.Start < visitEnd && visitStart < v.End))
+            // A clash is a clash of the person's time, as the database's own rule has it (ADR 0135): the active parts of
+            // each visit, so a visit in another's processing gap is no clash. The row's gap is the one the write will
+            // give it. Half-open ranges: a visit may start when the last one ends.
+            var gapService = context.Services.First(s => s.Id == service);
+            var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(visitStart, visitEnd - visitStart, gapService.ProcessingMinutes, gapService.ProcessingStartsAfterMinutes);
+            var parts = AppointmentGapRules.StaffTime(visitStart, visitEnd, gapStart, gapEnd);
+            if (diary[person].Any(v => Overlap(parts, AppointmentGapRules.StaffTime(v.Start, v.End, v.GapStart, v.GapEnd))))
             {
                 problems.Add(AppointmentImportProblem.ClashesWithDiary);
             }
 
-            if (taken.Any(t => t.StaffId == person && t.Start < visitEnd && visitStart < t.End))
+            if (taken.Any(t => t.StaffId == person && Overlap(parts, t.Parts)))
             {
                 problems.Add(AppointmentImportProblem.ClashesInFile);
             }
 
-            if (held[person].Any(h => h.Start < visitEnd && visitStart < h.End))
+            // A time kept for a waiting client is held whole (ADR 0065): no gap in it.
+            if (held[person].Any(h => Overlap(parts, [new Interval(h.Start, h.End)])))
             {
                 problems.Add(AppointmentImportProblem.ClashesWithHeldTime);
             }
@@ -213,12 +220,16 @@ internal static class AppointmentImportClassifier
                 continue;
             }
 
-            taken.Add((person, visitStart, visitEnd));
+            taken.Add((person, parts));
             result.Add(new ClassifiedAppointmentRow(row, AppointmentImportStatus.New, [], match));
         }
 
         return result;
     }
+
+    /// <summary>Whether any part of one visit overlaps any part of the other, half-open.</summary>
+    private static bool Overlap(IReadOnlyList<Interval> parts, IReadOnlyList<Interval> others)
+        => parts.Any(p => others.Any(o => p.Start < o.End && o.Start < p.End));
 
     private static Instant? InZone(LocalDateTime local, DateTimeZone zone, List<AppointmentImportProblem> problems)
     {

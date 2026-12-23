@@ -298,7 +298,7 @@
   "Appointments.Import.Problem.StaffNotBookable": "{0}: osoba odeszła lub nie przyjmuje rezerwacji.",
   "Appointments.Import.Problem.StaffDoesNotOffer": "Ta osoba nie wykonuje tej usługi.",
   "Appointments.Import.Problem.ClashesWithDiary": "Ta osoba ma już wizytę o tej porze.",
-  "Appointments.Import.Problem.ClashesInFile": "Wcześniejszy wiersz daje tej osobie wizytę o tej porze. Drugiego klienta w czasie działania produktu nie da się jeszcze umówić.",
+  "Appointments.Import.Problem.ClashesInFile": "Wcześniejszy wiersz daje tej osobie wizytę o tej porze.",
   "Appointments.Import.Problem.ClashesWithHeldTime": "Ten termin jest trzymany dla osoby z listy oczekujących.",
   "Appointments.Import.File.Column.Row": "Wiersz",
   "Appointments.Import.File.Column.Date": "Data",
