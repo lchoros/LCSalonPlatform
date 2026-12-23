@@ -13,7 +13,8 @@ namespace Salon.Web.Features.Appointments.BookForClient;
 /// <param name="Query">What was typed in the client search box; null hides the match list.</param>
 /// <param name="StaffMemberId">Null means "any available".</param>
 /// <param name="Date">Null means today in the salon's zone.</param>
-public sealed record BookForClientFormQuery(string? Query, Guid? ClientId, Guid? ServiceId, Guid? StaffMemberId, LocalDate? Date) : IQuery<BookForClientForm>;
+/// <param name="GapOf">The visit whose processing gap the diary's band came from (ADR 0146); null when the form was opened any other way.</param>
+public sealed record BookForClientFormQuery(string? Query, Guid? ClientId, Guid? ServiceId, Guid? StaffMemberId, LocalDate? Date, Guid? GapOf = null) : IQuery<BookForClientForm>;
 
 /// <param name="Query">Echoed in the search box.</param>
 /// <param name="ClientMatches">Up to <see cref="BookForClientFormHandler.MaxMatches"/> clients for <paramref name="Query"/>; empty with a query shows the no-match line.</param>
@@ -46,6 +47,25 @@ public sealed record BookForClientForm(
     /// or when the day has times.
     /// </summary>
     public LocalDate? NextFreeDay { get; init; }
+
+    /// <summary>The visit the diary's gap band named (ADR 0146), carried through every link and form of the page so the gap
+    /// is not lost on the way; kept even when <see cref="Gap"/> is null, because the desk may come back to the gap's day or person.</summary>
+    public Guid? GapOf { get; init; }
+
+    /// <summary>The processing gap the desk is booking into, when <see cref="GapOf"/> is a live visit of this salon on the chosen
+    /// day and with the chosen person; null otherwise ("anyone" included), and the page then shows no line.</summary>
+    public GapWindow? Gap { get; init; }
+
+    /// <summary>True when at least one offered time starts inside <see cref="Gap"/>.</summary>
+    public bool GapFits => Slots.Any(s => s.InGap);
+}
+
+/// <summary>A visit's processing gap as the desk form shows it (ADR 0146): whose visit, with whom, and when.</summary>
+/// <param name="Span">The gap itself; a time starting inside it (start included, end not) is marked.</param>
+/// <param name="Start">Where the gap begins, in the salon's zone, for the line.</param>
+public sealed record GapWindow(Guid AppointmentId, Guid StaffMemberId, string ClientFirstName, string StaffName, Interval Span, LocalTime Start, LocalTime End)
+{
+    public int Minutes => (int)Span.Duration.TotalMinutes;
 }
 
 /// <summary>The duration and price the slots are for: the chosen person's own, or the list duration and the cheapest price under "any".</summary>
@@ -60,7 +80,11 @@ public sealed record ServiceOption(Guid Id, string Name, int DurationMinutes, de
 public sealed record StaffOption(Guid Id, string DisplayName);
 
 /// <param name="Start">The instant the slot form posts; <see cref="LocalStart"/> is what the button shows.</param>
-public sealed record SlotOption(Guid StaffMemberId, string StaffName, Instant Start, LocalTime LocalStart);
+public sealed record SlotOption(Guid StaffMemberId, string StaffName, Instant Start, LocalTime LocalStart)
+{
+    /// <summary>True when this time starts inside the gap the form came from, with the gap's own person (ADR 0146).</summary>
+    public bool InGap { get; init; }
+}
 
 /// <param name="Form">The page state.</param>
 /// <param name="Error">A refused booking (slot taken meanwhile), already localized.</param>

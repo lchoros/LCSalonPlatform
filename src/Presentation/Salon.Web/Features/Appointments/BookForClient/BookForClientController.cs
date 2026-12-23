@@ -40,7 +40,8 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
             ("date", LocalDatePattern.Iso.Format(form.Day)),
             ("clientId", clientId?.ToString()),
             ("serviceId", form.ServiceId?.ToString()),
-            ("staffId", form.StaffMemberId?.ToString()));
+            ("staffId", form.StaffMemberId?.ToString()),
+            ("gap", form.GapOf?.ToString()));
     }
 
     /// <summary>The same form on another day: where "next free day" leads (ADR 0092).</summary>
@@ -52,21 +53,22 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
             ("date", LocalDatePattern.Iso.Format(day)),
             ("clientId", form.Client?.Id.ToString()),
             ("serviceId", form.ServiceId?.ToString()),
-            ("staffId", form.StaffMemberId?.ToString()));
+            ("staffId", form.StaffMemberId?.ToString()),
+            ("gap", form.GapOf?.ToString()));
     }
 
     [HttpGet("new")]
-    public async Task<IActionResult> New(string? q, Guid? clientId, Guid? serviceId, Guid? staffId, string? date, bool asked, CancellationToken cancellationToken)
+    public async Task<IActionResult> New(string? q, Guid? clientId, Guid? serviceId, Guid? staffId, string? date, bool asked, Guid? gap, CancellationToken cancellationToken)
     {
         var query = q?.Trim() is { Length: > 0 } text ? text[..Math.Min(text.Length, 100)] : null;
-        var form = await dispatcher.SendAsync(new BookForClientFormQuery(query, clientId, serviceId, staffId, ParseDate(date)), cancellationToken);
+        var form = await dispatcher.SendAsync(new BookForClientFormQuery(query, clientId, serviceId, staffId, ParseDate(date), gap), cancellationToken);
         // "Show times" pressed with no service chosen: the page says what is missing instead of repeating its hint.
         return View(new BookForClientViewModel(form, null) { ServiceMissing = asked && form.ServiceId is null });
     }
 
     [HttpPost("new")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> New(BookForClientCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> New(BookForClientCommand command, Guid? gap, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         command = command with { ByUserId = CurrentUserId() };
@@ -74,7 +76,7 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
         // A value that did not even bind is reported by MVC; the rules themselves run in the pipeline.
         if (!ModelState.IsValid)
         {
-            return await RenderAgainAsync(command, null, cancellationToken);
+            return await RenderAgainAsync(command, gap, null, cancellationToken);
         }
 
         BookForClientResult result;
@@ -85,16 +87,16 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return await RenderAgainAsync(command, null, cancellationToken);
+            return await RenderAgainAsync(command, gap, null, cancellationToken);
         }
         catch (SlotNoLongerAvailableException)
         {
-            return await RenderAgainAsync(command, localizer["Appointments.Book.SlotTaken"], cancellationToken);
+            return await RenderAgainAsync(command, gap, localizer["Appointments.Book.SlotTaken"], cancellationToken);
         }
         catch (InvalidOperationException)
         {
             // The service went inactive or the staff member stopped being bookable between the page and the post.
-            return await RenderAgainAsync(command, localizer["Appointments.Book.Unavailable"], cancellationToken);
+            return await RenderAgainAsync(command, gap, localizer["Appointments.Book.Unavailable"], cancellationToken);
         }
 
         var culture = CultureInfo.CurrentCulture;
@@ -107,11 +109,11 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
         return Redirect($"{ListPath}?date={LocalDatePattern.Iso.Format(result.Start.Date)}");
     }
 
-    /// <summary>The same selection with fresh slots; the chosen client, service, staff (or any) and day survive the round trip.</summary>
-    private async Task<IActionResult> RenderAgainAsync(BookForClientCommand command, string? error, CancellationToken cancellationToken)
+    /// <summary>The same selection with fresh slots; the chosen client, service, staff (or any), day and gap (ADR 0146) survive the round trip.</summary>
+    private async Task<IActionResult> RenderAgainAsync(BookForClientCommand command, Guid? gap, string? error, CancellationToken cancellationToken)
     {
         var form = await dispatcher.SendAsync(
-            new BookForClientFormQuery(null, command.ClientId, command.ServiceId, command.AnyStaff ? null : command.StaffMemberId, ParseDate(command.Date)),
+            new BookForClientFormQuery(null, command.ClientId, command.ServiceId, command.AnyStaff ? null : command.StaffMemberId, ParseDate(command.Date), gap),
             cancellationToken);
         return View(new BookForClientViewModel(form, error));
     }

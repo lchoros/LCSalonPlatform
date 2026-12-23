@@ -74,7 +74,7 @@ public partial class CalendarGapTests(SalonWebApplicationFactory factory) : IAsy
         var gap = GapBand().Match(html);
         gap.Success.ShouldBeTrue("the gap is drawn as a band of its own");
         Guid.Parse(gap.Groups["id"].Value).ShouldBe(colour.Id);
-        gap.Groups["href"].Value.ShouldBe($"/admin/appointments/new?date={Iso(_day)}&staffId={_annaId}", "the free time leads to the desk's booking form for that person and day");
+        gap.Groups["href"].Value.ShouldBe($"/admin/appointments/new?date={Iso(_day)}&staffId={_annaId}&gap={colour.Id}", "the free time leads to the desk's booking form for that person, day and gap (ADR 0146)");
         html.ShouldContain("Processing 11:00–12:00");
     }
 
