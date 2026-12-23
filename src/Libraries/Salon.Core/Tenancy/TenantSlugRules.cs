@@ -36,4 +36,22 @@ public static class TenantSlugRules
     }
 
     public static bool IsReserved(string slug) => Reserved.Contains(slug);
+
+    /// <summary>
+    /// The salon name inside whatever a person typed to find their salon (ADR 0138): the name alone, the whole address
+    /// or a pasted link. The scheme, any path and everything after the first dot go; what is left is normalized but not
+    /// yet checked, so call <see cref="IsWellFormed"/> before using it.
+    /// </summary>
+    public static string FromTypedAddress(string? typed)
+    {
+        var text = Normalize(typed);
+        var scheme = text.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0)
+        {
+            text = text[(scheme + 3)..];
+        }
+
+        var end = text.IndexOfAny(['.', '/', ':', '?', '#']);
+        return end >= 0 ? text[..end] : text;
+    }
 }

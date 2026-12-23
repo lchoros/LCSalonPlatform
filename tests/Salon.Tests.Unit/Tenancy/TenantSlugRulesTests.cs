@@ -45,4 +45,19 @@ public class TenantSlugRulesTests
 
     [Fact]
     public void A_salons_own_name_is_not_reserved() => TenantSlugRules.IsReserved("studio-20").ShouldBeFalse();
+
+    [Theory]
+    [InlineData("studio20", "studio20")]
+    [InlineData(" Studio20 ", "studio20")]
+    [InlineData("studio20.bookleo.co.uk", "studio20")]
+    [InlineData("https://Studio20.bookleo.co.uk/admin", "studio20")]
+    [InlineData("http://studio20.bookleo.co.uk", "studio20")]
+    [InlineData("studio20/admin", "studio20")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void A_typed_address_comes_down_to_its_salon_name(string? typed, string expected)
+    {
+        // ADR 0138: staff may type the name, the whole address or paste a link; only the first label counts.
+        TenantSlugRules.FromTypedAddress(typed).ShouldBe(expected);
+    }
 }
