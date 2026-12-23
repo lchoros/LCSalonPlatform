@@ -12,7 +12,10 @@ public sealed class BookingSettings : ISettings
     /// <summary>Slots start every this many minutes of the clock (ADR 0012).</summary>
     public int SlotStepMinutes { get; set; } = 15;
 
-    /// <summary>Minutes kept free after every appointment (tidy-up); not part of the booked range (ADR 0012).</summary>
+    /// <summary>
+    /// Minutes kept free after every appointment (tidy-up); not part of the booked range (ADR 0012). A service with a longer
+    /// recovery time of its own keeps that instead (ADR 0136).
+    /// </summary>
     public int BufferAfterMinutes { get; set; }
 
     public bool RequireSmsVerification { get; set; } = true;

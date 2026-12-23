@@ -183,4 +183,12 @@ public class ServiceRulesTests
         ServiceRules.MaxProcessingMinutes.ShouldBe(240);
         ServiceRules.MaxPrice.ShouldBe(100_000m);
     }
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(0, 15, 15)]
+    [InlineData(30, 15, 30)]
+    [InlineData(10, 10, 10)]
+    public void The_time_kept_after_a_service_is_the_longer_of_the_salon_s_and_its_own(int salon, int service, int kept)
+        => ServiceRules.RecoveryMinutes(salon, service).ShouldBe(kept);
 }

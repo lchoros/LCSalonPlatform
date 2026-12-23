@@ -168,8 +168,8 @@ visit, as now. The staff calendar feed (ICS) keeps one event per visit with the 
 
 ## Follow-ups (not in this ADR)
 
-- Use the service's own `BufferAfterMinutes` (recovery time) in availability, as its comment already promises; today
-  only the salon-wide buffer counts. A bug fix with its own test.
+- Done in ADR 0136: the service's own `BufferAfterMinutes` (recovery time) counts in availability, the longer of it
+  and the salon's buffer.
 - Prep time before a service, as in the old system's dialog. Additive, when a salon asks.
 - Chairs, basins and rooms: v1.1 "resources".
 

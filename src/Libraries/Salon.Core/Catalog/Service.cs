@@ -15,7 +15,7 @@ public class Service : BaseEntity, ITenantEntity
 
     /// <summary>
     /// Total calendar time the client is in the salon, processing time included. The availability engine (ADR 0012)
-    /// books <c>[start, start + Duration + BufferAfterMinutes)</c> for the stylist.
+    /// books <c>[start, start + Duration)</c> for the stylist and keeps the recovery time after it free (ADR 0136).
     /// </summary>
     public Duration Duration { get; set; }
 
@@ -37,7 +37,10 @@ public class Service : BaseEntity, ITenantEntity
     /// <summary>Heading on the lists (ADR 0013); null is "uncategorised", shown last.</summary>
     public Guid? CategoryId { get; set; }
 
-    /// <summary>Clean-up time after the service (glossary: "Przerwa techniczna") when the stylist is still busy. 0–120, in 5-minute steps.</summary>
+    /// <summary>
+    /// Clean-up time after the service (glossary: "Przerwa techniczna") when the stylist is still busy. 0–120, in 5-minute
+    /// steps. Availability keeps the longer of this and the salon's buffer free after the service (ADR 0136).
+    /// </summary>
     public int BufferAfterMinutes { get; set; }
 
     /// <summary>

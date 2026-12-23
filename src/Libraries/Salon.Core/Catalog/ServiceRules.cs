@@ -55,6 +55,12 @@ public static class ServiceRules
 
     public static bool IsBufferInRange(int minutes) => minutes is >= 0 and <= MaxBufferAfterMinutes;
 
+    /// <summary>
+    /// The time a person keeps free after a service (ADR 0136): the longer of the salon's buffer after every visit and the
+    /// service's own recovery time. Not both: the clearing up is the same minutes either way.
+    /// </summary>
+    public static int RecoveryMinutes(int salonMinutes, int serviceMinutes) => Math.Max(salonMinutes, serviceMinutes);
+
     public static bool IsProcessingInRange(int minutes) => minutes is >= 0 and <= MaxProcessingMinutes;
 
     /// <summary>True when the processing window <c>[startsAfter, startsAfter + processing)</c> lies inside <c>[0, duration]</c>.</summary>
