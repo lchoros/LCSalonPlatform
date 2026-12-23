@@ -70,7 +70,8 @@ public partial class BookingSignInByEmailE2ETests(EmailSignInAppFixture app) : I
             var message = app.Emails.Messages.Last(m => m.To == email);
             var link = LinkWithReturn().Match(message.TextBody!).Value;
             link.ShouldNotBeNullOrEmpty(message.TextBody);
-            await page.GotoAsync(link);
+            // The email names the salon's public address; the walk's app listens on its own port, so only the path and the way back are kept.
+            await page.GotoAsync(app.TenantUrl(Slug) + new Uri(link).PathAndQuery);
             await page.ReachAsync("**/details?*");
             page.Url.ShouldBe(step);
             (await page.GetByTestId("signed-in-name").TextContentAsync()).ShouldBe("Wren " + lastName);
