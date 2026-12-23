@@ -117,6 +117,9 @@ public enum PublicBookingVerificationOutcome
     TooManyAttempts = 4,
     SlotTaken = 5,
     NotFound = 6,
+
+    /// <summary>The client already has another visit at that time (ADR 0135): they pick another time, told why.</summary>
+    AlreadyBooked = 7,
 }
 
 /// <param name="ServiceId">For the "pick another time" link when the slot is gone or the row is dead.</param>
@@ -168,6 +171,9 @@ public enum PublicRescheduleOutcome
     NotActive = 3,
     TooLate = 4,
     SlotTaken = 5,
+
+    /// <summary>The new time overlaps another of the client's own visits (ADR 0135).</summary>
+    AlreadyBooked = 6,
 }
 
 /// <param name="Appointment">The appointment as it is after the call (moved or untouched); null when the link is unknown.</param>

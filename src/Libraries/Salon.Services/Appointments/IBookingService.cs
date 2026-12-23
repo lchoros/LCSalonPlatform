@@ -15,7 +15,8 @@ public interface IBookingService
     /// Re-checks that <see cref="BookAppointmentRequest.Start"/> is a bookable slot for that service and staff member on
     /// that day, snapshots price and duration, inserts the appointment and its first status change and publishes
     /// <see cref="Core.Appointments.Events.AppointmentBooked"/>. Throws <see cref="SlotNoLongerAvailableException"/> when the
-    /// slot is not offered any more or Postgres refuses the overlap (another booking won the race).
+    /// slot is not offered any more or Postgres refuses the overlap (another booking won the race), and its kind
+    /// <see cref="ClientAlreadyBookedException"/> when an online booking overlaps another of the client's own visits.
     /// </summary>
     Task<Appointment> BookAsync(BookAppointmentRequest request, CancellationToken cancellationToken = default);
 
@@ -46,7 +47,8 @@ public interface IBookingService
     /// <see cref="AppointmentNotFoundException"/>, <see cref="AppointmentNotActiveException"/> for a finished or cancelled
     /// visit, <see cref="SlotNoLongerAvailableException"/> when the slot is not offered or Postgres refuses the overlap.
     /// <paramref name="audience"/> says who moves it, and so whether a processing gap counts as free (ADR 0135); the
-    /// default follows the salon's own setting.
+    /// default follows the salon's own setting. Online, a time over another of the client's own visits is refused with
+    /// <see cref="ClientAlreadyBookedException"/>; the desk is not refused for that.
     /// </summary>
     Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 
@@ -62,12 +64,22 @@ public interface IBookingService
     /// </summary>
     Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The first of the client's other active visits that overlaps <paramref name="appointmentId"/> (ADR 0135), for the
+    /// desk to be told: the client is in the salon for the whole visit, so a second visit at the same time is a choice
+    /// the desk should know it made. The parts of the same visit (ADR 0095) do not count. Null when there is none.
+    /// </summary>
+    Task<ClientOwnOverlap?> FindClientOverlapAsync(Guid appointmentId, CancellationToken cancellationToken = default);
+
     /// <summary>The active (booked, confirmed, arrived) appointments starting on <paramref name="day"/> in the salon's zone, ordered by start.</summary>
     Task<IReadOnlyList<Appointment>> GetDayAsync(LocalDate day, CancellationToken cancellationToken = default);
 
     /// <summary>The <see cref="AppointmentStatusChange.Reason"/> written by <see cref="MoveAsync"/>.</summary>
     public const string MoveReason = "Moved";
 }
+
+/// <summary>Another visit of the same client at the same time: when it starts and ends, what it is and with whom.</summary>
+public sealed record ClientOwnOverlap(Guid AppointmentId, Instant Start, Instant End, string ServiceName, string StaffName);
 
 /// <summary>What a booking needs; the client is referenced by id only (ADR 0011 owns the client record).</summary>
 public sealed record BookAppointmentRequest(

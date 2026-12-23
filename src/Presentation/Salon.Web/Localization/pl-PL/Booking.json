@@ -34,6 +34,7 @@
   "Booking.Public.SendCode": "Wyślij kod",
   "Booking.Public.Book": "Zarezerwuj",
   "Booking.Public.SlotTaken": "Niestety ten termin został właśnie zajęty. Wybierz inny.",
+  "Booking.Public.AlreadyBooked": "Masz już wizytę w tym czasie. Wybierz inną godzinę lub zadzwoń do salonu.",
   "Booking.Public.Validation.StartInvalid": "Najpierw wybierz termin.",
   "Booking.Public.Validation.FirstNameRequired": "Podaj imię.",
   "Booking.Public.Validation.LastNameRequired": "Podaj nazwisko.",

@@ -41,6 +41,12 @@ public sealed class BookForClientHandler(
             .Select(c => c.FirstName + " " + c.LastName)
             .FirstAsync(cancellationToken);
 
-        return new BookForClientResult(appointment.Id, clientName, appointment.Start.InZone(zone).LocalDateTime);
+        // The desk books a second visit at the same time when it means to (ADR 0135), and is told it did.
+        var overlap = await booking.FindClientOverlapAsync(appointment.Id, cancellationToken);
+
+        return new BookForClientResult(appointment.Id, clientName, appointment.Start.InZone(zone).LocalDateTime)
+        {
+            AlsoBooked = overlap is null ? null : (overlap.ServiceName, overlap.StaffName, overlap.Start.InZone(zone).TimeOfDay),
+        };
     }
 }
