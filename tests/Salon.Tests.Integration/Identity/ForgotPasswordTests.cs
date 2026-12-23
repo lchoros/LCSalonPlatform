@@ -185,6 +185,13 @@ public partial class ForgotPasswordTests(SalonWebApplicationFactory factory) : I
             (await tooShort.Content.ReadAsStringAsync()).ShouldContain("data-testid=\"reset-form\"");
         }
 
+        // Eight spaces are long enough for the page but no password at all: refused, and the link is not spent on it.
+        using (var blank = await SetAsync(client, form, "        ", "        "))
+        {
+            blank.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await blank.Content.ReadAsStringAsync()).ShouldContain("data-testid=\"reset-form\"");
+        }
+
         using (var mistyped = await SetAsync(client, form, NewPassword, NewPassword + "x"))
         {
             mistyped.StatusCode.ShouldBe(HttpStatusCode.OK);
