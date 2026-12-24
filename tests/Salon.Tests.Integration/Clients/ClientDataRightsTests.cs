@@ -318,6 +318,22 @@ public class ClientDataRightsTests(SalonWebApplicationFactory factory) : IAsyncL
                 ExpiresAt = Now + Duration.FromMinutes(10),
             };
             db.PhoneVerifications.Add(typed);
+            // "Get started" (ADR 0153) knows the address alone: no number, no visit.
+            db.PhoneVerifications.Add(new PhoneVerification
+            {
+                Purpose = PhoneVerificationPurpose.BookingEmail,
+                Channel = CodeChannel.Email,
+                PhoneE164 = string.Empty,
+                CodeSalt = PhoneVerificationRules.GenerateSalt(),
+                CodeHash = "y",
+                ServiceId = _serviceId,
+                Start = Now,
+                FirstName = string.Empty,
+                LastName = string.Empty,
+                Email = Email,
+                CreatedAt = Now,
+                ExpiresAt = Now + Duration.FromMinutes(10),
+            });
             await db.SaveChangesAsync();
         });
 

@@ -112,4 +112,10 @@ public enum PhoneVerificationPurpose
     /// No service and no names; <see cref="PhoneVerification.Start"/> is the moment it was asked.
     /// </summary>
     ClientPortal = 3,
+
+    /// <summary>
+    /// The row proves the email address of somebody who is booking, before their name and number are asked (ADR 0153).
+    /// The number and the names are empty; <see cref="PhoneVerification.ServiceId"/> is the service they are booking.
+    /// </summary>
+    BookingEmail = 4,
 }

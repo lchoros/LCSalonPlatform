@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
 
@@ -26,6 +27,13 @@ public sealed record StartBookingCommand(
     string? Also = null,
     string? With = null) : ICommand<PublicBookingStart>
 {
+    /// <summary>
+    /// The address the client proved a moment ago (ADR 0153), from their own protected cookie. Never bound from a request:
+    /// whoever could post it would book without a code.
+    /// </summary>
+    [BindNever]
+    public string? ProvenEmail { get; init; }
+
     /// <summary>Keeps the phone and email out of any log line that prints the request.</summary>
     public override string ToString() => $"{nameof(StartBookingCommand)} {{ ServiceId = {ServiceId}, Start = {Start} }}";
 }

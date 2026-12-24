@@ -7,7 +7,7 @@ namespace Salon.Web.Framework.Booking.Code;
 /// The code typed for one verification (ADR 0014). A right code books the appointment the verification carries; a wrong
 /// one counts an attempt. <see cref="VerifyCodeValidator"/> refuses anything that is not six digits before an attempt is spent.
 /// </summary>
-public sealed record VerifyCodeCommand(Guid VerificationId, string? Code) : ICommand<PublicBookingVerification>
+public sealed record VerifyCodeCommand(Guid VerificationId, string? Code, string? ProvenEmail = null) : ICommand<PublicBookingVerification>
 {
     /// <summary>The code never appears in a log line.</summary>
     public override string ToString() => $"{nameof(VerifyCodeCommand)} {{ VerificationId = {VerificationId} }}";
