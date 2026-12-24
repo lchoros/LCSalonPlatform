@@ -20,6 +20,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
     private const string ConfirmationSms = ListPath + "/Booking.Confirmation/sms";
     private const string ConfirmationEmail = ListPath + "/Booking.Confirmation/email";
     private const string CodeSms = ListPath + "/Booking.Code/sms";
+    private const string CodeEmail = ListPath + "/Booking.Code/email";
     private const string HostA = "studio-20.localhost";
     private const string HostB = "salon-pl.localhost";
 
@@ -52,8 +53,8 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
         html.ShouldContain($"href=\"{ConfirmationSms}\" data-testid=\"edit-Booking.Confirmation-Sms\"");
         html.ShouldContain($"href=\"{ConfirmationEmail}\" data-testid=\"edit-Booking.Confirmation-Email\"");
         html.ShouldContain($"href=\"{CodeSms}\" data-testid=\"edit-Booking.Code-Sms\"");
-        html.ShouldNotContain("data-testid=\"edit-Booking.Code-Email\"", Case.Sensitive, "the code goes out by text only");
-        Count(html, ">Standard wording<").ShouldBe(12, "four messages on two channels, the code, the two waitlist messages and the personal link (ADR 0113) on one");
+        html.ShouldContain($"href=\"{CodeEmail}\" data-testid=\"edit-Booking.Code-Email\"", Case.Sensitive, "the code goes by email while text codes are off (ADR 0149)");
+        Count(html, ">Standard wording<").ShouldBe(13, "four messages and the code on two channels, the two waitlist messages and the personal link (ADR 0113) on one");
         html.ShouldContain("data-testid=\"edit-ClientPortal.Link-Email\"");
         html.ShouldNotContain("data-testid=\"edit-ClientPortal.Link-Sms\"", Case.Sensitive, "the personal link goes out by email only");
         html.ShouldContain("data-testid=\"edit-Waitlist.TimeFreed-Sms\"");
@@ -271,7 +272,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
         }
 
         using var owner = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
-        foreach (var path in new[] { ListPath + "/Booking.Nothing/sms", ListPath + "/Booking.Code/email", ListPath + "/Booking.Confirmation/fax" })
+        foreach (var path in new[] { ListPath + "/Booking.Nothing/sms", ListPath + "/Waitlist.TimeFreed/email", ListPath + "/Booking.Confirmation/fax" })
         {
             (await owner.GetAsync(new Uri(path, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
             (await PostAsync(owner, path, new() { ["body"] = "x" })).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);

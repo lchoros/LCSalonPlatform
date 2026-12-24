@@ -85,6 +85,9 @@ public class PhoneVerification : BaseEntity, ITenantEntity
     /// </summary>
     public PhoneVerificationPurpose Purpose { get; set; } = PhoneVerificationPurpose.Booking;
 
+    /// <summary>Where the code went (ADR 0149): the number, or the email address, which is then what the code proves.</summary>
+    public CodeChannel Channel { get; set; } = CodeChannel.Text;
+
     // The pending waitlist request, when that is the purpose; <see cref="Start"/> is then the moment it was asked.
 
     /// <summary>No use offering a day before this one; null means as soon as possible.</summary>

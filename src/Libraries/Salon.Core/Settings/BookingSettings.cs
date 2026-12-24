@@ -21,6 +21,13 @@ public sealed class BookingSettings : ISettings
     public bool RequireSmsVerification { get; set; } = true;
 
     /// <summary>
+    /// How many upcoming visits a new client may hold by booking online (ADR 0149), until their first visit has been: an
+    /// email address costs nothing, so this is what stops one person filling the diary. 0 means no limit. The desk is
+    /// never restricted by it, and neither is a client who has been before.
+    /// </summary>
+    public int NewClientMaxUpcoming { get; set; } = 2;
+
+    /// <summary>
     /// Whether the public booking pages offer "tell me when a time comes up" (ADR 0055). Off until the owner switches
     /// it on: it lets people who are not clients yet leave their name and number.
     /// </summary>

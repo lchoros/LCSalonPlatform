@@ -28,4 +28,15 @@ public static class EmailAddress
         email = normalised;
         return true;
     }
+
+    /// <summary>
+    /// An address with its name hidden for a public page (ADR 0149): the first letter and the domain stay, so the client
+    /// recognises it, and the rest is three dots whatever its length, so the page does not give the length away.
+    /// </summary>
+    public static string Mask(string email)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(email);
+        var at = email.IndexOf('@', StringComparison.Ordinal);
+        return at <= 0 ? "•••" : string.Concat(email.AsSpan(0, 1), "•••", email.AsSpan(at));
+    }
 }

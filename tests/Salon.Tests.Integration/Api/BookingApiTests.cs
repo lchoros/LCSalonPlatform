@@ -445,6 +445,7 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         var verificationId = started.VerificationId.ShouldNotBeNull();
         started.AppointmentId.ShouldBeNull();
         started.MaskedPhone.ShouldNotBeNull().ShouldNotContain("900123");
+        started.CodeSentBy.ShouldBe("sms");
         (await AppointmentsAsync()).ShouldBeEmpty("nothing is booked before the code");
 
         // A wrong code spends an attempt and says how many are left; the right one books.
@@ -623,6 +624,29 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         (await other.GetAsync(new Uri(BookingApi.Visit(appointmentId), UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await client.GetAsync(new Uri(BookingApi.Visit(Guid.NewGuid()), UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await client.GetAsync(new Uri(BookingApi.Visit(appointmentId), UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Without_text_codes_the_app_is_told_the_code_went_by_email()
+    {
+        // ADR 0149: the app shows where the code went, so it says "email" and the address with its middle hidden.
+        await using var host = factory.WithWebHostBuilder(b => b.UseSetting("Features:TextCodes", "false"));
+        using var client = Api(host);
+        var terms = (await client.GetFromJsonAsync<BookingTerms>(new Uri(BookingApi.Terms, UriKind.Relative)))!;
+        (terms.RequiresSmsCode, terms.CodeSentBy).ShouldBe((false, "email"), "no text is sent; the app asks for the email address");
+        var start = (await StartsAsync([_cutId], _annaId))[0];
+
+        var response = await client.PostAsJsonAsync(new Uri(BookingApi.Start, UriKind.Relative), Details([new VisitPartRequest(_cutId, _annaId.ToString())], start));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var started = (await response.Content.ReadFromJsonAsync<StartBookingResponse>())!;
+        started.CodeSentBy.ShouldBe("email");
+        started.MaskedEmail.ShouldBe("o•••@example.com");
+        started.MaskedPhone.ShouldBeNull();
+        host.Services.GetRequiredService<RecordingSmsSender>().Messages.ShouldBeEmpty();
+        var email = host.Services.GetRequiredService<RecordingEmailSender>().Messages.ShouldHaveSingleItem();
+        var code = System.Text.RegularExpressions.Regex.Match(email.TextBody!, @"\b\d{6}\b").Value;
+        (await VerifyAsync(client, started.VerificationId.ShouldNotBeNull(), code)).Outcome.ShouldBe(VerifyOutcomes.Booked);
     }
 
     private static string Iso(LocalDate date) => LocalDatePattern.Iso.Format(date);

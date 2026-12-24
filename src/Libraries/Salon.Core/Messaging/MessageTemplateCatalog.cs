@@ -52,7 +52,7 @@ public static class MessageTemplateCatalog
         new(BookingReminder, SmsAndEmail, [.. BookingTokens, "CancelUrl", MyBookingsUrlToken]),
         new(BookingCancelled, SmsAndEmail, [.. BookingTokens, "BookingUrl", MyBookingsUrlToken]),
         new(BookingRescheduled, SmsAndEmail, [.. BookingTokens, "CancelUrl", MyBookingsUrlToken]),
-        new(BookingCode, SmsOnly, ["SalonName", "Code"]) { RequiredTokenNames = ["Code"] },
+        new(BookingCode, SmsAndEmail, ["SalonName", "Code"]) { RequiredTokenNames = ["Code"] },
         new(WaitlistTimeFreed, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "BookingUrl"]),
         new(WaitlistTimeHeld, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "HeldUntil", "BookingUrl"]),
         new(ClientPortalLink, EmailOnly, ["SalonName", "ClientFirstName", MyBookingsUrlToken]) { RequiredTokenNames = [MyBookingsUrlToken] },

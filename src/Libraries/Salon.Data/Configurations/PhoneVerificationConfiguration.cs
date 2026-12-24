@@ -24,6 +24,7 @@ internal sealed class PhoneVerificationConfiguration : IEntityTypeConfiguration<
         builder.Property(v => v.Email).HasMaxLength(PhoneVerification.EmailMaxLength);
         builder.Property(v => v.ConsentWording).HasMaxLength(PhoneVerification.ConsentWordingMaxLength);
         builder.Property(v => v.Purpose).HasConversion<int>().HasDefaultValue(PhoneVerificationPurpose.Booking);
+        builder.Property(v => v.Channel).HasConversion<int>().HasDefaultValue(CodeChannel.Text);
         builder.Property(v => v.WaitNotBefore).HasColumnType("date");
         builder.Property(v => v.WaitNotAfter).HasColumnType("date");
         builder.Property(v => v.WaitNote).HasMaxLength(Core.Appointments.WaitlistEntry.NoteMaxLength);

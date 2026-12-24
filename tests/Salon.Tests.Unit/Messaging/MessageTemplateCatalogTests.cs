@@ -15,11 +15,12 @@ public class MessageTemplateCatalogTests
     }
 
     [Fact]
-    public void The_code_template_is_sms_only_with_the_salon_name_and_the_code()
+    public void The_code_template_is_a_text_and_an_email_with_the_salon_name_and_the_code()
     {
+        // Codes go by email unless the host turns text codes on (ADR 0149), so a salon can word both.
         var definition = MessageTemplateCatalog.Get(MessageTemplateCatalog.BookingCode);
 
-        definition.Channels.ShouldBe([MessageChannel.Sms]);
+        definition.Channels.ShouldBe([MessageChannel.Sms, MessageChannel.Email]);
         definition.TokenNames.Order(StringComparer.Ordinal).ShouldBe(["Code", "SalonName"]);
     }
 

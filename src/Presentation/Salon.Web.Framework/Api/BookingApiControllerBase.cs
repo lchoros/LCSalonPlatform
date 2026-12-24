@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Salon.Api.Contracts.Booking;
+using Salon.Core.Booking;
 using Salon.Services.Booking;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
@@ -64,8 +65,12 @@ public abstract class BookingApiControllerBase : SalonControllerBase
     /// </summary>
     protected ObjectResult AlreadyBooked() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.AlreadyBooked"]);
 
+    /// <summary>409 for a new client who holds as many upcoming visits as the salon allows (ADR 0149); the sentence says so.</summary>
+    protected ObjectResult TooManyUpcoming() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.TooManyUpcoming"]);
+
     /// <summary>429: the number has had all the codes it may have this hour.</summary>
-    protected ObjectResult TooManyCodes() => Refusal(StatusCodes.Status429TooManyRequests, ApiProblemCodes.TooManyCodes, Localizer["Booking.Public.Validation.TooManyCodes"]);
+    protected ObjectResult TooManyCodes(CodeChannel channel = CodeChannel.Text)
+        => Refusal(StatusCodes.Status429TooManyRequests, ApiProblemCodes.TooManyCodes, Localizer[channel == CodeChannel.Email ? "Booking.Public.Validation.TooManyCodesEmail" : "Booking.Public.Validation.TooManyCodes"]);
 
     /// <summary>
     /// 503 for a code the text provider could not take (ADR 0120). Caught here for every action, so a slice that sends

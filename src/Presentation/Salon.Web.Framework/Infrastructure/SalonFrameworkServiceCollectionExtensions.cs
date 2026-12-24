@@ -79,6 +79,7 @@ public static class SalonFrameworkServiceCollectionExtensions
         services.AddScoped<IClientSignIn, ClientSignIn>();
         // Whether the service layer may make and open personal links to those pages (ADR 0113): the same flag.
         services.AddSingleton<Salon.Services.ClientPortal.IClientPortalAvailability, ClientPortalAvailability>();
+        services.AddSingleton<Salon.Services.Booking.ITextCodeAvailability, Booking.TextCodeAvailability>();
 
         // Field encryption for client health notes (ADR 0011) rides on the Data Protection key ring that cookies and
         // anti-forgery already use, under its own purpose string; the client service needs it, so both register here.

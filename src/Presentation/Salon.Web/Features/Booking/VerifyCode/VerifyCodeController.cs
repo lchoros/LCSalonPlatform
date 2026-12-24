@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Core.Payments;
 using Salon.Services.Booking;
@@ -87,6 +88,8 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 return View(ViewModelFor(pending, VerifyState.PickAnother, localizer["Booking.Public.SlotTaken"]));
             case PublicBookingVerificationOutcome.AlreadyBooked:
                 return View(ViewModelFor(pending, VerifyState.PickAnother, localizer["Booking.Public.AlreadyBooked"]));
+            case PublicBookingVerificationOutcome.TooManyUpcoming:
+                return View(ViewModelFor(pending, VerifyState.Refused, localizer["Booking.Public.TooManyUpcoming"]));
             case PublicBookingVerificationOutcome.NotFound:
                 return NotFound();
             default:
@@ -95,8 +98,9 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
     }
 
     private VerifyCodeViewModel ViewModelFor(PendingVerification pending, VerifyState state, string? message = null, bool staySignedIn = true)
-        => new(pending.Id, PhoneNumber.Mask(pending.PhoneE164), pending.ServiceId, state, message ?? (state == VerifyState.StartAgain ? localizer["Booking.Public.Verify.Expired"] : null))
+        => new(pending.Id, pending.SentTo, pending.ServiceId, state, message ?? (state == VerifyState.StartAgain ? localizer["Booking.Public.Verify.Expired"] : null))
         {
+            ByEmail = pending.Channel == CodeChannel.Email,
             OffersStaySignedIn = signIn.IsOffered,
             StaySignedIn = staySignedIn,
         };
@@ -116,12 +120,24 @@ public enum VerifyState
 
     /// <summary>Verified, but the slot went: back to the time picker.</summary>
     PickAnother,
+
+    /// <summary>Not booked, and another time or code would not change it (ADR 0149): only the sentence is shown.</summary>
+    Refused,
 }
 
-/// <param name="MaskedPhone">Where the code went, with the middle hidden.</param>
+/// <param name="SentTo">Where the code went, the number or the email address (ADR 0149), with the middle hidden.</param>
 /// <param name="Message">A localized explanation shown when <paramref name="State"/> is not <see cref="VerifyState.Open"/>.</param>
-public sealed record VerifyCodeViewModel(Guid VerificationId, string MaskedPhone, Guid ServiceId, VerifyState State, string? Message)
+public sealed record VerifyCodeViewModel(Guid VerificationId, string SentTo, Guid ServiceId, VerifyState State, string? Message)
 {
+    /// <summary>True when the code went by email (ADR 0149).</summary>
+    public bool ByEmail { get; init; }
+
+    /// <summary>The sentence that says where the code went.</summary>
+    public string SentKey => ByEmail ? "Booking.Public.Verify.SentByEmail" : "Booking.Public.Verify.Sent";
+
+    /// <summary>The heading, which names the text or the email.</summary>
+    public string TitleKey => ByEmail ? "Booking.Public.Verify.TitleEmail" : "Booking.Public.Verify.Title";
+
     /// <summary>Whether the tick is shown at all: only where the salon's clients can sign in.</summary>
     public bool OffersStaySignedIn { get; init; }
 

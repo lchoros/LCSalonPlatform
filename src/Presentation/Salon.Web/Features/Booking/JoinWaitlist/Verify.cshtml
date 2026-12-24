@@ -1,12 +1,12 @@
 @using Salon.Web.Features.Booking.JoinWaitlist
 @model VerifyWaitlistViewModel
 @{
-    ViewData["Title"] = T["Booking.Public.Verify.Title"];
+    ViewData["Title"] = T[Model.TitleKey];
 }
 <section class="mx-auto max-w-sm space-y-6">
     <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.Verify.Title"]</h1>
-        <p class="text-stone-700" data-testid="code-sent-to">@T.Format("Booking.Public.Verify.Sent", Model.MaskedPhone)</p>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T[Model.TitleKey]</h1>
+        <p class="text-stone-700" data-testid="code-sent-to">@T.Format(Model.SentKey, Model.SentTo)</p>
     </header>
 
     @if (!Model.StartAgain)

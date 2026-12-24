@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
 using Salon.Services.Clients;
@@ -59,9 +60,17 @@ public sealed class JoinWaitlistController(IDispatcher dispatcher, ILocalization
             ModelState.AddValidationFailures(ex.Errors);
             return View(new JoinWaitlistViewModel(summary, command));
         }
-        catch (PhoneVerificationRateLimitedException)
+        catch (PhoneVerificationRateLimitedException ex)
         {
-            ModelState.AddModelError(nameof(JoinWaitlistCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
+            if (ex.Channel == CodeChannel.Email)
+            {
+                ModelState.AddModelError(nameof(JoinWaitlistCommand.Email), localizer["Booking.Public.Validation.TooManyCodesEmail"]);
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(JoinWaitlistCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
+            }
+
             return View(new JoinWaitlistViewModel(summary, command));
         }
         catch (VerificationCodeNotSentException notSent)
@@ -131,11 +140,22 @@ public sealed class JoinWaitlistController(IDispatcher dispatcher, ILocalization
     private static string DonePath(Guid serviceId) => $"/book/waitlist/done?service={serviceId}";
 
     private static VerifyWaitlistViewModel ViewModelFor(PendingVerification pending, string? message, bool startAgain)
-        => new(pending.Id, PhoneNumber.Mask(pending.PhoneE164), pending.ServiceId, message, startAgain);
+        => new(pending.Id, pending.SentTo, pending.ServiceId, message, startAgain) { ByEmail = pending.Channel == CodeChannel.Email };
 }
 
 public sealed record JoinWaitlistViewModel(WaitlistFormSummary Summary, JoinWaitlistCommand Form);
 
 /// <param name="Message">Why the code can no longer be used; null while it can.</param>
 /// <param name="StartAgain">True when the row is dead: the page offers the form again instead of the code field.</param>
-public sealed record VerifyWaitlistViewModel(Guid Id, string MaskedPhone, Guid ServiceId, string? Message, bool StartAgain);
+/// <param name="SentTo">Where the code went, the number or the email address (ADR 0149), with the middle hidden.</param>
+public sealed record VerifyWaitlistViewModel(Guid Id, string SentTo, Guid ServiceId, string? Message, bool StartAgain)
+{
+    /// <summary>True when the code went by email (ADR 0149).</summary>
+    public bool ByEmail { get; init; }
+
+    /// <summary>The sentence that says where the code went.</summary>
+    public string SentKey => ByEmail ? "Booking.Public.Verify.SentByEmail" : "Booking.Public.Verify.Sent";
+
+    /// <summary>The heading, which names the text or the email.</summary>
+    public string TitleKey => ByEmail ? "Booking.Public.Verify.TitleEmail" : "Booking.Public.Verify.Title";
+}

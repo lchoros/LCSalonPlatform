@@ -58,6 +58,7 @@ public partial class PublicBookingTests
         {
             s.RequireSmsVerification = false;
             s.DefaultDepositPercent = 25m;
+            s.NewClientMaxUpcoming = 0; // One client books many times here; the limit has its own tests (ADR 0149).
         });
         using var client = factory.ClientFor(HostA);
 

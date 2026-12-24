@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NodaTime;
 using NodaTime.Text;
+using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Core.Payments;
 using Salon.Core.Tenancy;
@@ -121,14 +122,22 @@ public sealed class EnterDetailsController(
             ModelState.AddValidationFailures(ex.Errors);
             return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
-        catch (PhoneVerificationRateLimitedException)
+        catch (PhoneVerificationRateLimitedException ex)
         {
-            ModelState.AddModelError(nameof(StartBookingCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
+            if (ex.Channel == CodeChannel.Email)
+            {
+                ModelState.AddModelError(nameof(StartBookingCommand.Email), localizer["Booking.Public.Validation.TooManyCodesEmail"]);
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(StartBookingCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
+            }
+
             return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
         }
         catch (SlotNoLongerAvailableException ex)
         {
-            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, AlreadyBooked = ex is ClientAlreadyBookedException });
+            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
         }
         catch (VerificationCodeNotSentException notSent)
         {
@@ -194,7 +203,7 @@ public sealed class EnterDetailsController(
         catch (SlotNoLongerAvailableException ex)
         {
             Response.Headers.CacheControl = "no-store";
-            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, AlreadyBooked = ex is ClientAlreadyBookedException });
+            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
         }
 
         if (booked is not { } appointmentId)
@@ -297,6 +306,9 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
     /// <summary>The time was refused because the client already has a visit then (ADR 0135), not because it went.</summary>
     public bool AlreadyBooked { get; init; }
 
+    /// <summary>Refused because a new client holds as many upcoming visits as the salon allows (ADR 0149): no other time is offered.</summary>
+    public bool TooManyUpcoming { get; init; }
+
     /// <summary>The sentence <see cref="SlotTaken"/> shows.</summary>
-    public string TakenKey => AlreadyBooked ? "Booking.Public.AlreadyBooked" : "Booking.Public.SlotTaken";
+    public string TakenKey => TooManyUpcoming ? "Booking.Public.TooManyUpcoming" : AlreadyBooked ? "Booking.Public.AlreadyBooked" : "Booking.Public.SlotTaken";
 }
