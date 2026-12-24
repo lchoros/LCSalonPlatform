@@ -153,6 +153,7 @@ public partial class TidyStartTimesTests(SalonWebApplicationFactory factory) : I
         var token = await AddVisitAsync(_studio.Id, _a, _a.AnnaId, At(London, 15, 0), At(London, 15, 30), AppointmentSource.Online);
         using var client = factory.ClientFor(HostA);
         var changePath = $"/book/change/{token}";
+        await ProveVisitAsync(client, token);
 
         var page = await GetAsync(client, $"{changePath}?date={Iso(_day)}");
 
@@ -287,6 +288,23 @@ public partial class TidyStartTimesTests(SalonWebApplicationFactory factory) : I
         var current = await settings.LoadAsync<BookingSettings>();
         change(current);
         await settings.SaveAsync(current);
+    }
+
+    /// <summary>Signs Olivia in as the visit's client by the code texted to her (ADR 0154).</summary>
+    private async Task ProveVisitAsync(HttpClient client, string token)
+    {
+        var ask = await GetAsync(client, $"/book/mine/{token}");
+        var sent = await client.PostAsync(new Uri($"/book/mine/{token}", UriKind.Relative), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = IdentityTestClient.AntiForgeryToken(ask),
+        }));
+        var codePath = sent.Headers.Location.ShouldNotBeNull().OriginalString;
+        var proved = await client.PostAsync(new Uri(codePath.Split('?')[0], UriKind.Relative), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Code"] = factory.Sms.LastCodeFor("+447700900999").ShouldNotBeNull(),
+            ["__RequestVerificationToken"] = IdentityTestClient.AntiForgeryToken(await GetAsync(client, codePath)),
+        }));
+        proved.StatusCode.ShouldBe(HttpStatusCode.Redirect);
     }
 
     private async Task<List<Appointment>> AppointmentsAsync(Guid tenantId)

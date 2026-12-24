@@ -5,8 +5,9 @@ namespace Salon.Core.Booking;
 
 /// <summary>
 /// The secret in a client's own link (ADR 0014, ADR 0031): 16 random bytes as base64url (22 characters, no padding),
-/// stored on the appointment under a unique index. Knowing the token is the only credential needed to see, change and
-/// cancel that one appointment, so it is never logged and only ever sent to the client's own phone or email.
+/// stored on the appointment under a unique index. It says which visit a link is about; seeing, changing and cancelling
+/// that visit also needs its client to be signed in (ADR 0154), except where clients cannot sign in at all. It is
+/// never logged and only ever sent to the client's own phone or email.
 /// 128 random bits cannot be guessed; the token is this short so that a confirmation with its link fits in one text.
 /// Tokens given before ADR 0031 have 32 bytes (43 characters) and keep working.
 /// </summary>

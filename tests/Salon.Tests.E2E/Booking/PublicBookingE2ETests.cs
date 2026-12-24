@@ -217,7 +217,9 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await page.GetByTestId("book-service").First.TapAsync();
         await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
         await page.ChooseAnyoneAsync();
-        await page.GetByTestId("slot").First.TapAsync();
+        // Not the first: at some hours that is the time the visit has just moved to, which rightly leads to its
+        // confirmation instead (ADR 0151).
+        await page.GetByTestId("slot").Nth(3).TapAsync();
         await page.GetByTestId("continue").TapAsync();
         await page.ReachAsync("**/details?*");
         (await page.GetByTestId("signed-in-name").TextContentAsync()).ShouldBe("Olivia Brown");

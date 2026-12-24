@@ -247,6 +247,7 @@ public class WholeDaysInTheRowE2ETests(KestrelAppFixture app) : IClassFixture<Ke
             var page = await context.NewPageAsync();
             var changePage = $"{app.TenantUrl(Slug)}/book/change/{Uri.EscapeDataString(token.ShouldNotBeNull())}";
             (await page.GotoAsync(changePage)).ShouldNotBeNull().Ok.ShouldBeTrue();
+            await page.ProveVisitByTextAsync(app, "+447700" + digits);
             await page.ReachAsync("**/book/change/*");
             (await page.GetByTestId("day").CountAsync()).ShouldBe(14);
             if (!await StyledAsync(page))

@@ -281,5 +281,12 @@
   "Booking.Team.BookWith": "Umów wizytę: {0}",
   "Booking.Team.Empty": "Nikt tu jeszcze nie przyjmuje rezerwacji online.",
   "Booking.Public.BookingWith": "Rezerwujesz u: {0}",
-  "Booking.Public.BookingWithClear": "pokaż wszystkie"
+  "Booking.Public.BookingWithClear": "pokaż wszystkie",
+  "Booking.Owner.Title": "Potwierdź, że to Ty",
+  "Booking.Owner.LeadEmail": "Aby zmienić lub odwołać tę wizytę, potwierdź, że jest Twoja. Wyślemy 6-cyfrowy kod e-mailem na adres {0}.",
+  "Booking.Owner.LeadText": "Aby zmienić lub odwołać tę wizytę, potwierdź, że jest Twoja. Wyślemy 6-cyfrowy kod SMS-em na numer {0}.",
+  "Booking.Owner.Send": "Wyślij mi kod",
+  "Booking.Owner.OtherClient": "Dane, na które jesteś zalogowana lub zalogowany, nie pasują do tej wizyty. Kod zaloguje Cię jako osobę, do której należy wizyta.",
+  "Booking.Owner.WrongContact": "To już nieaktualne dane? Skontaktuj się z salonem.",
+  "Booking.Owner.NoContact": "Nie możemy potwierdzić online, że ta wizyta jest Twoja. Skontaktuj się z salonem, aby ją zmienić lub odwołać."
 }
