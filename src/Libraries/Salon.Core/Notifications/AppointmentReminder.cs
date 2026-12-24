@@ -23,6 +23,30 @@ public class AppointmentReminder : BaseEntity, ITenantEntity
     public ReminderOutcome Outcome { get; set; }
 
     public Instant CreatedAt { get; set; }
+
+    /// <summary>
+    /// The channels that refused the reminder and are still owed it (ADR 0152); none once it went out, or when it may
+    /// have gone. Cleared before each new try, so a try that breaks off is a missed reminder and never a second one.
+    /// </summary>
+    public ReminderChannels Owed { get; set; }
+
+    /// <summary>How often it was handed over, the first time included; <see cref="ReminderRules.MaxAttempts"/> at most.</summary>
+    public int Attempts { get; set; } = 1;
+
+    /// <summary>When it was tried again last; null while only the first try was made, at <see cref="CreatedAt"/>.</summary>
+    public Instant? RetriedAt { get; set; }
+}
+
+[Flags]
+public enum ReminderChannels
+{
+    None = 0,
+
+    Text = 1,
+
+    Email = 2,
+
+    All = Text | Email,
 }
 
 public enum ReminderKind
@@ -39,7 +63,10 @@ public enum ReminderOutcome
 
     Sent = 1,
 
-    /// <summary>The provider threw; not retried (a late duplicate is worse than a missed reminder).</summary>
+    /// <summary>
+    /// No channel took it. Tried again while <see cref="AppointmentReminder.Owed"/> names one (ADR 0152); a message that
+    /// may have gone is not (a duplicate is worse than a missed reminder).
+    /// </summary>
     Failed = 2,
 
     /// <summary>

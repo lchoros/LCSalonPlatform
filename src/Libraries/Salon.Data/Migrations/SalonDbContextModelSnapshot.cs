@@ -1436,6 +1436,12 @@ namespace Salon.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("appointment_start");
 
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("attempts");
+
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1447,6 +1453,16 @@ namespace Salon.Data.Migrations
                     b.Property<int>("Outcome")
                         .HasColumnType("integer")
                         .HasColumnName("outcome");
+
+                    b.Property<int>("Owed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("owed");
+
+                    b.Property<Instant?>("RetriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retried_at");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")

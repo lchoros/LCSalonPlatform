@@ -12,6 +12,15 @@ public static class ReminderRules
     /// <summary>A reminder closer to the visit than this is noise, not help.</summary>
     public static readonly Duration MinimumNotice = Duration.FromMinutes(30);
 
+    /// <summary>A reminder that is refused is handed over this often in all (ADR 0152).</summary>
+    public const int MaxAttempts = 5;
+
+    /// <summary>The wait before the first new try; each further one is twice as long, so the last comes 75 minutes after the first.</summary>
+    private static readonly Duration FirstWait = Duration.FromMinutes(5);
+
+    /// <summary>The task never runs to the second: a pass this much early still counts as on time.</summary>
+    private static readonly Duration PassTolerance = Duration.FromMinutes(1);
+
     /// <summary>The reminders a salon has switched on, with their lead times.</summary>
     public static IReadOnlyList<(ReminderKind Kind, Duration Lead)> Plan(NotificationSettings settings)
     {
@@ -64,6 +73,16 @@ public static class ReminderRules
     /// </summary>
     public static bool IsDue(Instant? sendAt, Instant now, Instant start, Instant bookedAt)
         => sendAt is { } at && at <= now && now <= start - MinimumNotice && bookedAt < at;
+
+    /// <summary>
+    /// True when a refused reminder may be tried again now (ADR 0152): tries are left, the wait since the last one is
+    /// over, it is not night, and the visit is still far enough away.
+    /// </summary>
+    public static bool MayTryAgain(int attempts, Instant lastTry, Instant now, Instant start, int quietStartMinute, int quietEndMinute, DateTimeZone zone)
+        => attempts is > 0 and < MaxAttempts
+            && now >= lastTry + (FirstWait * (1 << (attempts - 1))) - PassTolerance
+            && now <= start - MinimumNotice
+            && !IsQuiet(now, quietStartMinute, quietEndMinute, zone);
 
     /// <summary>True when <paramref name="instant"/> is inside quiet hours in <paramref name="zone"/>; the window may wrap midnight.</summary>
     public static bool IsQuiet(Instant instant, int quietStartMinute, int quietEndMinute, DateTimeZone zone)
