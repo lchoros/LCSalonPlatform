@@ -64,12 +64,12 @@ internal sealed class AppointmentReminderService(
         }
 
         var ids = appointments.Select(a => a.Id).ToArray();
-        var handled = (await db.AppointmentReminders.AsNoTracking()
-                .Where(r => ids.Contains(r.AppointmentId))
-                .Select(r => new { r.AppointmentId, r.Kind, r.AppointmentStart })
-                .ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Select(r => (r.AppointmentId, r.Kind, r.AppointmentStart))
-            .ToHashSet();
+        var rows = await db.AppointmentReminders.AsNoTracking()
+            .Where(r => ids.Contains(r.AppointmentId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var handled = rows.Select(r => (r.AppointmentId, r.Kind, r.AppointmentStart)).ToHashSet();
+        // Refused earlier and still owed (ADR 0152), for the time the visit has now.
+        var owed = rows.Where(r => r.Owed != ReminderChannels.None).ToLookup(r => (r.AppointmentId, r.AppointmentStart));
         // A move is a history row whose status did not change (ADR 0016); the salon has just told the client the new time.
         var movedAt = (await db.AppointmentStatusChanges.AsNoTracking()
                 .Where(c => ids.Contains(c.AppointmentId) && c.From == c.To)
@@ -92,9 +92,23 @@ internal sealed class AppointmentReminderService(
                     bookedAt))
                 .Select(p => p.Kind)
                 .ToList();
+            var waiting = owed[(appointment.Id, appointment.Start)].ToList();
             if (due.Count == 0)
             {
+                var again = waiting.FirstOrDefault(r => plan.Any(p => p.Kind == r.Kind)
+                    && ReminderRules.MayTryAgain(r.Attempts, r.RetriedAt ?? r.CreatedAt, now, appointment.Start, notification.QuietHoursStartMinute, notification.QuietHoursEndMinute, zone));
+                if (again is not null && await TryAgainAsync(tenant, zone, appointment, again, now, cancellationToken).ConfigureAwait(false))
+                {
+                    sent++;
+                }
+
                 continue;
+            }
+
+            // The reminder due now says all that one still waiting would have said.
+            foreach (var replaced in waiting)
+            {
+                await TakeOwedAsync(replaced, now, isTry: false, cancellationToken).ConfigureAwait(false);
             }
 
             // Two reminders due in one pass (the task was down, or quiet hours pushed them together) are one message:
@@ -135,39 +149,86 @@ internal sealed class AppointmentReminderService(
             return false;
         }
 
+        var (handed, owed, failed) = await HandOverAsync(tenant, zone, appointment, data, kind, ReminderChannels.All, cancellationToken).ConfigureAwait(false);
+        claim.Owed = owed;
+
+        // Nothing went out: a sender threw, or the only address is an email and the salon has emails switched off.
+        await FinishAsync(claim, handed ? ReminderOutcome.Sent : failed ? ReminderOutcome.Failed : ReminderOutcome.NoPhone, cancellationToken).ConfigureAwait(false);
+        return handed;
+    }
+
+    /// <summary>
+    /// Hands a refused reminder over once more, on the channels that are still owed it (ADR 0152). True when this is what
+    /// reminded the client; false when it was refused again, or when another channel had already reached them.
+    /// </summary>
+    private async Task<bool> TryAgainAsync(TenantInfo tenant, DateTimeZone zone, DueAppointment appointment, AppointmentReminder row, Instant now, CancellationToken cancellationToken)
+    {
+        if (!await TakeOwedAsync(row, now, isTry: true, cancellationToken).ConfigureAwait(false)
+            || await reader.ReadAsync(appointment.Id, cancellationToken).ConfigureAwait(false) is not { } data)
+        {
+            return false;
+        }
+
+        var (handed, owed, _) = await HandOverAsync(tenant, zone, appointment, data, row.Kind, row.Owed, cancellationToken).ConfigureAwait(false);
+        var outcome = handed ? ReminderOutcome.Sent : row.Outcome;
+        await db.AppointmentReminders.Where(r => r.Id == row.Id)
+            .ExecuteUpdateAsync(r => r.SetProperty(x => x.Owed, owed).SetProperty(x => x.Outcome, outcome), cancellationToken)
+            .ConfigureAwait(false);
+        return handed && row.Outcome != ReminderOutcome.Sent;
+    }
+
+    /// <summary>
+    /// Takes what is owed off the row before anything is sent, so two workers never both send it and a try that breaks
+    /// off is not repeated. False when another pass was first.
+    /// </summary>
+    private async Task<bool> TakeOwedAsync(AppointmentReminder row, Instant now, bool isTry, CancellationToken cancellationToken)
+    {
+        var attempts = isTry ? row.Attempts + 1 : row.Attempts;
+        Instant? retriedAt = isTry ? now : row.RetriedAt;
+        return await db.AppointmentReminders
+            .Where(r => r.Id == row.Id && r.Attempts == row.Attempts && r.Owed == row.Owed)
+            .ExecuteUpdateAsync(
+                r => r.SetProperty(x => x.Owed, ReminderChannels.None).SetProperty(x => x.Attempts, attempts).SetProperty(x => x.RetriedAt, retriedAt),
+                cancellationToken)
+            .ConfigureAwait(false) == 1;
+    }
+
+    /// <summary>The reminder on each of <paramref name="channels"/>: whether one took it, which are still owed it, and whether one failed.</summary>
+    private async Task<(bool Handed, ReminderChannels Owed, bool Failed)> HandOverAsync(TenantInfo tenant, DateTimeZone zone, DueAppointment appointment, AppointmentMessageData data, ReminderKind kind, ReminderChannels channels, CancellationToken cancellationToken)
+    {
         // Admin bookings have no public page yet (ADR 0014); their link leads to the salon's booking page instead.
         var link = appointment.PublicToken is { } token ? urls.CancelBookingUrl(tenant.Slug, token) : urls.BookingUrl(tenant.Slug);
         var tokens = BookingSmsTokens.Confirmation(tenant.Name, data.ClientFirstName, data.ServiceName, data.StaffName, appointment.Start, zone, CultureInfo.GetCultureInfo(tenant.Culture), link);
 
         // Each channel on its own (ADR 0025): a mail server that is down must not cost the client their text, or the
-        // other way round. Not retried: the claim stays, so the client can at worst miss this reminder, never get it twice.
-        var handed = 0;
-        var failed = 0;
-        foreach (var channel in new[] { MessageChannel.Sms, MessageChannel.Email })
+        // other way round. A refusal is tried again later; a message that may have gone is not (ADR 0152).
+        var handed = false;
+        var failed = false;
+        var owed = ReminderChannels.None;
+        foreach (var (flag, channel) in new[] { (ReminderChannels.Text, MessageChannel.Sms), (ReminderChannels.Email, MessageChannel.Email) })
         {
+            if (!channels.HasFlag(flag))
+            {
+                continue;
+            }
+
             try
             {
                 if (await notifier.SendAsync(channel, MessageTemplateCatalog.BookingReminder, data, tokens, cancellationToken).ConfigureAwait(false))
                 {
-                    handed++;
+                    handed = true;
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!(ex is OperationCanceledException && cancellationToken.IsCancellationRequested))
             {
-                failed++;
-                logger.LogError(ex, "Reminder {Kind} for appointment {AppointmentId} could not be sent by {Channel}", kind, appointment.Id, AppointmentNotifier.ChannelName(channel));
+                failed = true;
+                var refused = SendFailure.WasRefused(ex);
+                owed |= refused ? flag : ReminderChannels.None;
+                logger.LogError(ex, "Reminder {Kind} for appointment {AppointmentId} could not be sent by {Channel}; certainly not sent: {Refused}", kind, appointment.Id, AppointmentNotifier.ChannelName(channel), refused);
             }
         }
 
-        if (handed == 0)
-        {
-            // Nothing went out: a sender threw, or the only address is an email and the salon has emails switched off.
-            await FinishAsync(claim, failed > 0 ? ReminderOutcome.Failed : ReminderOutcome.NoPhone, cancellationToken).ConfigureAwait(false);
-            return false;
-        }
-
-        await FinishAsync(claim, ReminderOutcome.Sent, cancellationToken).ConfigureAwait(false);
-        return true;
+        return (handed, owed, failed);
     }
 
     /// <summary>Writes the unique row for this reminder; null when another pass or worker already holds it.</summary>

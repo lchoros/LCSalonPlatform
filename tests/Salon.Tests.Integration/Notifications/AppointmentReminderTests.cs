@@ -16,7 +16,7 @@ namespace Salon.Tests.Integration.Notifications;
 
 /// <summary>Appointment reminders (ADR 0020): due moments, quiet hours, one SMS per moment, per salon.</summary>
 [Collection(SharedDatabase.Name)]
-public class AppointmentReminderTests(SalonWebApplicationFactory factory) : IAsyncLifetime
+public partial class AppointmentReminderTests(SalonWebApplicationFactory factory) : IAsyncLifetime
 {
     private const string Phone = "+447700900123";
 
@@ -297,6 +297,14 @@ public class AppointmentReminderTests(SalonWebApplicationFactory factory) : IAsy
             Reason = "Moved",
         });
         await db.SaveChangesAsync();
+    }
+
+    private async Task SetStatusAsync(Guid appointmentId, AppointmentStatus status)
+    {
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        await scope.ServiceProvider.GetRequiredService<SalonDbContext>().Appointments
+            .Where(a => a.Id == appointmentId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, status));
     }
 
     private async Task SaveSettingsAsync(Guid tenantId, Action<NotificationSettings> change)

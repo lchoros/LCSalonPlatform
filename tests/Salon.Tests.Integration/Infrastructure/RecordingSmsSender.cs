@@ -18,14 +18,31 @@ public sealed partial class RecordingSmsSender : ISmsSender
 
     public IReadOnlyList<SmsMessage> Messages => [.. _messages];
 
+    /// <summary>While set, every text throws it instead of arriving: a provider that is down, or one that does not answer.</summary>
+    public Exception? Failure { get; set; }
+
+    /// <summary>How many texts were handed over, whether they arrived or threw.</summary>
+    public int Handed { get; private set; }
+
     public Task SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        Handed++;
+        if (Failure is { } failure)
+        {
+            throw failure;
+        }
+
         _messages.Enqueue(message);
         return Task.CompletedTask;
     }
 
-    public void Clear() => _messages.Clear();
+    public void Clear()
+    {
+        _messages.Clear();
+        Failure = null;
+        Handed = 0;
+    }
 
     /// <summary>The six digits in the most recent text to <paramref name="phoneE164"/>, or null.</summary>
     public string? LastCodeFor(string phoneE164)
