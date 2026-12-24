@@ -39,7 +39,7 @@ internal sealed class PublicBookingService(
     IClock clock,
     ILogger<PublicBookingService> logger) : IPublicBookingService
 {
-    public async Task<PublicBookingStart> StartAsync(PublicBookingRequest request, CancellationToken cancellationToken = default)
+    public async Task<PublicBookingStart> StartAsync(PublicBookingRequest request, string? provenEmail = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var tenant = await RequireTenantAsync(cancellationToken).ConfigureAwait(false);
@@ -77,6 +77,15 @@ internal sealed class PublicBookingService(
         if (channel == CodeChannel.Email && email is null)
         {
             throw new ArgumentException("An email address is required: the code is sent to it.", nameof(request));
+        }
+
+        if (channel == CodeChannel.Email && email == provenEmail)
+        {
+            pending.Channel = channel;
+            var card = await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false);
+            var booked = await BookPendingAsync(pending, card.Id, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Appointment {AppointmentId} booked for tenant {TenantId} on an address proven before", booked.Id, tenant.Id);
+            return new PublicBookingStart(null, booked.Id) { ClientId = card.Proven ? card.Id : null };
         }
 
         var now = clock.GetCurrentInstant();
@@ -146,7 +155,7 @@ internal sealed class PublicBookingService(
         return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), row.AppointmentId, usable, PhoneVerificationRules.AttemptsLeft(row), row.Channel, row.Email);
     }
 
-    public async Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, CancellationToken cancellationToken = default)
+    public async Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, string? provenEmail = null, CancellationToken cancellationToken = default)
     {
         var row = await db.PhoneVerifications.FirstOrDefaultAsync(v => v.Id == verificationId && v.Purpose == PhoneVerificationPurpose.Booking, cancellationToken).ConfigureAwait(false);
         if (row is null)
@@ -185,6 +194,11 @@ internal sealed class PublicBookingService(
         try
         {
             var card = await FindOrCreateClientAsync(row, cancellationToken).ConfigureAwait(false);
+            if (row.Channel == CodeChannel.Text && row.Email is { } address && address == provenEmail)
+            {
+                await KeepProvenEmailAsync(card.Id, address, cancellationToken).ConfigureAwait(false);
+            }
+
             var appointment = await BookPendingAsync(row, card.Id, cancellationToken).ConfigureAwait(false);
             row.AppointmentId = appointment.Id;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -430,6 +444,20 @@ internal sealed class PublicBookingService(
             new CreateClientRequest(pending.FirstName, pending.LastName, pending.PhoneE164, email, MarketingConsent: pending.MarketingConsent, MarketingConsentWording: pending.ConsentWording),
             cancellationToken).ConfigureAwait(false);
         return (created, true);
+    }
+
+    /// <summary>
+    /// The number and the address were both proven by the same person (ADR 0153): a card without an address gets it, so the
+    /// next booking needs no text. An address already on the card, or on another card, is left as it is.
+    /// </summary>
+    private async Task KeepProvenEmailAsync(Guid clientId, string email, CancellationToken cancellationToken)
+    {
+        var card = await db.Clients.FirstAsync(c => c.Id == clientId, cancellationToken).ConfigureAwait(false);
+        if (card.Email is null && !await db.Clients.AnyAsync(c => c.Email == email, cancellationToken).ConfigureAwait(false))
+        {
+            card.Email = email;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>A tick for marketing on the form is recorded on a card that does not carry the consent yet.</summary>

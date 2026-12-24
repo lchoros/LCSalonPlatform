@@ -36,7 +36,8 @@ public sealed class EnterDetailsController(
     IOnlineDepositCheckout deposits,
     IVisitBasket basket,
     IClientSignIn signIn,
-    IJustBookedCookie justBooked) : SalonControllerBase
+    IJustBookedCookie justBooked,
+    IProvenEmailCookie provenEmail) : SalonControllerBase
 {
     [HttpGet("{serviceId:guid}/details")]
     public async Task<IActionResult> Details(Guid serviceId, string? start, Guid? staff, string? also, string? with, bool forget, CancellationToken cancellationToken)
@@ -72,22 +73,31 @@ public sealed class EnterDetailsController(
             return View(new EnterDetailsViewModel(summary, form) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
         }
 
-        var signInPath = SignInPath(here);
+        // The email address first (ADR 0153); the client comes back signed in, or with the address proven.
+        var proven = Proven();
+        if (signIn.AsksEmailFirst && summary.CodeByEmail && proven is null)
+        {
+            return Redirect(StartPath(serviceId, here));
+        }
+
+        form = form with { Email = proven?.Email };
+        var signInPath = proven is null ? SignInPath(here) : null;
+        var changeEmailPath = proven is null ? null : StartPath(serviceId, here) + "&change=true";
         if (forget)
         {
             returning.Forget(Response);
             justBooked.Forget(Response);
-            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
 
         var remembered = tenantContext.TenantId is { } tenantId ? returning.Read(Request, tenantId) : null;
         if (remembered is null)
         {
-            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
 
-        form = form with { FirstName = remembered.FirstName, LastName = remembered.LastName, Phone = remembered.Phone, Email = remembered.Email };
-        return View(new EnterDetailsViewModel(summary, form, PrefilledFor: remembered.FirstName) { SignInPath = signInPath });
+        form = form with { FirstName = remembered.FirstName, LastName = remembered.LastName, Phone = remembered.Phone, Email = proven?.Email ?? remembered.Email };
+        return View(new EnterDetailsViewModel(summary, form, PrefilledFor: remembered.FirstName) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
     }
 
     [HttpPost("{serviceId:guid}/details")]
@@ -98,7 +108,9 @@ public sealed class EnterDetailsController(
         ArgumentNullException.ThrowIfNull(command);
         var extras = basket.Read(command.Also, serviceId);
         var answers = basket.ReadStaff(command.With, extras.Count);
-        command = command with { ServiceId = serviceId, Also = VisitBasket.Write(extras), With = VisitBasket.WriteStaff(answers) };
+        // A proven address is the cookie's to say, never the form's (ADR 0153).
+        var proven = Proven();
+        command = command with { ServiceId = serviceId, Also = VisitBasket.Write(extras), With = VisitBasket.WriteStaff(answers), ProvenEmail = proven?.Email, Email = proven?.Email ?? command.Email };
 
         var instant = ParseStart(command.Start);
         if (instant is null)
@@ -118,12 +130,14 @@ public sealed class EnterDetailsController(
             return NotFound();
         }
 
-        var signInPath = SignInPath(DetailsPath(command));
+        var here = DetailsPath(command);
+        var signInPath = proven is null ? SignInPath(here) : null;
+        var changeEmailPath = proven is null ? null : StartPath(serviceId, here) + "&change=true";
 
         // A value that did not even bind is reported by MVC; the rules themselves run in the pipeline.
         if (!ModelState.IsValid)
         {
-            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
 
         PublicBookingStart result;
@@ -134,7 +148,7 @@ public sealed class EnterDetailsController(
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
         catch (PhoneVerificationRateLimitedException ex)
         {
@@ -147,18 +161,18 @@ public sealed class EnterDetailsController(
                 ModelState.AddModelError(nameof(StartBookingCommand.Phone), localizer["Booking.Public.Validation.TooManyCodes"]);
             }
 
-            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
         catch (SlotNoLongerAvailableException ex)
         {
-            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
+            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
         }
         catch (VerificationCodeNotSentException notSent)
         {
             // The provider failed for a moment (ADR 0120): the same form, what was typed, and the button again.
             await CodeNotSentReply.MarkAsync(HttpContext, notSent);
             ModelState.AddModelError(string.Empty, localizer[CodeNotSentReply.MessageKey]);
-            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath });
+            return View(new EnterDetailsViewModel(summary, command) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath });
         }
 
         // Valid details: remember them on this device only (what the client just typed, nothing from the salon's records).
@@ -175,6 +189,12 @@ public sealed class EnterDetailsController(
         if (result.AppointmentId is not { } booked)
         {
             throw new InvalidOperationException("A booking that needs no code must have made an appointment.");
+        }
+
+        if (result.ClientId is { } clientId)
+        {
+            signIn.Start(Response, clientId, proven?.StaySignedIn ?? false);
+            provenEmail.Forget(Response);
         }
 
         return ToConfirmation(booked);
@@ -281,8 +301,14 @@ public sealed class EnterDetailsController(
         }
 
         signIn.Slide(Response, session);
-        return new SignedInAs($"{client.FirstName} {client.LastName}".Trim(), PhoneNumber.Mask(client.PhoneE164), client.MarketingConsent);
+        return new SignedInAs($"{client.FirstName} {client.LastName}".Trim(), PhoneNumber.Mask(client.PhoneE164), client.MarketingConsent) { MaskedEmail = client.Email is { } address ? EmailAddress.Mask(address) : null };
     }
+
+    /// <summary>The address this browser proved a moment ago (ADR 0153); null while bookings do not ask for it first.</summary>
+    private ProvenEmail? Proven()
+        => signIn.AsksEmailFirst && tenantContext.TenantId is { } tenantId ? provenEmail.Read(Request, tenantId) : null;
+
+    private static string StartPath(Guid serviceId, string here) => ClientPortalDefaults.WithReturn($"/book/{serviceId}/start", here);
 
     /// <summary>Where "sign in" leads, with the way back to this step; null while the salon's clients cannot sign in.</summary>
     private string? SignInPath(string here) => signIn.PathFrom(here);
@@ -329,7 +355,16 @@ public sealed record BookSignedInForm(string? Start, Guid? StaffMemberId, bool M
 
 /// <summary>Who the page says the booking is for (ADR 0102): the card's name and the number with its middle hidden.</summary>
 /// <param name="HasMarketingConsent">The card already carries the consent, so the tick is not shown again.</param>
-public sealed record SignedInAs(string Name, string MaskedPhone, bool HasMarketingConsent);
+public sealed record SignedInAs(string Name, string MaskedPhone, bool HasMarketingConsent)
+{
+    /// <summary>The card's address with its name hidden; the confirmation goes there (ADR 0150). Null when the card has none.</summary>
+    public string? MaskedEmail { get; init; }
+
+    /// <summary>The sentence that says where the confirmation goes, and the place it names.</summary>
+    public string ConfirmationKey => MaskedEmail is null ? "Booking.Public.SignedIn.TextTo" : "Booking.Public.SignedIn.EmailTo";
+
+    public string ConfirmationTo => MaskedEmail ?? MaskedPhone;
+}
 
 /// <param name="PrefilledFor">The remembered first name when the form came from the device's cookie; null otherwise.</param>
 public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingCommand Form, bool SlotTaken = false, string? PrefilledFor = null)
@@ -342,6 +377,15 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
 
     /// <summary>True when that sign-in is by the emailed link (ADR 0140), not by a texted code: the offer says so.</summary>
     public bool SignInByEmail => SignInPath?.StartsWith(ClientPortalDefaults.LinkPagePath, StringComparison.Ordinal) == true;
+
+    /// <summary>
+    /// The address was proven before the form (ADR 0153): it is shown, not asked, and this is where another is typed.
+    /// Null when the form asks for it.
+    /// </summary>
+    public string? ChangeEmailPath { get; init; }
+
+    /// <summary>What the button says: a code only when one will be sent.</summary>
+    public string SubmitKey => Summary.RequireSmsVerification && ChangeEmailPath is null ? "Booking.Public.SendCode" : "Booking.Public.Book";
 
     /// <summary>Where "not you?" posts.</summary>
     public string? SignOutPath { get; init; }

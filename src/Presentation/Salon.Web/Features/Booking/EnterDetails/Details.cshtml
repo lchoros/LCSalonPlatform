@@ -86,7 +86,7 @@
             <div class="min-w-0 flex-1 basis-56 text-sm">
                 <p class="text-stone-600">@T["Booking.Public.SignedIn.As"]</p>
                 <p class="text-base font-semibold" data-testid="signed-in-name">@me.Name</p>
-                <p class="text-stone-600" data-testid="signed-in-phone">@T.Format("Booking.Public.SignedIn.TextTo", me.MaskedPhone)</p>
+                <p class="text-stone-600" data-testid="signed-in-phone">@T.Format(me.ConfirmationKey, me.ConfirmationTo)</p>
             </div>
             <form method="post" action="@Model.SignOutPath" asp-antiforgery="true" class="ml-auto shrink-0">
                 <input type="hidden" name="return" value="@Model.ReturnPath" />
@@ -167,16 +167,27 @@
             @Html.ValidationMessage("Phone", null, new { id = "phone-error", @class = "field-error" })
         </div>
 
-        <div class="space-y-1.5">
-            <label for="Email" class="field-label">@(s.CodeByEmail ? T["Booking.Public.EmailForCode"] : T["Booking.Public.Email"])</label>
-            <input id="Email" name="Email" value="@Model.Form.Email" required="@(s.CodeByEmail ? "required" : null)" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
-            @if (s.CodeByEmail)
-            {
-                @* The code goes here, not to the phone (ADR 0149). *@
-                <p id="email-hint" class="field-hint" data-testid="email-hint">@T["Booking.Public.EmailHintCode"]</p>
-            }
-            @Html.ValidationMessage("Email", null, new { id = "email-error", @class = "field-error" })
-        </div>
+        @if (Model.ChangeEmailPath is { } changeEmail)
+        {
+            @* Proven a moment ago (ADR 0153): shown, not asked again. *@
+            <p class="summary-bar flex-wrap items-center text-sm" data-testid="proven-email">
+                <span class="min-w-0 flex-1 basis-56 break-words"><span class="block text-stone-600">@T["Booking.Public.EmailForCode"]</span><span class="font-semibold">@Model.Form.Email</span></span>
+                <a href="@changeEmail" class="font-medium underline underline-offset-4" data-testid="change-email">@T["Booking.GetStarted.Another"]</a>
+            </p>
+        }
+        else
+        {
+            <div class="space-y-1.5">
+                <label for="Email" class="field-label">@(s.CodeByEmail ? T["Booking.Public.EmailForCode"] : T["Booking.Public.Email"])</label>
+                <input id="Email" name="Email" value="@Model.Form.Email" required="@(s.CodeByEmail ? "required" : null)" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
+                @if (s.CodeByEmail)
+                {
+                    @* The code goes here, not to the phone (ADR 0149). *@
+                    <p id="email-hint" class="field-hint" data-testid="email-hint">@T["Booking.Public.EmailHintCode"]</p>
+                }
+                @Html.ValidationMessage("Email", null, new { id = "email-error", @class = "field-error" })
+            </div>
+        }
 
         <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
             <input id="MarketingConsent" name="MarketingConsent" type="checkbox" value="true" checked="@Model.Form.MarketingConsent" data-testid="marketing-consent" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
@@ -187,7 +198,7 @@
         <p class="text-sm text-stone-600" data-testid="details-privacy">@T["Booking.Privacy.AtForm"] <a href="/privacy" class="font-medium underline underline-offset-2" data-testid="details-privacy-link">@T["Booking.Privacy.Link"]</a></p>
 
         <button type="submit" data-testid="submit-details" class="btn btn-primary w-full">
-            @(s.RequireSmsVerification ? T["Booking.Public.SendCode"] : T["Booking.Public.Book"])
+            @T[Model.SubmitKey]
         </button>
     </form>
     }

@@ -243,6 +243,7 @@ internal sealed class ClientDataService(
 
             var now = clock.GetCurrentInstant();
             var phone = client.Phone;
+            var email = client.Email;
             var firstName = localizer.Get(ErasedFirstNameKey, culture);
             var lastName = localizer.Get(ErasedLastNameKey, culture);
 
@@ -255,7 +256,7 @@ internal sealed class ClientDataService(
             // What they were waiting for, and what they typed on the booking pages (ADR 0041, ADR 0014).
             var waiting = await db.WaitlistEntries.Where(w => w.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.PhoneVerifications
-                .Where(v => (phone != null && v.PhoneE164 == phone) || (v.AppointmentId != null && db.Appointments.Any(a => a.Id == v.AppointmentId && a.ClientId == clientId)))
+                .Where(v => (phone != null && v.PhoneE164 == phone) || (email != null && v.Email == email) || (v.AppointmentId != null && db.Appointments.Any(a => a.Id == v.AppointmentId && a.ClientId == clientId)))
                 .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // The visits stay as the record that work was done and paid for; what the desk wrote about the person,

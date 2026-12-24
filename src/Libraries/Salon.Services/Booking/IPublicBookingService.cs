@@ -20,8 +20,10 @@ public interface IPublicBookingService
     /// verification off — books immediately. Throws <see cref="ArgumentException"/> for bad input,
     /// <see cref="PhoneVerificationRateLimitedException"/> after <see cref="Core.Booking.PhoneVerificationRules.MaxCodesPerPhone"/>
     /// codes to one number in an hour, and <see cref="Appointments.SlotNoLongerAvailableException"/> on the immediate path.
+    /// With <paramref name="provenEmail"/>, the address the caller has seen proven (ADR 0153), a code by email would prove
+    /// nothing new: the booking is made at once. A number on another client's card is still proven by a text.
     /// </summary>
-    Task<PublicBookingStart> StartAsync(PublicBookingRequest request, CancellationToken cancellationToken = default);
+    Task<PublicBookingStart> StartAsync(PublicBookingRequest request, string? provenEmail = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Books at once for a client who has signed in with a code (ADR 0102): the number was proven then, so no code is
@@ -39,7 +41,7 @@ public interface IPublicBookingService
     /// wrong code counts an attempt and is persisted; the right code on a row that already booked returns that booking.
     /// Never throws for a client mistake: the outcome says what happened.
     /// </summary>
-    Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, CancellationToken cancellationToken = default);
+    Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, string? provenEmail = null, CancellationToken cancellationToken = default);
 
     /// <summary>The confirmation of an online booking; null for an unknown id or an appointment made in the admin.</summary>
     Task<PublicAppointment?> FindAsync(Guid appointmentId, CancellationToken cancellationToken = default);
@@ -104,6 +106,9 @@ public sealed record PublicBookingForClientRequest(
 public sealed record PublicBookingStart(Guid? VerificationId, Guid? AppointmentId)
 {
     public bool RequiresVerification => VerificationId is not null;
+
+    /// <summary>The client to sign in after a booking on a proven address (ADR 0153); null when nothing was proven.</summary>
+    public Guid? ClientId { get; init; }
 }
 
 /// <param name="PhoneE164">The number the code went to; the page masks it.</param>

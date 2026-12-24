@@ -1,0 +1,23 @@
+@using Salon.Web.Features.Booking.GetStarted
+@model GetStartedViewModel
+@{
+    ViewData["Title"] = T["Booking.GetStarted.Title"];
+    ViewData["Focused"] = true;
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="get-started-title">@T["Booking.GetStarted.Title"]</h1>
+        <p class="text-stone-700">@T["Booking.GetStarted.Lead"]</p>
+    </header>
+    <form method="post" action="/book/@Model.ServiceId/start" asp-antiforgery="true" class="space-y-5" novalidate data-testid="get-started-form">
+        <input type="hidden" name="return" value="@Model.ReturnPath" />
+        <div class="space-y-1.5">
+            <label for="Email" class="field-label">@T["Booking.Public.EmailForCode"]</label>
+            <input id="Email" name="Email" value="@Model.Email" required type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
+            <p id="email-hint" class="field-hint">@T["Booking.GetStarted.Hint"]</p>
+            @Html.ValidationMessage("Email", null, new { id = "email-error", @class = "field-error" })
+        </div>
+        <p class="text-sm text-stone-600">@T["Booking.Privacy.AtForm"] <a href="/privacy" class="font-medium underline underline-offset-2">@T["Booking.Privacy.Link"]</a></p>
+        <button type="submit" data-testid="get-started-continue" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
+    </form>
+</section>

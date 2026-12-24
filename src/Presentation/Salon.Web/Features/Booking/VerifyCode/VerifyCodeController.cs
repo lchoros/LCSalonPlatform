@@ -25,7 +25,7 @@ namespace Salon.Web.Features.Booking.VerifyCode;
 /// </summary>
 [RequireTenant]
 [Route("book/verify")]
-public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn, ITenantContext tenantContext, IJustBookedCookie justBooked) : SalonControllerBase
+public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn, ITenantContext tenantContext, IJustBookedCookie justBooked, IProvenEmailCookie provenEmail) : SalonControllerBase
 {
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Verify(Guid id, CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
         PublicBookingVerification result;
         try
         {
-            result = await dispatcher.SendAsync(new VerifyCodeCommand(id, form.Code), cancellationToken);
+            result = await dispatcher.SendAsync(new VerifyCodeCommand(id, form.Code, ProvenEmail()), cancellationToken);
         }
         catch (ValidationException ex)
         {
@@ -84,6 +84,9 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                     justBooked.Write(Response, tenantId, visit);
                 }
 
+                // The address proven before the form (ADR 0153) has done its work.
+                provenEmail.Forget(Response);
+
                 // With a payment gateway on (ADR 0082) the pay step comes first; it passes straight on when no deposit is due.
                 return Redirect(result.AppointmentId is { } booked && deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(booked) : $"/book/done/{result.AppointmentId}");
             case PublicBookingVerificationOutcome.WrongCode:
@@ -105,6 +108,9 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 throw new InvalidOperationException($"Unexpected verification outcome {result.Outcome}.");
         }
     }
+
+    private string? ProvenEmail()
+        => signIn.AsksEmailFirst && tenantContext.TenantId is { } tenantId ? provenEmail.Read(Request, tenantId)?.Email : null;
 
     private VerifyCodeViewModel ViewModelFor(PendingVerification pending, VerifyState state, string? message = null, bool staySignedIn = true)
         => new(pending.Id, pending.SentTo, pending.ServiceId, state, message ?? (state == VerifyState.StartAgain ? localizer["Booking.Public.Verify.Expired"] : null))

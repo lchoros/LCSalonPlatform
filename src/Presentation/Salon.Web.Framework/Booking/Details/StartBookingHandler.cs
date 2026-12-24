@@ -52,6 +52,7 @@ public sealed class StartBookingHandler(
                 wording,
                 extras,
                 [.. basket.ReadStaff(request.With, extras.Count).Select(a => Guid.TryParse(a, out var person) ? person : (Guid?)null)]),
+            request.ProvenEmail,
             cancellationToken);
     }
 

@@ -19,6 +19,9 @@ public interface IClientSignIn
     /// <summary>True when the text-code sign-in (ADR 0083) is open as well; off by default (ADR 0140).</summary>
     bool ByText { get; }
 
+    /// <summary>True when a booking asks for the email address before anything else (ADR 0153): the flag is on and codes go by email.</summary>
+    bool AsksEmailFirst { get; }
+
     /// <summary>
     /// Where "Sign in" leads from a step of the booking, with the way back to it: the page that emails the link (ADR 0140),
     /// or the text-code page while that is open. Null while sign-in is not offered.
@@ -43,6 +46,8 @@ public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, ITen
     public bool IsOffered => features.CurrentValue.ClientPortal && tenantContext.TenantId is not null;
 
     public bool ByText => IsOffered && features.CurrentValue.TextSignIn;
+
+    public bool AsksEmailFirst => IsOffered && features.CurrentValue is { GetStarted: true, TextCodes: false };
 
     public string? PathFrom(string returnPath)
         => IsOffered ? ClientPortalDefaults.WithReturn(ByText ? ClientPortalDefaults.SignInPath : ClientPortalDefaults.LinkPagePath, returnPath) : null;

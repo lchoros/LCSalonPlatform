@@ -9,7 +9,7 @@ public sealed class VerifyCodeHandler(IPublicBookingService publicBooking) : IRe
     public Task<PublicBookingVerification> HandleAsync(VerifyCodeCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return publicBooking.VerifyAndBookAsync(request.VerificationId, request.Code, cancellationToken);
+        return publicBooking.VerifyAndBookAsync(request.VerificationId, request.Code, request.ProvenEmail, cancellationToken);
     }
 }
 
