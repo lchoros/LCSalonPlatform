@@ -30,10 +30,15 @@ public sealed class FeaturesOptions
 
     /// <summary>
     /// The text-code sign-in of "My bookings" (ADR 0083). Off (ADR 0140): a text costs money each time a client signs
-    /// in, so clients sign in by the emailed link (ADR 0113). A booking is still confirmed by a texted code; the code
-    /// of this sign-in stays for when it pays.
+    /// in, so clients sign in by the emailed link (ADR 0113). The code of this sign-in stays for when it pays.
     /// </summary>
     public bool TextSignIn { get; set; }
+
+    /// <summary>
+    /// Every booking and waitlist code by text message (ADR 0014). Off (ADR 0149): a text costs the salon money on every
+    /// request, so a code goes by email, and by text only when the number typed is already on somebody else's card.
+    /// </summary>
+    public bool TextCodes { get; set; }
 
     /// <summary>
     /// Several services in one online booking (ADR 0095): "Add another service" on the time page, the services one

@@ -1,13 +1,13 @@
 @using Salon.Web.Features.Booking.VerifyCode
 @model VerifyCodeViewModel
 @{
-    ViewData["Title"] = T["Booking.Public.Verify.Title"];
+    ViewData["Title"] = T[Model.TitleKey];
     ViewData["Focused"] = true;
 }
 <section class="mx-auto max-w-sm space-y-6">
     <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.Verify.Title"]</h1>
-        <p class="text-stone-700" data-testid="code-sent-to">@T.Format("Booking.Public.Verify.Sent", Model.MaskedPhone)</p>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T[Model.TitleKey]</h1>
+        <p class="text-stone-700" data-testid="code-sent-to">@T.Format(Model.SentKey, Model.SentTo)</p>
     </header>
 
     @if (Model.State == VerifyState.Open)
@@ -33,8 +33,11 @@
     else
     {
         <p role="alert" data-testid="verify-message" class="notice notice-warn">@Model.Message</p>
-        <a href="/book/@Model.ServiceId" data-testid="start-again" class="btn btn-primary w-full">
-            @(Model.State == VerifyState.PickAnother ? T["Booking.Public.Verify.PickAnother"] : T["Booking.Public.Verify.StartAgain"])
-        </a>
+        @if (Model.State != VerifyState.Refused)
+        {
+            <a href="/book/@Model.ServiceId" data-testid="start-again" class="btn btn-primary w-full">
+                @(Model.State == VerifyState.PickAnother ? T["Booking.Public.Verify.PickAnother"] : T["Booking.Public.Verify.StartAgain"])
+            </a>
+        }
     }
 </section>

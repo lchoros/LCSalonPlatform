@@ -22,8 +22,8 @@ using Salon.Services.Tenancy;
 namespace Salon.Services.Booking;
 
 /// <summary>
-/// ADR 0014. The code is generated here, hashed into the row and handed to the SMS sender; it is never logged and never
-/// returned. Every read goes through the tenant filter, so a verification id or a token from another salon simply does
+/// ADR 0014. The code is generated here, hashed into the row and handed to <see cref="IVerificationCodeSender"/>, by
+/// email or by text (ADR 0149); it is never logged and never returned. Every read goes through the tenant filter, so a verification id or a token from another salon simply does
 /// not exist here.
 /// </summary>
 internal sealed class PublicBookingService(
@@ -35,8 +35,7 @@ internal sealed class PublicBookingService(
     IBookingService booking,
     IClientService clients,
     IClientPortalService portal,
-    IMessageTemplateService templates,
-    ISmsSender sms,
+    IVerificationCodeSender codes,
     IClock clock,
     ILogger<PublicBookingService> logger) : IPublicBookingService
 {
@@ -72,14 +71,20 @@ internal sealed class PublicBookingService(
             return new PublicBookingStart(null, appointment.Id);
         }
 
+        // By email, or by text when the number is already on another client's card (ADR 0149). The limit is
+        // per number or per address, whichever the code goes to.
+        var channel = await codes.ChannelForAsync(phone, email, cancellationToken).ConfigureAwait(false);
+        if (channel == CodeChannel.Email && email is null)
+        {
+            throw new ArgumentException("An email address is required: the code is sent to it.", nameof(request));
+        }
+
         var now = clock.GetCurrentInstant();
-        var recent = await db.PhoneVerifications
-            .CountAsync(v => v.PhoneE164 == phone && v.CreatedAt > now.Minus(PhoneVerificationRules.CodeRateWindow), cancellationToken)
-            .ConfigureAwait(false);
+        var recent = await db.PhoneVerifications.CodesSentTo(channel, phone, email, now).CountAsync(cancellationToken).ConfigureAwait(false);
         if (recent >= PhoneVerificationRules.MaxCodesPerPhone)
         {
-            logger.LogWarning("Verification code refused for tenant {TenantId}: the phone already received {Count} codes in the last hour", tenant.Id, recent);
-            throw new PhoneVerificationRateLimitedException();
+            logger.LogWarning("Verification code refused for tenant {TenantId}: {Channel} already had {Count} codes in the last hour", tenant.Id, channel, recent);
+            throw new PhoneVerificationRateLimitedException(channel);
         }
 
         var code = PhoneVerificationRules.GenerateCode();
@@ -87,14 +92,14 @@ internal sealed class PublicBookingService(
         pending.CodeHash = PhoneVerificationRules.Hash(pending.CodeSalt, code);
         pending.CreatedAt = now;
         pending.ExpiresAt = now.Plus(PhoneVerificationRules.Lifetime);
+        pending.Channel = channel;
 
-        // Texted first, stored after (ADR 0120): a code the provider could not take leaves no row to count against the
+        // Sent first, stored after (ADR 0120): a code the provider could not take leaves no row to count against the
         // number or to wait for, and nothing holds the time; the client presses the button again.
-        var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Sms, tenant.Culture, BookingSmsTokens.Code(tenant.Name, code), cancellationToken).ConfigureAwait(false);
-        await sms.SendCodeAsync(new SmsMessage(phone, rendered.Body), tenant.Id, PhoneVerificationPurpose.Booking, logger, cancellationToken).ConfigureAwait(false);
+        await codes.SendAsync(channel, tenant, phone, email, code, PhoneVerificationPurpose.Booking, cancellationToken).ConfigureAwait(false);
         db.PhoneVerifications.Add(pending);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        logger.LogInformation("Verification {VerificationId} created for tenant {TenantId}; code handed to {Provider}", pending.Id, tenant.Id, sms.SystemName);
+        logger.LogInformation("Verification {VerificationId} created for tenant {TenantId}; code sent by {Channel}", pending.Id, tenant.Id, channel);
 
         return new PublicBookingStart(pending.Id, null);
     }
@@ -138,7 +143,7 @@ internal sealed class PublicBookingService(
 
         var now = clock.GetCurrentInstant();
         var usable = row.VerifiedAt is null && !PhoneVerificationRules.IsDead(row) && !PhoneVerificationRules.IsExpired(row, now);
-        return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), row.AppointmentId, usable, PhoneVerificationRules.AttemptsLeft(row));
+        return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), row.AppointmentId, usable, PhoneVerificationRules.AttemptsLeft(row), row.Channel, row.Email);
     }
 
     public async Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, CancellationToken cancellationToken = default)
@@ -179,16 +184,22 @@ internal sealed class PublicBookingService(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var appointment = await BookPendingAsync(row, cancellationToken).ConfigureAwait(false);
+            var card = await FindOrCreateClientAsync(row, cancellationToken).ConfigureAwait(false);
+            var appointment = await BookPendingAsync(row, card.Id, cancellationToken).ConfigureAwait(false);
             row.AppointmentId = appointment.Id;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            // The client is named only here, where the code was right a moment ago: this is what may sign them in (ADR 0102).
-            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: appointment.ClientId);
+            // The client is named only here, where the code was right a moment ago: this is what may sign them in (ADR 0102),
+            // and only on a card the code proved (ADR 0149): an emailed code does not open a card found by its number alone.
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: card.Proven ? appointment.ClientId : null);
         }
         catch (ClientAlreadyBookedException)
         {
             logger.LogInformation("Verification {VerificationId} passed but the client already has a visit at that time", row.Id);
             return new PublicBookingVerification(PublicBookingVerificationOutcome.AlreadyBooked, ServiceId: row.ServiceId);
+        }
+        catch (TooManyUpcomingVisitsException)
+        {
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.TooManyUpcoming, ServiceId: row.ServiceId);
         }
         catch (SlotNoLongerAvailableException ex)
         {
@@ -296,11 +307,12 @@ internal sealed class PublicBookingService(
 
     /// <summary>Finds or creates the client by phone, picks the person for "anyone", books as Online. Throws <see cref="SlotNoLongerAvailableException"/>.</summary>
     private async Task<Appointment> BookPendingAsync(PhoneVerification pending, CancellationToken cancellationToken)
-        => await BookPendingAsync(pending, await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        => await BookPendingAsync(pending, (await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false)).Id, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Books what the row carries for a client who is already known: the signed-in one (ADR 0102), or the one just found or created.</summary>
     private async Task<Appointment> BookPendingAsync(PhoneVerification pending, Guid clientId, CancellationToken cancellationToken)
     {
+        await RefuseTooManyUpcomingAsync(clientId, cancellationToken).ConfigureAwait(false);
 
         // The services in order (ADR 0095): one for most bookings; for several the first appointment stands for the visit.
         // Each with the person the client chose for it, or nobody for "anyone" (ADR 0096): those are settled now, by
@@ -332,6 +344,40 @@ internal sealed class PublicBookingService(
         return booked[0];
     }
 
+    /// <summary>
+    /// Until a new client's first visit has been, they hold only so many upcoming ones booked online (ADR 0149). A visit
+    /// of several services counts once. A visit has "been" when its time has passed and nobody cancelled it or marked it
+    /// a no-show: salons do not always mark a visit as completed.
+    /// </summary>
+    private async Task RefuseTooManyUpcomingAsync(Guid clientId, CancellationToken cancellationToken)
+    {
+        var limit = (await settings.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false)).NewClientMaxUpcoming;
+        if (limit <= 0)
+        {
+            return;
+        }
+
+        var now = clock.GetCurrentInstant();
+        var active = AppointmentStateMachine.Active.ToArray();
+        var visits = db.Appointments.AsNoTracking().Where(a => a.ClientId == clientId);
+        if (await visits.AnyAsync(a => a.Status == AppointmentStatus.Completed || (a.End <= now && active.Contains(a.Status)), cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        var upcoming = await visits
+            .Where(a => a.Source == AppointmentSource.Online && a.Start > now && active.Contains(a.Status))
+            .Select(a => a.VisitGroupId ?? a.Id)
+            .Distinct()
+            .CountAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (upcoming >= limit)
+        {
+            logger.LogInformation("Online booking refused: new client {ClientId} already holds {Count} upcoming visits", clientId, upcoming);
+            throw new TooManyUpcomingVisitsException();
+        }
+    }
+
     /// <summary>The other appointments of the same visit that are still active; none for an appointment booked alone.</summary>
     private async Task<IReadOnlyList<Guid>> OtherActiveOfVisitAsync(Guid appointmentId, CancellationToken cancellationToken)
     {
@@ -350,21 +396,26 @@ internal sealed class PublicBookingService(
             .ConfigureAwait(false);
     }
 
-    private async Task<Guid> FindOrCreateClientAsync(PhoneVerification pending, CancellationToken cancellationToken)
+    /// <summary>
+    /// The card the booking goes on, and whether the code proved it (ADR 0149). A texted code proves the number, so the
+    /// card of that number is proven. An emailed code proves the address: the card holding it is proven; failing that the
+    /// card of the number, made since the code was sent, takes the booking but is not proven. A new card is proven,
+    /// because it is made from what the client typed. A row booked without any code proves nothing; its caller ignores it.
+    /// </summary>
+    private async Task<(Guid Id, bool Proven)> FindOrCreateClientAsync(PhoneVerification pending, CancellationToken cancellationToken)
     {
+        if (pending.Channel == CodeChannel.Email && pending.Email is { } proven
+            && await db.Clients.AsNoTracking().Where(c => c.Email == proven && c.ErasedAt == null && c.MergedIntoClientId == null).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } byEmail)
+        {
+            await KeepConsentAsync(byEmail, pending, cancellationToken).ConfigureAwait(false);
+            return (byEmail, true);
+        }
+
         var existing = await clients.FindByPhoneAsync(pending.PhoneE164, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
-            if (pending.MarketingConsent)
-            {
-                var card = await db.Clients.AsNoTracking().Where(c => c.Id == existing.Id).Select(c => new { c.MarketingConsent }).FirstAsync(cancellationToken).ConfigureAwait(false);
-                if (!card.MarketingConsent)
-                {
-                    await clients.SetMarketingConsentAsync(existing.Id, granted: true, pending.ConsentWording, cancellationToken).ConfigureAwait(false);
-                }
-            }
-
-            return existing.Id;
+            await KeepConsentAsync(existing.Id, pending, cancellationToken).ConfigureAwait(false);
+            return (existing.Id, pending.Channel == CodeChannel.Text);
         }
 
         // Another card may already own the email (a family sharing one address); the phone decides, the email is then left off.
@@ -375,9 +426,25 @@ internal sealed class PublicBookingService(
             email = null;
         }
 
-        return await clients.CreateAsync(
+        var created = await clients.CreateAsync(
             new CreateClientRequest(pending.FirstName, pending.LastName, pending.PhoneE164, email, MarketingConsent: pending.MarketingConsent, MarketingConsentWording: pending.ConsentWording),
             cancellationToken).ConfigureAwait(false);
+        return (created, true);
+    }
+
+    /// <summary>A tick for marketing on the form is recorded on a card that does not carry the consent yet.</summary>
+    private async Task KeepConsentAsync(Guid clientId, PhoneVerification pending, CancellationToken cancellationToken)
+    {
+        if (!pending.MarketingConsent)
+        {
+            return;
+        }
+
+        var card = await db.Clients.AsNoTracking().Where(c => c.Id == clientId).Select(c => new { c.MarketingConsent }).FirstAsync(cancellationToken).ConfigureAwait(false);
+        if (!card.MarketingConsent)
+        {
+            await clients.SetMarketingConsentAsync(clientId, granted: true, pending.ConsentWording, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<PublicAppointment?> ProjectAsync(IQueryable<Appointment> query, CancellationToken cancellationToken)

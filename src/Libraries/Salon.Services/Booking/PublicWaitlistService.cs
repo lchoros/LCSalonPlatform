@@ -91,8 +91,7 @@ internal sealed class PublicWaitlistService(
     ISettingService settings,
     IWaitlistService waitlist,
     IClientService clients,
-    IMessageTemplateService templates,
-    ISmsSender sms,
+    IVerificationCodeSender codes,
     IClock clock,
     ILogger<PublicWaitlistService> logger) : IPublicWaitlistService
 {
@@ -170,14 +169,19 @@ internal sealed class PublicWaitlistService(
                 : throw new InvalidOperationException("The waitlist request can no longer be taken as it was asked.");
         }
 
-        // The same limit a booking has, and counted together with bookings: codes to one number in an hour.
-        var recent = await db.PhoneVerifications
-            .CountAsync(v => v.PhoneE164 == phone && v.CreatedAt > now.Minus(PhoneVerificationRules.CodeRateWindow), cancellationToken)
-            .ConfigureAwait(false);
+        // By email, or by text when the number is already on another client's card (ADR 0149). The same limit a booking has, and
+        // counted together with bookings: codes to one number, or to one address, in an hour.
+        var channel = await codes.ChannelForAsync(phone, email, cancellationToken).ConfigureAwait(false);
+        if (channel == CodeChannel.Email && email is null)
+        {
+            throw new ArgumentException("An email address is required: the code is sent to it.", nameof(request));
+        }
+
+        var recent = await db.PhoneVerifications.CodesSentTo(channel, phone, email, now).CountAsync(cancellationToken).ConfigureAwait(false);
         if (recent >= PhoneVerificationRules.MaxCodesPerPhone)
         {
-            logger.LogWarning("Waitlist code refused for tenant {TenantId}: the phone already received {Count} codes in the last hour", tenant.Id, recent);
-            throw new PhoneVerificationRateLimitedException();
+            logger.LogWarning("Waitlist code refused for tenant {TenantId}: {Channel} already had {Count} codes in the last hour", tenant.Id, channel, recent);
+            throw new PhoneVerificationRateLimitedException(channel);
         }
 
         var code = PhoneVerificationRules.GenerateCode();
@@ -185,13 +189,13 @@ internal sealed class PublicWaitlistService(
         pending.CodeHash = PhoneVerificationRules.Hash(pending.CodeSalt, code);
         pending.CreatedAt = now;
         pending.ExpiresAt = now.Plus(PhoneVerificationRules.Lifetime);
+        pending.Channel = channel;
 
-        // Texted first, stored after (ADR 0120): a code the provider could not take leaves no row behind.
-        var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Sms, tenant.Culture, BookingSmsTokens.Code(tenant.Name, code), cancellationToken).ConfigureAwait(false);
-        await sms.SendCodeAsync(new SmsMessage(phone, rendered.Body), tenant.Id, PhoneVerificationPurpose.Waitlist, logger, cancellationToken).ConfigureAwait(false);
+        // Sent first, stored after (ADR 0120): a code the provider could not take leaves no row behind.
+        await codes.SendAsync(channel, tenant, phone, email, code, PhoneVerificationPurpose.Waitlist, cancellationToken).ConfigureAwait(false);
         db.PhoneVerifications.Add(pending);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        logger.LogInformation("Waitlist verification {VerificationId} created for tenant {TenantId}; code handed to {Provider}", pending.Id, tenant.Id, sms.SystemName);
+        logger.LogInformation("Waitlist verification {VerificationId} created for tenant {TenantId}; code sent by {Channel}", pending.Id, tenant.Id, channel);
         return new PublicWaitlistStart(pending.Id);
     }
 
@@ -206,7 +210,7 @@ internal sealed class PublicWaitlistService(
 
         var now = clock.GetCurrentInstant();
         var usable = row.VerifiedAt is null && !PhoneVerificationRules.IsDead(row) && !PhoneVerificationRules.IsExpired(row, now);
-        return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), null, usable, PhoneVerificationRules.AttemptsLeft(row));
+        return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), null, usable, PhoneVerificationRules.AttemptsLeft(row), row.Channel, row.Email);
     }
 
     public async Task<PublicWaitlistVerification> VerifyAndJoinAsync(Guid verificationId, string? code, CancellationToken cancellationToken = default)
@@ -242,12 +246,22 @@ internal sealed class PublicWaitlistService(
         return new PublicWaitlistVerification(await JoinAsync(row, cancellationToken).ConfigureAwait(false), ServiceId: row.ServiceId);
     }
 
-    /// <summary>Finds or creates the client by the number and puts them on the desk's list (ADR 0041).</summary>
+    /// <summary>
+    /// Finds or creates the client and puts them on the desk's list (ADR 0041): by the proven address for an emailed code
+    /// (ADR 0149), else by the number.
+    /// </summary>
     private async Task<PublicWaitlistOutcome> JoinAsync(PhoneVerification pending, CancellationToken cancellationToken)
     {
-        var existing = await clients.FindByPhoneAsync(pending.PhoneE164, cancellationToken).ConfigureAwait(false);
+        var byEmail = pending.Channel == CodeChannel.Email && pending.Email is { } proven
+            ? await db.Clients.AsNoTracking().Where(c => c.Email == proven && c.ErasedAt == null && c.MergedIntoClientId == null).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+        var existing = byEmail is null ? await clients.FindByPhoneAsync(pending.PhoneE164, cancellationToken).ConfigureAwait(false) : null;
         Guid clientId;
-        if (existing is not null)
+        if (byEmail is { } found)
+        {
+            clientId = found;
+        }
+        else if (existing is not null)
         {
             clientId = existing.Id;
         }

@@ -1,12 +1,13 @@
 using NodaTime;
 using Salon.Core.Appointments;
+using Salon.Core.Booking;
 using Salon.Core.Domain;
 
 namespace Salon.Services.Booking;
 
 /// <summary>
 /// The client-facing booking flow (ADR 0014) for the current tenant: start a booking (which sends an SMS code when
-/// <see cref="Core.Settings.BookingSettings.RequireSmsVerification"/> is on, or books at once when it is off), verify the
+/// <see cref="Core.Settings.BookingSettings.RequireSmsVerification"/> is on (by text or, while text codes are off, by email: ADR 0149), or books at once when it is off), verify the
 /// code and book, show a confirmation, and cancel by the secret link. Clients are found or created by normalised phone
 /// through the client service; appointments go through <see cref="Appointments.IBookingService"/> with
 /// <see cref="AppointmentSource.Online"/>. Called from commands, everything shares the pipeline's transaction (ADR 0003).
@@ -107,7 +108,13 @@ public sealed record PublicBookingStart(Guid? VerificationId, Guid? AppointmentI
 
 /// <param name="PhoneE164">The number the code went to; the page masks it.</param>
 /// <param name="AppointmentId">Set once the row has booked; the page then goes straight to the confirmation.</param>
-public sealed record PendingVerification(Guid Id, string PhoneE164, Guid ServiceId, Guid? AppointmentId, bool IsUsable, int AttemptsLeft);
+/// <param name="Channel">How the code went (ADR 0149); the page names the number or the address accordingly.</param>
+/// <param name="Email">The address an emailed code went to; the page masks it.</param>
+public sealed record PendingVerification(Guid Id, string PhoneE164, Guid ServiceId, Guid? AppointmentId, bool IsUsable, int AttemptsLeft, CodeChannel Channel = CodeChannel.Text, string? Email = null)
+{
+    /// <summary>Where the code went, with its middle hidden for the page: the address for an emailed code, else the number.</summary>
+    public string SentTo => Channel == CodeChannel.Email && Email is not null ? Clients.EmailAddress.Mask(Email) : Clients.PhoneNumber.Mask(PhoneE164);
+}
 
 public enum PublicBookingVerificationOutcome
 {
@@ -120,6 +127,9 @@ public enum PublicBookingVerificationOutcome
 
     /// <summary>The client already has another visit at that time (ADR 0135): they pick another time, told why.</summary>
     AlreadyBooked = 7,
+
+    /// <summary>A new client already holds as many upcoming visits as the salon allows (ADR 0149): another time will not help.</summary>
+    TooManyUpcoming = 8,
 }
 
 /// <param name="ServiceId">For the "pick another time" link when the slot is gone or the row is dead.</param>

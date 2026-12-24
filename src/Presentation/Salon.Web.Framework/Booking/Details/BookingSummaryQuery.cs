@@ -31,6 +31,9 @@ public sealed record BookingSummary(
     CancellationPolicySettings Policy,
     Money? Deposit = null)
 {
+    /// <summary>True when the code goes by email (ADR 0149): the hint is under the address, which is then required.</summary>
+    public bool CodeByEmail { get; init; }
+
     /// <summary>True when a payment gateway takes the deposit by card straight after the booking (ADR 0082), instead of the salon asking for it later.</summary>
     public bool DepositPaidOnline { get; init; }
 

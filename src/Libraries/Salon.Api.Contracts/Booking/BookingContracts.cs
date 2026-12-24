@@ -136,7 +136,8 @@ public sealed record Availability(
 /// <summary>GET terms: what the details screen says before the client commits.</summary>
 /// <param name="ConsentWording">The exact text beside the marketing tick; recorded with a yes.</param>
 /// <param name="PrivacyUrl">The salon's privacy notice, opened in the browser.</param>
-public sealed record BookingTerms(bool RequiresSmsCode, string ConsentWording, string PrivacyUrl, int FreeChangeHours, decimal LateCancellationFeePercent, decimal NoShowFeePercent);
+/// <param name="CodeSentBy">How the code goes (ADR 0149): <c>sms</c> or <c>email</c>, which then needs the address; null when the salon asks for none.</param>
+public sealed record BookingTerms(bool RequiresSmsCode, string ConsentWording, string PrivacyUrl, int FreeChangeHours, decimal LateCancellationFeePercent, decimal NoShowFeePercent, string? CodeSentBy = null);
 
 /// <summary>POST start: the visit and the client's details. Every part's <see cref="VisitPartRequest.Staff"/> is set.</summary>
 public sealed record StartBookingRequest(
@@ -149,8 +150,10 @@ public sealed record StartBookingRequest(
     bool MarketingConsent);
 
 /// <summary>Either a code was sent (<see cref="VerificationId"/>) or, where the salon asks for none, the visit is booked.</summary>
-/// <param name="MaskedPhone">Where the code went, with most digits hidden.</param>
-public sealed record StartBookingResponse(Guid? VerificationId, Guid? AppointmentId, string? MaskedPhone);
+/// <param name="MaskedPhone">Where a texted code went, with most digits hidden; null when it went by email.</param>
+/// <param name="CodeSentBy"><c>sms</c> or <c>email</c> (ADR 0149); null when the visit was booked without a code.</param>
+/// <param name="MaskedEmail">Where an emailed code went, with the middle of the name hidden.</param>
+public sealed record StartBookingResponse(Guid? VerificationId, Guid? AppointmentId, string? MaskedPhone, string? CodeSentBy = null, string? MaskedEmail = null);
 
 public sealed record VerifyRequest(string Code);
 

@@ -702,6 +702,9 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
             // The older walks sign in with a texted code, so that sign-in stays open here; a salon has it closed (ADR 0140)
             // and EmailSignInAppFixture closes it again for the walk that signs in by the emailed link.
             builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Features:TextSignIn"] = "true" }));
+            // The walks read codes from the pretend phone, so text codes stay on here; a salon has them off (ADR 0149) and
+            // EmailCodesAppFixture switches them off again for the walk that reads the code from an email.
+            builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Features:TextCodes"] = "true" }));
 
             // Last, so a fixture for one feature has the final word (ADR 0082: the Stripe flag and its pretend gateway).
             _configureHost(builder);

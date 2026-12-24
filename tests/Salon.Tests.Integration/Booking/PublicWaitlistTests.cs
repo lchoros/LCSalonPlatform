@@ -23,7 +23,7 @@ namespace Salon.Tests.Integration.Booking;
 /// another salon.
 /// </summary>
 [Collection(SharedDatabase.Name)]
-public class PublicWaitlistTests(SalonWebApplicationFactory factory) : IAsyncLifetime
+public partial class PublicWaitlistTests(SalonWebApplicationFactory factory) : IAsyncLifetime
 {
     private const string HostA = "studio-20.localhost";
     private const string HostB = "salon-pl.localhost";

@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Salon.Api.Contracts.Booking;
+using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Services.Appointments;
 using Salon.Services.Booking;
@@ -53,9 +54,13 @@ public sealed class StartApiController(IDispatcher dispatcher, IValidator<StartB
         {
             return Invalid(ex.Errors);
         }
-        catch (PhoneVerificationRateLimitedException)
+        catch (PhoneVerificationRateLimitedException ex)
         {
-            return TooManyCodes();
+            return TooManyCodes(ex.Channel);
+        }
+        catch (TooManyUpcomingVisitsException)
+        {
+            return TooManyUpcoming();
         }
         catch (ClientAlreadyBookedException)
         {
@@ -68,6 +73,13 @@ public sealed class StartApiController(IDispatcher dispatcher, IValidator<StartB
 
         // Where the code went, hidden as the code page hides it; read back from the verification, not from the body.
         var pending = result.VerificationId is { } id ? await dispatcher.SendAsync(new PendingVerificationQuery(id), cancellationToken) : null;
-        return Ok(new StartBookingResponse(result.VerificationId, result.AppointmentId, pending is null ? null : PhoneNumber.Mask(pending.PhoneE164)));
+        // The number for a texted code, the address for an emailed one (ADR 0149); older apps read MaskedPhone only.
+        var byEmail = pending?.Channel == CodeChannel.Email;
+        return Ok(new StartBookingResponse(
+            result.VerificationId,
+            result.AppointmentId,
+            pending is null || byEmail ? null : PhoneNumber.Mask(pending.PhoneE164),
+            pending is null ? null : byEmail ? "email" : "sms",
+            byEmail ? pending!.SentTo : null));
     }
 }

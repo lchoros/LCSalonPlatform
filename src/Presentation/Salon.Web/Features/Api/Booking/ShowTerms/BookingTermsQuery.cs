@@ -2,6 +2,7 @@ using Salon.Api.Contracts.Booking;
 using Salon.Core.Cqrs;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
+using Salon.Services.Booking;
 using Salon.Services.Localization;
 using Salon.Services.Notifications;
 using Salon.Services.Settings;
@@ -22,7 +23,8 @@ public sealed class BookingTermsHandler(
     ITenantLookup tenantLookup,
     ISettingService settings,
     ILocalizationService localizer,
-    IPublicUrlBuilder urls) : IRequestHandler<BookingTermsQuery, BookingTerms>
+    IPublicUrlBuilder urls,
+    ITextCodeAvailability textCodes) : IRequestHandler<BookingTermsQuery, BookingTerms>
 {
     public async Task<BookingTerms> HandleAsync(BookingTermsQuery request, CancellationToken cancellationToken)
     {
@@ -33,12 +35,15 @@ public sealed class BookingTermsHandler(
         var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
         // The same words the details form shows, so the same words land on the client card (StartBookingHandler).
         var wording = StartBookingHandler.ConsentWording(localizer, tenant.Name);
+        // A code by text only while text codes are on; otherwise by email, which the app then asks for (ADR 0149).
+        var codeSentBy = !rules.RequireSmsVerification ? null : textCodes.IsOn ? "sms" : "email";
         return new BookingTerms(
-            rules.RequireSmsVerification,
+            codeSentBy == "sms",
             wording,
             urls.SalonUrl(tenant.Slug, PublicBookingDefaults.PrivacyPath),
             policy.FreeChangeHours,
             policy.LateCancellationFeePercent,
-            policy.NoShowFeePercent);
+            policy.NoShowFeePercent,
+            codeSentBy);
     }
 }

@@ -7,6 +7,7 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Booking;
 using Salon.Services.Catalog;
 using Salon.Services.Localization;
 using Salon.Services.Settings;
@@ -21,7 +22,8 @@ public sealed class BookingSummaryHandler(
     ISettingService settings,
     IServiceOfferingResolver offerings,
     ILocalizationService localizer,
-    IOnlineDepositCheckout onlineDeposits) : IRequestHandler<BookingSummaryQuery, BookingSummary?>
+    IOnlineDepositCheckout onlineDeposits,
+    ITextCodeAvailability textCodes) : IRequestHandler<BookingSummaryQuery, BookingSummary?>
 {
     public async Task<BookingSummary?> HandleAsync(BookingSummaryQuery request, CancellationToken cancellationToken)
     {
@@ -143,6 +145,7 @@ public sealed class BookingSummaryHandler(
             deposit > 0m ? price with { Amount = deposit } : null)
         {
             DepositPaidOnline = onlineDeposits.IsAvailable,
+            CodeByEmail = rules.RequireSmsVerification && !textCodes.IsOn,
         };
     }
 }

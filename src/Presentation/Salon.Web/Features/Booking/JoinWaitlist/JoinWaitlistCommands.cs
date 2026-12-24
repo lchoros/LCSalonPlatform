@@ -25,7 +25,8 @@ public sealed record WaitlistFormQuery(Guid ServiceId, Guid? StaffMemberId) : IQ
 /// <param name="StaffName">The person asked for; null when anyone will do.</param>
 /// <param name="Today">Today in the salon's zone: the first day a client can ask for.</param>
 /// <param name="RequireSmsVerification">Whether a code is sent; the button says so.</param>
-public sealed record WaitlistFormSummary(Guid ServiceId, string ServiceName, Guid? StaffMemberId, string? StaffName, LocalDate Today, bool RequireSmsVerification);
+/// <param name="CodeByEmail">Whether that code goes by email (ADR 0149): the hints say so, under the address and not the number.</param>
+public sealed record WaitlistFormSummary(Guid ServiceId, string ServiceName, Guid? StaffMemberId, string? StaffName, LocalDate Today, bool RequireSmsVerification, bool CodeByEmail = false);
 
 /// <summary>
 /// The form as posted (ADR 0055): who is asking, and optionally between which days and a remark. Sends the SMS code,
@@ -113,6 +114,21 @@ public sealed class JoinWaitlistValidator : AbstractValidator<JoinWaitlistComman
 /// <see cref="JoinWaitlistValidator"/>. A blank phone is the other validator's message. The last day must not be past
 /// on the salon's calendar either, which also needs the tenant.
 /// </summary>
+/// <summary>While text codes are off (ADR 0149) the waitlist's code goes to the email address, so it is required when a code is asked.</summary>
+public sealed class JoinWaitlistEmailValidator : AbstractValidator<JoinWaitlistCommand>
+{
+    public JoinWaitlistEmailValidator(ISettingService settings, ITextCodeAvailability textCodes, ILocalizationService localizer)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(textCodes);
+        ArgumentNullException.ThrowIfNull(localizer);
+
+        RuleFor(c => c.Email)
+            .MustAsync(async (email, cancellationToken) => !string.IsNullOrWhiteSpace(email) || textCodes.IsOn || !(await settings.LoadAsync<BookingSettings>(cancellationToken)).RequireSmsVerification)
+            .WithMessage(_ => localizer["Booking.Waitlist.Validation.EmailRequiredForCode"]);
+    }
+}
+
 public sealed class JoinWaitlistTenantValidator : AbstractValidator<JoinWaitlistCommand>
 {
     public JoinWaitlistTenantValidator(ITenantContext tenantContext, ITenantLookup tenantLookup, IClock clock, ILocalizationService localizer)
@@ -157,6 +173,7 @@ public sealed class WaitlistFormHandler(
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     ISettingService settings,
+    ITextCodeAvailability textCodes,
     IClock clock) : IRequestHandler<WaitlistFormQuery, WaitlistFormSummary?>
 {
     public async Task<WaitlistFormSummary?> HandleAsync(WaitlistFormQuery request, CancellationToken cancellationToken)
@@ -184,7 +201,7 @@ public sealed class WaitlistFormHandler(
         var tenant = await tenantLookup.FindByIdAsync(tenantId, cancellationToken)
             ?? throw new InvalidOperationException($"Tenant {tenantId} is in scope but has no row.");
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId) ?? DateTimeZone.Utc;
-        return new WaitlistFormSummary(service.Id, service.Name, staff?.Id, staff?.DisplayName, clock.GetCurrentInstant().InZone(zone).Date, rules.RequireSmsVerification);
+        return new WaitlistFormSummary(service.Id, service.Name, staff?.Id, staff?.DisplayName, clock.GetCurrentInstant().InZone(zone).Date, rules.RequireSmsVerification, rules.RequireSmsVerification && !textCodes.IsOn);
     }
 }
 

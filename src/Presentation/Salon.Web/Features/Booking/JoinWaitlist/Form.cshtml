@@ -47,13 +47,17 @@
         <div class="space-y-1.5">
             <label for="Phone" class="field-label">@T["Booking.Public.Phone"]</label>
             <input id="Phone" name="Phone" value="@Model.Form.Phone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" aria-describedby="phone-hint phone-error" class="field tabular-nums @ViewData.ModelState.InvalidClass("Phone")" />
-            <p id="phone-hint" class="field-hint">@(s.RequireSmsVerification ? T["Booking.Waitlist.PhoneHintCode"] : T["Booking.Waitlist.PhoneHint"])</p>
+            <p id="phone-hint" class="field-hint">@(s.RequireSmsVerification && !s.CodeByEmail ? T["Booking.Waitlist.PhoneHintCode"] : T["Booking.Waitlist.PhoneHint"])</p>
             @Html.ValidationMessage("Phone", null, new { id = "phone-error", @class = "field-error" })
         </div>
 
         <div class="space-y-1.5">
-            <label for="Email" class="field-label">@T["Booking.Public.Email"]</label>
-            <input id="Email" name="Email" value="@Model.Form.Email" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
+            <label for="Email" class="field-label">@(s.CodeByEmail ? T["Booking.Public.EmailForCode"] : T["Booking.Public.Email"])</label>
+            <input id="Email" name="Email" value="@Model.Form.Email" required="@(s.CodeByEmail ? "required" : null)" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
+            @if (s.CodeByEmail)
+            {
+                <p id="email-hint" class="field-hint" data-testid="email-hint">@T["Booking.Waitlist.EmailHintCode"]</p>
+            }
             @Html.ValidationMessage("Email", null, new { id = "email-error", @class = "field-error" })
         </div>
 

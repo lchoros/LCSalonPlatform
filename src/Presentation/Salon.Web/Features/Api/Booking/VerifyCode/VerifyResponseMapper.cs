@@ -16,6 +16,8 @@ public static class VerifyResponseMapper
         PublicBookingVerificationOutcome.SlotTaken => VerifyOutcomes.SlotTaken,
         // The contract has no word of its own for it (ADR 0135): "pick another time" is what the app must do either way.
         PublicBookingVerificationOutcome.AlreadyBooked => VerifyOutcomes.SlotTaken,
+        // Nor for this (ADR 0149); the app refuses the booking, and learns to say why with its own email step.
+        PublicBookingVerificationOutcome.TooManyUpcoming => VerifyOutcomes.SlotTaken,
         PublicBookingVerificationOutcome.NotFound => null,
         _ => throw new InvalidOperationException($"Unexpected verification outcome {outcome}."),
     };
