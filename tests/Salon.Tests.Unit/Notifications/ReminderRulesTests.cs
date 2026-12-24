@@ -55,6 +55,32 @@ public class ReminderRulesTests
         ReminderRules.SendAt(At(London, 2026, 11, 20, 22, 30), Duration.FromHours(24), NinePm, EightAm, London).ShouldBe(At(London, 2026, 11, 20, 8, 0));
     }
 
+    [Theory]
+    [InlineData(1, 5, true)]
+    [InlineData(1, 3, false)]
+    [InlineData(2, 10, true)]
+    [InlineData(2, 5, false)]
+    [InlineData(4, 40, true)]
+    [InlineData(4, 35, false)]
+    [InlineData(5, 600, false)]
+    public void A_refused_reminder_waits_twice_as_long_before_each_new_try_and_stops_after_five(int attempts, int minutesSince, bool expected)
+    {
+        var last = At(London, 2026, 11, 20, 9, 0);
+
+        ReminderRules.MayTryAgain(attempts, last, last + Duration.FromMinutes(minutesSince), last + Duration.FromHours(24), NinePm, EightAm, London).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void A_refused_reminder_is_not_tried_again_at_night_or_too_close_to_the_visit()
+    {
+        var evening = At(London, 2026, 11, 20, 20, 58);
+        ReminderRules.MayTryAgain(1, evening, At(London, 2026, 11, 20, 21, 5), evening + Duration.FromHours(24), NinePm, EightAm, London).ShouldBeFalse("21:05 is quiet");
+        ReminderRules.MayTryAgain(1, evening, At(London, 2026, 11, 21, 8, 0), evening + Duration.FromHours(24), NinePm, EightAm, London).ShouldBeTrue("08:00 is not");
+
+        var noon = At(London, 2026, 11, 20, 12, 0);
+        ReminderRules.MayTryAgain(1, noon, noon + Duration.FromMinutes(5), noon + Duration.FromMinutes(34), NinePm, EightAm, London).ShouldBeFalse("29 minutes before the visit");
+    }
+
     [Fact]
     public void A_reminder_pushed_too_close_to_the_visit_is_dropped()
     {
