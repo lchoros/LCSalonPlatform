@@ -59,7 +59,7 @@ public sealed class GetStartedController(
         try
         {
             return await dispatcher.SendAsync(new AskEmailCommand(serviceId, email), cancellationToken) is { } id
-                ? Redirect(ClientPortalDefaults.WithReturn($"/book/{serviceId}/start/{id}", back))
+                ? LocalRedirect(ClientPortalDefaults.WithReturn($"/book/{serviceId}/start/{id}", back))
                 : NotFound();
         }
         catch (ValidationException ex)
