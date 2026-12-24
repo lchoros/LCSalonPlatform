@@ -48,6 +48,11 @@ public class ImportProductsE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
         await page.GetByTestId("import-products").ClickAsync();
         await page.ReachAsync("**/admin/products/import");
         (await page.GetByTestId("import-columns").TextContentAsync()).ShouldNotBeNull().ShouldContain("Name,Brand,Code,Price,Cost,Stock,Low stock at");
+
+        // The example line wraps on a narrow phone: a line that scrolls sideways cannot be read with a keyboard.
+        await page.SetViewportSizeAsync(320, 844);
+        (await page.GetByTestId("import-columns").Locator(".font-mono").EvaluateAsync<bool>("e => e.scrollWidth > e.clientWidth")).ShouldBeFalse();
+        await page.SetViewportSizeAsync(390, 844);
         await CheckAndShootAsync(page, "products-import-upload-mobile-390.png");
 
         // 2. The file is checked: two new, one repeated, one with a price that is not a price. Nothing is added yet.
