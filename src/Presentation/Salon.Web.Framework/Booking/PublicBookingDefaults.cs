@@ -43,6 +43,9 @@ public static class PublicBookingDefaults
     /// <summary>The page where the client behind the link picks another time (ADR 0021).</summary>
     public static string ChangePath(string publicToken) => $"{BookPath}/change/{Uri.EscapeDataString(publicToken)}";
 
+    /// <summary>Where somebody who opened a visit's link shows that the visit is theirs (ADR 0154).</summary>
+    public static string OwnerPath(string publicToken) => $"{BookPath}/mine/{Uri.EscapeDataString(publicToken)}";
+
     /// <summary>Prefix of the short address that messages carry (ADR 0031): <c>/v/{token}</c>, "v" for visit.</summary>
     public const string ShortLinkPrefix = "/v";
 

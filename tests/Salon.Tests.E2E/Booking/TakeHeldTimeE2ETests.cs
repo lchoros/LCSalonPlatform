@@ -30,10 +30,12 @@ public class TakeHeldTimeE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
         await app.UseDefaultSettingsAsync(tenantId);
         var suffix = Random.Shared.Next(1000, 9999).ToString(CultureInfo.InvariantCulture);
         var lastName = "Waiting" + suffix;
+        // Unique per run: one number gets three codes an hour.
+        var phone = "+44770090" + suffix;
 
         try
         {
-            var (linkPath, start, serviceName) = await app.KeepFreedTimeAsync(tenantId, "Wanda", lastName, "+447700900155");
+            var (linkPath, start, serviceName) = await app.KeepFreedTimeAsync(tenantId, "Wanda", lastName, phone);
             var when = start.InZone(DateTimeZoneProviders.Tzdb["Europe/London"]).LocalDateTime;
             app.Sms.Messages[^1].Body.ShouldEndWith(linkPath);
 
@@ -70,6 +72,7 @@ public class TakeHeldTimeE2ETests(KestrelAppFixture app) : IClassFixture<Kestrel
 
             // 4. From there to the visit's own page, where it can be changed or cancelled.
             await page.GetByTestId("manage-visit").ClickAsync();
+            await page.ProveVisitByTextAsync(app, phone);
             await page.ReachAsync("**/book/cancel/*");
             await Assertions.Expect(page.GetByTestId("booking-details")).ToContainTextAsync(serviceName);
 

@@ -141,4 +141,17 @@ public static class PageNavigationExtensions
 
         await page.GetByTestId(navTestId).ClickAsync();
     }
+
+    /// <summary>
+    /// The step between a visit's link and its page for a client who is signed in nowhere (ADR 0154): asks for the code
+    /// and types the one texted to <paramref name="phoneE164"/>. Ends on the page the link was for.
+    /// </summary>
+    public static async Task ProveVisitByTextAsync(this IPage page, KestrelAppFixture app, string phoneE164)
+    {
+        await page.ReachAsync("**/book/mine/*");
+        await page.GetByTestId("owner-send").ClickAsync();
+        await Microsoft.Playwright.Assertions.Expect(page.GetByTestId("owner-code-form")).ToBeVisibleAsync();
+        await page.GetByTestId("code").FillAsync(app.Sms.LastCodeFor(phoneE164).ShouldNotBeNull());
+        await page.GetByTestId("submit-code").ClickAsync();
+    }
 }

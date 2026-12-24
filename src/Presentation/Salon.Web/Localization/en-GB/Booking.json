@@ -281,5 +281,12 @@
   "Booking.Team.BookWith": "Book with {0}",
   "Booking.Team.Empty": "Nobody takes online bookings here yet.",
   "Booking.Public.BookingWith": "Booking with {0}",
-  "Booking.Public.BookingWithClear": "show all"
+  "Booking.Public.BookingWithClear": "show all",
+  "Booking.Owner.Title": "Confirm it's you",
+  "Booking.Owner.LeadEmail": "To change or cancel this appointment, confirm that it is yours. We'll email a 6-digit code to {0}.",
+  "Booking.Owner.LeadText": "To change or cancel this appointment, confirm that it is yours. We'll text a 6-digit code to {0}.",
+  "Booking.Owner.Send": "Send me a code",
+  "Booking.Owner.OtherClient": "You are signed in with details that don't match this appointment. The code will sign you in as the client it belongs to.",
+  "Booking.Owner.WrongContact": "Not yours any more? Please contact the salon.",
+  "Booking.Owner.NoContact": "We can't confirm online that this appointment is yours. Please contact the salon to change or cancel it."
 }

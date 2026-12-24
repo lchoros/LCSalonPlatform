@@ -49,6 +49,8 @@ public partial class PublicBookingTests
         var token = (await AppointmentsAsync(_studio.Id)).Single(a => a.Id == desk).PublicToken.ShouldNotBeNull();
         using var client = factory.ClientFor(HostA);
 
+        // Not signed in anywhere yet: the texted code shows that the visit is hers (ADR 0154).
+        await PostVisitCodeAsync(client, await AskForVisitCodeAsync(client, token), factory.Sms.LastCodeFor("+447700900456")!);
         var cancel = await GetAsync(client, $"/book/cancel/{token}");
         cancel.ShouldContain("Cut");
         cancel.ShouldContain("Anna");
