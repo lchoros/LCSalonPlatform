@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Core.Payments;
+using Salon.Core.Tenancy;
 using Salon.Services.Booking;
 using Salon.Services.Clients;
 using Salon.Services.Localization;
@@ -24,7 +25,7 @@ namespace Salon.Web.Features.Booking.VerifyCode;
 /// </summary>
 [RequireTenant]
 [Route("book/verify")]
-public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn) : SalonControllerBase
+public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn, ITenantContext tenantContext, IJustBookedCookie justBooked) : SalonControllerBase
 {
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Verify(Guid id, CancellationToken cancellationToken)
@@ -35,6 +36,8 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
             return NotFound();
         }
 
+        // Back after booking must ask again, and land on the confirmation (ADR 0151).
+        Response.Headers.CacheControl = "no-store";
         if (pending.AppointmentId is { } appointmentId)
         {
             return Redirect($"/book/done/{appointmentId}");
@@ -73,6 +76,12 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 if (result.ClientId is { } clientId)
                 {
                     signIn.Start(Response, clientId, form.StaySignedIn);
+                }
+
+                // The way back to the details of this visit leads to its confirmation (ADR 0151).
+                if (result.AppointmentId is { } visit && tenantContext.TenantId is { } tenantId)
+                {
+                    justBooked.Write(Response, tenantId, visit);
                 }
 
                 // With a payment gateway on (ADR 0082) the pay step comes first; it passes straight on when no deposit is due.
