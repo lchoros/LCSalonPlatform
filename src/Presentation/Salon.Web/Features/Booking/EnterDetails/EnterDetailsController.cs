@@ -24,7 +24,7 @@ namespace Salon.Web.Features.Booking.EnterDetails;
 /// is not asked any of it: the page says who the booking is for and one button books, without a code. Anybody else
 /// is offered the sign-in next to the form. A device that has booked here before gets the form prefilled from its own
 /// protected cookie (<see cref="IReturningClientCookie"/>); nothing is looked up before the phone is verified, and
-/// "Not you?" clears it.
+/// "Not you?" clears it. The browser that has just booked this very visit is shown its confirmation instead (ADR 0151).
 /// </summary>
 [RequireTenant]
 [Route("book")]
@@ -35,7 +35,8 @@ public sealed class EnterDetailsController(
     IReturningClientCookie returning,
     IOnlineDepositCheckout deposits,
     IVisitBasket basket,
-    IClientSignIn signIn) : SalonControllerBase
+    IClientSignIn signIn,
+    IJustBookedCookie justBooked) : SalonControllerBase
 {
     [HttpGet("{serviceId:guid}/details")]
     public async Task<IActionResult> Details(Guid serviceId, string? start, Guid? staff, string? also, string? with, bool forget, CancellationToken cancellationToken)
@@ -44,6 +45,13 @@ public sealed class EnterDetailsController(
         if (instant is null)
         {
             return Redirect($"/book/{serviceId}");
+        }
+
+        // The page may show a name, and Back after booking must ask the salon again (ADR 0151): never kept by a browser.
+        Response.Headers.CacheControl = "no-store";
+        if (!forget && await BookedHereAsync(serviceId, staff, instant.Value, cancellationToken) is { } done)
+        {
+            return Redirect(done);
         }
 
         // The further services of a visit booked as several (ADR 0095); none while that is switched off.
@@ -58,10 +66,9 @@ public sealed class EnterDetailsController(
         var form = new StartBookingCommand(serviceId, InstantPattern.ExtendedIso.Format(instant.Value), staff, null, null, null, null, false, VisitBasket.Write(extras), VisitBasket.WriteStaff(answers));
         var here = DetailsPath(form);
 
-        // Signed in: no form at all. The page shows somebody's name, so it is never kept by a cache.
+        // Signed in: no form at all.
         if (await SignedInAsync(cancellationToken) is { } client)
         {
-            Response.Headers.CacheControl = "no-store";
             return View(new EnterDetailsViewModel(summary, form) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
         }
 
@@ -69,6 +76,7 @@ public sealed class EnterDetailsController(
         if (forget)
         {
             returning.Forget(Response);
+            justBooked.Forget(Response);
             return View(new EnterDetailsViewModel(summary, form) { SignInPath = signInPath });
         }
 
@@ -96,6 +104,12 @@ public sealed class EnterDetailsController(
         if (instant is null)
         {
             return Redirect($"/book/{serviceId}");
+        }
+
+        // The form of a visit already booked, sent again: no second code.
+        if (await BookedHereAsync(serviceId, command.StaffMemberId, instant.Value, cancellationToken) is { } done)
+        {
+            return Redirect(done);
         }
 
         var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, command.StaffMemberId, instant.Value, extras, People(answers)), cancellationToken);
@@ -158,8 +172,12 @@ public sealed class EnterDetailsController(
             return Redirect($"/book/verify/{result.VerificationId}");
         }
 
-        // Booked at once. With a payment gateway on (ADR 0082) the pay step comes first; it passes straight on when no deposit is due.
-        return Redirect(result.AppointmentId is { } booked && deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(booked) : $"/book/done/{result.AppointmentId}");
+        if (result.AppointmentId is not { } booked)
+        {
+            throw new InvalidOperationException("A booking that needs no code must have made an appointment.");
+        }
+
+        return ToConfirmation(booked);
     }
 
     /// <summary>
@@ -176,6 +194,12 @@ public sealed class EnterDetailsController(
         if (instant is null)
         {
             return Redirect($"/book/{serviceId}");
+        }
+
+        // The button pressed twice, or pressed again after going back.
+        if (await BookedHereAsync(serviceId, posted.StaffMemberId, instant.Value, cancellationToken) is { } done)
+        {
+            return Redirect(done);
         }
 
         var extras = basket.Read(posted.Also, serviceId);
@@ -213,8 +237,30 @@ public sealed class EnterDetailsController(
             return LocalRedirect(here);
         }
 
-        return Redirect(deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(appointmentId) : $"/book/done/{appointmentId}");
+        return ToConfirmation(appointmentId);
     }
+
+    /// <summary>
+    /// Booked. This browser remembers the visit for the way back (ADR 0151). With a payment gateway on (ADR 0082) the pay
+    /// step comes first; it passes straight on when no deposit is due.
+    /// </summary>
+    private RedirectResult ToConfirmation(Guid appointmentId)
+    {
+        if (tenantContext.TenantId is { } tenantId)
+        {
+            justBooked.Write(Response, tenantId, appointmentId);
+        }
+
+        return Redirect(deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(appointmentId) : PublicBookingDefaults.DonePath(appointmentId));
+    }
+
+    /// <summary>The confirmation of this very visit when this browser booked it and it still stands (ADR 0151); else null.</summary>
+    private async Task<string?> BookedHereAsync(Guid serviceId, Guid? staffMemberId, Instant start, CancellationToken cancellationToken)
+        => tenantContext.TenantId is { } tenantId
+            && justBooked.Read(Request, tenantId) is { } appointmentId
+            && await dispatcher.SendAsync(new StandingVisitQuery(appointmentId, serviceId, staffMemberId, start), cancellationToken)
+            ? PublicBookingDefaults.DonePath(appointmentId)
+            : null;
 
     /// <summary>
     /// The client this browser is signed in as, or null. A cookie whose card no longer stands behind it is removed, so

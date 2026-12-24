@@ -377,7 +377,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
         done.ShouldContain($"href=\"/book/cancel/{token}\"");
 
         // A repeated POST (back button) lands on the same confirmation without a second booking; the verify GET does too.
-        var again = await PostAsync(client, verifyPath, new() { ["Code"] = code }, await GetAsync(client, DetailsPath(At(10, 0), null)));
+        var again = await PostAsync(client, verifyPath, new() { ["Code"] = code }, await GetAsync(client, DetailsPath(At(11, 0), null)));
         again.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         again.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(location);
         var verifyAgain = await client.GetAsync(new Uri(verifyPath, UriKind.Relative));

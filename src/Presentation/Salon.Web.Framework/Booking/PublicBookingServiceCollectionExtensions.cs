@@ -30,6 +30,7 @@ public static class PublicBookingServiceCollectionExtensions
         services.AddOptions<PublicBookingOptions>().BindConfiguration(PublicBookingOptions.SectionName);
         services.AddSingleton<IPublicUrlBuilder, PublicUrlBuilder>();
         services.AddSingleton<IReturningClientCookie, ReturningClientCookie>();
+        services.AddSingleton<IJustBookedCookie, JustBookedCookie>();
         services.AddScoped<IVisitBasket, VisitBasket>();
         services.AddScoped<IVisitLineReader, VisitLineReader>();
         // Retention of verification rows (ADR 0017): one recurring job like every IScheduleTask (ADR 0005).
