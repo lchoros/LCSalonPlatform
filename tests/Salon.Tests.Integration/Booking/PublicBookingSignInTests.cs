@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime.Text;
 using Salon.Core.Appointments;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Clients;
 using Salon.Tests.Integration.Infrastructure;
 using Salon.Web.Framework.Booking;
@@ -98,7 +99,12 @@ public partial class PublicBookingTests
         await SignInFromAsync(client, details, Phone, PhoneE164, stay: false);
         var fields = new Dictionary<string, string> { ["Start"] = InstantPattern.ExtendedIso.Format(At(10, 0)), ["StaffMemberId"] = _annaId.ToString() };
         var page = await GetAsync(client, details);
-        (await PostAsync(client, $"/book/{_serviceId}/confirm", new(fields), page)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        var maya = await CreateClientAsync(_studio.Id, "Maya", "Green", "07700 900456");
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            await scope.ServiceProvider.GetRequiredService<IBookingService>()
+                .BookVisitAsync(new BookVisitRequest(maya, _annaId, [_serviceId], At(10, 0), AppointmentSource.Online));
+        }
 
         var second = await PostAsync(client, $"/book/{_serviceId}/confirm", new(fields), page);
 

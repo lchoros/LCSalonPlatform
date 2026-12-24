@@ -76,6 +76,58 @@ public partial class BookingCodeByEmailE2ETests(EmailCodesAppFixture app) : ICla
         }
     }
 
+    [Fact]
+    public async Task Back_after_booking_shows_the_confirmation_and_never_the_form()
+    {
+        await app.ClearBookingDataAsync(Slug);
+        var tenantId = await app.EnsureTenantAsync(Slug, "Studio 20", Services);
+        await app.EnsureDemoStaffAsync(tenantId);
+        await app.UseDefaultSettingsAsync(tenantId);
+        try
+        {
+            var suffix = Random.Shared.Next(100_000, 999_999).ToString(CultureInfo.InvariantCulture);
+            var address = $"amelia{suffix}@example.test";
+            await using var context = await app.Browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                ViewportSize = new ViewportSize { Width = Width, Height = 844 },
+                IsMobile = true,
+                HasTouch = true,
+            });
+            var page = await context.NewPageAsync();
+            (await page.GotoAsync(app.TenantUrl(Slug) + "/book")).ShouldNotBeNull().Ok.ShouldBeTrue();
+            await page.GetByTestId("book-service").First.TapAsync();
+            await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
+            await page.ChooseAnyoneAsync();
+            await page.GetByTestId("slot").First.TapAsync();
+            await page.GetByTestId("continue").TapAsync();
+            await page.ReachAsync("**/details?*");
+            await page.GetByLabel("First name", new PageGetByLabelOptions { Exact = true }).FillAsync("Amelia");
+            await page.GetByLabel("Last name", new PageGetByLabelOptions { Exact = true }).FillAsync("Green");
+            await page.GetByLabel("Mobile number", new PageGetByLabelOptions { Exact = true }).FillAsync("07700 " + suffix);
+            await page.GetByLabel("Email", new PageGetByLabelOptions { Exact = true }).FillAsync(address);
+            await page.GetByTestId("submit-details").TapAsync();
+            await page.ReachAsync("**/book/verify/*");
+            var code = SixDigits().Match(app.Emails.Messages.Last(m => m.To == address).TextBody!).Value;
+            await page.GetByTestId("code").FillAsync(code);
+            await page.GetByTestId("submit-code").TapAsync();
+            await page.ReachAsync("**/book/done/*");
+            var done = page.Url;
+
+            // Over the code page, then over the details: each time the confirmation, as the browser really goes back.
+            for (var step = 1; step <= 2; step++)
+            {
+                await page.GoBackAsync();
+                await page.ReachAsync("**/book/done/*");
+                page.Url.ShouldBe(done, $"Back, step {step}");
+                (await page.GetByTestId("done-title").TextContentAsync()).ShouldBe("Your appointment is booked");
+            }
+        }
+        finally
+        {
+            await app.ClearBookingDataAsync(Slug);
+        }
+    }
+
     /// <summary>Full-page screenshot, no horizontal scroll (when the stylesheet is present), axe clean.</summary>
     private static async Task CaptureAsync(IPage page, string fileName)
     {
