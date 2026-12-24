@@ -38,6 +38,17 @@ jobs:
           key: playwright-${{ runner.os }}-1.64.1
       - name: Format
         run: dotnet format --verify-no-changes
+      # The stylesheet is built, never committed (tools/README.md). Without it the browser tests see unstyled pages:
+      # sheets and notices that only the stylesheet hides lie open, and the walks that check them fail. Built before
+      # the app so it is among the app's static files. Pinned to the version used on the developer's machine.
+      - name: Stylesheet (Tailwind standalone CLI, pinned)
+        env:
+          TAILWIND_VERSION: v4.3.5
+        run: |
+          curl -fsSL -o tools/tailwindcss "https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-x64"
+          chmod +x tools/tailwindcss
+          ./tools/tailwindcss -i src/Presentation/Salon.Web/Styles/app.css -o src/Presentation/Salon.Web/wwwroot/css/app.css --minify
+          test -s src/Presentation/Salon.Web/wwwroot/css/app.css
       - name: Build
         run: dotnet build -c Release -warnaserror
       - name: Unit + architecture tests
