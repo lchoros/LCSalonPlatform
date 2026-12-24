@@ -16,6 +16,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task A_booking_made_at_the_desk_is_confirmed_by_text_and_email_with_the_clients_own_link()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         var sophie = await CreateClientAsync(_studio.Id, "Sophie", "Smith", "07700 900456");
         await SetEmailAsync(sophie, "sophie@example.com");
 
@@ -62,6 +63,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task With_desk_confirmations_switched_off_only_online_bookings_are_confirmed()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         await SaveNotificationSettingsAsync(s => s.ConfirmDeskBookings = false);
         var sophie = await CreateClientAsync(_studio.Id, "Sophie", "Smith", "07700 900456");
         await SetEmailAsync(sophie, "sophie@example.com");

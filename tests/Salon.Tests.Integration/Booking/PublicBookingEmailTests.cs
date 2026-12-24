@@ -11,7 +11,7 @@ namespace Salon.Tests.Integration.Booking;
 
 /// <summary>
 /// The email channel (ADR 0025): a client who gave an address gets the confirmation and the messages for a cancelled or
-/// moved visit by email as well as by text, the salon can switch emails off, and a mail server that is down delays the
+/// moved visit by email (the confirmation by text as well only where the salon asks for it, ADR 0150), the salon can switch emails off, and a mail server that is down delays the
 /// email without ever repeating the text. The test host records emails instead of sending them.
 /// </summary>
 public partial class PublicBookingTests
@@ -21,6 +21,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task The_confirmation_goes_out_by_text_and_by_email_with_the_cancel_link()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         using var client = factory.ClientFor(HostA);
         var (appointment, _) = await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
         await DispatchAsync();
@@ -35,6 +36,35 @@ public partial class PublicBookingTests
         email.HtmlBody.ShouldStartWith("<p>Hi Olivia,<br>");
         email.HtmlBody.ShouldContain($"/v/{appointment.PublicToken}\">", Case.Sensitive, "the link is clickable");
         email.HtmlBody.ShouldEndWith("</p>");
+    }
+
+    [Fact]
+    public async Task By_default_a_client_with_an_email_is_confirmed_by_email_alone()
+    {
+        using var client = factory.ClientFor(HostA);
+        await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
+        await DispatchAsync();
+
+        factory.Emails.Messages.ShouldHaveSingleItem().To.ShouldBe(ClientEmail);
+        ConfirmationTexts().ShouldBeEmpty("a text costs the salon money and the email says the same (ADR 0150)");
+    }
+
+    [Fact]
+    public async Task A_salon_that_wants_the_text_as_well_changes_it_for_itself_only()
+    {
+        await using (var scope = factory.CreateTenantScope(_polish.Id))
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<ISettingService>();
+            var theirs = await settings.LoadAsync<NotificationSettings>();
+            theirs.TextConfirmations = true;
+            await settings.SaveAsync(theirs);
+        }
+
+        using var client = factory.ClientFor(HostA);
+        await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
+        await DispatchAsync();
+
+        ConfirmationTexts().ShouldBeEmpty();
     }
 
     [Fact]
@@ -66,6 +96,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task A_mail_server_that_is_down_delays_the_email_and_never_repeats_the_text()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         using var client = factory.ClientFor(HostA);
         await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
         factory.Emails.Fail = true;

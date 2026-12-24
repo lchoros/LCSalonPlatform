@@ -11,7 +11,8 @@ public sealed record GetNotificationSettingsQuery : IQuery<SaveNotificationSetti
 
 /// <summary>
 /// The reminder form as posted: hours as numbers, quiet hours as HH:mm text so that a browser without a time picker
-/// still works, whether clients are emailed as well as texted (ADR 0025) and whether desk bookings are confirmed (ADR 0029); both tick boxes, so absent means off. <see cref="SaveNotificationSettingsValidator"/> holds the rules.
+/// still works, whether clients are emailed as well as texted (ADR 0025) and whether desk bookings are confirmed (ADR 0029) and
+/// whether a confirmation is texted as well (ADR 0150); all tick boxes, so absent means off. <see cref="SaveNotificationSettingsValidator"/> holds the rules.
 /// </summary>
 public sealed record SaveNotificationSettingsCommand(
     bool RemindersEnabled,
@@ -20,7 +21,8 @@ public sealed record SaveNotificationSettingsCommand(
     string? QuietFrom,
     string? QuietTo,
     bool EmailEnabled,
-    bool ConfirmDeskBookings = false) : ICommand<bool>
+    bool ConfirmDeskBookings = false,
+    bool TextConfirmations = false) : ICommand<bool>
 {
     public LocalTime? ParsedQuietFrom => WorkingHoursRules.TryParseTime(QuietFrom);
 
@@ -36,7 +38,8 @@ public sealed record SaveNotificationSettingsCommand(
             Format(settings.QuietHoursStartMinute),
             Format(settings.QuietHoursEndMinute),
             settings.EmailEnabled,
-            settings.ConfirmDeskBookings);
+            settings.ConfirmDeskBookings,
+            settings.TextConfirmations);
     }
 
     private static string Format(int minuteOfDay)

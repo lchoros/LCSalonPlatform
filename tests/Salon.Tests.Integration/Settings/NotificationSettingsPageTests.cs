@@ -38,6 +38,7 @@ public class NotificationSettingsPageTests(SalonWebApplicationFactory factory) :
         html.ShouldContain("data-testid=\"notification-settings-form\"");
         html.ShouldContain("data-testid=\"nav-settings\"");
         Input(html, "RemindersEnabled").ShouldContain("checked");
+        Input(html, "TextConfirmations").ShouldNotContain("checked", Case.Sensitive, "a confirmation goes by email alone unless the salon asks (ADR 0150)");
         Input(html, "FirstReminderHours").ShouldContain("value=\"24\"");
         Input(html, "SecondReminderHours").ShouldContain("value=\"2\"");
         Input(html, "QuietFrom").ShouldContain("value=\"21:00\"");
@@ -52,6 +53,7 @@ public class NotificationSettingsPageTests(SalonWebApplicationFactory factory) :
 
         var response = await PostAsync(client, new()
         {
+            ["TextConfirmations"] = "true",
             ["FirstReminderHours"] = "48",
             ["SecondReminderHours"] = "3",
             ["QuietFrom"] = "20:30",
@@ -67,6 +69,7 @@ public class NotificationSettingsPageTests(SalonWebApplicationFactory factory) :
 
         var saved = await LoadAsync(_studio.Id);
         saved.RemindersEnabled.ShouldBeFalse();
+        saved.TextConfirmations.ShouldBeTrue();
         saved.FirstReminderHours.ShouldBe(48);
         saved.SecondReminderHours.ShouldBe(3);
         saved.QuietHoursStartMinute.ShouldBe((20 * 60) + 30);

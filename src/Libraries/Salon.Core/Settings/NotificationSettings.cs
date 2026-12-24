@@ -15,7 +15,7 @@ public sealed class NotificationSettings : ISettings
 
     /// <summary>
     /// Also email the client (ADR 0025): confirmations, reminders and the messages for a cancelled or moved visit go to
-    /// the address on the card as well as by SMS. Off means SMS only.
+    /// the address on the card. All but the confirmation (<see cref="TextConfirmations"/>) also go by SMS. Off means SMS only.
     /// </summary>
     public bool EmailEnabled { get; set; } = true;
 
@@ -24,6 +24,12 @@ public sealed class NotificationSettings : ISettings
     /// online booking, with their own link. Off means only online bookings are confirmed.
     /// </summary>
     public bool ConfirmDeskBookings { get; set; } = true;
+
+    /// <summary>
+    /// Also text the confirmation to a client who gets it by email (ADR 0150). Off by default: every text costs the salon
+    /// money, and the email says the same with more room. A client who cannot be emailed is texted either way.
+    /// </summary>
+    public bool TextConfirmations { get; set; }
 
     /// <summary>Hours before the visit for the first reminder; 0 switches it off.</summary>
     public int FirstReminderHours { get; set; } = 24;

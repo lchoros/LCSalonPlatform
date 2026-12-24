@@ -282,6 +282,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task A_visit_of_two_services_is_two_appointments_in_a_row_one_message_and_one_link_that_cancels_both()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         var colour = await AddTimedServiceAsync("Colour", 45, 30m);
         using var host = SeveralServicesOn();
         using var client = ClientOn(host);

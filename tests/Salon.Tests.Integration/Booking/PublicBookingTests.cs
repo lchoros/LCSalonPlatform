@@ -323,6 +323,7 @@ public partial class PublicBookingTests(SalonWebApplicationFactory factory) : IA
     [Fact]
     public async Task The_right_code_books_online_creates_the_client_queues_the_event_and_the_confirmation_sms_follows()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         using var client = factory.ClientFor(HostA);
         var verifyPath = await StartAsync(client, Fields(At(10, 0)));
         var code = factory.Sms.LastCodeFor(PhoneE164)!;

@@ -31,6 +31,7 @@ public sealed class SaveNotificationSettingsHandler(ISettingService settings) : 
         current.RemindersEnabled = request.RemindersEnabled;
         current.EmailEnabled = request.EmailEnabled;
         current.ConfirmDeskBookings = request.ConfirmDeskBookings;
+        current.TextConfirmations = request.TextConfirmations;
         current.FirstReminderHours = first;
         current.SecondReminderHours = second;
         current.QuietHoursStartMinute = (quietFrom.Hour * 60) + quietFrom.Minute;

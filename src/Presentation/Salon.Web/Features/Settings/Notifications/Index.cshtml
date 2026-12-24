@@ -35,6 +35,14 @@
 
         <div class="space-y-1">
             <label class="flex min-h-11 items-center gap-3">
+                <input id="TextConfirmations" name="TextConfirmations" type="checkbox" value="true" checked="@form.TextConfirmations" aria-describedby="text-confirmations-hint" data-testid="text-confirmations" class="size-5 shrink-0 rounded border-stone-400" />
+                <span class="font-medium">@T["Settings.Notifications.TextConfirmations"]</span>
+            </label>
+            <p id="text-confirmations-hint" class="text-sm text-stone-600">@T["Settings.Notifications.TextConfirmationsHint"]</p>
+        </div>
+
+        <div class="space-y-1">
+            <label class="flex min-h-11 items-center gap-3">
                 <input id="ConfirmDeskBookings" name="ConfirmDeskBookings" type="checkbox" value="true" checked="@form.ConfirmDeskBookings" aria-describedby="desk-hint" data-testid="confirm-desk-bookings" class="size-5 shrink-0 rounded border-stone-400" />
                 <span class="font-medium">@T["Settings.Notifications.ConfirmDeskBookings"]</span>
             </label>
