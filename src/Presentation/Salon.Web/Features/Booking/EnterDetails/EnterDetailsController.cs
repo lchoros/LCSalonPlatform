@@ -77,7 +77,7 @@ public sealed class EnterDetailsController(
         var proven = Proven();
         if (signIn.AsksEmailFirst && summary.CodeByEmail && proven is null)
         {
-            return Redirect(StartPath(serviceId, here));
+            return LocalRedirect(StartPath(serviceId, here));
         }
 
         form = form with { Email = proven?.Email };
