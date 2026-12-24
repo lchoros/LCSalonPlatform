@@ -18,6 +18,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task The_link_in_the_confirmation_is_short_and_leads_to_the_clients_visit()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         using var client = factory.ClientFor(HostA);
         var (appointment, _) = await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
         await DispatchAsync();
@@ -38,6 +39,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task The_standard_confirmation_with_its_link_is_one_text()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         using var client = factory.ClientFor(HostA);
         await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
         await DispatchAsync();

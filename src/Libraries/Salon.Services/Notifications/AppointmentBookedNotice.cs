@@ -12,7 +12,9 @@ namespace Salon.Services.Notifications;
 /// The booking confirmation (ADR 0014, ADR 0029): template <see cref="MessageTemplateCatalog.BookingConfirmation"/> in
 /// the salon's culture with the client's own link built from the appointment's public token. An online booking is
 /// always confirmed; a booking the salon made at the desk is confirmed unless the salon switched that off
-/// (<see cref="NotificationSettings.ConfirmDeskBookings"/>). One rule, two channels:
+/// (<see cref="NotificationSettings.ConfirmDeskBookings"/>). A client who gets
+/// the email is not texted as well unless the salon asks for it (<see cref="NotificationSettings.TextConfirmations"/>,
+/// ADR 0150). One rule, two channels:
 /// <see cref="AppointmentBookedSmsConsumer"/> and <see cref="AppointmentBookedEmailConsumer"/> each run it for their
 /// own channel, so the outbox can retry one without repeating the other (ADR 0025). Runs in the publishing tenant's
 /// scope (ADR 0007). Skipped, with a log line carrying ids only, when the appointment is gone or no longer active.
@@ -53,8 +55,8 @@ public abstract class AppointmentBookedNotice : IConsumer<AppointmentBooked>
             return;
         }
 
-        if (domainEvent.Source != AppointmentSource.Online
-            && !(await _settings.LoadAsync<NotificationSettings>(cancellationToken).ConfigureAwait(false)).ConfirmDeskBookings)
+        var rules = await _settings.LoadAsync<NotificationSettings>(cancellationToken).ConfigureAwait(false);
+        if (domainEvent.Source != AppointmentSource.Online && !rules.ConfirmDeskBookings)
         {
             _logger.LogDebug("Appointment {AppointmentId} was booked at the desk and the salon does not confirm those", domainEvent.AppointmentId);
             return;
@@ -70,6 +72,12 @@ public abstract class AppointmentBookedNotice : IConsumer<AppointmentBooked>
         if (data is null || !data.IsActive)
         {
             _logger.LogInformation("Appointment {AppointmentId} is gone or no longer active; confirmation skipped", domainEvent.AppointmentId);
+            return;
+        }
+
+        if (_channel == MessageChannel.Sms && !rules.TextConfirmations && rules.EmailEnabled && data.ClientEmail is not null)
+        {
+            _logger.LogDebug("Appointment {AppointmentId} is confirmed by email; the salon does not text it as well", domainEvent.AppointmentId);
             return;
         }
 

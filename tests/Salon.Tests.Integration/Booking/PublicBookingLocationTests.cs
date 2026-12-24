@@ -75,6 +75,7 @@ public partial class PublicBookingTests
     [Fact]
     public async Task The_confirmation_email_ends_with_the_address_and_the_text_stays_as_short_as_it_was()
     {
+        await SaveNotificationSettingsAsync(s => s.TextConfirmations = true);
         await SaveLocationAsync(_studio.Id, new LocationDetails(null, "12 High Street", null, "London", "N1 9GU", "020 7946 0020", null));
         using var client = factory.ClientFor(HostA);
         await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
