@@ -1,0 +1,6 @@
+@using Salon.Web.Framework.Legal
+@{
+    const string linkClass = "underline underline-offset-2";
+}
+@* A new tab, so that a form half filled in is still there afterwards. *@
+<p class="text-sm text-stone-600" data-testid="signup-agreement">@T["Legal.Agreement.Before"] <a href="@LegalPageDefaults.TermsPath" target="_blank" rel="noopener noreferrer" class="@linkClass">@T["Legal.Agreement.Terms"]<span class="sr-only"> @T["Legal.Agreement.NewTab"]</span></a> @T["Legal.Agreement.And"] <a href="@LegalPageDefaults.DataProcessingPath" target="_blank" rel="noopener noreferrer" class="@linkClass">@T["Legal.Agreement.DataProcessing"]<span class="sr-only"> @T["Legal.Agreement.NewTab"]</span></a>.</p>
