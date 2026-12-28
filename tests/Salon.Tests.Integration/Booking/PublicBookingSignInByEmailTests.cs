@@ -30,8 +30,8 @@ public partial class PublicBookingTests
         var page = await GetAsync(client, details);
 
         page.ShouldContain("data-testid=\"sign-in-offer\"");
-        page.ShouldContain($"href=\"/my-bookings/link?return={Uri.EscapeDataString(details)}\" class=\"btn btn-compact btn-secondary shrink-0\" data-testid=\"sign-in-link\"");
-        page.ShouldContain("Sign in with your email address and skip this form. We email you a link: no password, no code.");
+        page.ShouldContain($"href=\"/my-bookings/link?return={Uri.EscapeDataString(details)}\" class=\"btn btn-compact btn-primary shrink-0\" data-testid=\"sign-in-link\"");
+        page.ShouldContain("Skip this form. We email you a link that signs you in.");
         page.ShouldNotContain("we text you a code");
         page.ShouldContain("We'll text a 6-digit code to this number to confirm your booking.", Case.Sensitive, "the booking is still confirmed by text");
     }
