@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Salon.Core.Cqrs;
 using Salon.Services.Localization;
 using Salon.Services.Privacy;
+using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -26,17 +27,18 @@ public sealed class PrivacyNoticeHandler(IPrivacyNoticeService notices) : IReque
 /// </summary>
 [RequireTenant]
 [Route("privacy")]
-public sealed class ShowPrivacyNoticeController(IDispatcher dispatcher) : SalonControllerBase
+public sealed class ShowPrivacyNoticeController(IDispatcher dispatcher, IClientSignIn signIn) : SalonControllerBase
 {
     /// <summary>The way back: the booking page, which is the price list too (ADR 0094); the ChooseService slice owns the route.</summary>
     public const string ServicesPath = "/book";
 
     [HttpGet("")]
     public async Task<IActionResult> Show(CancellationToken cancellationToken)
-        => View(new PrivacyNoticeViewModel(await dispatcher.SendAsync(new PrivacyNoticeQuery(), cancellationToken)));
+        => View(new PrivacyNoticeViewModel(await dispatcher.SendAsync(new PrivacyNoticeQuery(), cancellationToken), signIn.ByGoogle));
 }
 
-public sealed record PrivacyNoticeViewModel(PrivacyNotice Notice);
+/// <param name="NamesGoogle">Clients can sign in with Google here (ADR 0163), so the standard notice says what that shares.</param>
+public sealed record PrivacyNoticeViewModel(PrivacyNotice Notice, bool NamesGoogle);
 
 /// <summary>What the notice says about the salon itself (ADR 0063, ADR 0043): the words, kept out of the view.</summary>
 public static class PrivacyNoticeText

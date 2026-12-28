@@ -33,6 +33,10 @@
                 <li>@T["Booking.Privacy.What.Contact"]</li>
                 <li>@T["Booking.Privacy.What.Visits"]</li>
                 <li>@T["Booking.Privacy.What.Health"]</li>
+                @if (Model.NamesGoogle)
+                {
+                    <li data-testid="privacy-google">@T["Booking.Privacy.What.Google"]</li>
+                }
             </ul>
         </section>
 

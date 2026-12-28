@@ -79,6 +79,18 @@ public partial class ClientGoogleTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
+    public async Task The_privacy_notice_names_google_only_while_the_button_is_there()
+    {
+        const string said = "Google gives us your name and email address.";
+        using var browser = Browser();
+        (await GetAsync(browser, "/privacy")).ShouldContain(said);
+
+        await using var without = HostWith(new() { ["Features:ClientGoogle"] = "false" });
+        using var other = Browser(without);
+        (await GetAsync(other, "/privacy")).ShouldNotContain("Google");
+    }
+
+    [Fact]
     public async Task The_button_is_on_sign_in_and_create_account_and_not_where_a_password_was_forgotten()
     {
         using var browser = Browser();
