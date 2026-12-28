@@ -92,6 +92,7 @@ internal sealed class PublicWaitlistService(
     IWaitlistService waitlist,
     IOnlineClientCards cards,
     IVerificationCodeSender codes,
+    ICodeAttempts attempts,
     IClock clock,
     ILogger<PublicWaitlistService> logger) : IPublicWaitlistService
 {
@@ -222,7 +223,7 @@ internal sealed class PublicWaitlistService(
             return new PublicWaitlistVerification(PublicWaitlistOutcome.NotFound);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         switch (outcome)
         {
             case PhoneVerificationOutcome.WrongCode:

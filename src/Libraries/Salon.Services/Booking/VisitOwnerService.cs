@@ -36,6 +36,12 @@ public interface IVisitOwnerService
     /// <summary>What the code page shows; null when the id is not a code for this visit.</summary>
     Task<PendingVisitOwner?> FindPendingAsync(string? publicToken, Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// "Send again" (ADR 0166). <see cref="CodeAgainOutcome.NotPossible"/> also when no code would be offered now, or the
+    /// card no longer has the contact the first one went to.
+    /// </summary>
+    Task<CodeAgainOutcome> SendCodeAgainAsync(string? publicToken, Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>Checks the code. The right one names the card to sign in.</summary>
     Task<VisitOwnerProof> VerifyAsync(string? publicToken, Guid id, string? code, CancellationToken cancellationToken = default);
 }
@@ -86,6 +92,7 @@ internal sealed class VisitOwnerService(
     ITenantLookup tenantLookup,
     ITextCodeAvailability textCodes,
     IVerificationCodeSender codes,
+    ICodeAttempts attempts,
     IClock clock,
     ILogger<VisitOwnerService> logger) : IVisitOwnerService
 {
@@ -197,6 +204,14 @@ internal sealed class VisitOwnerService(
         return new PendingVisitOwner(row.Channel, Mask(row.Channel, row.PhoneE164, row.Email), usable);
     }
 
+    public async Task<CodeAgainOutcome> SendCodeAgainAsync(string? publicToken, Guid id, CancellationToken cancellationToken = default)
+        => (await FindAsync(publicToken, cancellationToken).ConfigureAwait(false)).State == VisitOwnerState.Open
+            && await VisitAsync(publicToken, cancellationToken).ConfigureAwait(false) is { } visit
+            && await Rows(visit.Id).AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, cancellationToken).ConfigureAwait(false) is { } row
+            && StillTheirs(row, visit)
+            ? await attempts.SendAgainAsync(id, PhoneVerificationPurpose.VisitOwner, cancellationToken: cancellationToken).ConfigureAwait(false)
+            : CodeAgainOutcome.NotPossible;
+
     public async Task<VisitOwnerProof> VerifyAsync(string? publicToken, Guid id, string? code, CancellationToken cancellationToken = default)
     {
         if (await VisitAsync(publicToken, cancellationToken).ConfigureAwait(false) is not { } visit
@@ -211,7 +226,7 @@ internal sealed class VisitOwnerService(
             return new VisitOwnerProof(PhoneVerificationOutcome.Expired);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (outcome != PhoneVerificationOutcome.Verified)
         {
