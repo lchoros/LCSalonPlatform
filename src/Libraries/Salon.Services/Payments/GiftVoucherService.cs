@@ -355,37 +355,43 @@ internal sealed class GiftVoucherService(
     public async Task<VoucherApplied> ApplyAsync(Guid appointmentId, string? code, Guid? byUserId, CancellationToken cancellationToken = default)
     {
         var (tenant, zone) = await SalonAsync(cancellationToken).ConfigureAwait(false);
-        var now = clock.GetCurrentInstant();
         var normalized = GiftVoucherRules.Normalize(code) ?? throw new GiftVoucherException(GiftVoucherRefusal.NotFound);
-        var voucher = await db.GiftVouchers.AsNoTracking().FirstOrDefaultAsync(v => v.Code == normalized, cancellationToken).ConfigureAwait(false)
-            ?? throw new GiftVoucherException(GiftVoucherRefusal.NotFound);
-        switch (GiftVoucherRules.Status(voucher.Balance, voucher.ExpiresOn, voucher.RefundedAt, now.InZone(zone).Date))
-        {
-            case GiftVoucherStatus.Refunded:
-                throw new GiftVoucherException(GiftVoucherRefusal.Refunded);
-            case GiftVoucherStatus.Used:
-                throw new GiftVoucherException(GiftVoucherRefusal.NothingLeft);
-            case GiftVoucherStatus.Expired:
-                throw new GiftVoucherException(GiftVoucherRefusal.Expired);
-        }
-
-        var bill = await account.GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false);
-        if (bill is null || !bill.CanPay)
-        {
-            throw new GiftVoucherException(GiftVoucherRefusal.VisitNotPayable);
-        }
-
-        var amount = GiftVoucherRules.Applies(voucher.Balance, bill.Outstanding.Amount);
-        if (amount <= 0m)
-        {
-            throw new GiftVoucherException(GiftVoucherRefusal.NothingToPay);
-        }
+        GiftVoucher voucher;
+        decimal amount;
 
         // The claim on the voucher and the line on the bill stand or fall together, also when nobody opened a
         // transaction around this call.
         var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
         try
         {
+            // The visit first, as every payment does (ADR 0156), then the voucher: what another till is writing on this
+            // bill must be seen before what is left is worked out.
+            await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
+            var now = clock.GetCurrentInstant();
+            voucher = await db.GiftVouchers.AsNoTracking().FirstOrDefaultAsync(v => v.Code == normalized, cancellationToken).ConfigureAwait(false)
+                ?? throw new GiftVoucherException(GiftVoucherRefusal.NotFound);
+            switch (GiftVoucherRules.Status(voucher.Balance, voucher.ExpiresOn, voucher.RefundedAt, now.InZone(zone).Date))
+            {
+                case GiftVoucherStatus.Refunded:
+                    throw new GiftVoucherException(GiftVoucherRefusal.Refunded);
+                case GiftVoucherStatus.Used:
+                    throw new GiftVoucherException(GiftVoucherRefusal.NothingLeft);
+                case GiftVoucherStatus.Expired:
+                    throw new GiftVoucherException(GiftVoucherRefusal.Expired);
+            }
+
+            var bill = await account.GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+            if (bill is null || !bill.CanPay)
+            {
+                throw new GiftVoucherException(GiftVoucherRefusal.VisitNotPayable);
+            }
+
+            amount = GiftVoucherRules.Applies(voucher.Balance, bill.Outstanding.Amount);
+            if (amount <= 0m)
+            {
+                throw new GiftVoucherException(GiftVoucherRefusal.NothingToPay);
+            }
+
             // One statement that only succeeds while the voucher still has the money (as for returns, ADR 0054).
             var claimed = await db.GiftVouchers
                 .Where(v => v.Id == voucher.Id && v.RefundedAt == null && v.Balance >= amount)

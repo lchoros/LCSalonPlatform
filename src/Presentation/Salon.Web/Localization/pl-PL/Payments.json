@@ -82,6 +82,7 @@
   "Payments.Fee.Refused.DepositAlreadyRecorded": "Ta wizyta ma już zapisany zadatek.",
   "Payments.Fee.Refused.VisitNotActive": "Zadatek można zapisać tylko dla wizyty, która nadal jest aktualna.",
   "Payments.Fee.Refused.NoDepositHeld": "Nie ma zadatku do zwrotu za tę wizytę.",
+  "Payments.Fee.Refused.DepositUsedOnPaidBill": "Ten zadatek został zaliczony na poczet opłaconego rachunku, więc nie można go zwrócić.",
   "Payments.Checkout.Title": "Rozliczenie wizyty",
   "Payments.Checkout.Deposit": "Wpłacony zadatek",
   "Payments.Checkout.PaidWith": "Zapłacono: {0}",

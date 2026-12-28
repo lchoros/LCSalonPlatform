@@ -211,7 +211,7 @@ internal sealed class ClientAccountService(
         try
         {
             // The client's browser coming back and the gateway's webhook can arrive together: one after the other.
-            if (await LockVisitAsync(payment.AppointmentId, cancellationToken).ConfigureAwait(false) == 0)
+            if (await VisitLock.HoldAsync(db, payment.AppointmentId, cancellationToken).ConfigureAwait(false) == 0)
             {
                 return OnlineDepositOutcome.NotFound;
             }
@@ -285,19 +285,42 @@ internal sealed class ClientAccountService(
     {
         var paid = await RequireMethodAsync(method, cancellationToken).ConfigureAwait(false);
         var tenantId = RequireTenant();
-        var visit = await GetDepositAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
-        var deposit = visit.Deposit is { IsHeld: true } held ? held : throw new ClientAccountException(ClientAccountRefusal.NoDepositHeld);
 
-        var result = await RecordAsync(payments.RecordDepositReturnAsync(new PaymentRequest(tenantId, appointmentId, deposit.Amount, paid.Method), cancellationToken), appointmentId).ConfigureAwait(false);
+        // Its own transaction when the caller has none, so the lock below holds until the return is written.
+        var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
+        try
+        {
+            // A payment recorded at this very moment takes the deposit off its bill: it must be seen first (ADR 0156).
+            await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
+            var visit = await GetDepositAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
+            var deposit = visit.Deposit is { IsHeld: true } held ? held : throw new ClientAccountException(ClientAccountRefusal.NoDepositHeld);
+            if (!deposit.CanReturn)
+            {
+                throw new ClientAccountException(ClientAccountRefusal.DepositUsedOnPaidBill);
+            }
 
-        var entry = Related(tenantId, visit.ClientId, appointmentId, ClientAccountEntryKind.DepositReturned, deposit.Amount, deposit.EntryId, byUserId);
-        Stamp(entry, paid);
-        entry.ProviderSystemName = payments.SystemName;
-        entry.ProviderReference = result.ProviderReference;
-        await InsertAsync(entry, ClientAccountRefusal.NoDepositHeld, cancellationToken).ConfigureAwait(false);
+            var result = await RecordAsync(payments.RecordDepositReturnAsync(new PaymentRequest(tenantId, appointmentId, deposit.Amount, paid.Method), cancellationToken), appointmentId).ConfigureAwait(false);
 
-        logger.LogInformation("Deposit {DepositId} of appointment {AppointmentId} returned by {Method}, recorded by user {UserId} through {Provider}", deposit.EntryId, appointmentId, paid.Method, byUserId, payments.SystemName);
-        return await RequireDepositAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+            var entry = Related(tenantId, visit.ClientId, appointmentId, ClientAccountEntryKind.DepositReturned, deposit.Amount, deposit.EntryId, byUserId);
+            Stamp(entry, paid);
+            entry.ProviderSystemName = payments.SystemName;
+            entry.ProviderReference = result.ProviderReference;
+            await InsertAsync(entry, ClientAccountRefusal.NoDepositHeld, cancellationToken).ConfigureAwait(false);
+            if (own is not null)
+            {
+                await own.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            logger.LogInformation("Deposit {DepositId} of appointment {AppointmentId} returned by {Method}, recorded by user {UserId} through {Provider}", deposit.EntryId, appointmentId, paid.Method, byUserId, payments.SystemName);
+            return await RequireDepositAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (own is not null)
+            {
+                await own.DisposeAsync().ConfigureAwait(false);
+            }
+        }
     }
 
     public async Task<VisitBill?> GetBillAsync(Guid appointmentId, CancellationToken cancellationToken = default)
@@ -373,7 +396,7 @@ internal sealed class ClientAccountService(
         var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
         try
         {
-            await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+            await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
             var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
             if (partId is { } sent)
             {
@@ -440,13 +463,6 @@ internal sealed class ClientAccountService(
         }
     }
 
-    /// <summary>
-    /// Holds the visit's row until the transaction ends (ADR 0061), so two requests that take money toward the same
-    /// visit go one after the other and the second sees what the first wrote. A write that changes nothing: the row
-    /// lock is the point.
-    /// </summary>
-    private Task<int> LockVisitAsync(Guid appointmentId, CancellationToken cancellationToken)
-        => db.Appointments.Where(a => a.Id == appointmentId).ExecuteUpdateAsync(s => s.SetProperty(a => a.DurationMinutes, a => a.DurationMinutes), cancellationToken);
 
     public async Task<VisitBill> AddProductAsync(Guid appointmentId, Guid productId, int quantity, Guid? byUserId, CancellationToken cancellationToken = default)
     {
@@ -594,7 +610,7 @@ internal sealed class ClientAccountService(
         var tenantId = RequireTenant();
 
         // A part payment recorded at this very moment must be seen before the rest is worked out (ADR 0061).
-        await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (!bill.CanPay)
         {
@@ -847,7 +863,7 @@ internal sealed class ClientAccountService(
         var appointmentIds = rows.Where(r => r.AppointmentId is not null).Select(r => r.AppointmentId!.Value).Distinct().ToArray();
         var visits = await db.Appointments.AsNoTracking()
             .Where(a => appointmentIds.Contains(a.Id))
-            .Select(a => new { a.Id, a.ServiceId, a.Start })
+            .Select(a => new { a.Id, a.ServiceId, a.Start, a.Status, a.PriceAmount })
             .ToDictionaryAsync(a => a.Id, cancellationToken).ConfigureAwait(false);
         var serviceIds = visits.Values.Select(v => v.ServiceId).Distinct().ToArray();
         var services = await db.Services.AsNoTracking()
@@ -863,6 +879,18 @@ internal sealed class ClientAccountService(
             var visit = row.AppointmentId is { } appointmentId && visits.TryGetValue(appointmentId, out var found) ? found : null;
             var service = visit is not null && services.TryGetValue(visit.ServiceId, out var name) ? name : string.Empty;
             return (service, (visit?.Start ?? row.At).InZone(zone));
+        }
+
+        // Whether a deposit paid for its visit: read from the visit's other lines, which are all among the rows.
+        bool IsUsed(ClientAccountEntry deposit)
+        {
+            if (deposit.AppointmentId is not { } appointmentId || !visits.TryGetValue(appointmentId, out var visit))
+            {
+                return false;
+            }
+
+            var toward = rows.Where(r => r.AppointmentId == appointmentId && (ClientAccountRules.IsVisitPayment(r.Kind) || r.Kind == ClientAccountEntryKind.VoucherRedeemed)).ToArray();
+            return DepositRules.IsUsed(visit.PriceAmount, deposit.Amount, toward.Sum(r => r.Amount), toward.Any(r => r.Kind == ClientAccountEntryKind.VisitPayment), visit.Status == AppointmentStatus.Completed);
         }
 
         var closing = rows.Where(r => r.RelatedEntryId is not null).ToLookup(r => r.RelatedEntryId!.Value);
@@ -908,6 +936,7 @@ internal sealed class ClientAccountService(
                 {
                     CustomMethodId = PaidBy(row)?.CustomMethodId,
                     MethodName = PaidBy(row)?.MethodName,
+                    IsUsed = returned is null && IsUsed(row),
                 });
             }
             else if (row.Kind is ClientAccountEntryKind.VisitPayment or ClientAccountEntryKind.PartPayment)

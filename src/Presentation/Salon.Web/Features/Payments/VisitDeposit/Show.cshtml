@@ -101,7 +101,11 @@
             </ol>
         </section>
 
-        @if (deposit.IsHeld)
+        @if (deposit.IsUsed && Model.Error is null)
+        {
+            <p class="text-sm text-stone-600" data-testid="deposit-used">@T["Payments.Fee.Refused.DepositUsedOnPaidBill"]</p>
+        }
+        @if (deposit.CanReturn)
         {
             <section class="@cardClass" data-testid="return-step">
                 <h2 class="text-lg font-semibold">@T["Payments.Deposit.Return.Title"]</h2>

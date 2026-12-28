@@ -62,7 +62,10 @@ public interface IClientAccountService
     /// </summary>
     Task<OnlineDepositOutcome> RecordOnlineDepositAsync(OnlineDepositPayment payment, CancellationToken cancellationToken = default);
 
-    /// <summary>Records that the visit's deposit went back to the client, in full. Throws <see cref="ClientAccountException"/> when there is none to return.</summary>
+    /// <summary>
+    /// Records that the visit's deposit went back to the client, in full. Throws <see cref="ClientAccountException"/>
+    /// when there is none to return, or when it paid for the visit (<see cref="DepositLine.IsUsed"/>, ADR 0156).
+    /// </summary>
     Task<DepositLine> ReturnDepositAsync(Guid appointmentId, PaymentChoice method, Guid? byUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -196,6 +199,12 @@ public sealed record DepositLine(
 {
     /// <summary>True while the salon still has the money.</summary>
     public bool IsHeld => Return is null;
+
+    /// <summary>True when the visit's bill is settled and it took this deposit to settle it (ADR 0156): the money is the visit's price now.</summary>
+    public bool IsUsed { get; init; }
+
+    /// <summary>True while the money can go back to the client: held, and not what paid for the visit.</summary>
+    public bool CanReturn => IsHeld && !IsUsed;
 
     /// <summary>Which of the salon's own methods it came by, with its name on that day (ADR 0060); null for a built-in one.</summary>
     public Guid? CustomMethodId { get; init; }
