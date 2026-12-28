@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = T["Identity.SignUp.Dead.Title"];
+}
+@* A sign-up link that is wrong, changed or too old (ADR 0169). *@
+<section class="mx-auto max-w-sm space-y-6">
+    <h1 class="page-title">@T["Identity.SignUp.Dead.Title"]</h1>
+    <p class="notice notice-error" role="alert" data-testid="signup-link-dead">@T["Identity.SignUp.Dead.Lead"]</p>
+    <p><a href="/signup" class="btn btn-compact btn-primary w-full" data-testid="signup-ask-again">@T["Identity.SignUp.Dead.Again"]</a></p>
+</section>

@@ -1,0 +1,31 @@
+@using Salon.Web.Features.Identity.RequestSignUpLink
+@model RequestSignUpLinkPage
+@{
+    ViewData["Title"] = T["Identity.SignUp.Title"];
+}
+@* The first step of starting a salon (ADR 0169); the answer is the same for every address. *@
+<section class="mx-auto max-w-sm space-y-6">
+    @if (Model.Sent)
+    {
+        <h1 class="page-title">@T["Identity.SignUp.Sent.Title"]</h1>
+        <p class="notice notice-ok" role="status" data-testid="signup-link-sent">@T["Identity.SignUp.Sent.Lead"]</p>
+        <p class="text-stone-600">@T["Identity.SignUp.Sent.Nothing"]</p>
+        <p><a href="/signup" class="btn btn-secondary btn-compact" data-testid="signup-ask-again">@T["Identity.SignUp.Sent.Again"]</a></p>
+    }
+    else
+    {
+        <header class="space-y-2">
+            <h1 class="page-title">@T["Identity.SignUp.Title"]</h1>
+            <p class="text-stone-600">@T["Identity.SignUp.Ask.Lead"]</p>
+        </header>
+        <form method="post" action="/signup" class="space-y-5" novalidate data-testid="signup-email-form">
+            @Html.AntiForgeryToken()
+            <div class="space-y-1">
+                <label asp-for="Email" class="field-label">@T["Identity.SignUp.Email"]</label>
+                <input asp-for="Email" type="email" inputmode="email" autocomplete="email" spellcheck="false" aria-describedby="email-error" class="field field-compact" />
+                <span asp-validation-for="Email" id="email-error" class="field-error"></span>
+            </div>
+            <button type="submit" class="btn btn-compact btn-primary w-full">@T["Identity.SignUp.Ask.Submit"]</button>
+        </form>
+    }
+</section>

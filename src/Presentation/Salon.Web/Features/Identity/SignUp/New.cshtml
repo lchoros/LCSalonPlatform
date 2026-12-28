@@ -1,6 +1,6 @@
 @using Salon.Core.Tenancy
 @using Salon.Web.Features.Identity.SignUp
-@model SignUpCommand
+@model SignUpForm
 @{
     ViewData["Title"] = T["Identity.SignUp.Title"];
     const string inputClass = "field field-compact";
@@ -10,7 +10,9 @@
         <h1 class="page-title">@T["Identity.SignUp.Title"]</h1>
         <p class="text-stone-600">@T["Identity.SignUp.Lead"]</p>
     </header>
-    <form method="post" asp-action="New" class="space-y-5" novalidate data-testid="signup-form">
+    <form method="post" action="/signup/salon" class="space-y-5" novalidate data-testid="signup-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Token" value="@Model.Token" />
         <div asp-validation-summary="ModelOnly" data-testid="signup-error" class="notice notice-error" role="alert"></div>
 
         <div class="space-y-1">
@@ -43,9 +45,9 @@
         </div>
 
         <div class="space-y-1">
-            <label asp-for="Email" class="field-label">@T["Identity.SignUp.Email"]</label>
-            <input asp-for="Email" type="email" inputmode="email" autocomplete="email" spellcheck="false" aria-describedby="email-error" class="@inputClass" />
-            <span asp-validation-for="Email" id="email-error" class="field-error"></span>
+            <label for="Email" class="field-label">@T["Identity.SignUp.Email"]</label>
+            <input id="Email" type="email" value="@Model.Email" readonly autocomplete="username" aria-describedby="email-hint" class="@inputClass" />
+            <p id="email-hint" class="text-sm text-stone-600">@T["Identity.SignUp.EmailProven"]</p>
         </div>
 
         <div class="space-y-1">
