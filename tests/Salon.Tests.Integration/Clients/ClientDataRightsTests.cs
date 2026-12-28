@@ -182,6 +182,18 @@ public class ClientDataRightsTests(SalonWebApplicationFactory factory) : IAsyncL
     }
 
     [Fact]
+    public async Task A_deposit_that_paid_for_a_visit_does_not_stand_in_the_way()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived, -Duration.FromHours(2));
+        await AccountAsync(s => s.RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null));
+        await AccountAsync(s => s.PayBillAsync(visit, PaymentMethod.Cash, [], null));
+        await SetStatusAsync(visit, AppointmentStatus.Completed);
+
+        // It cannot be given back, so asking for that first would mean she could never be erased.
+        (await DataAsync(s => s.EraseAsync(_clientId, null))).Outcome.ShouldBe(ErasureOutcome.Erased);
+    }
+
+    [Fact]
     public async Task A_merged_card_is_erased_through_the_card_that_kept_it_and_another_salon_has_no_such_client()
     {
         var duplicate = await ScopedAsync<IClientService, Guid>(s => s.CreateAsync(new CreateClientRequest("Zenobia", "Quilfeather")));

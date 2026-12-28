@@ -445,6 +445,9 @@ public enum ClientAccountRefusal
 
     /// <summary>The same form is being recorded by another request at this moment, or its id is another line's.</summary>
     AlreadyBeingRecorded = 23,
+
+    /// <summary>The deposit came off a bill that is settled: it paid for the visit, so there is nothing to give back (ADR 0156).</summary>
+    DepositUsedOnPaidBill = 24,
 }
 
 /// <summary>A request the account refuses; <see cref="Refusal"/> says why, for the message the screen shows.</summary>
