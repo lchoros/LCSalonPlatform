@@ -116,6 +116,17 @@ async function go(link) {
 
 // The client's change page has the same row of days and no time page around it: only the chosen day is shown there.
 showChosen(page ?? document);
+
+// Again when the page changes width: a phone was turned, or got its own width only after this ran. A change of height
+// alone is the browser's bar coming and going, and must not move a row somebody has just swiped.
+let shownAt = document.documentElement.clientWidth;
+addEventListener('resize', () => {
+    const width = document.documentElement.clientWidth;
+    if (width !== shownAt) {
+        shownAt = width;
+        showChosen(page ?? document);
+    }
+});
 if (page) {
     page.addEventListener('click', event => {
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
