@@ -28,6 +28,7 @@ public static class SalonAuthenticationServiceCollectionExtensions
 
         // Default PasswordHasherOptions: PBKDF2-HMAC-SHA512, 100 000 iterations (.NET 10), identity v3 format.
         services.AddOptions<PasswordHasherOptions>();
+        services.AddSingleton<IPasswordHashing, PasswordHashing>();
         services.AddSingleton<IPasswordService, PasswordHasherPasswordService>();
         services.AddSalonIdentity();
         // Who the signed-in login is in the salon, per request and not in the cookie (ADR 0125).

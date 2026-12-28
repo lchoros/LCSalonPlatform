@@ -25,6 +25,12 @@ public interface IOnlineClientCards
 
     /// <summary>Whether the address is on the card of somebody other than the person who typed <paramref name="pending"/>.</summary>
     Task<bool> IsAddressOfSomebodyElseAsync(PhoneVerification pending, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Frees a number that somebody else typed on their card by mistake, once a text has proven whose it is. False when
+    /// no card had to give it up.
+    /// </summary>
+    Task<bool> TakeOffMistypedNumberAsync(PhoneVerification proven, CancellationToken cancellationToken = default);
 }
 
 internal sealed class OnlineClientCards(SalonDbContext db, IClientService clients, IClock clock, ILogger<OnlineClientCards> logger) : IOnlineClientCards
@@ -42,18 +48,8 @@ internal sealed class OnlineClientCards(SalonDbContext db, IClientService client
         }
 
         var provesNumber = OnlineClientRules.ProvesNumber(pending);
+        await TakeOffMistypedNumberAsync(pending, cancellationToken).ConfigureAwait(false);
         var carrier = await db.Clients.FirstOrDefaultAsync(c => c.Phone == pending.PhoneE164, cancellationToken).ConfigureAwait(false);
-        if (carrier is not null && provesNumber && OnlineClientRules.WasTypedByMistake(carrier, pending))
-        {
-            // Its real owner is here. The number leaves the card it was typed on, before the unique index sees it twice.
-            carrier.Phone = null;
-            carrier.PhoneUnproven = false;
-            carrier.UpdatedAt = clock.GetCurrentInstant();
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            logger.LogInformation("The unproven number of client {ClientId} in tenant {TenantId} was proven by somebody else and taken off the card", carrier.Id, pending.TenantId);
-            carrier = null;
-        }
-
         if (carrier is not null)
         {
             if (provesNumber && carrier.PhoneUnproven)
@@ -87,6 +83,25 @@ internal sealed class OnlineClientCards(SalonDbContext db, IClientService client
     {
         ArgumentNullException.ThrowIfNull(pending);
         return await HolderOfAddressAsync(pending, cancellationToken).ConfigureAwait(false) is { } holder && !OnlineClientRules.IsHolderOfAddress(holder, pending);
+    }
+
+    public async Task<bool> TakeOffMistypedNumberAsync(PhoneVerification proven, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proven);
+        if (!OnlineClientRules.ProvesNumber(proven)
+            || await db.Clients.FirstOrDefaultAsync(c => c.Phone == proven.PhoneE164, cancellationToken).ConfigureAwait(false) is not { } carrier
+            || !OnlineClientRules.WasTypedByMistake(carrier, proven))
+        {
+            return false;
+        }
+
+        // Its real owner is here. The number leaves the card it was typed on, before the unique index sees it twice.
+        carrier.Phone = null;
+        carrier.PhoneUnproven = false;
+        carrier.UpdatedAt = clock.GetCurrentInstant();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("The unproven number of client {ClientId} in tenant {TenantId} was proven by somebody else and taken off the card", carrier.Id, proven.TenantId);
+        return true;
     }
 
     private async Task<Client?> HolderOfAddressAsync(PhoneVerification pending, CancellationToken cancellationToken)

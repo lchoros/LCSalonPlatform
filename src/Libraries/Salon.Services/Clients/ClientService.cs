@@ -302,6 +302,12 @@ internal sealed class ClientService(
                 .ConfigureAwait(false);
         }
 
+        if (client.Email is not null && client.Email != normalisedEmail)
+        {
+            // The password belongs to whoever proved the old address (ADR 0159). The new one gets its own, by a code.
+            await db.ClientLogins.Where(l => l.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         client.FirstName = first!;
         client.LastName = last!;
         // A number the salon enters is its own word (ADR 0155); saving the card without touching the number says nothing.
@@ -441,6 +447,12 @@ internal sealed class ClientService(
                 .Where(l => l.ClientId == source.Id)
                 .ExecuteUpdateAsync(l => l.SetProperty(x => x.ClientId, target.Id), cancellationToken)
                 .ConfigureAwait(false);
+
+            // A password goes with its address (ADR 0159): it moves only when the kept card has none and took that address.
+            var sourceLogin = db.ClientLogins.Where(l => l.ClientId == source.Id);
+            _ = sourceEmail is not null && target.Email == sourceEmail && !await db.ClientLogins.AnyAsync(l => l.ClientId == target.Id, cancellationToken).ConfigureAwait(false)
+                ? await sourceLogin.ExecuteUpdateAsync(l => l.SetProperty(x => x.ClientId, target.Id), cancellationToken).ConfigureAwait(false)
+                : await sourceLogin.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             await publisher.PublishAsync(new ClientsMerged(target.Id, source.Id, tenantId), cancellationToken).ConfigureAwait(false);
             if (transaction is not null)
