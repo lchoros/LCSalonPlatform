@@ -1,0 +1,71 @@
+@using System.Globalization
+@using Salon.Core.Payments
+@using Salon.Web.Features.Payments.MoneyToGiveBack
+@model MoneyToGiveBackViewModel
+@{
+    var culture = Model.Culture;
+    ViewData["Title"] = T["Payments.MoneyBack.Title"];
+}
+<section class="space-y-6">
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
+    }
+    @if (Model.Error is { } error)
+    {
+        <p role="alert" data-testid="error" class="notice notice-error">@error</p>
+    }
+    <header class="space-y-2">
+        <a href="@MoneyToGiveBackController.DashboardPath" class="back-link" data-testid="back">&larr; @T["Payments.MoneyBack.Back"]</a>
+        <h1 class="page-title">@T["Payments.MoneyBack.Title"]</h1>
+        <p class="max-w-prose text-stone-600">@T["Payments.MoneyBack.Lead"]</p>
+    </header>
+
+    @if (Model.Visits.Total == 0)
+    {
+        <p data-testid="empty-state" class="empty-state">@T["Payments.MoneyBack.Empty"]</p>
+    }
+    else
+    {
+        <ul class="list-card" data-testid="money-back-list" data-total="@Model.Visits.Total">
+            @foreach (var visit in Model.Visits.Items)
+            {
+                var held = visit.Held.ToDisplayString(culture);
+                var noteId = "note-" + visit.AppointmentId;
+                <li class="space-y-3 p-4" data-testid="money-back-visit" data-asked="@(visit.CanKeep ? "true" : "false")">
+                    <div class="space-y-1">
+                        <p class="flex items-baseline justify-between gap-3">
+                            <a href="@MoneyToGiveBackController.CardPath(visit.AppointmentId)" class="font-semibold underline underline-offset-4" data-testid="money-back-client">@visit.ClientName</a>
+                            <span class="font-semibold tabular-nums" data-testid="money-back-amount">@held</span>
+                        </p>
+                        <p class="text-sm text-stone-600" data-testid="money-back-service">@visit.ServiceName, @visit.Start.ToString("ddd d MMM yyyy, HH:mm", culture)</p>
+                        <p class="text-sm text-stone-700" data-testid="money-back-why">@T.Format(visit.WhyKey, visit.Since.ToString("d MMMM", culture))</p>
+                        @if (visit.Reason is { } reason)
+                        {
+                            <p class="break-words text-sm text-stone-700" data-testid="money-back-reason">@T.Format("Payments.MoneyBack.Reason", reason)</p>
+                        }
+                    </div>
+                    <div class="flex flex-wrap items-start gap-2">
+                        <a href="@visit.GiveBackPath" class="btn btn-compact btn-secondary" data-testid="give-back">@T["Payments.MoneyBack.GiveBack"]<span class="sr-only">: @visit.ClientName, @held</span></a>
+                        @if (visit.CanKeep)
+                        {
+                            <details class="confirm" data-testid="keep">
+                                <summary class="btn btn-compact btn-secondary">@T[visit.OnlyDeposit ? "Payments.MoneyBack.KeepDeposit" : "Payments.MoneyBack.KeepMoney"]<span class="sr-only">: @visit.ClientName, @held</span></summary>
+                                <form method="post" action="@MoneyToGiveBackController.KeepPath(visit.AppointmentId)" asp-antiforgery="true" class="confirm-panel" data-testid="keep-form">
+                                    <p class="w-full">@T.Format("Payments.MoneyBack.KeepSure", held)</p>
+                                    <div class="w-full space-y-1">
+                                        <label for="@noteId" class="field-label">@T["Payments.MoneyBack.Note"]</label>
+                                        <textarea id="@noteId" name="note" rows="2" maxlength="@MoneyBackRequest.TextMaxLength" aria-describedby="@noteId-hint" class="field" data-testid="keep-note"></textarea>
+                                        <p id="@noteId-hint">@T["Payments.MoneyBack.NoteHint"]</p>
+                                    </div>
+                                    <button type="submit" class="btn btn-compact btn-danger" data-testid="keep-yes">@T["Payments.MoneyBack.KeepYes"]</button>
+                                </form>
+                            </details>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

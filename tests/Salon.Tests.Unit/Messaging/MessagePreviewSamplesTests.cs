@@ -14,7 +14,7 @@ public class MessagePreviewSamplesTests
 {
     // Monday 16 November 2026, 21:30 in London and 22:30 in Warsaw.
     private static readonly Instant Now = Instant.FromUtc(2026, 11, 16, 21, 30);
-    private static readonly MessageSamplePeople People = new("Olivia", "Cut and blow-dry", "Emma");
+    private static readonly MessageSamplePeople People = new("Olivia", "Cut and blow-dry", "Emma", "£20.00", "The time could not be filled.");
 
     private static MessageTokens Build(string zone = "Europe/London", string culture = "en-GB")
         => MessagePreviewSamples.For("Studio 20", People, Now, DateTimeZoneProviders.Tzdb[zone], CultureInfo.GetCultureInfo(culture), "https://studio-20.example/v/" + MessagePreviewSamples.SampleLinkToken, "https://studio-20.example/book", "https://studio-20.example/m/" + MessagePreviewSamples.SamplePersonalToken);

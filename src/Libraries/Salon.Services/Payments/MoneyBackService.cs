@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Domain;
+using Salon.Core.Events;
 using Salon.Core.Payments;
+using Salon.Core.Payments.Events;
 using Salon.Core.Settings;
 using Salon.Data;
 using Salon.Services.Appointments;
@@ -12,7 +14,7 @@ using Salon.Services.Settings;
 namespace Salon.Services.Payments;
 
 /// <summary>ADR 0173. Every read goes through the tenant filter; every write holds the visit's lock first (ADR 0156, ADR 0165).</summary>
-internal sealed class MoneyBackService(SalonDbContext db, ISettingService settings, IClock clock, ILogger<MoneyBackService> logger) : IMoneyBackService
+internal sealed class MoneyBackService(SalonDbContext db, ISettingService settings, IEventPublisher publisher, IClock clock, ILogger<MoneyBackService> logger) : IMoneyBackService
 {
     /// <summary>More cancelled visits than this are not listed for one client.</summary>
     private const int MaxForClient = 20;
@@ -67,6 +69,45 @@ internal sealed class MoneyBackService(SalonDbContext db, ISettingService settin
         return open.Length > 0;
     }
 
+    public async Task<IReadOnlyList<CancelledVisitMoney>> ListToDoAsync(CancellationToken cancellationToken = default)
+    {
+        // The database leaves out what is surely done; the rules have the last word on the few that are left.
+        var open = db.Appointments.Where(a =>
+            (a.Status == AppointmentStatus.CancelledBySalon || a.CancelledLate != true || db.MoneyBackRequests.Any(r => r.AppointmentId == a.Id && r.KeptAt == null))
+            && db.ClientAccountEntries.Where(e => e.AppointmentId == a.Id && Paid.Contains(e.Kind)).Sum(e => e.Amount)
+                > db.ClientAccountEntries.Where(e => e.AppointmentId == a.Id && Returned.Contains(e.Kind)).Sum(e => e.Amount));
+        return [.. (await ReadAsync(open, cancellationToken).ConfigureAwait(false))
+            .Where(v => v.State is MoneyBackState.Due or MoneyBackState.Asked)
+            .OrderBy(v => v.WaitingSince).ThenBy(v => v.AppointmentId)];
+    }
+
+    public Task<KeepMoneyOutcome> KeepAsync(Guid appointmentId, string? note, Guid? byUserId, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => KeepLockedAsync(appointmentId, note, byUserId, cancellationToken), cancellationToken);
+
+    private async Task<KeepMoneyOutcome> KeepLockedAsync(Guid appointmentId, string? note, Guid? byUserId, CancellationToken cancellationToken)
+    {
+        // The deposit may be going back on another screen at this very moment: wait, then read the visit as it is.
+        if (await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false) == 0)
+        {
+            return KeepMoneyOutcome.NotFound;
+        }
+
+        var visit = (await ReadAsync(db.Appointments.Where(a => a.Id == appointmentId), cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        if (visit?.State != MoneyBackState.Asked)
+        {
+            return KeepMoneyOutcome.NotOpen;
+        }
+
+        var request = await db.MoneyBackRequests.SingleAsync(r => r.AppointmentId == appointmentId, cancellationToken).ConfigureAwait(false);
+        request.KeptAt = clock.GetCurrentInstant();
+        request.KeptByUserId = byUserId;
+        request.KeptNote = Shorten(note);
+        publisher.Queue(new VisitMoneyKept(appointmentId, request.TenantId, request.KeptAt.Value));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("The money of appointment {AppointmentId} is kept, decided by user {UserId}", appointmentId, byUserId);
+        return KeepMoneyOutcome.Kept;
+    }
+
     /// <summary>The appointments of the visit this one belongs to, in the order of their ids: the order everybody locks them in.</summary>
     private Task<List<Guid>> PartsAsync(Guid appointmentId, CancellationToken cancellationToken)
         => db.Appointments.AsNoTracking()
@@ -113,6 +154,12 @@ internal sealed class MoneyBackService(SalonDbContext db, ISettingService settin
             var back = lines[row.Id].Where(e => Returned.Contains(e.Kind)).ToArray();
             var givenBack = back.Sum(e => e.Amount);
             var held = lines[row.Id].Where(e => Paid.Contains(e.Kind)).Sum(e => e.Amount) - givenBack;
+            var deposit = lines[row.Id].Sum(e => e.Kind switch
+            {
+                ClientAccountEntryKind.DepositPaid => e.Amount,
+                ClientAccountEntryKind.DepositReturned => -e.Amount,
+                _ => 0m,
+            });
             var late = CancellationPolicy.WasLate(row.CancelledLate, row.Start, row.CancelledAt, policy);
             found.Add(new CancelledVisitMoney(
                 row.Id,
@@ -129,6 +176,8 @@ internal sealed class MoneyBackService(SalonDbContext db, ISettingService settin
             {
                 PublicToken = row.PublicToken,
                 ByVoucher = lines[row.Id].Any(e => Paid.Contains(e.Kind) && e.Method == PaymentMethod.Voucher),
+                HoldsDeposit = deposit > 0m,
+                OnlyDeposit = deposit == held,
                 AskedAt = row.Request?.AskedAt,
                 Reason = row.Request?.Reason,
                 SalonNote = row.Request?.KeptNote,
@@ -138,10 +187,10 @@ internal sealed class MoneyBackService(SalonDbContext db, ISettingService settin
         return found;
     }
 
-    /// <summary>Trimmed and cut to what is kept; null for nothing. Too many words must not stop a cancellation.</summary>
+    /// <summary>On one line and cut to what is kept; null for nothing. Too many words must not stop a cancellation.</summary>
     private static string? Shorten(string? text)
     {
-        var trimmed = text?.Trim();
+        var trimmed = text is null ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return string.IsNullOrEmpty(trimmed) ? null : trimmed.Length <= MoneyBackRequest.TextMaxLength ? trimmed : trimmed[..MoneyBackRequest.TextMaxLength];
     }
 }

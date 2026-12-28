@@ -48,5 +48,15 @@
     "Sms": "{{SalonName}}: your password was changed. If it wasn't you, please contact us.",
     "EmailSubject": "Your password at {{SalonName}} was changed",
     "EmailBody": "Hi {{ClientFirstName}},\nThe password you use to see your bookings at {{SalonName}} has just been changed, and your other devices were signed out.\nIf it was you, there is nothing to do.\nIf it wasn't you, choose \"Forgot password?\" on our sign-in page to set a new one, and please tell us."
+  },
+  "MoneyBack.Given": {
+    "Sms": "{{SalonName}}: {{Amount}} for your cancelled visit on {{AppointmentStart}} has been given back.",
+    "EmailSubject": "{{SalonName}} has given you {{Amount}} back",
+    "EmailBody": "Hi {{ClientFirstName}},\n{{SalonName}} has given back {{Amount}} for your cancelled visit: {{ServiceName}} on {{AppointmentStart}}.\nIf it is not with you yet, a card or bank payment can take a few days.\nAll your bookings with us: {{MyBookingsUrl}}"
+  },
+  "MoneyBack.Kept": {
+    "Sms": "{{SalonName}}: we are keeping {{Amount}} for your visit on {{AppointmentStart}}, which was cancelled late.",
+    "EmailSubject": "About the {{Amount}} for your cancelled visit",
+    "EmailBody": "Hi {{ClientFirstName}},\nyou asked {{SalonName}} for {{Amount}} back for {{ServiceName}} on {{AppointmentStart}}.\nThe visit was cancelled late, and the salon has decided to keep the money.\nThe salon says: {{SalonNote}}\nIf you have a question, please contact the salon."
   }
 }

@@ -26,6 +26,7 @@
     {
         @await Component.InvokeAsync("VisitsWithoutOutcome")
     }
+    @await Component.InvokeAsync("MoneyToGiveBack")
     <widget-zone name="@WidgetZones.AdminDashboardTop" />
 
     @if (Model.IsNewSalon)

@@ -8,10 +8,10 @@ public class MessageTemplateCatalogTests
     private static readonly string[] BookingTokens = ["SalonName", "ClientFirstName", "ServiceName", "StaffName", "AppointmentStart"];
 
     [Fact]
-    public void Lists_exactly_the_four_booking_templates_the_code_the_two_waitlist_messages_and_the_three_account_emails()
+    public void Lists_exactly_the_four_booking_templates_the_code_the_two_waitlist_messages_the_three_account_emails_and_the_two_about_money_back()
     {
         MessageTemplateCatalog.All.Select(d => d.Key).Order(StringComparer.Ordinal)
-            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "ClientPortal.AccountCode", "ClientPortal.Link", "ClientPortal.PasswordChanged", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
+            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "ClientPortal.AccountCode", "ClientPortal.Link", "ClientPortal.PasswordChanged", "MoneyBack.Given", "MoneyBack.Kept", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
     }
 
     [Fact]
@@ -23,6 +23,12 @@ public class MessageTemplateCatalogTests
         definition.Channels.ShouldBe([MessageChannel.Sms, MessageChannel.Email]);
         definition.TokenNames.Order(StringComparer.Ordinal).ShouldBe(["Code", "SalonName"]);
     }
+
+    [Theory]
+    [InlineData("MoneyBack.Given")]
+    [InlineData("MoneyBack.Kept")]
+    public void Money_back_is_told_by_email_and_never_by_a_text(string key)
+        => MessageTemplateCatalog.Get(key).Channels.ShouldBe([MessageChannel.Email]);
 
     [Theory]
     [InlineData("Booking.Confirmation")]

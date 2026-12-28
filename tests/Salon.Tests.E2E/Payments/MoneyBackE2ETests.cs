@@ -9,6 +9,7 @@ using Salon.Core.Messaging;
 using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.ClientPortal;
 using Salon.Services.Payments;
 using Salon.Services.Settings;
@@ -18,7 +19,8 @@ namespace Salon.Tests.E2E.Payments;
 
 /// <summary>
 /// A client asks for their deposit back (ADR 0173), on a phone and on a desktop: the owner sets two weeks, one client
-/// cancels in time and is told the money comes back, another cancels late and asks for it. Every page passes axe and
+/// cancels in time and is told the money comes back, another cancels late and asks for it. Then the desk works through its
+/// list: one deposit goes back, the other is kept with a word to the client. Every page passes axe and
 /// never scrolls sideways.
 /// </summary>
 public class MoneyBackE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
@@ -78,6 +80,72 @@ public class MoneyBackE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
         await page.GotoAsync(app.TenantUrl(Slug) + "/my-bookings");
         await Assertions.Expect(page.GetByTestId("portal-money-line")).ToContainTextAsync("You asked for £20.00 back on ");
         await CheckPageAsync(page, width, $"money-back-my-bookings-{size}.png");
+    }
+
+    [Theory]
+    [InlineData(390, 844, "mobile-390")]
+    [InlineData(1280, 900, "desktop-1280")]
+    public async Task The_desk_works_through_the_money_to_give_back(int width, int height, string size)
+    {
+        var (tenantId, digits) = await SalonAsync();
+        var address = $"late{digits}@example.com";
+        var (inTime, _, _) = await app.AddVisitAsync(tenantId, "Ingrid", "Early" + digits, Duration.FromDays(25), 20m, $"early{digits}@example.com", "+4477002" + digits + "1");
+        var (late, _, _) = await app.AddVisitAsync(tenantId, "Lena", "Late" + digits, Duration.FromDays(5), 20m, address, "+4477002" + digits + "2");
+        await TakeDepositsAsync(tenantId, inTime, late);
+        await app.InTenantAsync(tenantId, async services =>
+        {
+            await services.GetRequiredService<ISettingService>().SaveAsync(new CancellationPolicySettings { FreeChangeHours = 14 * 24 });
+            var bookings = services.GetRequiredService<IBookingService>();
+            await bookings.CancelAsync(inTime, byClient: true, null);
+            await bookings.CancelAsync(late, byClient: true, null);
+            await services.GetRequiredService<IMoneyBackService>().AskAsync(late, "My flight home was moved to the same morning");
+        });
+
+        // 1. A slim line on the dashboard leads to the list.
+        await using var context = await ContextAsync(width, height);
+        var page = await context.NewPageAsync();
+        await SignInAsync(page, "/admin");
+        await Assertions.Expect(page.GetByTestId("money-back-notice")).ToContainTextAsync("2 cancelled visits are waiting for money back.");
+        await CheckPageAsync(page, width, $"money-back-dashboard-{size}.png");
+        await page.GetByTestId("money-back-link").ClickAsync();
+        await page.ReachAsync("**/admin/payments/money-back");
+        await Assertions.Expect(page.GetByTestId("money-back-visit")).ToHaveCountAsync(2);
+        await CheckPageAsync(page, width, $"money-back-list-{size}.png");
+
+        // 2. The one that is due: one step to the deposit's own page, where it is recorded as before.
+        await page.GetByTestId("money-back-visit").Filter(new LocatorFilterOptions { HasText = "Early" + digits }).GetByTestId("give-back").ClickAsync();
+        await page.ReachAsync($"**/admin/payments/deposits/{inTime}");
+        await app.InTenantAsync(tenantId, services => services.GetRequiredService<IClientAccountService>().ReturnDepositAsync(inTime, PaymentMethod.Cash, null));
+        await page.GotoAsync(app.TenantUrl(Slug) + "/admin/payments/money-back");
+        await Assertions.Expect(page.GetByTestId("money-back-visit")).ToHaveCountAsync(1);
+
+        // 3. The late one: the salon keeps it and tells the client why.
+        await page.GetByTestId("keep").Locator("summary").ClickAsync();
+        await page.GetByTestId("keep-note").FillAsync("We could not fill the time at such short notice.");
+        await CheckPageAsync(page, width, $"money-back-keep-{size}.png");
+        await page.GetByTestId("keep-yes").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("Saved. You are keeping the money for this visit.");
+        await Assertions.Expect(page.GetByTestId("empty-state")).ToBeVisibleAsync();
+        await CheckPageAsync(page, width, $"money-back-empty-{size}.png");
+        await page.GotoAsync(app.TenantUrl(Slug) + "/admin");
+        await Assertions.Expect(page.GetByTestId("dashboard")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByTestId("money-back-notice")).ToHaveCountAsync(0);
+
+        // 4. The client reads it by email and on their own page.
+        await app.DispatchEventsAsync();
+        app.Emails.Messages.Last(m => m.To == address).TextBody.ShouldNotBeNull().ShouldContain("The salon says: We could not fill the time at such short notice.");
+        await using var theirs = await ContextAsync(width, height);
+        page = await theirs.NewPageAsync();
+        await OpenCancelAsync(page, tenantId, late);
+        await Assertions.Expect(page.GetByTestId("money-back")).ToContainTextAsync("The salon has decided to keep £20.00.");
+        await CheckPageAsync(page, width, $"money-back-kept-{size}.png");
+
+        // 5. The salon can word that email itself.
+        page = await context.NewPageAsync();
+        await page.GotoAsync(app.TenantUrl(Slug) + "/admin/settings/messages");
+        await page.GetByTestId("edit-MoneyBack.Kept-Email").ClickAsync();
+        await page.ReachAsync(url => url.Contains("MoneyBack.Kept", StringComparison.Ordinal));
+        await CheckPageAsync(page, width, $"money-back-message-{size}.png");
     }
 
     private async Task<(Guid TenantId, string Digits)> SalonAsync()

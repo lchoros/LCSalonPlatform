@@ -4,7 +4,9 @@ using NodaTime;
 using Npgsql;
 using Salon.Core.Appointments;
 using Salon.Core.Domain;
+using Salon.Core.Events;
 using Salon.Core.Payments;
+using Salon.Core.Payments.Events;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -28,6 +30,7 @@ internal sealed class ClientAccountService(
     IPaymentProvider payments,
     IPaymentMethodService methods,
     IStockService stock,
+    IEventPublisher publisher,
     IClock clock,
     ILogger<ClientAccountService> logger) : IClientAccountService
 {
@@ -328,6 +331,7 @@ internal sealed class ClientAccountService(
             entry.ProviderSystemName = payments.SystemName;
             entry.ProviderReference = result.ProviderReference;
             await InsertAsync(entry, ClientAccountRefusal.NoDepositHeld, cancellationToken).ConfigureAwait(false);
+            await TellGivenBackAsync(visit.Status, entry, cancellationToken).ConfigureAwait(false);
             if (own is not null)
             {
                 await own.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -542,6 +546,7 @@ internal sealed class ClientAccountService(
         }
 
         await InsertAsync(entry, ClientAccountRefusal.AlreadyBeingRecorded, cancellationToken).ConfigureAwait(false);
+        await TellGivenBackAsync(bill.Status, entry, cancellationToken).ConfigureAwait(false);
 
         // Ids and the amount only: the reason is the salon's own words about a client and stays on the account.
         logger.LogInformation("Visit {AppointmentId} refunded: {Amount} {Currency} by {Method}, recorded by user {UserId} through {Provider}", appointmentId, amount, back.Currency, paid.Method, byUserId ?? Guid.Empty, payments.SystemName);
@@ -898,6 +903,12 @@ internal sealed class ClientAccountService(
 
         return result;
     }
+
+    /// <summary>The client of a cancelled visit is waiting for this money and hears of it (ADR 0173). At the desk they are handed it.</summary>
+    private Task TellGivenBackAsync(AppointmentStatus status, ClientAccountEntry entry, CancellationToken cancellationToken)
+        => AppointmentStateMachine.IsCancelled(status) && entry.AppointmentId is { } appointmentId
+            ? publisher.PublishAsync(new VisitMoneyGivenBack(appointmentId, entry.TenantId, entry.Id, entry.At), cancellationToken)
+            : Task.CompletedTask;
 
     private async Task InsertAsync(ClientAccountEntry entry, ClientAccountRefusal whenTaken, CancellationToken cancellationToken)
     {

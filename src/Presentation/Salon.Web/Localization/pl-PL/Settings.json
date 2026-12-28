@@ -395,5 +395,12 @@
   "Settings.Messages.Name.ClientPortal.AccountCode": "Kod do konta klienta",
   "Settings.Messages.When.ClientPortal.AccountCode": "Wysyłane, gdy klient zakłada konto lub nie pamięta hasła, jeśli logowanie hasłem jest włączone.",
   "Settings.Messages.Name.ClientPortal.PasswordChanged": "Zmiana hasła",
-  "Settings.Messages.When.ClientPortal.PasswordChanged": "Wysyłane po zmianie hasła klienta, aby zauważył, jeśli to nie on."
+  "Settings.Messages.When.ClientPortal.PasswordChanged": "Wysyłane po zmianie hasła klienta, aby zauważył, jeśli to nie on.",
+  "Settings.Messages.Token.Amount": "Kwota",
+  "Settings.Messages.Token.SalonNote": "Twoja wiadomość do klienta",
+  "Settings.Messages.Name.MoneyBack.Given": "Zwrot pieniędzy",
+  "Settings.Messages.When.MoneyBack.Given": "Wysyłane, gdy zapiszesz zwrot pieniędzy za odwołaną wizytę.",
+  "Settings.Messages.Name.MoneyBack.Kept": "Zatrzymany zadatek",
+  "Settings.Messages.When.MoneyBack.Kept": "Wysyłane, gdy klient poprosił o zwrot po późnym odwołaniu, a salon zatrzymuje pieniądze.",
+  "Settings.Messages.Sample.SalonNote": "Nie udało się zapełnić tego terminu w tak krótkim czasie."
 }

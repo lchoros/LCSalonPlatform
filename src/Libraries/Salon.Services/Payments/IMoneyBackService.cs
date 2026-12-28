@@ -23,6 +23,26 @@ public interface IMoneyBackService
     /// nothing to ask for: in time, not cancelled by the client, no money held, asked before or answered.
     /// </summary>
     Task<bool> AskAsync(Guid appointmentId, string? reason, CancellationToken cancellationToken = default);
+
+    /// <summary>What the salon has to act on, the longest waiting first: money that is due, and money a client asked for.</summary>
+    Task<IReadOnlyList<CancelledVisitMoney>> ListToDoAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The salon keeps the money a client asked for, with a note to the client if it likes. Only an open request can be
+    /// answered: not one answered before, and not one whose money has gone back in the meantime.
+    /// </summary>
+    Task<KeepMoneyOutcome> KeepAsync(Guid appointmentId, string? note, Guid? byUserId, CancellationToken cancellationToken = default);
+}
+
+public enum KeepMoneyOutcome
+{
+    Kept = 0,
+
+    /// <summary>The salon has no such visit.</summary>
+    NotFound = 1,
+
+    /// <summary>There is no open request for this visit; nothing was changed.</summary>
+    NotOpen = 2,
 }
 
 /// <param name="Held">What the client has paid for the parts of the visit that still stand; null for nothing.</param>
@@ -60,7 +80,16 @@ public sealed record CancelledVisitMoney(
     /// <summary>Some of the money was paid with a voucher, so nobody may read the amount as cash.</summary>
     public bool ByVoucher { get; init; }
 
+    /// <summary>A deposit is held that has not been returned; it goes back on its own page (ADR 0156).</summary>
+    public bool HoldsDeposit { get; init; }
+
+    /// <summary>All of the money held is that deposit.</summary>
+    public bool OnlyDeposit { get; init; }
+
     public Instant? AskedAt { get; init; }
+
+    /// <summary>Since when the client has been waiting.</summary>
+    public Instant WaitingSince => AskedAt ?? CancelledAt ?? Start;
 
     /// <summary>What the client wrote when they asked.</summary>
     public string? Reason { get; init; }

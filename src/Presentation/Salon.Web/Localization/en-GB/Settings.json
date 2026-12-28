@@ -395,5 +395,12 @@
   "Settings.Messages.Name.ClientPortal.AccountCode": "Code for a client's account",
   "Settings.Messages.When.ClientPortal.AccountCode": "Sent when a client makes an account or has forgotten their password, while signing in with a password is switched on.",
   "Settings.Messages.Name.ClientPortal.PasswordChanged": "Password changed",
-  "Settings.Messages.When.ClientPortal.PasswordChanged": "Sent when a client's password is changed, so they notice if it wasn't them."
+  "Settings.Messages.When.ClientPortal.PasswordChanged": "Sent when a client's password is changed, so they notice if it wasn't them.",
+  "Settings.Messages.Token.Amount": "Amount of money",
+  "Settings.Messages.Token.SalonNote": "Your note to the client",
+  "Settings.Messages.Name.MoneyBack.Given": "Money given back",
+  "Settings.Messages.When.MoneyBack.Given": "Sent when you record that money for a cancelled visit was given back.",
+  "Settings.Messages.Name.MoneyBack.Kept": "Deposit kept",
+  "Settings.Messages.When.MoneyBack.Kept": "Sent when a client asked for their money back after a late cancellation and you keep it.",
+  "Settings.Messages.Sample.SalonNote": "We could not fill the time at such short notice."
 }

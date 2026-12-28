@@ -48,5 +48,15 @@
     "Sms": "{{SalonName}}: Twoje hasło zostało zmienione. Jeśli to nie Ty, skontaktuj się z nami.",
     "EmailSubject": "Twoje hasło w {{SalonName}} zostało zmienione",
     "EmailBody": "Cześć {{ClientFirstName}},\nhasło do Twoich wizyt w {{SalonName}} zostało właśnie zmienione, a inne urządzenia wylogowane.\nJeśli to Ty, nie musisz nic robić.\nJeśli to nie Ty, wybierz „Nie pamiętasz hasła?” na stronie logowania, ustaw nowe hasło i daj nam znać."
+  },
+  "MoneyBack.Given": {
+    "Sms": "{{SalonName}}: zwróciliśmy {{Amount}} za odwołaną wizytę {{AppointmentStart}}.",
+    "EmailSubject": "{{SalonName}}: zwrot {{Amount}}",
+    "EmailBody": "Cześć {{ClientFirstName}},\n{{SalonName}} zwraca {{Amount}} za odwołaną wizytę: {{ServiceName}}, {{AppointmentStart}}.\nJeśli pieniędzy jeszcze nie ma, zwrot na kartę lub konto może potrwać kilka dni.\nWszystkie Twoje wizyty u nas: {{MyBookingsUrl}}"
+  },
+  "MoneyBack.Kept": {
+    "Sms": "{{SalonName}}: zatrzymujemy {{Amount}} za późno odwołaną wizytę {{AppointmentStart}}.",
+    "EmailSubject": "{{Amount}} za odwołaną wizytę",
+    "EmailBody": "Cześć {{ClientFirstName}},\ndo {{SalonName}} dotarła prośba o zwrot {{Amount}} za wizytę: {{ServiceName}}, {{AppointmentStart}}.\nWizyta została odwołana późno i salon postanowił zatrzymać te pieniądze.\nSalon pisze: {{SalonNote}}\nW razie pytań skontaktuj się z salonem."
   }
 }

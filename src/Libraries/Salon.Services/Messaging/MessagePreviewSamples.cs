@@ -7,7 +7,9 @@ using Salon.Services.Notifications;
 namespace Salon.Services.Messaging;
 
 /// <summary>The made-up client, service and person the messages page fills its examples with, in the page's language.</summary>
-public sealed record MessageSamplePeople(string ClientFirstName, string ServiceName, string StaffName);
+/// <param name="Amount">Money that was given back or kept, as the salon writes it.</param>
+/// <param name="SalonNote">What a salon might write about keeping it.</param>
+public sealed record MessageSamplePeople(string ClientFirstName, string ServiceName, string StaffName, string Amount, string SalonNote);
 
 /// <summary>
 /// The example values of every placeholder a message can use (ADR 0030, ADR 0098). Pure: the caller passes the clock
@@ -60,6 +62,8 @@ public static class MessagePreviewSamples
             .Add("CancelUrl", cancelUrl)
             .Add("BookingUrl", bookingUrl)
             .Add("Code", SampleCode)
+            .Add("Amount", people.Amount)
+            .Add(MessageTemplateCatalog.SalonNoteToken, people.SalonNote)
             .Add(MessageTemplateCatalog.MyBookingsUrlToken, myBookingsUrl);
     }
 }
