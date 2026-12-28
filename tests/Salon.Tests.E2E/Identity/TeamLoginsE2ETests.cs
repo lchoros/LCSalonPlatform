@@ -137,6 +137,8 @@ public class TeamLoginsE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAp
     /// <summary>The page fits 390 px and is axe clean, kept as a picture.</summary>
     private static async Task ShootAsync(IPage page, string file)
     {
+        // The page still fades in after a click: the picture and axe must see the finished one.
+        await page.WaitForFunctionAsync("() => !document.getAnimations().some(a => a.playState === 'running')");
         (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(390);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, file), FullPage = true });
         var axe = await page.RunAxe();
