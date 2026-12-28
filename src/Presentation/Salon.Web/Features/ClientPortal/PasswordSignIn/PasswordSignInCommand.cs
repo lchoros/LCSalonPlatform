@@ -1,7 +1,7 @@
 using FluentValidation;
 using Salon.Core.Cqrs;
-using Salon.Services.Clients;
 using Salon.Services.ClientPortal;
+using Salon.Services.Clients;
 using Salon.Services.Localization;
 
 namespace Salon.Web.Features.ClientPortal.PasswordSignIn;
