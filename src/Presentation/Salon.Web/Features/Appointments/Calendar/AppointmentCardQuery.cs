@@ -61,6 +61,9 @@ public sealed record AppointmentCard(
     /// <summary>For a no-show: undoing it, or why that cannot be done any more (ADR 0161); null for every other visit.</summary>
     public NoShowUndo? UndoNoShow { get; init; }
 
+    /// <summary>For a visit that did not take place: what was paid for it and can still go back on its bill (ADR 0168); null when nothing.</summary>
+    public Money? GiveBack { get; init; }
+
     /// <summary>The visit's processing gap in the salon's time (ADR 0135): the person is free for another client then; null when it has none.</summary>
     public (LocalTime Start, LocalTime End)? Gap { get; init; }
 

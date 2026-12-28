@@ -110,6 +110,7 @@ public sealed class AppointmentCardHandler(
                 ? (await noShows.PreviewAsync([appointment.Id], cancellationToken)).GetValueOrDefault(appointment.Id)
                 : null,
             UndoNoShow = await noShows.FindUndoAsync(appointment.Id, cancellationToken),
+            GiveBack = isActive || appointment.Status == AppointmentStatus.Completed ? null : deposit?.GiveBack,
             History = await HistoryAsync(appointment, staff, zone, cancellationToken),
             Gap = appointment is { GapStart: { } gapStart, GapEnd: { } gapEnd }
                 ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
