@@ -13,15 +13,19 @@ using Salon.Web.Framework.Mvc;
 namespace Salon.Web.Features.Identity.CreateLogin;
 
 /// <summary>
-/// Adds one login to the current salon (ADR 0076). The owner types a starting password and hands it over in person;
-/// there are no email invitations in phase 1. The same email as a turned-off login is refused here — that login is
-/// turned back on instead, from its own page. The login may belong to one of the salon's people from the start
-/// (ADR 0125); the result is null when the salon has no such person, and then nothing is created.
+/// Adds one login to the current salon (ADR 0076). The owner types a starting password and hands it over in person,
+/// or leaves it empty and the person is emailed a link to choose their own (ADR 0148). The same email as a turned-off login
+/// is refused here — that login is turned back on instead, from its own page. The login may belong to one of the
+/// salon's people from the start (ADR 0125); the result is null when the salon has no such person, and then nothing is created.
 /// </summary>
+/// <param name="Password">The starting password, or empty to invite the person by email.</param>
 /// <param name="StaffMemberId">The person this login belongs to, or null for nobody.</param>
-public sealed record CreateLoginCommand(string DisplayName, string Email, Role Role, string Password, Guid? StaffMemberId = null) : ICommand<Guid?>
+public sealed record CreateLoginCommand(string DisplayName, string Email, Role Role, string? Password, Guid? StaffMemberId = null) : ICommand<Guid?>
 {
     public static CreateLoginCommand Empty { get; } = new(string.Empty, string.Empty, Role.Receptionist, string.Empty);
+
+    /// <summary>No starting password: the person chooses their own through an emailed link.</summary>
+    public bool ByInvitation => string.IsNullOrEmpty(Password);
 }
 
 /// <summary>Input rules for <see cref="CreateLoginCommand"/>. Messages come from resource keys, resolved in the request culture.</summary>
@@ -50,7 +54,7 @@ public sealed class CreateLoginValidator : AbstractValidator<CreateLoginCommand>
             .WithMessage(_ => localizer["Identity.Team.Validation.RoleRequired"]);
 
         RuleFor(c => c.Password)
-            .Must(password => password is { Length: >= IUserService.MinPasswordLength })
+            .Must(password => string.IsNullOrEmpty(password) || password.Length >= IUserService.MinPasswordLength)
             .WithMessage(_ => localizer.Format("Identity.Team.Validation.PasswordTooShort", IUserService.MinPasswordLength))
             .Must(password => password is null || password.Length <= MaxPasswordLength)
             .WithMessage(_ => localizer.Format("Identity.Team.Validation.PasswordTooLong", MaxPasswordLength));
@@ -79,10 +83,12 @@ public sealed class CreateLoginHandler(IUserService users, IStaffLoginService pe
             throw new ValidationException([new ValidationFailure(nameof(CreateLoginCommand.StaffMemberId), localizer.Format("Identity.Team.Validation.PersonTaken", check.PersonName!, check.TakenBy!))]);
         }
 
+        // Without a starting password the login gets a random one that nobody is told, so nobody can sign in with it.
+        var password = request.ByInvitation ? StaffLoginLinkRules.GenerateToken() : request.Password!;
         Guid userId;
         try
         {
-            userId = (await users.CreateAsync(request.Email, request.DisplayName.Trim(), request.Password, request.Role, cancellationToken)).Id;
+            userId = (await users.CreateAsync(request.Email, request.DisplayName.Trim(), password, request.Role, cancellationToken)).Id;
         }
         catch (InvalidOperationException)
         {
@@ -101,13 +107,14 @@ public sealed class CreateLoginHandler(IUserService users, IStaffLoginService pe
 }
 
 /// <summary>
-/// <c>/admin/settings/team/new</c>, owner only (ADR 0076): name, email, role, a starting password and, if the owner
-/// likes, the person the login belongs to (ADR 0125). Plain post-redirect-get back to the team list.
+/// <c>/admin/settings/team/new</c>, owner only (ADR 0076): name, email, role, a starting password or an
+/// emailed invitation (ADR 0148) and, if the owner likes, the person the login belongs to (ADR 0125). Plain
+/// post-redirect-get back to the team list.
 /// </summary>
 [RequireTenant]
 [RequirePermission(Permissions.SettingsManage)]
 [Route("admin/settings/team")]
-public sealed class CreateLoginController(IDispatcher dispatcher, ILocalizationService localizer) : SalonControllerBase
+public sealed class CreateLoginController(IDispatcher dispatcher, IStaffInvitationService invitations, ILocalizationService localizer) : SalonControllerBase
 {
     private const string ListPath = "/admin/settings/team";
 
@@ -124,12 +131,15 @@ public sealed class CreateLoginController(IDispatcher dispatcher, ILocalizationS
             return View(command);
         }
 
+        Guid userId;
         try
         {
-            if (await dispatcher.SendAsync(command, cancellationToken) is null)
+            if (await dispatcher.SendAsync(command, cancellationToken) is not { } created)
             {
                 return NotFound();
             }
+
+            userId = created;
         }
         catch (ValidationException ex)
         {
@@ -137,7 +147,24 @@ public sealed class CreateLoginController(IDispatcher dispatcher, ILocalizationS
             return View(command);
         }
 
-        SetFlash(localizer.Format("Identity.Team.Created", command.DisplayName.Trim()));
+        var name = command.DisplayName.Trim();
+        if (!command.ByInvitation)
+        {
+            SetFlash(localizer.Format("Identity.Team.Created", name));
+            return Redirect(ListPath);
+        }
+
+        // After the command, so after its transaction: a mail server that is down leaves the login there to invite again.
+        var outcome = await invitations.SendAsync(userId, cancellationToken);
+        if (outcome == StaffInvitationOutcome.Sent)
+        {
+            SetFlash(outcome.Message(localizer, name));
+        }
+        else
+        {
+            SetProblem(outcome.Message(localizer, name));
+        }
+
         return Redirect(ListPath);
     }
 }

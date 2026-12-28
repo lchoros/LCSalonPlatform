@@ -9,7 +9,7 @@ namespace Salon.Tests.E2E.Identity;
 /// <summary>
 /// The owner on a phone gives their receptionist a login (ADR 0076): Settings → Team logins, one form, a starting
 /// password handed over in person — and the receptionist signs in and stands in front of the diary. The pages fit
-/// 390 px and are axe clean.
+/// 390 px and are axe clean. Or the owner leaves the password empty and the person chooses their own by email (ADR 0148).
 /// </summary>
 public class TeamLoginsE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
 {
@@ -75,5 +75,73 @@ public class TeamLoginsE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAp
             await her.ReachAsync("**/admin/appointments*");
             await Assertions.Expect(her.GetByTestId("day")).ToBeVisibleAsync();
         }
+    }
+
+    [Fact]
+    public async Task A_login_without_a_password_is_invited_by_email_and_the_person_chooses_their_own()
+    {
+        const string slug = "studio-invite";
+        const string ownerEmail = "owner@studio-invite.local";
+        var tenantId = await app.EnsureTenantAsync(slug, "Studio Invite", [("Cut & blow-dry", 45, 45m)]);
+        await app.EnsureUserAsync(tenantId, ownerEmail, "Olivia Owner", Role.Owner, Password);
+        var suffix = Random.Shared.Next(100_000, 999_999).ToString(CultureInfo.InvariantCulture);
+        var ritaEmail = $"rita-{suffix}@studio-invite.local";
+        var phone = new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 390, Height = 844 } };
+        await using var context = await app.Browser.NewContextAsync(phone);
+        var page = await context.NewPageAsync();
+
+        (await page.GotoAsync($"{app.TenantUrl(slug)}/admin/settings/team/new")).ShouldNotBeNull().Ok.ShouldBeTrue();
+        await page.GetByLabel("Email").FillAsync(ownerEmail);
+        await page.GetByLabel("Password").FillAsync(Password);
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await page.ReachAsync("**/admin/settings/team/new");
+
+        // 1. No starting password: Rita is emailed a link, and the list says she has not come in yet.
+        await page.GetByLabel("Name", new PageGetByLabelOptions { Exact = true }).FillAsync($"Rita {suffix}");
+        await page.GetByLabel("Email").FillAsync(ritaEmail);
+        await page.GetByLabel("Receptionist").CheckAsync();
+        await ShootAsync(page, "team-login-new-mobile-390.png");
+        await page.GetByTestId("create-login-submit").ClickAsync();
+        await page.ReachAsync("**/admin/settings/team");
+        var row = page.GetByTestId("team-login").Filter(new LocatorFilterOptions { HasText = ritaEmail });
+        await Assertions.Expect(row.GetByTestId("team-login-invited")).ToBeVisibleAsync();
+        await ShootAsync(page, "team-logins-invited-mobile-390.png");
+
+        // 2. The owner sends it again; the newest email holds the link that works.
+        await row.GetByTestId("invite-login").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("flash")).ToContainTextAsync($"We’ve emailed Rita {suffix} a link");
+        app.Emails.Messages.Count(m => m.To == ritaEmail).ShouldBe(2);
+        var text = app.Emails.Messages.Last(m => m.To == ritaEmail).TextBody.ShouldNotBeNull();
+        var link = new Uri(text.Split('\n').Single(line => line.StartsWith("https://", StringComparison.Ordinal)));
+
+        // 3. Rita chooses her password on her own phone and stands in front of the diary.
+        await using var hers = await app.Browser.NewContextAsync(phone);
+        var her = await hers.NewPageAsync();
+        (await her.GotoAsync($"{app.TenantUrl(slug)}{link.PathAndQuery}")).ShouldNotBeNull().Ok.ShouldBeTrue();
+        await Assertions.Expect(her.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Choose your password" })).ToBeVisibleAsync();
+        await ShootAsync(her, "invitation-choose-password-mobile-390.png");
+        await her.Locator("#Password").FillAsync("My-own-choice-9");
+        await her.Locator("#ConfirmPassword").FillAsync("My-own-choice-9");
+        await her.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save the password" }).ClickAsync();
+        await her.ReachAsync("**/account/login*");
+        await her.GetByLabel("Email").FillAsync(ritaEmail);
+        await her.GetByLabel("Password").FillAsync("My-own-choice-9");
+        await her.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await her.ReachAsync(url => new Uri(url).AbsolutePath == "/admin");
+
+        await page.ReloadAsync();
+        await Assertions.Expect(row.GetByTestId("team-login-invited")).ToHaveCountAsync(0);
+        await Assertions.Expect(row.GetByTestId("invite-login")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>The page fits 390 px and is axe clean, kept as a picture.</summary>
+    private static async Task ShootAsync(IPage page, string file)
+    {
+        // The page still fades in after a click: the picture and axe must see the finished one.
+        await page.WaitForFunctionAsync("() => !document.getAnimations().some(a => a.playState === 'running')");
+        (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(390);
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, file), FullPage = true });
+        var axe = await page.RunAxe();
+        axe.Violations.ShouldBeEmpty(string.Join("; ", axe.Violations.Select(v => $"{v.Id}: {v.Help}")));
     }
 }

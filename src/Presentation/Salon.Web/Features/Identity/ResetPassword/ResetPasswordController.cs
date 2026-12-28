@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
+using Salon.Core.Identity;
 using Salon.Services.Identity;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Controllers;
@@ -10,9 +11,9 @@ using Salon.Web.Framework.Mvc;
 namespace Salon.Web.Features.Identity.ResetPassword;
 
 /// <summary>
-/// The page a reset link opens (ADR 0145). Opening it uses nothing, so a mail scanner that follows the link cannot spend
-/// it; only the form's POST sets the password, and it checks the link again. The page is never cached and never sends
-/// its address, with the secret in it, to another site.
+/// The page a reset link (ADR 0145) or an invitation (ADR 0148) opens. Opening it uses nothing, so a mail scanner
+/// that follows the link cannot spend it; only the form's POST sets the password, and it checks the link again. The page
+/// is never cached and never sends its address, with the secret in it, to another site.
 /// </summary>
 [RequireTenant]
 [Route("account")]
@@ -25,8 +26,8 @@ public sealed class ResetPasswordController(IPasswordResetService resets, ILocal
     public async Task<IActionResult> Index(string? token, CancellationToken cancellationToken)
     {
         KeepPrivate();
-        var works = await resets.WorksAsync(token, cancellationToken);
-        return View(new ResetPasswordForm { Token = works ? token : null, LinkWorks = works });
+        var purpose = await resets.FindPurposeAsync(token, cancellationToken);
+        return View(new ResetPasswordForm { Token = purpose is null ? null : token, Purpose = purpose });
     }
 
     [HttpPost("reset-password")]
@@ -36,20 +37,20 @@ public sealed class ResetPasswordController(IPasswordResetService resets, ILocal
     {
         ArgumentNullException.ThrowIfNull(form);
         KeepPrivate();
-        if (!await resets.WorksAsync(form.Token, cancellationToken))
+        if (await resets.FindPurposeAsync(form.Token, cancellationToken) is not { } purpose)
         {
-            return View(new ResetPasswordForm { LinkWorks = false });
+            return View(new ResetPasswordForm());
         }
 
         if (Problem(form) is { } problem)
         {
             ModelState.AddModelError(string.Empty, problem);
-            return View(new ResetPasswordForm { Token = form.Token, LinkWorks = true });
+            return View(new ResetPasswordForm { Token = form.Token, Purpose = purpose });
         }
 
         return await resets.ResetAsync(form.Token, form.Password!, cancellationToken)
             ? Redirect("/account/login?reset=done")
-            : View(new ResetPasswordForm { LinkWorks = false });
+            : View(new ResetPasswordForm());
     }
 
     /// <summary>The rules of every password here (IUserService.MinPasswordLength), and the two typed the same.</summary>
@@ -83,7 +84,18 @@ public sealed class ResetPasswordForm
 
     public string? ConfirmPassword { get; set; }
 
-    /// <summary>Set by the controller, never read from the form.</summary>
+    /// <summary>What the link is for, null when it does not work; set by the controller, never read from the form.</summary>
     [BindNever]
-    public bool LinkWorks { get; set; }
+    public StaffLoginLinkPurpose? Purpose { get; set; }
+
+    public bool LinkWorks => Purpose is not null;
+
+    /// <summary>A first password, not a new one: other words, and what this login is for.</summary>
+    public bool IsInvitation => Purpose == StaffLoginLinkPurpose.Invitation;
+
+    public string TitleKey => IsInvitation ? "Identity.Invite.Title" : "Identity.Reset.Title";
+
+    public string PasswordKey => IsInvitation ? "Identity.Invite.Password" : "Identity.Reset.Password";
+
+    public string SubmitKey => IsInvitation ? "Identity.Invite.Submit" : "Identity.Reset.Submit";
 }

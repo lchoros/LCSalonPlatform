@@ -13,6 +13,10 @@
     {
         <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
     }
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" data-testid="team-problem" class="notice notice-error">@problem</p>
+    }
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div class="space-y-2">
             <h1 class="page-title">@T["Identity.Team.Title"]</h1>
@@ -38,16 +42,34 @@
                     {
                         <p class="text-sm font-medium text-brand-strong break-words" data-testid="team-login-person">@T.Format("Identity.Team.BelongsTo", person)</p>
                     }
-                    <p class="text-sm text-stone-600" data-testid="team-login-last">
-                        @(login.LastSignIn is { } last
-                            ? T.Format("Identity.Team.LastSignIn", last.Date.ToDayHeading(culture), last.TimeOfDay.ToShortTime(culture))
-                            : T["Identity.Team.NeverSignedIn"])
-                    </p>
+                    @if (login.Invitation is { Expired: true })
+                    {
+                        <p class="text-sm font-medium text-amber-900" data-testid="team-login-invite-expired">@T["Identity.Team.InviteExpired"]</p>
+                    }
+                    else if (login.Invitation is { } invitation)
+                    {
+                        <p class="text-sm text-stone-600" data-testid="team-login-invited">@T.Format("Identity.Team.Invited", invitation.Until.Date.ToDayHeading(culture), invitation.Until.TimeOfDay.ToShortTime(culture))</p>
+                    }
+                    else
+                    {
+                        <p class="text-sm text-stone-600" data-testid="team-login-last">
+                            @(login.LastSignIn is { } last
+                                ? T.Format("Identity.Team.LastSignIn", last.Date.ToDayHeading(culture), last.TimeOfDay.ToShortTime(culture))
+                                : T["Identity.Team.NeverSignedIn"])
+                        </p>
+                    }
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
                     <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold @Badges.TeamLogin(login.IsActive)" data-testid="team-login-role">
                         @T[$"Identity.Team.Role.{login.Role}"]@(login.IsActive ? null : $" · {T["Identity.Team.Off"]}")
                     </span>
+                    @if (login.CanBeInvited)
+                    {
+                        <form method="post" action="@TeamLoginsController.InvitePath(login.Id)">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2" aria-label="@T[login.InviteLabel]: @login.DisplayName" data-testid="invite-login">@T[login.InviteLabel]</button>
+                        </form>
+                    }
                     <a href="@TeamLoginsController.EditPath(login.Id)" class="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2" data-testid="edit-login">@T["Identity.Team.Change"]</a>
                 </div>
             </li>

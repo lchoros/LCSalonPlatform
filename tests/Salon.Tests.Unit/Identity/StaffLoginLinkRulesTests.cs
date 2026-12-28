@@ -50,4 +50,17 @@ public class StaffLoginLinkRulesTests
         link.UsedAt = Now + Duration.FromMinutes(5);
         StaffLoginLinkRules.Works(link, Now + Duration.FromMinutes(6)).ShouldBeFalse();
     }
+
+    [Fact]
+    public void An_invitation_works_for_seven_days_and_not_after_it_was_used()
+    {
+        var link = StaffLoginLinkRules.NewInvitation(Guid.NewGuid(), Guid.NewGuid(), new string('a', 64), Now);
+
+        link.Purpose.ShouldBe(StaffLoginLinkPurpose.Invitation);
+        StaffLoginLinkRules.Works(link, Now + Duration.FromDays(7) - Duration.FromSeconds(1)).ShouldBeTrue();
+        StaffLoginLinkRules.Works(link, Now + Duration.FromDays(7)).ShouldBeFalse();
+
+        link.UsedAt = Now + Duration.FromDays(1);
+        StaffLoginLinkRules.Works(link, Now + Duration.FromDays(2)).ShouldBeFalse();
+    }
 }

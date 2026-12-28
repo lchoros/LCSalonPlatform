@@ -25,6 +25,14 @@ public static class StaffLoginLinkRules
 
     public static Duration ResetWindow { get; } = Duration.FromHours(1);
 
+    /// <summary>Invitations a login may be sent in <see cref="InvitationWindow"/> (ADR 0148); the owner is told when there were too many.</summary>
+    public const int MaxInvitationsPerWindow = 3;
+
+    /// <summary>How long an invitation works: somebody new may read it only on their next working day.</summary>
+    public static Duration InvitationLifetime { get; } = Duration.FromDays(7);
+
+    public static Duration InvitationWindow { get; } = Duration.FromHours(1);
+
     public static string GenerateToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
 
     /// <summary>The stored form of a secret: SHA-256 as lower-case hex. A secret this long needs no salt or stretching.</summary>
@@ -38,15 +46,21 @@ public static class StaffLoginLinkRules
     public static bool LooksValid(string? token)
         => token is { Length: TokenLength } && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public static StaffLoginLink NewReset(Guid tenantId, Guid userId, string tokenHash, Instant now) => new()
+    public static StaffLoginLink NewReset(Guid tenantId, Guid userId, string tokenHash, Instant now)
+        => New(tenantId, userId, tokenHash, StaffLoginLinkPurpose.Reset, now, ResetLifetime);
+
+    public static StaffLoginLink NewInvitation(Guid tenantId, Guid userId, string tokenHash, Instant now)
+        => New(tenantId, userId, tokenHash, StaffLoginLinkPurpose.Invitation, now, InvitationLifetime);
+
+    /// <summary>
+    /// An invitation is for a login that is on and was never used (ADR 0148): once somebody is in, a link from last week
+    /// must not set their password.
+    /// </summary>
+    public static bool CanBeInvited(User user)
     {
-        TenantId = tenantId,
-        UserId = userId,
-        TokenHash = tokenHash,
-        Purpose = StaffLoginLinkPurpose.Reset,
-        CreatedAt = now,
-        ExpiresAt = now + ResetLifetime,
-    };
+        ArgumentNullException.ThrowIfNull(user);
+        return user is { IsActive: true, LastLoginAt: null };
+    }
 
     /// <summary>Not used, not taken back, not expired.</summary>
     public static bool Works(StaffLoginLink link, Instant now)
@@ -54,4 +68,14 @@ public static class StaffLoginLinkRules
         ArgumentNullException.ThrowIfNull(link);
         return link.UsedAt is null && now < link.ExpiresAt;
     }
+
+    private static StaffLoginLink New(Guid tenantId, Guid userId, string tokenHash, StaffLoginLinkPurpose purpose, Instant now, Duration lifetime) => new()
+    {
+        TenantId = tenantId,
+        UserId = userId,
+        TokenHash = tokenHash,
+        Purpose = purpose,
+        CreatedAt = now,
+        ExpiresAt = now + lifetime,
+    };
 }
