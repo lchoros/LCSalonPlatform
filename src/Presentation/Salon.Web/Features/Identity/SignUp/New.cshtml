@@ -56,6 +56,7 @@
             <span asp-validation-for="Password" id="password-error" class="field-error"></span>
         </div>
 
+        @await Component.InvokeAsync("LegalLinks", new { place = "Agreement" })
         <button type="submit" class="btn btn-compact btn-primary w-full" data-testid="signup-submit">@T["Identity.SignUp.Submit"]</button>
     </form>
 </section>
