@@ -7,6 +7,7 @@ using Salon.Services.Booking;
 using Salon.Services.Clients;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Code;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -126,6 +127,15 @@ public sealed class JoinWaitlistController(IDispatcher dispatcher, ILocalization
                 throw new InvalidOperationException($"Unexpected waitlist outcome {result.Outcome}.");
         }
     }
+
+    /// <summary>"Send again" (ADR 0166): one more code for this request, and the same page.</summary>
+    [HttpPost("waitlist/verify/{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(Guid id, CancellationToken cancellationToken)
+        => await dispatcher.SendAsync(new PendingWaitlistQuery(id), cancellationToken) is null
+            ? NotFound()
+            : await this.SendAgainAsync(null, true, () => dispatcher.SendAsync(new SendCodeAgainCommand(id, PhoneVerificationPurpose.Waitlist), cancellationToken));
 
     [HttpGet("waitlist/done")]
     public async Task<IActionResult> Done(Guid? service, CancellationToken cancellationToken)

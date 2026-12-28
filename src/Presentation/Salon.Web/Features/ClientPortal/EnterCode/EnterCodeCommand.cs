@@ -1,6 +1,7 @@
 using FluentValidation;
 using Salon.Core.Booking;
 using Salon.Core.Cqrs;
+using Salon.Services.Booking;
 using Salon.Services.ClientPortal;
 using Salon.Services.Localization;
 
@@ -26,6 +27,18 @@ public sealed class EnterCodeValidator : AbstractValidator<EnterCodeCommand>
         RuleFor(c => c.Code)
             .Must(code => PhoneVerificationRules.TryNormaliseCode(code, out _))
             .WithMessage(_ => localizer["Booking.Public.Validation.CodeInvalid"]);
+    }
+}
+
+/// <summary>"Send again" (ADR 0166): the answer is the same whether or not the salon knows the number.</summary>
+public sealed record SendSignInCodeAgainCommand(Guid VerificationId) : ICommand<CodeAgainOutcome>;
+
+public sealed class SendSignInCodeAgainHandler(IClientPortalService portal) : IRequestHandler<SendSignInCodeAgainCommand, CodeAgainOutcome>
+{
+    public Task<CodeAgainOutcome> HandleAsync(SendSignInCodeAgainCommand request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return portal.SendCodeAgainAsync(request.VerificationId, cancellationToken);
     }
 }
 

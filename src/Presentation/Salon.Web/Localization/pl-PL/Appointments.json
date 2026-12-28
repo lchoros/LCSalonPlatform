@@ -119,7 +119,7 @@
   "Appointments.Calendar.Move.PastDay": "Ten dzień już minął. Wybierz dzisiejszy lub późniejszy.",
   "Appointments.Calendar.Move.NotActive": "Przenieść można tylko wizyty zarezerwowane, potwierdzone lub z klientem na miejscu.",
   "Appointments.Calendar.Move.SlotTaken": "Ten termin jest już zajęty. Wybierz inny poniżej.",
-  "Appointments.Calendar.Move.Unavailable": "Tej usługi lub tego pracownika nie można już zarezerwować.",
+  "Appointments.Calendar.Move.Unavailable": "Tego pracownika nie można już zarezerwować. Wybierz kogoś innego.",
   "Appointments.Calendar.History.Title": "Historia",
   "Appointments.Calendar.History.By": "{0} — {1}",
   "Appointments.Calendar.History.Move": "Z {0} na {1}",

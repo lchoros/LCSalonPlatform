@@ -12,7 +12,7 @@
 
     @if (Model.State == VerifyState.Open)
     {
-        <form method="post" asp-action="Verify" class="space-y-5" novalidate data-testid="verify-form">
+        <form id="code-form" method="post" asp-action="Verify" class="space-y-5" novalidate data-testid="verify-form">
             <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
             <div class="space-y-1.5">
                 <label for="Code" class="field-label">@T["Booking.Public.Verify.Code"]</label>
@@ -29,13 +29,18 @@
             }
             <button type="submit" data-testid="submit-code" class="btn btn-primary w-full">@T["Booking.Public.Verify.Submit"]</button>
         </form>
+        @await Component.InvokeAsync("SendCodeAgain", new { form = "code-form" })
     }
     else
     {
         <p role="alert" data-testid="verify-message" class="notice notice-warn">@Model.Message</p>
         @if (Model.State != VerifyState.Refused)
         {
-            <a href="@Model.AgainPath" data-testid="start-again" class="btn btn-primary w-full">@T[Model.AgainKey]</a>
+            if (Model.State == VerifyState.StartAgain)
+            {
+                @await Component.InvokeAsync("SendCodeAgain")
+            }
+            <a href="@Model.AgainPath" data-testid="start-again" class="btn @(Model.State == VerifyState.StartAgain ? "btn-secondary" : "btn-primary") w-full">@T[Model.AgainKey]</a>
         }
     }
 </section>

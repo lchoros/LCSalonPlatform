@@ -278,6 +278,27 @@ public sealed class CodeNotSentTests(SalonWebApplicationFactory factory) : IAsyn
         }
     }
 
+    [Fact]
+    public async Task A_code_that_could_not_be_sent_again_leaves_the_first_one_working_and_the_button_ready()
+    {
+        using var up = factory.WithWebHostBuilder(_ => { });
+        using var first = Browser(up, HostA);
+        var start = (await StartsAsync(_studio.Id, _cutId))[0];
+        var verifyPath = (await PostAsync(first, $"/book/{_cutId}/details", Fields(start), await PageAsync(first, DetailsPath(_cutId, start)))).Headers.Location!.OriginalString;
+        var code = up.Services.GetRequiredService<RecordingSmsSender>().LastCodeFor(PhoneE164).ShouldNotBeNull();
+        await factory.LetTimePassAsync(_studio.Id, Duration.FromSeconds(61));
+        using var host = DownFor(1);
+        using var client = Browser(host, HostA);
+
+        (await PostAsync(client, verifyPath + "/again", [], await PageAsync(client, verifyPath))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        var page = await PageAsync(client, verifyPath);
+        page.ShouldContain(NotSent);
+        page.ShouldContain("data-ready-in=\"0\"", Case.Sensitive, "no wait for a code that never went");
+        (await RowsAsync(_studio.Id)).ShouldHaveSingleItem("and it does not count towards the hour");
+        (await PostAsync(client, verifyPath, new() { ["Code"] = code }, page)).Headers.Location!.OriginalString.ShouldStartWith("/book/done/");
+    }
+
     /// <summary>A host whose text provider refuses the first <paramref name="failures"/> texts; the rest reach the host's recording sender.</summary>
     private WebApplicationFactory<Program> DownFor(int failures, ILoggerProvider? log = null)
         => factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>

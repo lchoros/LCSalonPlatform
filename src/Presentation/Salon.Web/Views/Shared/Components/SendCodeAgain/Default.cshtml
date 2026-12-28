@@ -1,0 +1,34 @@
+@using Salon.Web.Components
+@model SendCodeAgainViewModel
+@* Without the script the button can be pressed too early, and the server answers how long to wait. *@
+<div class="space-y-3" data-testid="code-again">
+    @if (Model.JustSent)
+    {
+        <p role="status" class="notice notice-ok" data-testid="again-sent">@T["Booking.Public.Again.Sent"]</p>
+    }
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" class="notice notice-warn" data-testid="again-problem">@problem</p>
+    }
+    @if (Model.Limit is { } limit)
+    {
+        <p class="text-sm text-stone-700" data-testid="again-limit">@limit</p>
+    }
+    else if (Model.Form is { } form)
+    {
+        <div class="flex items-center justify-between gap-3">
+            <p class="text-sm text-stone-700">@T["Booking.Public.Again.Ask"]@if (Model.WaitSeconds > 0)
+                {<span data-again-wait> @T["Booking.Public.Again.Minute"]</span>}</p>
+            <button type="submit" form="@form" formaction="@Model.Path" data-ready-in="@Model.WaitSeconds" data-testid="send-again" autocomplete="off" class="btn btn-secondary btn-compact shrink-0 disabled:cursor-not-allowed disabled:opacity-50">@T["Booking.Public.Again.Send"]</button>
+        </div>
+    }
+    else
+    {
+        <form method="post" action="@Model.Path" asp-antiforgery="true">
+            <input type="hidden" name="return" value="@Model.ReturnPath" />
+            <input type="hidden" name="StaySignedIn" value="true" />
+            <button type="submit" data-ready-in="@Model.WaitSeconds" data-testid="send-again" autocomplete="off" class="btn btn-primary w-full">@T["Booking.Public.Again.SendNew"]</button>
+        </form>
+    }
+</div>
+<script type="module" src="~/js/send-again.js" asp-append-version="true"></script>

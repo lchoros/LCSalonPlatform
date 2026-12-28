@@ -15,7 +15,8 @@ namespace Salon.Web.Features.Appointments.Calendar;
 /// <summary>
 /// Reads through the tenant filter: the appointment, its client's name (never health notes, ADR 0011), service and staff,
 /// then asks the availability engine for the free times of the chosen person and day with this appointment not counted
-/// as busy (ADR 0016). A service made inactive meanwhile simply yields no times rather than failing the card.
+/// as busy (ADR 0016). A visit of a service retired since is measured by itself, and a person who takes no more bookings is
+/// not offered to move to (ADR 0167).
 /// </summary>
 public sealed class AppointmentCardHandler(
     SalonDbContext db,
@@ -48,16 +49,20 @@ public sealed class AppointmentCardHandler(
             .Where(s => s.Id == appointment.ServiceId)
             .Select(s => s.Name)
             .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
-        var staff = await db.StaffMembers.AsNoTracking()
+        var people = await db.StaffMembers.AsNoTracking()
             .Where(s => (s.IsActive && s.IsBookable) || s.Id == appointment.StaffMemberId)
             .OrderBy(s => s.SortOrder).ThenBy(s => s.DisplayName)
-            .Select(s => new CalendarStaff(s.Id, s.DisplayName, s.Colour))
+            .Select(s => new { Person = new CalendarStaff(s.Id, s.DisplayName, s.Colour), TakesBookings = s.IsActive && s.IsBookable })
             .ToListAsync(cancellationToken);
+        var staff = people.Select(p => p.Person).ToList();
+        var movable = people.Where(p => p.TakesBookings).Select(p => p.Person).ToList();
         var own = staff.FirstOrDefault(s => s.Id == appointment.StaffMemberId);
 
         var start = appointment.Start.InZone(zone);
         var isActive = AppointmentStateMachine.IsActive(appointment.Status);
-        var moveStaffId = request.MoveStaffId is { } wanted && staff.Any(s => s.Id == wanted) ? wanted : appointment.StaffMemberId;
+        // The person asked for, else the visit's own, else the first one there is: never somebody it cannot go to.
+        var moveStaffId = (movable.Find(s => s.Id == request.MoveStaffId) ?? movable.Find(s => s.Id == appointment.StaffMemberId) ?? movable.FirstOrDefault())?.Id
+            ?? appointment.StaffMemberId;
         var moveDate = request.MoveDate ?? start.Date;
 
         IReadOnlyList<MoveSlot> slots = [];
@@ -74,7 +79,7 @@ public sealed class AppointmentCardHandler(
             }
             catch (InvalidOperationException)
             {
-                // The service is no longer active: the visit stays as it is and offers no times.
+                // Switched off between the two reads: the visit stays as it is and offers no times.
             }
         }
 
@@ -95,7 +100,7 @@ public sealed class AppointmentCardHandler(
             appointment.Notes,
             CardActions.For(appointment.Status),
             isActive,
-            staff,
+            movable,
             moveStaffId,
             moveDate,
             slots,

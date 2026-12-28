@@ -36,6 +36,7 @@ internal sealed class PublicBookingService(
     IClientService clients,
     IClientPortalService portal,
     IVerificationCodeSender codes,
+    ICodeAttempts attempts,
     IOnlineClientCards cards,
     IClock clock,
     ILogger<PublicBookingService> logger) : IPublicBookingService
@@ -177,7 +178,7 @@ internal sealed class PublicBookingService(
             return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, already, ServiceId: row.ServiceId);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         switch (outcome)
         {
             case PhoneVerificationOutcome.WrongCode:
@@ -189,6 +190,9 @@ internal sealed class PublicBookingService(
                     ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.Expired:
                 return new PublicBookingVerification(PublicBookingVerificationOutcome.Expired, ServiceId: row.ServiceId);
+            case PhoneVerificationOutcome.AlreadyVerified when row.AppointmentId is { } meanwhile:
+                // The same code posted twice at once: the other one has just booked.
+                return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, meanwhile, ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.AlreadyVerified:
                 // Verified earlier but the booking failed (slot taken, or the service switched off); the code has been spent, the client starts again.
                 var gone = await SwitchedOffServiceAsync([PhoneVerificationRules.ServiceOf(row), .. row.ExtraServiceIds], cancellationToken).ConfigureAwait(false);

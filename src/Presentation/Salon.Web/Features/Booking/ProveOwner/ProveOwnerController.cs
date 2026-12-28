@@ -6,6 +6,7 @@ using Salon.Core.Cqrs;
 using Salon.Services.Booking;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Code;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
@@ -59,7 +60,7 @@ public sealed class ProveOwnerController(IDispatcher dispatcher, ILocalizationSe
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Code(string token, Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+    public async Task<IActionResult> Code(string token, Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken, bool stay = true)
     {
         VisitOwnerOnlyAttribute.KeepPrivate(Response);
         var back = Back(token, returnPath);
@@ -71,7 +72,20 @@ public sealed class ProveOwnerController(IDispatcher dispatcher, ILocalizationSe
         // Back over a code that was already right.
         return !pending.IsUsable && await AccessAsync(token, cancellationToken) == VisitAccess.Owner
             ? LocalRedirect(back)
-            : View(CodeViewModelFor(token, back, pending, pending.IsUsable ? null : "Booking.Public.Verify.Expired"));
+            : View(CodeViewModelFor(token, back, pending, pending.IsUsable ? null : "Booking.Public.Verify.Expired", stay));
+    }
+
+    /// <summary>"Send again" (ADR 0166): one more code for this visit, and the same page. When there can be none, the first page says why.</summary>
+    [HttpPost("{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(string token, Guid id, bool staySignedIn, [FromForm(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+    {
+        VisitOwnerOnlyAttribute.KeepPrivate(Response);
+        var back = Back(token, returnPath);
+        CodeAgainOutcome? outcome = null;
+        var reply = await this.SendAgainAsync(back, staySignedIn, async () => (outcome = await dispatcher.SendAsync(new SendOwnerCodeAgainCommand(token, id), cancellationToken)).Value);
+        return outcome == CodeAgainOutcome.NotPossible ? LocalRedirect(ClientPortalDefaults.WithReturn(PublicBookingDefaults.OwnerPath(token), back)) : reply;
     }
 
     [HttpPost("{id:guid}")]

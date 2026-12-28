@@ -258,7 +258,11 @@ internal sealed class AvailabilityService(
         }
 
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
-        var listed = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id) && s.IsActive)
+        // ADR 0167: the desk still moves a visit whose service has been retired since; the visit itself says what has to fit.
+        var retired = audience == GapAudience.Desk && excludeAppointmentId is { } visitId
+            ? await RetiredVisitAsync(visitId, serviceIds, cancellationToken).ConfigureAwait(false)
+            : null;
+        var listed = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id) && (s.IsActive || retired != null))
             .Select(s => new { s.Id, s.Duration, s.ProcessingMinutes, s.ProcessingStartsAfterMinutes })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -268,14 +272,14 @@ internal sealed class AvailabilityService(
         }
 
         // One service after another without a gap: the visit is as long as its services together.
-        var listDuration = listed.Aggregate(Duration.Zero, (sum, d) => sum + d.Duration);
+        var listDuration = retired?.Duration ?? listed.Aggregate(Duration.Zero, (sum, d) => sum + d.Duration);
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
 
         // ADR 0135: the processing gap of the service being offered. Only for a visit of one service — a visit of
         // several is one stretch of the person's day, and its own gap is not modelled across the change of service, so
         // such a visit stays one block and can still be booked into another visit's gap.
         var gapsBookable = GapsBookable(audience, settings);
-        var gap = serviceIds.Count == 1 && gapsBookable
+        var gap = retired is not null ? retired.Gap : serviceIds.Count == 1 && gapsBookable
             ? new ProcessingGap(listed.Single(d => d.Id == serviceIds[0]).ProcessingStartsAfterMinutes, listed.Single(d => d.Id == serviceIds[0]).ProcessingMinutes)
             : ProcessingGap.None;
 
@@ -289,7 +293,7 @@ internal sealed class AvailabilityService(
             staffIds = staffIds.Where(id => offered[id].Offers).ToList();
             foreach (var id in staffIds)
             {
-                ownDuration[id] += offered[id].Duration;
+                ownDuration[id] += retired?.Duration ?? offered[id].Duration;
             }
         }
 
@@ -321,6 +325,21 @@ internal sealed class AvailabilityService(
         var client = staffMemberId is null ? TidyStarts.ForAnyStaff(request, shortest) : TidyStarts.Slots(request, shortest);
         return rule == SlotRule.Client ? client : Either(client, plain, s => s.Start);
     }
+
+    /// <summary>The visit's own length and gap when its service, the only one asked for, is retired; null for any other visit.</summary>
+    private async Task<RetiredVisit?> RetiredVisitAsync(Guid appointmentId, IReadOnlyList<Guid> serviceIds, CancellationToken cancellationToken)
+    {
+        var serviceId = serviceIds[0];
+        var visit = serviceIds.Count > 1
+            ? null
+            : await db.Appointments.AsNoTracking()
+                .Where(a => a.Id == appointmentId && a.ServiceId == serviceId && db.Services.Any(s => s.Id == serviceId && !s.IsActive))
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+        return visit is null ? null : new RetiredVisit(Duration.FromMinutes(visit.DurationMinutes), ProcessingGap.Of(visit));
+    }
+
+    private sealed record RetiredVisit(Duration Duration, ProcessingGap Gap);
 
     /// <summary>
     /// Whether a visit's processing gap counts as free for this call (ADR 0135). The desk and the diary always may —
