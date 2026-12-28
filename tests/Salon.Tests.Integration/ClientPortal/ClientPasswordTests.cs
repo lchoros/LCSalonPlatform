@@ -625,7 +625,8 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
     [Fact]
     public async Task The_pages_speak_polish_too()
     {
-        using var browser = Browser(_host, HostB);
+        await factory.CreateTenantAsync("gdansk", "pl-PL", "PLN", "Gdańsk");
+        using var browser = Browser(_host, "gdansk.localhost");
         browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl-PL");
 
         (await GetAsync(browser, SignInPath)).ShouldContain("Nie pamiętasz hasła?");
