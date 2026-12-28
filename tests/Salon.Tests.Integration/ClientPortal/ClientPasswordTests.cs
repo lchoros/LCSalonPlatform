@@ -45,8 +45,8 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
     public async Task InitializeAsync()
     {
         await factory.ResetDatabaseAsync();
-        _studio = await factory.CreateTenantAsync("studio-20", "Studio 20");
-        _warsaw = await factory.CreateTenantAsync("warsaw", "Warsaw");
+        _studio = await factory.CreateTenantAsync("studio-20", name: "Studio 20");
+        _warsaw = await factory.CreateTenantAsync("warsaw", name: "Warsaw");
         _host = HostWith(new() { ["Features:ClientPasswords"] = "true", ["Features:TextCodes"] = "false" });
     }
 
@@ -223,6 +223,52 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
         await RefusedAsync(old, Olivia, Password);
         (await SignInAsync(old, Olivia, NewPassword)).StatusCode.ShouldBe(HttpStatusCode.Redirect, "the lock is lifted");
         (await LoginsAsync()).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_emails_speak_of_an_account_and_a_changed_password_is_told_to_its_owner()
+    {
+        await CardAsync("Olivia", OliviaPhone, Olivia);
+        using var browser = Browser();
+        await PostAsync(browser, ChoosePath, await ProveAsync(browser, Olivia), new() { ["Password"] = Password });
+
+        // The first password is no change: only the code went out, and it says what it is for.
+        var code = Emails().ShouldHaveSingleItem();
+        code.Subject.ShouldBe("Your code for Studio 20");
+        code.TextBody!.ShouldContain("confirm your email address");
+        code.TextBody!.ShouldNotContain("booking code");
+
+        using var other = Browser();
+        (await PostAsync(other, ChoosePath, await ProveAsync(other, Olivia, ForgotPath), new() { ["Password"] = NewPassword })).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        Emails().Count.ShouldBe(3);
+        var told = Emails()[^1];
+        told.To.ShouldBe(Olivia);
+        told.Subject.ShouldBe("Your password at Studio 20 was changed");
+        told.TextBody!.ShouldContain("Hi Olivia");
+        told.TextBody!.ShouldContain("If it wasn't you");
+        told.TextBody!.ShouldNotContain(NewPassword);
+        told.TextBody!.ShouldNotContain("http", Case.Insensitive, "a link in an email like this is what a thief would copy");
+    }
+
+    [Fact]
+    public async Task A_password_is_changed_even_when_the_email_about_it_cannot_be_sent()
+    {
+        await WithPasswordAsync();
+        using var browser = Browser();
+        var form = await ProveAsync(browser, Olivia, ForgotPath);
+        _host.Services.GetRequiredService<RecordingEmailSender>().Fail = true;
+        try
+        {
+            (await PostAsync(browser, ChoosePath, form, new() { ["Password"] = NewPassword })).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        }
+        finally
+        {
+            _host.Services.GetRequiredService<RecordingEmailSender>().Fail = false;
+        }
+
+        using var again = Browser();
+        (await SignInAsync(again, Olivia, NewPassword)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
     }
 
     [Fact]
@@ -579,7 +625,8 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
     [Fact]
     public async Task The_pages_speak_polish_too()
     {
-        using var browser = Browser(_host, HostB);
+        await factory.CreateTenantAsync("gdansk", "pl-PL", "PLN", "Gdańsk");
+        using var browser = Browser(_host, "gdansk.localhost");
         browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl-PL");
 
         (await GetAsync(browser, SignInPath)).ShouldContain("Nie pamiętasz hasła?");

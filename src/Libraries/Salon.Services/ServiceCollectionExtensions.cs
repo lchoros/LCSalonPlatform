@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ClientPortal.IClientPortalService, ClientPortal.ClientPortalService>();
         // Email and password for clients (ADR 0159): needs IPasswordHashing (Web.Framework) at resolve time.
         services.AddScoped<ClientPortal.IClientLoginService, ClientPortal.ClientLoginService>();
+        services.AddScoped<ClientPortal.IClientPasswordChangedEmail, ClientPortal.ClientPasswordChangedEmail>();
         services.AddScoped<ClientPortal.IClientPasswordService, ClientPortal.ClientPasswordService>();
         // A personal link to those pages (ADR 0113): needs IClientPortalAvailability and IPublicUrlBuilder (Web.Framework) at resolve time.
         services.AddScoped<ClientPortal.IClientAccessLinkService, ClientPortal.ClientAccessLinkService>();
