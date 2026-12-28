@@ -62,6 +62,16 @@ public class SubcategoriesE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
             (await page.GetByTestId("book-service").CountAsync()).ShouldBe(10);
             await CheckPageAsync(page, styled, "subfilter-tile", "book-subcategories-mobile-390.png");
 
+            // On a computer both rows are slim (the owner found them heavy); 44 px is for a finger.
+            if (styled)
+            {
+                await page.SetViewportSizeAsync(1100, 844);
+                (await page.GetByTestId("filter-tile").First.BoundingBoxAsync()).ShouldNotBeNull().Height.ShouldBeInRange(32, 38);
+                (await page.GetByTestId("subfilter-tile").First.BoundingBoxAsync()).ShouldNotBeNull().Height.ShouldBeInRange(28, 34);
+                await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(KestrelAppFixture.ScreenshotDirectory, "book-subcategories-desktop-1100.png") });
+                await page.SetViewportSizeAsync(390, 844);
+            }
+
             // 3. Women narrows the list; Hair stays chosen in the first row.
             var hairUrl = page.Url;
             await page.GetByTestId("subfilter-tile").Filter(new LocatorFilterOptions { HasText = "Women" }).ClickAsync();

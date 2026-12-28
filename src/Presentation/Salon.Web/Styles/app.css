@@ -216,7 +216,7 @@
   .accent-4 { --accent-from: #8b5cf6; --accent-to: #ec4899; --accent-glow: rgb(139 92 246 / 0.35); }
   .accent-5 { --accent-from: #f59e0b; --accent-to: #facc15; --accent-glow: rgb(245 158 11 / 0.35); }
 
-  .choice-card, .variant-card, .filter-tile, .panel {
+  .choice-card, .variant-card, .panel {
     border: 1.5px solid transparent;
     background:
       linear-gradient(var(--color-white), var(--color-white)) padding-box,
@@ -307,41 +307,39 @@
     @apply underline underline-offset-4;
   }
 
-  /* Filter tiles (categories): squared, one accent each; the chosen one turns dark. Scroll sideways on a phone. */
+  /* Filter tiles (categories): squared and slim, a hairline edge and no shadow; the chosen one takes the brand. A finger
+     gets 44 px, a mouse a row of ordinary height. Scroll sideways on a phone. */
   .filter-tiles {
     @apply -mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0;
   }
 
   .filter-tile {
-    @apply inline-flex min-h-12 shrink-0 snap-start items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-stone-900 transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+    @apply inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-lg border border-stone-300 bg-white px-3 py-1 text-sm font-medium text-stone-800 transition-colors hover:border-brand-line hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:pointer-fine:min-h-9 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
   }
 
   .filter-tile.is-on {
-    background: var(--color-brand-soft);
-    @apply border-brand font-semibold text-brand shadow-none;
-    box-shadow: inset 0 0 0 1px var(--color-brand);
+    @apply border-brand bg-brand-soft text-brand;
   }
 
   /* The second row under a chosen category (ADR 0101): its subcategories as small pills, visibly below the tiles. The
-     chosen one is outlined in the brand, not filled. Smaller in text and weight, but still a full 44 px to tap. */
+     chosen one is outlined in the brand, not filled. Smaller in text, but still a full 44 px for a finger. */
   .filter-pills {
     @apply -mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0;
   }
 
   .filter-pill {
-    @apply inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-brand-line hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50;
+    @apply inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-full border border-stone-300 bg-white px-3 py-0.5 text-xs font-medium text-stone-700 transition-colors hover:border-brand-line hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 sm:pointer-fine:min-h-8;
   }
 
   .filter-pill.is-on {
-    @apply border-brand font-semibold text-brand;
-    box-shadow: inset 0 0 0 1px var(--color-brand);
+    @apply border-brand text-brand;
   }
 
   /* A tile's count (ADR 0114): a small grey number beside the label, drawn from data-count so the tile's text stays
      its label (the tile's name says it in words). A tile that holds nothing under the search stays where it is, pale,
      so the row never jumps while the client types. */
   .tile-count {
-    @apply ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-stone-100 px-1.5 text-xs font-medium text-stone-600 tabular-nums;
+    @apply ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-stone-100 px-1.5 text-xs font-medium text-stone-600 tabular-nums;
   }
 
   .tile-count::after {
@@ -353,9 +351,7 @@
   }
 
   .filter-tile:has(> .tile-count[data-count="0"]) {
-    @apply font-medium text-stone-500 shadow-none;
-    --accent-from: var(--color-stone-200);
-    --accent-to: var(--color-stone-200);
+    @apply border-stone-200 text-stone-500;
   }
 
   .filter-pill:has(> .tile-count[data-count="0"]) {
@@ -1203,6 +1199,11 @@
   .is-on {
     @apply border-brand bg-brand-soft font-semibold text-brand;
     box-shadow: inset 0 0 0 1px var(--color-brand);
+  }
+
+  /* The filters say it with their fill: a second line around them made the row heavy. */
+  .filter-tile.is-on, .filter-pill.is-on {
+    @apply shadow-none;
   }
 
   .is-off {
@@ -2358,7 +2359,6 @@ p[data-testid="error"] {
   /* Cards with thin quiet edges and no glow: a shadow means nothing on a dark page. */
   .choice-card,
   .variant-card,
-  .filter-tile,
   .panel {
     @variant own-dark {
       box-shadow: none;
