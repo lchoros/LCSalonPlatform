@@ -156,7 +156,7 @@ public class MergedCardsTests(SalonWebApplicationFactory factory) : IAsyncLifeti
         open.Note.ShouldContain("call after work");
         open.LastToldAt.ShouldBe(Now - Duration.FromHours(2), "told on either card is told: not texted twice in a day");
         var closed = entries.Single(e => e.Id == later);
-        closed.Outcome.ShouldNotBeNull();
+        closed.Outcome.ShouldBe(WaitlistOutcome.Merged);
         closed.Note.ShouldBe("call after work", "as it was asked");
         (await WaitlistAsync(s => s.CountWaitingAsync())).ShouldBe(1);
     }

@@ -70,7 +70,7 @@ public interface IClientService
     /// <summary>
     /// Merges the duplicate <paramref name="sourceId"/> into <paramref name="targetId"/> in one transaction (ADR 0017,
     /// <see cref="Salon.Core.Clients.ClientMergeRules"/>): the source's appointments (and so their status history) move to
-    /// the target, notes are joined, health notes, patch test, phone and email of the target are kept and only filled from
+    /// the target with everything else that hangs off the card, notes are joined, health notes, patch test, phone and email of the target are kept and only filled from
     /// the source where empty, consent is never gained, and the source becomes inactive with
     /// <see cref="Salon.Core.Clients.Client.MergedIntoClientId"/> set and its contact details cleared (they are unique per
     /// salon). Publishes <see cref="Salon.Core.Clients.Events.ClientsMerged"/>. An id the tenant does not own throws
