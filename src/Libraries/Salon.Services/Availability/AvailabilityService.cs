@@ -77,6 +77,12 @@ internal sealed class AvailabilityService(
         }
 
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
+        if (WithinReach(audience, settings, zone, fromDate, toDate) is not { } reach)
+        {
+            return [];
+        }
+
+        toDate = reach;
         // ADR 0135: each part carries its own service's processing window, and only when this caller may book into one.
         var gapsBookable = GapsBookable(audience, settings);
         var gaps = listed.ToDictionary(s => s.Id, s => new ProcessingGap(s.ProcessingStartsAfterMinutes, s.ProcessingMinutes));
@@ -114,7 +120,7 @@ internal sealed class AvailabilityService(
             settings.SlotStepMinutes,
             now,
             Notice(audience, settings),
-            settings.MaxAdvanceDays,
+            AdvanceDays(audience, settings),
             [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })],
             firstGap);
         var starts = AvailabilityCalculator.Slots(firstRequest)
@@ -275,6 +281,13 @@ internal sealed class AvailabilityService(
         var listDuration = retired?.Duration ?? listed.Aggregate(Duration.Zero, (sum, d) => sum + d.Duration);
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
 
+        if (WithinReach(audience, settings, zone, fromDate, toDate) is not { } reach)
+        {
+            return [];
+        }
+
+        toDate = reach;
+
         // ADR 0135: the processing gap of the service being offered. Only for a visit of one service — a visit of
         // several is one stretch of the person's day, and its own gap is not modelled across the change of service, so
         // such a visit stays one block and can still be booked into another visit's gap.
@@ -312,7 +325,7 @@ internal sealed class AvailabilityService(
             settings.SlotStepMinutes,
             now,
             Notice(audience, settings),
-            settings.MaxAdvanceDays,
+            AdvanceDays(audience, settings),
             staff,
             gap);
 
@@ -355,6 +368,17 @@ internal sealed class AvailabilityService(
     /// </summary>
     private static Duration Notice(GapAudience audience, BookingSettings settings)
         => audience == GapAudience.Desk ? Duration.Zero : Duration.FromMinutes(settings.MinNoticeMinutes);
+
+    /// <summary>How many days ahead a visit may be (ADR 0171): the salon's own number is for clients booking online, the desk has a year.</summary>
+    private static int AdvanceDays(GapAudience audience, BookingSettings settings)
+        => audience == GapAudience.Desk ? BookingSettings.DeskAdvanceDays : settings.OnlineAdvanceDays();
+
+    /// <summary>The last day asked for that can be booked at all; null when the whole range is too far ahead, and nothing needs to be read.</summary>
+    private LocalDate? WithinReach(GapAudience audience, BookingSettings settings, DateTimeZone zone, LocalDate fromDate, LocalDate toDate)
+    {
+        var lastDay = clock.GetCurrentInstant().InZone(zone).Date.PlusDays(AdvanceDays(audience, settings));
+        return fromDate > lastDay ? null : LocalDate.Min(toDate, lastDay);
+    }
 
     /// <summary>
     /// What one booked visit takes of its staff member's day (ADR 0135): its active parts when this caller may book

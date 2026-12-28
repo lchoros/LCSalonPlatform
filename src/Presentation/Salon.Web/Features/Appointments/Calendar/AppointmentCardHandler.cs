@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
+using Salon.Core.Settings;
 using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -85,6 +86,7 @@ public sealed class AppointmentCardHandler(
 
         var deposit = await accounts.GetDepositAsync(appointment.Id, cancellationToken);
 
+        var today = clock.GetCurrentInstant().InZone(zone).Date;
         return new AppointmentCard(
             appointment.Id,
             start.Date,
@@ -109,7 +111,8 @@ public sealed class AppointmentCardHandler(
             deposit?.Due,
             deposit?.Deposit is { IsHeld: true } held ? held.Amount : null)
         {
-            Today = clock.GetCurrentInstant().InZone(zone).Date,
+            Today = today,
+            LastDay = BookingSettings.LastDeskDay(today),
             Chosen = request.MoveStart is { } tapped ? slots.FirstOrDefault(s => s.Start == tapped) : null,
             NoShow = AppointmentStateMachine.CanTransition(appointment.Status, AppointmentStatus.NoShow)
                 ? (await noShows.PreviewAsync([appointment.Id], cancellationToken)).GetValueOrDefault(appointment.Id)

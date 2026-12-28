@@ -49,7 +49,7 @@ public sealed class ChooseSlotHandler(
 
         // The strip is a window of up to two weeks that slides between today and the salon's booking horizon.
         var today = clock.GetCurrentInstant().InZone(zone).Date;
-        var window = DayWindow.StartingOn(request.From, today, rules.MaxAdvanceDays);
+        var window = DayWindow.StartingOn(request.From, today, rules.OnlineAdvanceDays());
         // Until "who with" is answered the times are those of anyone who could do it (the owner, 2026-11-25): the
         // page shows them from the start, and the answer is asked for when the client goes on.
         var nobody = lines.Any(l => l.Staff.Count == 0);

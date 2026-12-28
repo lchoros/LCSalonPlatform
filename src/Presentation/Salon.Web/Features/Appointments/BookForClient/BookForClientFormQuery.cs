@@ -41,6 +41,12 @@ public sealed record BookForClientForm(
     /// <summary>True once a service is chosen, so the page shows the slot section (with its empty state when nothing is free).</summary>
     public bool ShowSlots => ServiceId is not null;
 
+    /// <summary>The last day the desk books (ADR 0171).</summary>
+    public required LocalDate LastDay { get; init; }
+
+    /// <summary>True for a day past <see cref="LastDay"/>: the page says so instead of "no free times".</summary>
+    public bool IsTooFar => Day > LastDay;
+
     /// <summary>
     /// When the chosen day has no free time: the first later day that has one for the same service and person, looked
     /// for over <see cref="BookForClientFormHandler.LookAheadDays"/> days (ADR 0092). Null when there is none either,

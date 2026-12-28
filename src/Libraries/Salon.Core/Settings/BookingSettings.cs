@@ -1,13 +1,33 @@
+using NodaTime;
+
 namespace Salon.Core.Settings;
 
 /// <summary>Per-salon online booking rules. The Booking module (M1) reads these through ISettingService.</summary>
 public sealed class BookingSettings : ISettings
 {
+    /// <summary>
+    /// How far ahead the desk books and moves a visit (ADR 0171), and the most a salon can let its clients book. Not a
+    /// setting: a year covers the regulars who book their whole year, and stops a mistyped year from filling the diary.
+    /// </summary>
+    public const int DeskAdvanceDays = 365;
+
+    /// <summary>The fewest days ahead a salon can let its clients book.</summary>
+    public const int MinAdvanceDays = 1;
+
     /// <summary>Clients booking online cannot take a slot that starts sooner than this. The desk can (ADR 0160).</summary>
     public int MinNoticeMinutes { get; set; } = 60;
 
-    /// <summary>How far ahead the public calendar is open: the last bookable day is today plus this many days.</summary>
+    /// <summary>
+    /// How far ahead clients book online: the last bookable day is today plus this many days. Read it through
+    /// <see cref="OnlineAdvanceDays"/>. The desk is not held to it (ADR 0171).
+    /// </summary>
     public int MaxAdvanceDays { get; set; } = 60;
+
+    /// <summary><see cref="MaxAdvanceDays"/> within its bounds: a stored number no page would save counts as the nearest one it would (ADR 0171).</summary>
+    public int OnlineAdvanceDays() => Math.Clamp(MaxAdvanceDays, MinAdvanceDays, DeskAdvanceDays);
+
+    /// <summary>The last day the desk books, when it is <paramref name="today"/> at the salon.</summary>
+    public static LocalDate LastDeskDay(LocalDate today) => today.PlusDays(DeskAdvanceDays);
 
     /// <summary>Slots start every this many minutes of the clock (ADR 0012).</summary>
     public int SlotStepMinutes { get; set; } = 15;
