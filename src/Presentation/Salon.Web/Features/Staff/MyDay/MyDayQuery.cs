@@ -1,6 +1,7 @@
 using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
+using Salon.Core.Settings;
 using Salon.Core.Staff;
 
 namespace Salon.Web.Features.Staff.MyDay;
@@ -39,8 +40,8 @@ public sealed record MyDayModel(
     /// <summary>How far back a person may look: a fortnight answers "who did I see last Tuesday".</summary>
     public const int DaysBack = 14;
 
-    /// <summary>How far ahead a person may look: about two months, as far as most salons book.</summary>
-    public const int DaysAhead = 60;
+    /// <summary>How far ahead a person may look: as far as the desk books (ADR 0171), so no visit of theirs is out of sight.</summary>
+    public const int DaysAhead = BookingSettings.DeskAdvanceDays;
 
     public const int TimeOffShown = 10;
 }
