@@ -18,3 +18,18 @@ other way round, a cancelled visit could become completed, and one could be move
   can forget it. In practice only the demo seeder calls without one.
 - **The visit first, then anything else.** A client's link that cancels a visit of several services locks all its parts
   first, in the order of their ids, so two links to one visit cannot wait for each other.
+- **A deposit taken at the desk is at most what is left to pay for the visit** after its payments, parts and gift
+  vouchers. The amount the page proposes is capped the same way, and with nothing left the deposit is refused. Products
+  do not change the limit: they are paid apart from the visit's price (ADR 0037).
+- **A deposit the gateway has already charged is still recorded in full** when it is the amount the booking asked for,
+  whatever is left. The salon holds that money, so it must be on the ledger to be given back. A deposit the bill needed
+  even in part counts as used once the bill is settled, and then does not go back (ADR 0156).
+
+## Consequences
+
+- No migration. Visits already written over, and deposits already above what was left, stay as they are.
+- Two people changing one visit wait for each other for the length of one request.
+
+## Rollback
+
+Revert the merge. No data changes shape.

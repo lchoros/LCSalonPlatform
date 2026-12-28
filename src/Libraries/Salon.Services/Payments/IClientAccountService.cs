@@ -45,9 +45,10 @@ public interface IClientAccountService
 
     /// <summary>
     /// Records that the salon received a deposit for the visit. <paramref name="amount"/> null takes the amount the
-    /// booking asks for; a different one must be above zero and no more than the booked price. Throws
-    /// <see cref="ClientAccountException"/> when the visit is unknown or no longer active, already has a deposit, the
-    /// amount is out of range (or nothing was asked for and none was given), or the payment plugin refuses.
+    /// booking asks for; a different one must be above zero, and both are at most what is left to pay for the
+    /// visit (ADR 0165). Throws <see cref="ClientAccountException"/> when the visit is unknown or no longer active,
+    /// already has a deposit or has nothing left to pay, the amount is out of range (or nothing was asked for and none
+    /// was given), or the payment plugin refuses.
     /// </summary>
     Task<DepositLine> RecordDepositAsync(Guid appointmentId, decimal? amount, PaymentChoice method, Guid? byUserId, CancellationToken cancellationToken = default);
 
@@ -180,7 +181,16 @@ public sealed record VisitDeposit(
     Money? Due,
     DepositLine? Deposit)
 {
+    /// <summary>What is left to pay for the visit itself after its payments, parts and gift vouchers, and the deposit held.</summary>
+    public required Money Left { get; init; }
+
+    /// <summary>The deposit to propose at the desk: what the booking asks for, but no more than is left; null when there is none.</summary>
+    public Money? Suggested => Due is { } due && Left.Amount > 0m ? due with { Amount = Math.Min(due.Amount, Left.Amount) } : null;
+
     public bool IsActive => AppointmentStateMachine.IsActive(Status);
+
+    /// <summary>Whether the desk can record a deposit now.</summary>
+    public bool CanRecord => Deposit is null && IsActive && Left.Amount > 0m;
 }
 
 /// <summary>A deposit the salon received, with its visit and, if it went back, the return.</summary>

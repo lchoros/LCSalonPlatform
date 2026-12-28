@@ -47,7 +47,7 @@
         </dl>
     </section>
 
-    @if (deposit is null && visit.IsActive)
+    @if (visit.CanRecord)
     {
         <section class="@cardClass" data-testid="record-step">
             <h2 class="text-lg font-semibold">@T["Payments.Deposit.Record.Title"]</h2>
@@ -55,8 +55,8 @@
             <form method="post" action="@depositPath" asp-antiforgery="true" class="space-y-3" data-testid="record-deposit-form">
                 <div class="space-y-1">
                     <label for="amount" class="field-label">@T.Format("Payments.Deposit.Amount", visit.Price.Currency)</label>
-                    <input id="amount" name="amount" type="text" inputmode="decimal" value="@(visit.Due?.Amount.ToString("0.00", culture))" required aria-describedby="amount-hint" class="@inputClass tabular-nums" data-testid="deposit-amount" />
-                    <p id="amount-hint" class="text-sm text-stone-600">@T.Format("Payments.Deposit.AmountHint", visit.Price.ToDisplayString(culture))</p>
+                    <input id="amount" name="amount" type="text" inputmode="decimal" value="@(visit.Suggested?.Amount.ToString("0.00", culture))" required aria-describedby="amount-hint" class="@inputClass tabular-nums" data-testid="deposit-amount" />
+                    <p id="amount-hint" class="text-sm text-stone-600">@T.Format("Payments.Deposit.AmountHint", visit.Left.ToDisplayString(culture))</p>
                 </div>
                 <div class="space-y-1">
                     <label for="method" class="field-label">@T["Payments.Fee.Pay.Method"]</label>
@@ -71,7 +71,7 @@
     else if (deposit is null)
     {
         <section class="@cardClass" data-testid="deposit-none">
-            <p>@T["Payments.Deposit.NotActive"]</p>
+            <p>@T[visit.IsActive ? "Payments.Fee.Refused.NothingToPay" : "Payments.Deposit.NotActive"]</p>
         </section>
     }
     else
