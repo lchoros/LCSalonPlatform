@@ -17,7 +17,7 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
 
     public static ShotApi Create()
     {
-        return new ShotApi(new DemoBookingApi(new ShotClock(), ShotRun.Latency));
+        return new ShotApi(new DemoBookingApi(ShotClock.Instance, ShotRun.Latency));
     }
 
     public async Task<ApiResult<ServiceList>> GetServicesAsync(CancellationToken cancellationToken = default)
@@ -66,15 +66,26 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
         return demo.GetVisitAsync(appointmentId, cancellationToken);
     }
 
-    /// <summary>A Tuesday morning in January, London time, running on from the moment the app started.</summary>
-    private sealed class ShotClock : TimeProvider
+    /// <summary>
+    /// A Tuesday morning in January, London time, running on from the moment the app started. The app's screens read it too,
+    /// so the walk can skip the minute "Send again" rests (ADR 0172).
+    /// </summary>
+    public sealed class ShotClock : TimeProvider
     {
+        public static ShotClock Instance { get; } = new();
+
         private static readonly DateTimeOffset Morning = new(2027, 1, 12, 7, 30, 0, TimeSpan.Zero);
         private readonly Stopwatch _since = Stopwatch.StartNew();
+        private TimeSpan _skipped;
+
+        public void Skip(TimeSpan time)
+        {
+            _skipped += time;
+        }
 
         public override DateTimeOffset GetUtcNow()
         {
-            return Morning + _since.Elapsed;
+            return Morning + _since.Elapsed + _skipped;
         }
     }
 }

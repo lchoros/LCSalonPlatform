@@ -3,7 +3,9 @@
      above the keyboard), the button, and under the field what was wrong (not six digits, or a wrong one with the
      attempts left), with the field's edge red. A spent or expired code, or a time taken meanwhile, sends the client back
      to the time screen with a message there. The button stays right under the field, not at the bottom: the keyboard is
-     open on this screen. Grey with readable words until six digits are in (ADR 0115). -->
+     open on this screen. Grey with readable words until six digits are in (ADR 0115). Under it "Didn't get it? Send
+     again" (ADR 0172): a small button that rests, grey, while the line beside it counts down; what came of a press is said
+     under it, and read out. -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.CodePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -65,6 +67,23 @@
                         </Button>
                         <ActivityIndicator Style="{StaticResource ButtonBusy}" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
                     </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding OffersAgain}">
+                        <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                            <Label Text="{l:Word Code.AgainAsk}" Style="{StaticResource FieldLabel}" />
+                            <Label Text="{Binding AgainNote}" Style="{StaticResource Small}" IsVisible="{Binding AgainNote, Converter={StaticResource HasValue}}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="{l:Word Code.AgainSend}" Style="{StaticResource SmallOutline}" VerticalOptions="Center" Command="{Binding SendAgainCommand}" IsEnabled="{Binding CanSendAgain}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding CanSendAgain}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource WaitingFill}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
+                                    <Setter Property="BorderWidth" Value="0" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                    <Label Text="{Binding AgainMessage}" Style="{StaticResource Body}" IsVisible="{Binding AgainMessage, Converter={StaticResource HasValue}}" />
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>

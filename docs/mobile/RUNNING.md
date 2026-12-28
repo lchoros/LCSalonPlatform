@@ -72,6 +72,7 @@ four people, seven services, Sundays closed. Things to try:
   the time screen says once she is chosen (the staff step names no price, ADR 0104 amended).
 - **Brow shape and tint**: only Daniel does it, so the staff step is skipped and the time screen comes straight away.
 - The code is always **123456**; any other costs one of five attempts.
+- **Send again** on the code screen is ready after a minute, and twice at most (three codes an hour, as on the server).
 - Nothing is kept after the app closes.
 
 ## Against your local web host
@@ -124,7 +125,7 @@ src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobi
 src\Mobile\Salon.Mobile\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Salon.Mobile.exe --shots shots-large --large-text
 ```
 
-It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 24
+It opens a 390 x 844 phone page, books through the same screen models the pages use (no taps on pixels), saves 28
 PNGs and `shots.log` into the folder and closes itself, in about 35 seconds. Exit code 1 and a last line in
 `shots.log` mean something threw or took too long; it never hangs (20 s a step, 2 minutes a run). `--large-text`
 draws every word 1.3 times larger; `--large-text 1.5` (or another factor up to 3) that much larger (ADR 0134). With several services switched on (`--several-services` or the local file) it also

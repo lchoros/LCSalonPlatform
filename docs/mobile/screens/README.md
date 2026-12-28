@@ -34,6 +34,10 @@ says the range of its prices and "Options: 3". The demo's two pictures are plain
 | `21-details-sending.png` | Send code tapped: the ring while the code is sent |
 | `22-code.png` | The code, empty: Confirm booking grey until six digits are in |
 | `23-code-wrong.png` | A wrong code and the attempts left |
+| `23a-code-again-ready.png` | "Didn't get it?" after its minute: Send again ready (ADR 0172). In `22` and `23` it rests, with a countdown |
+| `23b-code-again-sending.png` | Send again pressed: "Sending a new code…" |
+| `23c-code-again-sent.png` | Sent: the sentence, what was typed kept, the countdown anew |
+| `23d-code-again-last.png` | The hour's last code: the button is gone |
 | `24-done.png` | Booked |
 | `large-text/*.png` | Some of the same screens with every word 1.3 times larger (a phone's larger text setting) |
 
@@ -56,7 +60,7 @@ start nothing is remembered yet and the salon has not answered.
 ## On a phone set to dark (`dark/`)
 
 Since ADR 0127 the app follows the phone's light or dark setting, and changes while it is open when the phone switches.
-`dark/` is the same walk on a dark phone (`--dark`): all 24 pictures, named as above. The page is not black but a
+`dark/` is the same walk on a dark phone (`--dark`): all 28 pictures, named as above. The page is not black but a
 deep, quiet purple-slate: the structure of a dark look the owner chose (cards a little lighter, fields, chips and
 tiles a step lighter again, thin quiet edges) in the purple's hue at low saturation, with off-white words of the same
 faint cast. It is the same for every salon colour. No large area is bright: the purple's buttons are a matt, greyed purple with near-white
@@ -110,7 +114,7 @@ A window opens, walks the booking by itself for about 35 seconds and closes. The
 folder named. Exit code 0 means every picture was saved; 1 means something failed or took too long, and the last line
 of `shots.log` says what. Copy the ones you want over these. Debug builds only.
 
-Add `--several-services` to see the switched-off feature: the walk then also pictures "Add another service" (25
+Add `--several-services` to see the switched-off feature: the walk then also pictures "Add another service" (29
 pictures) and saves them into a `several-services` folder inside the one named. Those are not kept here.
 
 Add `--colour <name>` (`lavender`, `sage`, `blue`, `rose`, `charcoal`) to have the demo salon answer with that button

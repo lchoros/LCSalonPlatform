@@ -70,6 +70,7 @@ public static class MauiProgram
         if (Shots.ShotRun.IsOn && !Shots.ShotRun.IsLive)
         {
             services.AddSingleton<IBookingApi>(Shots.ShotApi.Create());
+            services.AddSingleton<TimeProvider>(Shots.ShotApi.ShotClock.Instance);
             return;
         }
 

@@ -9,13 +9,13 @@ this page says how they are used. Three lanes build against it at once: the API 
 - **The salon is the host**, as on the web: `https://{salon host}/api/v1/booking/...`. No tenant id in any address or
   body. The bare platform domain answers 404.
 - **Anonymous.** These are the same things the public web pages do; nothing here needs a sign-in. The per-address rate
-  limits of the web flow apply to `start` and `verify` (429 with `ApiProblem`).
+  limits of the web flow apply to `start`, `verify` and `again` (429 with `ApiProblem`).
 - **JSON**, camelCase, `application/json`. Dates `yyyy-MM-dd` and clock times `HH:mm` are in the salon's zone; instants
   are ISO-8601 UTC. The app never converts with the phone's zone.
 - **The server decides**, the app shows. Prices, durations, who is free, whether Continue is allowed: all come back in
   the answers. The app holds only what the client chose (`VisitPartRequest` list, the day, the tapped time).
 - **Refusals** are `ApiProblem` with status 400 (`validation`), 404 (`notFound`), 409 (`slotTaken`), 429 (`tooManyCodes`).
-- **A code that could not be texted**: `start` may answer 503 with `Retry-After` and `tooManyCodes` with a sentence
+- **A code that could not be texted**: `start` and `again` may answer 503 with `Retry-After` and `tooManyCodes` with a sentence
   ("We could not send your code just now. Please try again in a moment."). The app reads every 5xx, with or without
   a body of ours, as "not just now": the form keeps everything typed, the server's sentence (or the app's own "Something
   went wrong. Please try again.") shows over it, and Send code can be pressed again. A 5xx is never read as the 429's
@@ -31,6 +31,7 @@ this page says how they are used. Three lanes build against it at once: the API 
 | `GET /terms` | — | `BookingTerms` | the notices on the details page |
 | `POST /start` | `StartBookingRequest` | `StartBookingResponse` | the details form's POST |
 | `POST /verify/{verificationId}` | `VerifyRequest` | `VerifyResponse` | the code form's POST |
+| `POST /verify/{verificationId}/again` | `SendAgainRequest` (`{}`) | `SendAgainResponse` | "Send again" on the code page (ADR 0172) |
 | `GET /visits/{appointmentId}` | — | `BookedVisit` | `/book/done/{id}` |
 
 ## The flow in the app
@@ -50,9 +51,31 @@ this page says how they are used. Three lanes build against it at once: the API 
 4. **Details.** `GET /terms`, then the form: first name, last name, mobile number, email (optional), the marketing
    tick with `consentWording`, a link to `privacyUrl`. `POST /start`.
 5. **Code.** When `verificationId` comes back: six digits, `POST /verify/{id}`. `wrongCode` shows `attemptsLeft`;
-   `slotTaken`, `expired`, `tooManyAttempts` lead back to the time screen.
+   `slotTaken`, `expired`, `tooManyAttempts` lead back to the time screen (`expired` only where there is no "Send
+   again"). See "Another code" below.
 6. **Done.** `GET /visits/{id}`: what was booked, when, who with, and "Manage this booking" opening `manageUrl` in the
    browser.
+
+## Another code (`SendAgainResponse`)
+
+`POST /start` answers with `waitSeconds`: how long "Send again" rests. Null or missing (an older server): the app does not
+offer it. A press answers 200 with what came of it, and the app keeps what was typed:
+
+| `outcome` | Meaning | The app |
+|---|---|---|
+| `sent` | Another code is on its way; the earlier ones work until they run out | Says so, rests for `waitSeconds` |
+| `tooSoon` | Nothing sent, the wait is not over | Says so, rests for `waitSeconds` |
+| `limitReached` | Nothing sent, the hour's three codes are used up | Says so, no button |
+| `ended` | Too many wrong codes, or the time went after the right one | Back to the times with a message |
+| `booked` | The right code was in already; `appointmentId` is the visit | The confirmation |
+
+`waitSeconds` is null when no more codes can go for now, also with `sent` for the hour's last one. `expiresAt` is when the
+newest code runs out (UTC); the app does not count with it, as a phone's clock may be wrong. An id this salon does not
+know is a 404.
+
+```json
+{"outcome":"sent","waitSeconds":60,"expiresAt":"2026-12-28T10:10:00Z","appointmentId":null}
+```
 
 ## The salon (`SalonInfo`)
 
