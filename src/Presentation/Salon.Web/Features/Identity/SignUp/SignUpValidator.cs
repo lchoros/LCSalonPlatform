@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using FluentValidation;
 using Salon.Core.Identity;
 using Salon.Core.Tenancy;
@@ -39,20 +38,10 @@ public sealed class SignUpValidator : AbstractValidator<SignUpCommand>
             .Must(name => name is null || name.Trim().Length <= User.DisplayNameMaxLength)
             .WithMessage(_ => localizer.Format("Identity.SignUp.Validation.NameTooLong", User.DisplayNameMaxLength));
 
-        RuleFor(c => c.Email)
-            .Must(email => !string.IsNullOrWhiteSpace(email))
-            .WithMessage(_ => localizer["Identity.SignUp.Validation.EmailRequired"])
-            .Must(email => string.IsNullOrWhiteSpace(email) || (email.Trim().Length <= User.EmailMaxLength && IsEmail(email.Trim())))
-            .WithMessage(_ => localizer["Identity.SignUp.Validation.EmailInvalid"]);
-
         RuleFor(c => c.Password)
             .Must(password => password is { Length: >= IUserService.MinPasswordLength })
             .WithMessage(_ => localizer.Format("Identity.SignUp.Validation.PasswordTooShort", IUserService.MinPasswordLength))
             .Must(password => password is null || password.Length <= MaxPasswordLength)
             .WithMessage(_ => localizer.Format("Identity.SignUp.Validation.PasswordTooLong", MaxPasswordLength));
     }
-
-    /// <summary>A plain address only: "Anna &lt;anna@example.com&gt;" parses but is not what the field asks for.</summary>
-    private static bool IsEmail(string candidate)
-        => MailAddress.TryCreate(candidate, out var address) && string.Equals(address.Address, candidate, StringComparison.Ordinal);
 }
