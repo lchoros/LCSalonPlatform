@@ -82,5 +82,17 @@
   "ClientPortal.Account.NumberProven": "Twój numer jest potwierdzony. Wpisz hasło jeszcze raz, aby zakończyć.",
   "ClientPortal.Account.AnotherPhone": "Użyj innego numeru",
   "ClientPortal.Account.ProofGone": "Potwierdź ponownie swój adres e-mail.",
-  "ClientPortal.Account.DifferentCards": "Salon ma ten numer telefonu z innym adresem e-mail albo na Twojej drugiej karcie. Zaloguj się tamtym adresem lub poproś salon o poprawienie danych."
+  "ClientPortal.Account.DifferentCards": "Salon ma ten numer telefonu z innym adresem e-mail albo na Twojej drugiej karcie. Zaloguj się tamtym adresem lub poproś salon o poprawienie danych.",
+  "ClientPortal.Google.Continue": "Kontynuuj z Google",
+  "ClientPortal.Google.Or": "lub",
+  "ClientPortal.Google.FinishTitle": "Jeszcze jeden krok",
+  "ClientPortal.Google.NewLead": "Google potwierdził Twój adres e-mail. Sprawdź imię i nazwisko i podaj numer telefonu.",
+  "ClientPortal.Google.NumberProven": "Twój numer jest potwierdzony. Naciśnij przycisk, aby zakończyć.",
+  "ClientPortal.Google.StayHint": "Następnym razem nie musisz się tu logować. Odznacz na urządzeniu, z którego korzystają też inni.",
+  "ClientPortal.Google.Finish": "Zakończ",
+  "ClientPortal.Google.Ready": "Gotowe. Następnym razem wybierz po prostu „Kontynuuj z Google”.",
+  "ClientPortal.Google.CheckAddress": "Ten adres e-mail musimy sprawdzić sami. Wyślemy Ci kod, a potem ustawisz hasło.",
+  "ClientPortal.Google.Expired": "Logowanie przez Google trwało zbyt długo albo zaczęło się w innym oknie. Spróbuj ponownie.",
+  "ClientPortal.Google.Cancelled": "Logowanie przez Google nie zostało dokończone. Spróbuj ponownie albo użyj adresu e-mail i hasła.",
+  "ClientPortal.Google.Unavailable": "Google nie odpowiedział tak, jak powinien. Spróbuj za chwilę albo użyj adresu e-mail i hasła."
 }

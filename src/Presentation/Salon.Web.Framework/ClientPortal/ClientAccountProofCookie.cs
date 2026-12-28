@@ -42,7 +42,7 @@ public sealed class ClientAccountProofCookie(IDataProtectionProvider provider) :
         try
         {
             var payload = JsonSerializer.Deserialize<Payload>(_protector.Unprotect(value));
-            return payload is not null && payload.T == tenantId ? new ClientAccountProof(payload.E, payload.P) : null;
+            return payload is not null && payload.T == tenantId ? new ClientAccountProof(payload.E, payload.P, payload.G) : null;
         }
         catch (Exception ex) when (ex is CryptographicException or JsonException)
         {
@@ -55,7 +55,7 @@ public sealed class ClientAccountProofCookie(IDataProtectionProvider provider) :
     {
         ArgumentNullException.ThrowIfNull(response);
         ArgumentNullException.ThrowIfNull(proof);
-        var payload = JsonSerializer.Serialize(new Payload(tenantId, proof.EmailCodeId, proof.TextCodeId));
+        var payload = JsonSerializer.Serialize(new Payload(tenantId, proof.EmailCodeId, proof.TextCodeId, proof.WithoutPassword));
         response.Cookies.Append(CookieName, _protector.Protect(payload, Lifetime), Options(Lifetime));
     }
 
@@ -75,6 +75,6 @@ public sealed class ClientAccountProofCookie(IDataProtectionProvider provider) :
         MaxAge = lifetime,
     };
 
-    /// <summary>Tenant, the code that proved the address, the one that proved the number.</summary>
-    private sealed record Payload(Guid T, Guid E, Guid? P);
+    /// <summary>Tenant, the code that proved the address, the one that proved the number, no password asked (ADR 0163).</summary>
+    private sealed record Payload(Guid T, Guid E, Guid? P, bool G = false);
 }

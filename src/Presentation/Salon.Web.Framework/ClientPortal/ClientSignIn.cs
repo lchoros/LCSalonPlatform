@@ -25,6 +25,9 @@ public interface IClientSignIn
     /// <summary>True when clients sign in with an email address and a password (ADR 0159): the flag is on and codes go by email.</summary>
     bool ByPassword { get; }
 
+    /// <summary>True when the pages of <see cref="ByPassword"/> also offer "Continue with Google" (ADR 0163): the flag is on and Google knows us.</summary>
+    bool ByGoogle { get; }
+
     /// <summary>The page a client without a session is sent to: the password, or the page that emails the link (ADR 0113).</summary>
     string PagePath { get; }
 
@@ -47,7 +50,7 @@ public interface IClientSignIn
     void Clear(HttpRequest request, HttpResponse response);
 }
 
-public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, ITenantContext tenantContext, IClientPortalSession cookie) : IClientSignIn
+public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, IOptionsMonitor<GoogleOptions> google, ITenantContext tenantContext, IClientPortalSession cookie) : IClientSignIn
 {
     public bool IsOffered => features.CurrentValue.ClientPortal && tenantContext.TenantId is not null;
 
@@ -57,7 +60,13 @@ public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, ITen
 
     public bool ByPassword => IsOffered && features.CurrentValue is { ClientPasswords: true, TextCodes: false };
 
+    public bool ByGoogle => ByPassword && GoogleIsOn(features.CurrentValue, google.CurrentValue);
+
     public string PagePath => ByPassword ? ClientPortalDefaults.PasswordPath : ClientPortalDefaults.LinkPagePath;
+
+    /// <summary>The switches alone, for the one page of the flow that is on no salon's host.</summary>
+    internal static bool GoogleIsOn(FeaturesOptions features, GoogleOptions google)
+        => features is { ClientPortal: true, ClientPasswords: true, ClientGoogle: true, TextCodes: false } && google.IsComplete;
 
     public string? PathFrom(string returnPath)
         => IsOffered ? ClientPortalDefaults.WithReturn(ByText && !ByPassword ? ClientPortalDefaults.SignInPath : PagePath, returnPath) : null;

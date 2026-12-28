@@ -54,6 +54,12 @@ public sealed class FeaturesOptions
     public bool ClientPasswords { get; set; }
 
     /// <summary>
+    /// "Continue with Google" on the client's sign-in pages (ADR 0163, Tier 2). Needs <see cref="ClientPasswords"/>, whose
+    /// pages carry the button, and the section "Google" with a client id and secret. Off until the owner says.
+    /// </summary>
+    public bool ClientGoogle { get; set; }
+
+    /// <summary>
     /// Several services in one online booking (ADR 0095): "Add another service" on the time page, the services one
     /// after another with one person. Off unless switched on; also closed while a payment gateway takes deposits online.
     /// </summary>

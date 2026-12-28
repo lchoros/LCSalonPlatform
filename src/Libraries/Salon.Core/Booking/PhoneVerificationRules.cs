@@ -122,6 +122,16 @@ public static class PhoneVerificationRules
         return verification.VerifiedAt is { } verifiedAt && now < verifiedAt + within && !IsDead(verification);
     }
 
+    /// <summary>
+    /// The contact of this row was proven by somebody we trust with it, not by a code (ADR 0163: Google, for its own
+    /// mailboxes). From here on the row proves as much as one whose code was entered.
+    /// </summary>
+    public static void ProveWithoutCode(PhoneVerification verification, Instant now)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+        verification.VerifiedAt = now;
+    }
+
     public static int AttemptsLeft(PhoneVerification verification)
     {
         ArgumentNullException.ThrowIfNull(verification);

@@ -23,6 +23,10 @@
         </div>
         <p class="text-sm text-stone-600">@T["Booking.Privacy.AtForm"] <a href="/privacy" class="font-medium underline underline-offset-2">@T["Booking.Privacy.Link"]</a></p>
         <button type="submit" data-testid="account-send-code" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
+        @if (Model.ByGoogle)
+        {
+            <partial name="_ContinueWithGoogle" />
+        }
     </form>
     <p class="text-center text-sm"><a href="@Model.SignInPath" class="font-medium underline underline-offset-4" data-testid="account-sign-in">@T["ClientPortal.Account.BackToSignIn"]</a></p>
 </section>

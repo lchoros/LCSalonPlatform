@@ -28,7 +28,7 @@ public sealed class PasswordSignInController(IDispatcher dispatcher, ILocalizati
         // Already in: straight on. The list, or the step, decides whether the session still stands.
         return signIn.Current(Request) is not null
             ? LocalRedirect(back ?? ClientPortalDefaults.VisitsPath)
-            : View(ViewModelFor(null, true, back, TakeFlash()));
+            : View(ViewModelFor(null, true, back, TakeFlash(), TakeProblem()));
     }
 
     [HttpPost(ClientPortalDefaults.PasswordPath)]
@@ -61,20 +61,23 @@ public sealed class PasswordSignInController(IDispatcher dispatcher, ILocalizati
             ModelState.AddValidationFailures(ex.Errors);
         }
 
-        return View(ViewModelFor(email, staySignedIn, back, null));
+        return View(ViewModelFor(email, staySignedIn, back));
     }
 
-    private static PasswordSignInViewModel ViewModelFor(string? email, bool staySignedIn, string? back, string? flash) => new(
+    private PasswordSignInViewModel ViewModelFor(string? email, bool staySignedIn, string? back, string? flash = null, string? problem = null) => new(
         email,
         staySignedIn,
         back,
         flash,
+        problem,
+        signIn.ByGoogle,
         ClientPortalDefaults.WithReturn(ClientPortalDefaults.AccountPath, back),
         ClientPortalDefaults.WithReturn(ClientPortalDefaults.ForgotPasswordPath, back),
         ClientPortalDefaults.WithReturn(ClientPortalDefaults.LinkPagePath, back));
 }
 
 /// <param name="Flash">"You have signed out"; null otherwise.</param>
+/// <param name="Problem">Why signing in with Google led back here (ADR 0163); null otherwise.</param>
 /// <param name="ReturnPath">The step of a booking this was opened from; null otherwise.</param>
 /// <param name="LinkPath">The emailed link (ADR 0113), for somebody without a password.</param>
-public sealed record PasswordSignInViewModel(string? Email, bool StaySignedIn, string? ReturnPath, string? Flash, string CreatePath, string ForgotPath, string LinkPath);
+public sealed record PasswordSignInViewModel(string? Email, bool StaySignedIn, string? ReturnPath, string? Flash, string? Problem, bool ByGoogle, string CreatePath, string ForgotPath, string LinkPath);

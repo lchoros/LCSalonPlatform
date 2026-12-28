@@ -20,6 +20,13 @@ public class PublicUrlBuilderTests
     }
 
     [Fact]
+    public void The_platforms_own_pages_are_on_a_name_no_salon_can_have()
+    {
+        Build(new TenancyOptions { BaseDomains = ["salon.example", "salon.pl"] }, "Production").PlatformUrl("/signin/google").ShouldBe("https://app.salon.example/signin/google");
+        Build(new TenancyOptions { PublicPort = 5227 }, Environments.Development).PlatformUrl("/signin/google").ShouldBe("http://app.localhost:5227/signin/google");
+    }
+
+    [Fact]
     public void Development_without_a_configured_scheme_uses_http_and_the_port()
     {
         var builder = Build(new TenancyOptions { BaseDomains = ["localhost"], PublicPort = 5227 }, Environments.Development);

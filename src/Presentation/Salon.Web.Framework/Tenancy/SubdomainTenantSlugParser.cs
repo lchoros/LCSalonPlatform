@@ -5,6 +5,9 @@ namespace Salon.Web.Framework.Tenancy;
 /// <summary>Extracts the tenant slug from "{slug}.{base-domain}". Pure function, unit tested.</summary>
 public static class SubdomainTenantSlugParser
 {
+    /// <summary>The platform's own name under the base domain, where its pages that belong to no salon are.</summary>
+    public const string PlatformLabel = "app";
+
     /// <summary>
     /// As <see cref="TryGetSlug(HostString, IEnumerable{string}, out string)"/>, with an exact host named in
     /// <paramref name="hosts"/> (host name to slug, any case) standing for its salon first (ADR 0137).
@@ -72,5 +75,5 @@ public static class SubdomainTenantSlugParser
     /// </summary>
     private static bool IsPlatformLabel(string label)
         => string.Equals(label, "www", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(label, "app", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(label, PlatformLabel, StringComparison.OrdinalIgnoreCase);
 }
