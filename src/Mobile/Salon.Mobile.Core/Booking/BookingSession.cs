@@ -53,6 +53,9 @@ public sealed class BookingSession
     /// <summary>Where the code went, with most digits hidden, as the server wrote it.</summary>
     public string? MaskedPhone { get; private set; }
 
+    /// <summary>How long after the code was sent another may be asked for; null where the server has no "Send again" (ADR 0172).</summary>
+    public int? CodeWaitSeconds { get; private set; }
+
     public Guid? AppointmentId { get; set; }
 
     /// <summary>Room for one more service: the app is built to allow several (<see cref="SalonAppOptions.SeveralServices"/>), the salon allows several, and the visit is not full.</summary>
@@ -116,16 +119,18 @@ public sealed class BookingSession
         ClearVerification();
     }
 
-    public void CodeSent(Guid verificationId, string? maskedPhone)
+    public void CodeSent(Guid verificationId, string? maskedPhone, int? waitSeconds = null)
     {
         VerificationId = verificationId;
         MaskedPhone = maskedPhone;
+        CodeWaitSeconds = waitSeconds;
     }
 
     public void ClearVerification()
     {
         VerificationId = null;
         MaskedPhone = null;
+        CodeWaitSeconds = null;
     }
 
     /// <summary>Back to nothing chosen; the salon, its services and its terms stay loaded.</summary>

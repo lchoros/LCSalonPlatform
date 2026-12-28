@@ -366,7 +366,7 @@ public sealed class DetailsScreen : ObservableObject
     {
         if (response.VerificationId is { } verificationId)
         {
-            _session.CodeSent(verificationId, response.MaskedPhone);
+            _session.CodeSent(verificationId, response.MaskedPhone, response.WaitSeconds);
             await _navigator.ShowCodeAsync().ConfigureAwait(true);
             return;
         }

@@ -56,6 +56,11 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
         return demo.VerifyAsync(verificationId, request, cancellationToken);
     }
 
+    public Task<ApiResult<SendAgainResponse>> SendAgainAsync(Guid verificationId, CancellationToken cancellationToken = default)
+    {
+        return demo.SendAgainAsync(verificationId, cancellationToken);
+    }
+
     public Task<ApiResult<BookedVisit>> GetVisitAsync(Guid appointmentId, CancellationToken cancellationToken = default)
     {
         return demo.GetVisitAsync(appointmentId, cancellationToken);

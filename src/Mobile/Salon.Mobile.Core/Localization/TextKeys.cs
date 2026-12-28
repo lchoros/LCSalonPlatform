@@ -105,6 +105,16 @@ public static class TextKeys
     public const string CodeExpired = "Code.Expired";
     public const string CodeTooManyAttempts = "Code.TooManyAttempts";
     public const string CodeNotFound = "Code.NotFound";
+    public const string CodeAgainAsk = "Code.AgainAsk";
+    public const string CodeAgainSend = "Code.AgainSend";
+    public const string CodeAgainWait = "Code.AgainWait";
+    public const string CodeAgainSending = "Code.AgainSending";
+    public const string CodeAgainSent = "Code.AgainSent";
+    public const string CodeAgainSentLast = "Code.AgainSentLast";
+    public const string CodeAgainTooSoon = "Code.AgainTooSoon";
+    public const string CodeAgainLimit = "Code.AgainLimit";
+    public const string CodeAgainEnded = "Code.AgainEnded";
+    public const string CodeExpiredAgain = "Code.ExpiredAgain";
 
     public const string DoneTitle = "Done.Title";
     public const string DoneLead = "Done.Lead";

@@ -38,6 +38,7 @@ public sealed class DemoBookingApi : IBookingApi
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
     private static readonly TimeSpan CodeLife = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan SendAgainWait = TimeSpan.FromMinutes(1);
 
     private readonly TimeProvider _clock;
     private readonly TimeSpan _latency;
@@ -248,16 +249,15 @@ public sealed class DemoBookingApi : IBookingApi
             }
 
             var now = _clock.GetUtcNow();
-            _codesSent.RemoveAll(c => now - c.At > TimeSpan.FromHours(1));
-            if (_codesSent.Count(c => c.Phone == phone) >= CodesPerHour)
+            if (HadTheHoursCodes(phone, now))
             {
                 return Refuse<StartBookingResponse>(429, new ApiProblem(ApiProblemCodes.TooManyCodes, "We have already sent several codes to this number. Please wait an hour and try again."));
             }
 
             _codesSent.Add((phone, now));
             var verificationId = Guid.CreateVersion7();
-            _pending[verificationId] = new Pending(parts, ToLocal(start.Value), now) { AttemptsLeft = Attempts };
-            return ApiResult.Ok(new StartBookingResponse(verificationId, null, Mask(phone)));
+            _pending[verificationId] = new Pending(parts, ToLocal(start.Value), phone) { SentAt = now, AttemptsLeft = Attempts };
+            return ApiResult.Ok(new StartBookingResponse(verificationId, null, Mask(phone), "sms", WaitSeconds: (int)SendAgainWait.TotalSeconds));
         }
     }
 
@@ -311,6 +311,50 @@ public sealed class DemoBookingApi : IBookingApi
 
             pending.AppointmentId = Book(plan);
             return ApiResult.Ok(new VerifyResponse(VerifyOutcomes.Booked, pending.AppointmentId, pending.AttemptsLeft));
+        }
+    }
+
+    public async Task<ApiResult<SendAgainResponse>> SendAgainAsync(Guid verificationId, CancellationToken cancellationToken = default)
+    {
+        await WaitAsync(cancellationToken).ConfigureAwait(false);
+        lock (_gate)
+        {
+            if (!_pending.TryGetValue(verificationId, out var pending))
+            {
+                return Refuse<SendAgainResponse>(404, new ApiProblem(ApiProblemCodes.NotFound, "We could not find this booking."));
+            }
+
+            if (pending.AppointmentId is { } booked)
+            {
+                return ApiResult.Ok(new SendAgainResponse(SendAgainOutcomes.Booked, AppointmentId: booked));
+            }
+
+            if (pending.AttemptsLeft <= 0)
+            {
+                return ApiResult.Ok(new SendAgainResponse(SendAgainOutcomes.Ended));
+            }
+
+            var now = _clock.GetUtcNow();
+            if (HadTheHoursCodes(pending.Phone, now))
+            {
+                return Answer(SendAgainOutcomes.LimitReached, null);
+            }
+
+            var wait = pending.SentAt + SendAgainWait - now;
+            if (wait > TimeSpan.Zero)
+            {
+                return Answer(SendAgainOutcomes.TooSoon, (int)Math.Ceiling(wait.TotalSeconds));
+            }
+
+            // The code is always the same one here, so an "earlier" code works as it does on the server.
+            pending.SentAt = now;
+            _codesSent.Add((pending.Phone, now));
+            return Answer(SendAgainOutcomes.Sent, HadTheHoursCodes(pending.Phone, now) ? null : (int)SendAgainWait.TotalSeconds);
+
+            ApiResult<SendAgainResponse> Answer(string outcome, int? waitSeconds)
+            {
+                return ApiResult.Ok(new SendAgainResponse(outcome, waitSeconds, (pending.SentAt + CodeLife).UtcDateTime.ToString(InstantFormat, CultureInfo.InvariantCulture)));
+            }
         }
     }
 
@@ -627,6 +671,12 @@ public sealed class DemoBookingApi : IBookingApi
         return day.ToString(DateFormat, CultureInfo.InvariantCulture);
     }
 
+    private bool HadTheHoursCodes(string phone, DateTimeOffset now)
+    {
+        _codesSent.RemoveAll(c => now - c.At > TimeSpan.FromHours(1));
+        return _codesSent.Count(c => c.Phone == phone) >= CodesPerHour;
+    }
+
     /// <summary>A start an hour from now or later, in the salon's own clock.</summary>
     private bool IsBookable(DateTime localStart)
     {
@@ -666,8 +716,10 @@ public sealed class DemoBookingApi : IBookingApi
     }
 
     /// <summary>A code sent and not yet used up.</summary>
-    private sealed record Pending(List<Part> Parts, DateTime Start, DateTimeOffset SentAt)
+    private sealed record Pending(List<Part> Parts, DateTime Start, string Phone)
     {
+        public DateTimeOffset SentAt { get; set; }
+
         public int AttemptsLeft { get; set; }
 
         public Guid? AppointmentId { get; set; }
