@@ -8,6 +8,7 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Products;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
@@ -138,7 +139,8 @@ internal sealed class ClientAccountService(
             return null;
         }
 
-        var (_, deposits, _) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
+        var (_, deposits, visitPayments) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
+        var vouchers = await VouchersAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         return new VisitDeposit(
             visit.Id,
             visit.ClientId,
@@ -149,7 +151,10 @@ internal sealed class ClientAccountService(
             visit.Status,
             visit.Price,
             visit.DepositAmount > 0m ? visit.Price with { Amount = visit.DepositAmount } : null,
-            deposits.Count > 0 ? deposits[0] : null);
+            deposits.Count > 0 ? deposits[0] : null)
+        {
+            Left = visit.Price with { Amount = TillRules.Outstanding(visit.Price.Amount, (Held(deposits)?.Amount.Amount ?? 0m) + visitPayments.Sum(p => p.Amount.Amount) + vouchers) },
+        };
     }
 
     public async Task<DepositLine> RecordDepositAsync(Guid appointmentId, decimal? amount, PaymentChoice method, Guid? byUserId, CancellationToken cancellationToken = default)
@@ -170,9 +175,15 @@ internal sealed class ClientAccountService(
             throw new ClientAccountException(ClientAccountRefusal.VisitNotActive);
         }
 
+        // Parts and vouchers may have paid for the visit already, whole or nearly (ADR 0165).
+        if (visit.Left.Amount == 0m)
+        {
+            throw new ClientAccountException(ClientAccountRefusal.NothingToPay);
+        }
+
         // What the booking asks for unless the desk typed another amount; a visit that asks for none needs one typed.
-        var value = amount ?? visit.Due?.Amount ?? 0m;
-        if (!IsAmount(value, visit.Price.Amount))
+        var value = amount ?? visit.Suggested?.Amount ?? 0m;
+        if (!IsAmount(value, visit.Left.Amount))
         {
             throw new ClientAccountException(ClientAccountRefusal.AmountOutOfRange);
         }
@@ -341,10 +352,7 @@ internal sealed class ClientAccountService(
         var (_, deposits, visitPayments) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
         var account = await GetAccountAsync(visit.ClientId, cancellationToken).ConfigureAwait(false);
 
-        // Gift vouchers used toward this visit (ADR 0057): no money moved, the visit has that much less to pay.
-        var vouchers = await db.ClientAccountEntries.AsNoTracking()
-            .Where(e => e.AppointmentId == appointmentId && e.Kind == ClientAccountEntryKind.VoucherRedeemed)
-            .SumAsync(e => e.Amount, cancellationToken).ConfigureAwait(false);
+        var vouchers = await VouchersAsync(appointmentId, cancellationToken).ConfigureAwait(false);
 
         // The products rung up on this bill, each with the method of the line that paid for it (ADR 0037).
         var productRows = await db.VisitProductLines.AsNoTracking()
@@ -770,6 +778,12 @@ internal sealed class ClientAccountService(
         entry.CustomMethodId = paid.CustomMethodId;
         entry.MethodName = paid.MethodName;
     }
+
+    /// <summary>Gift vouchers used toward a visit (ADR 0057): no money moved, the visit has that much less to pay.</summary>
+    private Task<decimal> VouchersAsync(Guid appointmentId, CancellationToken cancellationToken)
+        => db.ClientAccountEntries.AsNoTracking()
+            .Where(e => e.AppointmentId == appointmentId && e.Kind == ClientAccountEntryKind.VoucherRedeemed)
+            .SumAsync(e => e.Amount, cancellationToken);
 
     private static DepositLine? Held(IReadOnlyList<DepositLine> deposits) => deposits.FirstOrDefault(d => d.IsHeld);
 

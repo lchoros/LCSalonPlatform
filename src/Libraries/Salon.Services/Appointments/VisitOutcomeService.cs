@@ -33,8 +33,13 @@ internal sealed class VisitOutcomeService(
             .ConfigureAwait(false);
     }
 
-    public async Task<Appointment?> RecordAsync(Guid appointmentId, VisitOutcome outcome, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    public Task<Appointment?> RecordAsync(Guid appointmentId, VisitOutcome outcome, Guid? byUserId = null, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => RecordLockedAsync(appointmentId, outcome, byUserId, cancellationToken), cancellationToken);
+
+    private async Task<Appointment?> RecordLockedAsync(Guid appointmentId, VisitOutcome outcome, Guid? byUserId, CancellationToken cancellationToken)
     {
+        // Another screen may be recording its outcome, or taking its money (ADR 0165): wait, then see if one is missing.
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var cutoff = await CutoffAsync(cancellationToken).ConfigureAwait(false);
         var current = await db.Appointments.AsNoTracking()
             .Where(a => a.Id == appointmentId)

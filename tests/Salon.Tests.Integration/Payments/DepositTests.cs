@@ -163,6 +163,65 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         (await AccountAsync(_studio.Id, s => s.GetBillAsync(visit))).ShouldNotBeNull().Outstanding.Amount.ShouldBe(12m);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_deposit_is_at_most_what_is_left_to_pay(bool byVoucher)
+    {
+        // £15 of the £20 visit is there already; the booking asks for £10.
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 10m);
+        await TakeFifteenAsync(visit, byVoucher);
+
+        var before = (await AccountAsync(_studio.Id, s => s.GetDepositAsync(visit))).ShouldNotBeNull();
+        (before.Left.Amount, before.Suggested?.Amount, before.Due?.Amount).ShouldBe((5m, 5m, 10m));
+        var refused = await Should.ThrowAsync<ClientAccountException>(() => AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, 5.01m, PaymentMethod.Cash, null)));
+        refused.Refusal.ShouldBe(ClientAccountRefusal.AmountOutOfRange);
+
+        (await AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, null, PaymentMethod.Cash, null))).Amount.Amount.ShouldBe(5m);
+        (await AccountAsync(_studio.Id, s => s.GetBillAsync(visit))).ShouldNotBeNull().Outstanding.Amount.ShouldBe(0m);
+    }
+
+    [Fact]
+    public async Task No_deposit_is_taken_when_nothing_is_left_to_pay()
+    {
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 5m);
+        await AccountAsync(_studio.Id, s => s.PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null));
+
+        var refused = await Should.ThrowAsync<ClientAccountException>(() => AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null)));
+
+        refused.Refusal.ShouldBe(ClientAccountRefusal.NothingToPay);
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
+        var page = await GetAsync(client, DepositPath(visit));
+        page.ShouldContain("There is nothing left to pay on this bill.");
+        page.ShouldNotContain("data-testid=\"record-deposit-form\"");
+    }
+
+    [Fact]
+    public async Task The_page_offers_no_more_than_what_is_left_to_pay()
+    {
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 10m);
+        await TakeFifteenAsync(visit, byVoucher: false);
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
+
+        var page = await GetAsync(client, DepositPath(visit));
+
+        page.ShouldContain("value=\"5.00\"");
+        page.ShouldContain("At most what is left to pay for the visit, £5.00.");
+    }
+
+    [Fact]
+    public async Task A_deposit_the_gateway_already_took_is_recorded_whatever_is_left_to_pay()
+    {
+        // The client's card was charged £10 while the desk took £15: the money is on the ledger, so it can be given back.
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 10m);
+        await TakeFifteenAsync(visit, byVoucher: false);
+
+        var outcome = await AccountAsync(_studio.Id, s => s.RecordOnlineDepositAsync(new OnlineDepositPayment(_studio.Id, visit, new Money(10m, "GBP"), "Payments.Stripe", "cs_test_over")));
+
+        outcome.ShouldBe(OnlineDepositOutcome.Recorded);
+        (await AccountAsync(_studio.Id, s => s.GetDepositAsync(visit)))!.Deposit.ShouldNotBeNull().Amount.Amount.ShouldBe(10m);
+    }
+
     [Fact]
     public async Task A_deposit_that_reached_a_bill_already_paid_without_it_can_go_back()
     {
@@ -464,6 +523,21 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         }
 
         return id;
+    }
+
+    /// <summary>£15 toward the visit before any deposit: a part in cash, or a gift voucher.</summary>
+    private async Task TakeFifteenAsync(Guid visit, bool byVoucher)
+    {
+        if (!byVoucher)
+        {
+            await AccountAsync(_studio.Id, s => s.PayPartAsync(visit, 15m, PaymentMethod.Cash, null));
+            return;
+        }
+
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var vouchers = scope.ServiceProvider.GetRequiredService<IGiftVoucherService>();
+        var sold = await vouchers.SellAsync(15m, PaymentMethod.CardAtSalonTerminal, null, null, null);
+        await vouchers.ApplyAsync(visit, sold.Code, null);
     }
 
     private async Task SetStatusAsync(Guid appointmentId, AppointmentStatus status, Instant? cancelledAt = null)

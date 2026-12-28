@@ -60,7 +60,7 @@
   "Payments.Deposit.Record.Title": "Deposit received",
   "Payments.Deposit.Record.Hint": "Take the money at the salon or check that the transfer arrived, then record it here. Nothing is charged to a card.",
   "Payments.Deposit.Amount": "Deposit ({0})",
-  "Payments.Deposit.AmountHint": "At most the price of the visit, {0}.",
+  "Payments.Deposit.AmountHint": "At most what is left to pay for the visit, {0}.",
   "Payments.Deposit.Record.Submit": "Record the deposit",
   "Payments.Deposit.NotActive": "This visit is finished or cancelled and no deposit was recorded for it.",
   "Payments.Deposit.Received.Title": "Deposit",

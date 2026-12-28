@@ -46,7 +46,25 @@ public sealed class ChangeStatusHandler(
             return new ChangeStatusResult(day, false, current.Status, target);
         }
 
-        var moved = request.Transition switch
+        Appointment moved;
+        try
+        {
+            moved = await MoveOnAsync(request, cancellationToken);
+        }
+        catch (InvalidAppointmentTransitionException ex)
+        {
+            // Another screen changed the visit in the same instant (ADR 0165): the same answer as a moment later.
+            return new ChangeStatusResult(day, false, ex.From ?? current.Status, target);
+        }
+
+        // A missed or late-cancelled visit may carry a fee (ADR 0022): the controller then shows its preview instead of the day.
+        var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
+        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy);
+        return new ChangeStatusResult(day, true, current.Status, moved.Status, proposal is not null);
+    }
+
+    private async Task<Appointment> MoveOnAsync(ChangeStatusCommand request, CancellationToken cancellationToken)
+        => request.Transition switch
         {
             AppointmentTransition.Confirm => await booking.ConfirmAsync(request.AppointmentId, request.ByUserId, cancellationToken),
             AppointmentTransition.Arrived => await booking.MarkArrivedAsync(request.AppointmentId, request.ByUserId, cancellationToken),
@@ -55,10 +73,4 @@ public sealed class ChangeStatusHandler(
             AppointmentTransition.Cancel => await booking.CancelAsync(request.AppointmentId, byClient: false, null, request.ByUserId, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Transition, "Unknown transition."),
         };
-
-        // A missed or late-cancelled visit may carry a fee (ADR 0022): the controller then shows its preview instead of the day.
-        var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
-        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy);
-        return new ChangeStatusResult(day, true, current.Status, moved.Status, proposal is not null);
-    }
 }

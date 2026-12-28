@@ -60,7 +60,7 @@
   "Payments.Deposit.Record.Title": "Zadatek wpłacony",
   "Payments.Deposit.Record.Hint": "Przyjmij pieniądze w salonie lub sprawdź, czy przelew dotarł, a potem zapisz to tutaj. Nic nie jest pobierane z karty.",
   "Payments.Deposit.Amount": "Zadatek ({0})",
-  "Payments.Deposit.AmountHint": "Najwyżej cena wizyty, {0}.",
+  "Payments.Deposit.AmountHint": "Najwyżej tyle, ile zostało do zapłaty za wizytę: {0}.",
   "Payments.Deposit.Record.Submit": "Zapisz zadatek",
   "Payments.Deposit.NotActive": "Ta wizyta jest zakończona lub odwołana i nie zapisano dla niej zadatku.",
   "Payments.Deposit.Received.Title": "Zadatek",
