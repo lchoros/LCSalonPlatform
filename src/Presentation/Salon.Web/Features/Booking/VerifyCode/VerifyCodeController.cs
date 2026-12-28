@@ -28,7 +28,7 @@ namespace Salon.Web.Features.Booking.VerifyCode;
 public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationService localizer, IOnlineDepositCheckout deposits, IClientSignIn signIn, ITenantContext tenantContext, IJustBookedCookie justBooked, IProvenEmailCookie provenEmail) : SalonControllerBase
 {
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Verify(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Verify(Guid id, CancellationToken cancellationToken, bool stay = true)
     {
         var pending = await dispatcher.SendAsync(new PendingVerificationQuery(id), cancellationToken);
         if (pending is null)
@@ -43,8 +43,17 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
             return Redirect($"/book/done/{appointmentId}");
         }
 
-        return View(ViewModelFor(pending, pending.IsUsable ? VerifyState.Open : VerifyState.StartAgain));
+        return View(ViewModelFor(pending, pending.IsUsable ? VerifyState.Open : VerifyState.StartAgain, staySignedIn: stay));
     }
+
+    /// <summary>"Send again" (ADR 0166): one more code for this booking, and the same page.</summary>
+    [HttpPost("{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(Guid id, bool staySignedIn, CancellationToken cancellationToken)
+        => await dispatcher.SendAsync(new PendingVerificationQuery(id), cancellationToken) is null
+            ? NotFound()
+            : await this.SendAgainAsync(null, staySignedIn || !signIn.IsOffered, () => dispatcher.SendAsync(new SendCodeAgainCommand(id, PhoneVerificationPurpose.Booking), cancellationToken));
 
     [HttpPost("{id:guid}")]
     [ValidateAntiForgeryToken]

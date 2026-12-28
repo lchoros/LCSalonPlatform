@@ -9,7 +9,7 @@
         <p class="text-stone-700" data-testid="portal-code-sent">@T.Format("ClientPortal.Code.Sent", Model.MaskedPhone)</p>
     </header>
 
-    <form method="post" asp-action="Code" class="space-y-5" novalidate data-testid="portal-code-form">
+    <form id="code-form" method="post" asp-action="Code" class="space-y-5" novalidate data-testid="portal-code-form">
         <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
         @if (Model.ReturnPath is not null)
         {
@@ -27,6 +27,7 @@
         </label>
         <button type="submit" data-testid="portal-submit-code" class="btn btn-primary w-full">@(Model.ReturnPath is null ? T["ClientPortal.Code.Submit"] : T["ClientPortal.Code.SubmitBooking"])</button>
     </form>
+    @await Component.InvokeAsync("SendCodeAgain", new { form = "code-form", back = Model.ReturnPath })
 
     <a href="@Model.SignInPath" data-testid="portal-new-code" class="back-link">@T["ClientPortal.Code.NewCode"]</a>
     @if (Model.ReturnPath is not null)

@@ -8,6 +8,7 @@ using Salon.Services.Booking;
 using Salon.Services.ClientPortal;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Code;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
@@ -116,6 +117,15 @@ public sealed class ProveAccountEmailController(
                 return View(CodeViewModelFor(returnPath, pending, "Booking.Public.Verify.Expired"));
         }
     }
+
+    /// <summary>"Send again" (ADR 0166): one more code to the same address, whoever it belongs to, and the same page.</summary>
+    [HttpPost(ClientPortalDefaults.AccountPath + "/{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(Guid id, [FromForm(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+        => await dispatcher.SendAsync(new PendingAccountEmailQuery(id), cancellationToken) is null
+            ? NotFound()
+            : await this.SendAgainAsync(returnPath, true, () => dispatcher.SendAsync(new SendCodeAgainCommand(id, PhoneVerificationPurpose.ClientAccount), cancellationToken));
 
     private AccountEmailViewModel ViewModelFor(string? email, string? returnPath, string? flash)
     {

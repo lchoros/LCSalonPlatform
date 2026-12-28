@@ -37,6 +37,21 @@ public sealed class SendOwnerCodeHandler(IVisitOwnerService owners) : IRequestHa
     }
 }
 
+/// <summary>"Send again" (ADR 0166), to the contact the first code went to while the card still has it.</summary>
+public sealed record SendOwnerCodeAgainCommand(string Token, Guid Id) : ICommand<CodeAgainOutcome>
+{
+    public override string ToString() => $"{nameof(SendOwnerCodeAgainCommand)} {{ Id = {Id} }}";
+}
+
+public sealed class SendOwnerCodeAgainHandler(IVisitOwnerService owners) : IRequestHandler<SendOwnerCodeAgainCommand, CodeAgainOutcome>
+{
+    public Task<CodeAgainOutcome> HandleAsync(SendOwnerCodeAgainCommand request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return owners.SendCodeAgainAsync(request.Token, request.Id, cancellationToken);
+    }
+}
+
 /// <summary>What the code page shows; null when the id is not a code for this visit. A query.</summary>
 public sealed record PendingOwnerQuery(string Token, Guid Id) : IQuery<PendingVisitOwner?>
 {

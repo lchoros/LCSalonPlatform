@@ -7,6 +7,7 @@ using Salon.Core.Tenancy;
 using Salon.Services.Booking;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Code;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Infrastructure;
@@ -80,7 +81,7 @@ public sealed class GetStartedController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Code(Guid serviceId, Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+    public async Task<IActionResult> Code(Guid serviceId, Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken, bool stay = true)
     {
         Response.Headers.CacheControl = "no-store";
         var back = Back(serviceId, returnPath);
@@ -92,8 +93,17 @@ public sealed class GetStartedController(
         // Back over a code that was already right.
         return !pending.IsUsable && IsDone()
             ? LocalRedirect(back)
-            : View(ViewModelFor(serviceId, back, pending, pending.IsUsable ? null : "Booking.Public.Verify.Expired"));
+            : View(ViewModelFor(serviceId, back, pending, pending.IsUsable ? null : "Booking.Public.Verify.Expired", stay));
     }
+
+    /// <summary>"Send again" (ADR 0166): one more code to the same address, and the same page.</summary>
+    [HttpPost("{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(Guid serviceId, Guid id, bool staySignedIn, [FromForm(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+        => await dispatcher.SendAsync(new PendingEmailQuery(id), cancellationToken) is null
+            ? NotFound()
+            : await this.SendAgainAsync(Back(serviceId, returnPath), staySignedIn, () => dispatcher.SendAsync(new SendCodeAgainCommand(id, PhoneVerificationPurpose.BookingEmail), cancellationToken));
 
     [HttpPost("{id:guid}")]
     [ValidateAntiForgeryToken]
