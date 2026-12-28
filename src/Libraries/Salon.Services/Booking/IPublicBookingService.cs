@@ -20,6 +20,7 @@ public interface IPublicBookingService
     /// verification off — books immediately. Throws <see cref="ArgumentException"/> for bad input,
     /// <see cref="PhoneVerificationRateLimitedException"/> after <see cref="Core.Booking.PhoneVerificationRules.MaxCodesPerPhone"/>
     /// codes to one number in an hour, and <see cref="Appointments.SlotNoLongerAvailableException"/> on the immediate path.
+    /// Throws <see cref="Appointments.NoLongerBookableException"/> when the service or the person was switched off meanwhile.
     /// With <paramref name="provenEmail"/>, the address the caller has seen proven (ADR 0153), a code by email would prove
     /// nothing new: the booking is made at once. A number on another client's card is still proven by a text.
     /// </summary>
@@ -29,7 +30,8 @@ public interface IPublicBookingService
     /// Books at once for a client who has signed in with a code (ADR 0102): the number was proven then, so no code is
     /// sent now and the name and number come from the card. The answer is the appointment, or null when the sign-in
     /// no longer stands (signed out, number changed, card erased or merged). Throws
-    /// <see cref="Appointments.SlotNoLongerAvailableException"/> when the time has gone.
+    /// <see cref="Appointments.SlotNoLongerAvailableException"/> when the time has gone, and
+    /// <see cref="Appointments.NoLongerBookableException"/> when the service or the person was switched off meanwhile.
     /// </summary>
     Task<Guid?> BookForClientAsync(PublicBookingForClientRequest request, CancellationToken cancellationToken = default);
 
@@ -135,6 +137,9 @@ public enum PublicBookingVerificationOutcome
 
     /// <summary>A new client already holds as many upcoming visits as the salon allows (ADR 0149): another time will not help.</summary>
     TooManyUpcoming = 8,
+
+    /// <summary>The service or the person was switched off since the code was sent: the client chooses again from the services.</summary>
+    NoLongerBookable = 9,
 }
 
 /// <param name="ServiceId">For the "pick another time" link when the slot is gone or the row is dead.</param>

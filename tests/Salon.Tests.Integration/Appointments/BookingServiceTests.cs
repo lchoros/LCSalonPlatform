@@ -195,9 +195,9 @@ public class BookingServiceTests(SalonWebApplicationFactory factory) : IAsyncLif
         await Should.ThrowAsync<SlotNoLongerAvailableException>(() => BookAsync(_tenantA.Id, At(8, 0))); // before opening
         await Should.ThrowAsync<SlotNoLongerAvailableException>(() => BookAsync(_tenantA.Id, At(16, 45))); // would end after closing
         await Should.ThrowAsync<SlotNoLongerAvailableException>(() => BookAsync(_tenantA.Id, At(10, 5))); // off the step
-        var unknownService = await Should.ThrowAsync<InvalidOperationException>(
+        var unknownService = await Should.ThrowAsync<NoLongerBookableException>(
             () => InTenantAsync(_tenantA.Id, sp => sp.GetRequiredService<IBookingService>().BookAsync(Request(At(10, 0)) with { ServiceId = Guid.NewGuid() })));
-        unknownService.ShouldBeOfType<InvalidOperationException>();
+        unknownService.ShouldBeOfType<NoLongerBookableException>();
 
         (await CountAppointmentsAsync(_tenantA.Id)).ShouldBe(0);
         (await OutboxRowsAsync()).ShouldBeEmpty();

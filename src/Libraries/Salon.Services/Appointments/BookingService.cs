@@ -55,7 +55,7 @@ internal sealed class BookingService(
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var services = request.ServiceIds
-            .Select(id => found.FirstOrDefault(s => s.Id == id) ?? throw new InvalidOperationException($"Service {id} does not exist or is not active in this salon."))
+            .Select(id => found.FirstOrDefault(s => s.Id == id) ?? throw new NoLongerBookableException($"Service {id} does not exist or is not active in this salon."))
             .ToList();
         // Who does each part (ADR 0096): one person for all of it unless the request names a person for every part.
         var staffIds = request.StaffMemberIds is { Count: > 0 } named ? named : [.. request.ServiceIds.Select(_ => request.StaffMemberId)];
@@ -72,7 +72,7 @@ internal sealed class BookingService(
             .ConfigureAwait(false);
         if (distinctStaff.FirstOrDefault(id => !bookable.Contains(id)) is { } gone && gone != Guid.Empty)
         {
-            throw new InvalidOperationException($"Staff member {gone} does not exist or is not bookable in this salon.");
+            throw new NoLongerBookableException($"Staff member {gone} does not exist or is not bookable in this salon.");
         }
 
         // This person's own duration and price, or the service's (ADR 0018); someone who does not offer it cannot be booked.
@@ -82,7 +82,7 @@ internal sealed class BookingService(
             var offering = await offerings.ResolveAsync(services[i].Id, staffIds[i], cancellationToken).ConfigureAwait(false);
             if (!offering.Offers)
             {
-                throw new InvalidOperationException($"Staff member {staffIds[i]} does not offer service {services[i].Id}.");
+                throw new NoLongerBookableException($"Staff member {staffIds[i]} does not offer service {services[i].Id}.");
             }
 
             offered.Add(offering);
