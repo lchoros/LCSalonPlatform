@@ -926,6 +926,10 @@ namespace Salon.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("phone");
 
+                    b.Property<bool>("PhoneUnproven")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_unproven");
+
                     b.Property<Instant?>("SessionsValidFrom")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sessions_valid_from");

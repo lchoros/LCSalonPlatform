@@ -93,6 +93,9 @@ public sealed record CreateClientRequest(
     bool MarketingConsent = false,
     string? MarketingConsentWording = null)
 {
+    /// <summary>See <see cref="Client.PhoneUnproven"/>: true only for a number typed online that no text has proven.</summary>
+    public bool PhoneUnproven { get; init; }
+
     /// <summary>Keeps contact details and health notes out of any log line that prints the request.</summary>
     public override string ToString() => $"{nameof(CreateClientRequest)} {{ FirstName = {FirstName}, LastName = {LastName} }}";
 }

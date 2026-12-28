@@ -74,6 +74,7 @@ internal sealed class ClientService(
             FirstName = firstName!,
             LastName = lastName!,
             Phone = phone,
+            PhoneUnproven = phone is not null && request.PhoneUnproven,
             Email = email,
             Notes = notes,
             HealthNotesProtected = healthNotes is null ? null : encryptor.Protect(healthNotes),
@@ -303,6 +304,8 @@ internal sealed class ClientService(
 
         client.FirstName = first!;
         client.LastName = last!;
+        // A number the salon enters is its own word (ADR 0155); saving the card without touching the number says nothing.
+        client.PhoneUnproven = client.PhoneUnproven && client.Phone == normalisedPhone;
         client.Phone = normalisedPhone;
         client.Email = normalisedEmail;
         client.Notes = plainNotes;
@@ -385,10 +388,12 @@ internal sealed class ClientService(
         {
             var now = clock.GetCurrentInstant();
             var sourcePhone = source.Phone;
+            var sourcePhoneUnproven = source.PhoneUnproven;
             var sourceEmail = source.Email;
 
             // The source goes first: phone and email are unique per salon, so they must be free before the target may take them.
             source.Phone = null;
+            source.PhoneUnproven = false;
             source.Email = null;
             source.IsActive = false;
             source.MergedIntoClientId = target.Id;
@@ -399,6 +404,7 @@ internal sealed class ClientService(
             target.Notes = ClientMergeRules.UnionNotes(target.Notes, source.Notes);
             target.HealthNotesProtected = ClientMergeRules.ChooseHealthNotes(target.HealthNotesProtected, source.HealthNotesProtected);
             target.LastPatchTestOn = ClientMergeRules.ChoosePatchTest(target.LastPatchTestOn, source.LastPatchTestOn);
+            target.PhoneUnproven = string.IsNullOrEmpty(target.Phone) ? sourcePhoneUnproven : target.PhoneUnproven;
             target.Phone = ClientMergeRules.ChooseContact(target.Phone, sourcePhone);
             target.Email = ClientMergeRules.ChooseContact(target.Email, sourceEmail);
             // The kept card's own deposit rule wins; without one it takes the duplicate's (ADR 0023).

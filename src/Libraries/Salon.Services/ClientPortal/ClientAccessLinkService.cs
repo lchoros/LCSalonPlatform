@@ -47,6 +47,13 @@ internal sealed class ClientAccessLinkService(
             return null;
         }
 
+        // The link opens the card. A number nobody proved may be somebody else's (ADR 0155): the text goes without it.
+        if (channel == MessageChannel.Sms && await db.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId && c.PhoneUnproven, cancellationToken).ConfigureAwait(false))
+        {
+            logger.LogInformation("No personal link texted to client {ClientId} of tenant {TenantId}: the number is not proven", clientId, tenant.Id);
+            return null;
+        }
+
         var token = await AddAsync(tenant.Id, clientId, ClientAccessLinkKind.InMessage, cancellationToken).ConfigureAwait(false);
         return urls.SalonUrl(tenant.Slug, channel == MessageChannel.Sms ? ClientAccessLinkPaths.ShortPath(token) : ClientAccessLinkPaths.LinkPath(token));
     }
