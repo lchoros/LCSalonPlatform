@@ -19,6 +19,18 @@ public static class SalonAuthenticationDefaults
     /// <summary>Name of the rate-limiting policy applied to the login POST.</summary>
     public const string LoginRateLimitPolicy = "login";
 
+    /// <summary>Name of the rate-limiting policy on the POST that emails a sign-up link (ADR 0169).</summary>
+    public const string SignUpLinkRateLimitPolicy = "sign-up-link";
+
+    /// <summary>Name of the rate-limiting policy on the POST that creates a salon (ADR 0169).</summary>
+    public const string SignUpFormRateLimitPolicy = "sign-up-form";
+
+    /// <summary>Where a new salon starts: the email address (ADR 0169).</summary>
+    public const string SignUpPath = "/signup";
+
+    /// <summary>The form behind the emailed link; the link adds <c>?token=</c>.</summary>
+    public const string SignUpFormPath = "/signup/salon";
+
     /// <summary>Session claim: Unix seconds of the last time the cookie was checked against the user row.</summary>
     public const string ValidatedAtClaimType = "validated_at";
 

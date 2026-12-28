@@ -1,3 +1,5 @@
+using Salon.Web.Framework.Booking;
+
 namespace Salon.Web.Framework.Identity;
 
 /// <summary>
@@ -15,6 +17,12 @@ public sealed class SalonAuthenticationOptions
     public TimeSpan ValidationInterval { get; set; } = TimeSpan.FromMinutes(5);
 
     public LoginRateLimitOptions LoginRateLimit { get; set; } = new();
+
+    /// <summary>Sign-up links asked for per remote address (ADR 0169); each sends an email. The limit for one inbox is <see cref="SignUpEmailLimit"/>.</summary>
+    public FixedWindowLimit SignUpLinkRateLimit { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
+    /// <summary>Sign-up forms sent per remote address: room for typing mistakes and for taken web addresses.</summary>
+    public FixedWindowLimit SignUpFormRateLimit { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
 }
 
 /// <summary>Fixed window per remote address for the login POST.</summary>
