@@ -10,8 +10,8 @@ product does meanwhile.
 ## Client accounts and sign-in
 | Decision | Date | State |
 |---|---|---|
-| A client has a normal account: **email and password**, or **Google**. | 2026-12-28 | Password being built (ADR 0159). Google built, off until the owner has a Google client ID (ADR 0163). |
-| The **6-digit code by email is asked once**, to confirm the address when the account is made, and again for a forgotten password. **Not at every sign-in.** | 2026-12-28 | Being built (ADR 0159) |
+| A client has a normal account: **email and password**, or **Google**. | 2026-12-28 | Both built, both off on the live site until the owner says so (ADR 0159, ADR 0163). |
+| The **6-digit code by email is asked once**, to confirm the address when the account is made, and again for a forgotten password. **Not at every sign-in.** | 2026-12-28 | Built (ADR 0159) |
 | Changing or cancelling a visit needs its client signed in; the link alone is not enough. | 2026-12-24 | Built (ADR 0154) |
 | Booking codes go by email. A text only when the number is already on another client's card. | 2026-12-24 | Built (ADR 0149) |
 | A new client holds at most two upcoming online visits until the first has been. | 2026-12-24 | Built (ADR 0149) |
@@ -33,6 +33,7 @@ change it. Staff logins are separate and already have passwords (ADR 0009, ADR 0
 | The desk may book less than 60 minutes ahead. The notice a salon asks for is for online booking. | 2026-12-28 | Built (ADR 0160) |
 | "No-show" asks first, and can be undone the same day. | 2026-12-28 | Built (ADR 0161) |
 | When somebody leaves the team, one page shows both their login and their future visits. | 2026-12-28 | Built (ADR 0162) |
+| A client can ask for a cancellation or their money back, and how long before the visit it is decides (the owner's example: two weeks). | 2026-12-28 | To build. Cancelling online exists; the deposit is not mentioned, and a salon can set at most 7 days. |
 
 ## Scope
 | Decision | Date |
