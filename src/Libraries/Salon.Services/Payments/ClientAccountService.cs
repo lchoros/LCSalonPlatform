@@ -54,6 +54,9 @@ internal sealed class ClientAccountService(
     public async Task<FeeLine> ChargeFeeAsync(Guid appointmentId, decimal? amount, Guid? byUserId, CancellationToken cancellationToken = default)
     {
         var tenantId = RequireTenant();
+
+        // The no-show may be being undone on another screen (ADR 0161): wait, then read the visit as it is.
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var visit = await GetFeeAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (visit.Fee is not null)
         {

@@ -63,7 +63,7 @@ Good to know while testing:
       number** for another time. The confirmation shows **no** deposit row. Set the field back to empty afterwards.
 
 ## E. No-show fee, with the deposit counted
-- [ ] E1. Open the visit from C3 again and press "No-show". You land on "Visit fee", not on the day list.
+- [ ] E1. Open the visit from C3 again, press "No-show" and answer "Yes, mark as a no-show". You land on "Visit fee", not on the day list.
 - [ ] E2. The page says the policy sets a no-show fee of 100% and names the full price. Below it: "A deposit of £…
       was taken for this visit and stays with the salon. It counts toward the fee." The amount field shows the price
       **minus** the deposit.
@@ -229,7 +229,7 @@ until tomorrow, or use a visit you left unmarked on an earlier day of testing.
 - [ ] S2. "Review them": the visit is listed with its day, time, client, service and person, and two buttons.
 - [ ] S3. "Client came": the line "The visit is marked as completed." appears and the visit leaves the list.
       Reports, "Completed visits not paid" now lists it with a Checkout link.
-- [ ] S4. With another old visit, "Did not come": it becomes a no-show. If the policy has a no-show fee, the fee page
+- [ ] S4. With another old visit, "Did not come" and "Yes, mark as a no-show": it becomes a no-show. If the policy has a no-show fee, the fee page
       opens.
 - [ ] S5. With nothing left, the list says "Every past visit has an outcome." and the yellow line is gone from
       Appointments.

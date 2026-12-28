@@ -49,7 +49,7 @@ Stays one tap, and why:
 - **Hiding a category or subcategory** (`Catalog/ManageCategories`) and **retiring a payment method**
   (`Settings/PaymentMethods`): each has a "Restore" button beside it in the same list.
 - **Visit steps** (confirm, arrived, complete, no-show, on the card, the day list and "Visits without an outcome"):
-  kept one tap by the owner's decision in ADR 0092.
+  kept one tap by the owner's decision in ADR 0092. *Since 2026-12-28 a no-show asks first: ADR 0161.*
 - **Steps that are already a deliberate form or page**: a product return and a voucher refund (already behind a
   disclosure), a stock write-off (quantity), waiving a fee (a reason is required), closing the till, the erase and
   merge pages, and the import previews (each is its own confirm page).

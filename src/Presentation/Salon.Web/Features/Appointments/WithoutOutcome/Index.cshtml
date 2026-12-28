@@ -13,6 +13,10 @@
     {
         <p role="status" data-testid="flash" class="notice notice-ok">@flash</p>
     }
+    @if (Model.MarkedVisitPath is { } markedPath)
+    {
+        <a href="@markedPath" class="btn-link" data-testid="marked-visit">@T["Appointments.NoShow.ByMistake"]</a>
+    }
     <header class="space-y-2">
         <a href="@WithoutOutcomeController.DayListPath" class="back-link" data-testid="back">&larr; @T["Appointments.Outcome.Back"]</a>
         <h1 class="page-title">@T["Appointments.Outcome.Title"]</h1>
@@ -48,9 +52,22 @@
                         @foreach (var choice in visit.Choices)
                         {
                             var segment = VisitOutcomeSegments.Segment(choice);
-                            <form method="post" action="@WithoutOutcomeController.RecordPath(visit.Id, choice, visits.Page)" asp-antiforgery="true" data-testid="outcome-@segment">
-                                <button type="submit" class="@Badges.OutcomeButton(choice)">@T[$"Appointments.Outcome.Choice.{choice}"]<span class="sr-only">: @visit.ClientName, @visit.Day.ToString("d", culture)</span></button>
-                            </form>
+                            @if (choice == VisitOutcome.DidNotCome)
+                            {
+                                @* A no-show asks first (ADR 0161): the button only opens the question. *@
+                                <details class="confirm" data-testid="confirm-@segment">
+                                    <summary class="@Badges.OutcomeButton(choice)">@T[$"Appointments.Outcome.Choice.{choice}"]<span class="sr-only">: @visit.ClientName, @visit.Day.ToString("d", culture)</span></summary>
+                                    <form method="post" action="@WithoutOutcomeController.RecordPath(visit.Id, choice, visits.Page)" asp-antiforgery="true" class="confirm-panel" data-testid="outcome-@segment">
+                                        <partial name="_NoShowQuestion" model="visit.NoShow" />
+                                    </form>
+                                </details>
+                            }
+                            else
+                            {
+                                <form method="post" action="@WithoutOutcomeController.RecordPath(visit.Id, choice, visits.Page)" asp-antiforgery="true" data-testid="outcome-@segment">
+                                    <button type="submit" class="@Badges.OutcomeButton(choice)">@T[$"Appointments.Outcome.Choice.{choice}"]<span class="sr-only">: @visit.ClientName, @visit.Day.ToString("d", culture)</span></button>
+                                </form>
+                            }
                         }
                         <a href="@(WithoutOutcomeController.CardPath)/@visit.Id" class="back-link px-2" data-testid="open-visit">@T["Appointments.Outcome.Open"]<span class="sr-only">: @visit.ClientName, @visit.Day.ToString("d", culture)</span></a>
                     </div>
