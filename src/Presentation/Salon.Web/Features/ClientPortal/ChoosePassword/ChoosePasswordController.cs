@@ -17,7 +17,8 @@ namespace Salon.Web.Features.ClientPortal.ChoosePassword;
 /// <summary>
 /// The last page of "Create account" and "Forgot password?" (ADR 0159): the password, and for somebody new the name and
 /// number. It opens only in the browser that entered the code. A number on another card is texted a code first; after
-/// it the password is typed once more, because it was not kept anywhere meanwhile.
+/// it the password is typed once more, because it was not kept anywhere meanwhile. Somebody who came from Google
+/// (ADR 0163) gets the same page without the password.
 /// </summary>
 [ClientPasswordGate]
 public sealed class ChoosePasswordController(
@@ -32,7 +33,7 @@ public sealed class ChoosePasswordController(
     {
         Response.Headers.CacheControl = "no-store";
         return Proof is { } proof && await dispatcher.SendAsync(new PasswordFormQuery(proof), cancellationToken) is { } asked
-            ? View(new ChoosePasswordViewModel(asked, new ChoosePasswordForm(StaySignedIn: true), ClientPortalDefaults.SafeReturn(returnPath), proof.TextCodeId is not null))
+            ? View(new ChoosePasswordViewModel(asked, new ChoosePasswordForm(asked.FirstName, asked.LastName, StaySignedIn: true), ClientPortalDefaults.SafeReturn(returnPath), proof.TextCodeId is not null, proof.WithoutPassword))
             : StartAgain(returnPath);
     }
 
@@ -61,7 +62,7 @@ public sealed class ChoosePasswordController(
                         return LocalRedirect(back);
                     }
 
-                    SetFlash(localizer["ClientPortal.Account.Saved"]);
+                    SetFlash(localizer[proof.WithoutPassword ? "ClientPortal.Google.Ready" : "ClientPortal.Account.Saved"]);
                     return LocalRedirect(ClientPortalDefaults.VisitsPath);
                 case ClientPasswordOutcome.TextCodeSent:
                     return LocalRedirect(ClientPortalDefaults.WithReturn($"{ClientPortalDefaults.AccountPhonePath}/{result.TextCodeId}", returnPath));
@@ -86,7 +87,7 @@ public sealed class ChoosePasswordController(
             ModelState.AddModelError(nameof(form.Phone), localizer[CodeNotSentReply.MessageKey]);
         }
 
-        return View(new ChoosePasswordViewModel(asked, form with { Password = null }, ClientPortalDefaults.SafeReturn(returnPath), false));
+        return View(new ChoosePasswordViewModel(asked, form with { Password = null }, ClientPortalDefaults.SafeReturn(returnPath), false, proof.WithoutPassword));
     }
 
     [HttpGet(ClientPortalDefaults.AccountPhonePath + "/{id:guid}")]
@@ -173,7 +174,19 @@ public sealed record ChoosePasswordForm(string? FirstName = null, string? LastNa
 
 /// <param name="Asked">What this person is asked for.</param>
 /// <param name="NumberProven">The texted code was right a moment ago; the password is typed once more.</param>
-public sealed record ChoosePasswordViewModel(ClientPasswordForm Asked, ChoosePasswordForm Form, string? ReturnPath, bool NumberProven);
+/// <param name="WithoutPassword">Google proved the address: only what the salon needs is asked.</param>
+public sealed record ChoosePasswordViewModel(ClientPasswordForm Asked, ChoosePasswordForm Form, string? ReturnPath, bool NumberProven, bool WithoutPassword)
+{
+    public string TitleKey => WithoutPassword ? "ClientPortal.Google.FinishTitle" : "ClientPortal.Account.PasswordTitle";
+
+    public string NewLeadKey => WithoutPassword ? "ClientPortal.Google.NewLead" : "ClientPortal.Account.NewLead";
+
+    public string NumberProvenKey => WithoutPassword ? "ClientPortal.Google.NumberProven" : "ClientPortal.Account.NumberProven";
+
+    public string StayHintKey => WithoutPassword ? "ClientPortal.Google.StayHint" : "ClientPortal.Password.StayHint";
+
+    public string SubmitKey => WithoutPassword ? "ClientPortal.Google.Finish" : "ClientPortal.Account.Submit";
+}
 
 /// <param name="AnotherPhonePath">Where to type another number, or to ask for a new code.</param>
 /// <param name="ProblemKey">Why this code can no longer be used; null while it can.</param>

@@ -14,6 +14,10 @@
     {
         <p role="status" data-testid="portal-flash" class="notice notice-ok">@Model.Flash</p>
     }
+    @if (Model.Problem is not null)
+    {
+        <p role="alert" data-testid="portal-problem" class="notice notice-warn">@Model.Problem</p>
+    }
     <form method="post" action="@ClientPortalDefaults.PasswordPath" asp-antiforgery="true" class="space-y-5" novalidate data-testid="password-form">
         <input type="hidden" name="return" value="@Model.ReturnPath" />
         @if (ViewData.ModelState[string.Empty] is { Errors.Count: > 0 } refused)
@@ -38,8 +42,13 @@
             <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T["ClientPortal.Password.StayHint"]</span></span>
         </label>
         <button type="submit" data-testid="password-submit" class="btn btn-primary w-full">@T["ClientPortal.Password.Submit"]</button>
+        @if (Model.ByGoogle)
+        {
+            @* Inside the form, so that the tick above counts for Google too. *@
+            <partial name="_ContinueWithGoogle" />
+        }
     </form>
-    @* The other ways in. A button for signing in with Google has its place here. *@
+    @* The other ways in. *@
     <div class="space-y-3 border-t border-stone-200 pt-5">
         <p class="text-center text-sm text-stone-600">@T["ClientPortal.Password.NoAccount"]</p>
         <a href="@Model.CreatePath" class="btn btn-secondary w-full" data-testid="create-account">@T["ClientPortal.Password.Create"]</a>

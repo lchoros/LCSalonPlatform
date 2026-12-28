@@ -3,24 +3,24 @@
 @using Salon.Web.Framework.ClientPortal
 @model ChoosePasswordViewModel
 @{
-    ViewData["Title"] = T["ClientPortal.Account.PasswordTitle"];
+    ViewData["Title"] = T[Model.TitleKey];
     ViewData["Focused"] = true;
 }
 <section class="mx-auto max-w-sm space-y-6">
     <header class="space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="choose-password-title">@T["ClientPortal.Account.PasswordTitle"]</h1>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="choose-password-title">@T[Model.TitleKey]</h1>
         @if (Model.Asked.CardName is { } name)
         {
             <p class="text-stone-700" data-testid="account-of">@T.Format("ClientPortal.Account.For", name)</p>
         }
         else if (Model.Asked.AsksName)
         {
-            <p class="text-stone-700">@T["ClientPortal.Account.NewLead"]</p>
+            <p class="text-stone-700">@T[Model.NewLeadKey]</p>
         }
     </header>
     @if (Model.NumberProven)
     {
-        <p role="status" class="notice notice-ok" data-testid="number-proven">@T["ClientPortal.Account.NumberProven"]</p>
+        <p role="status" class="notice notice-ok" data-testid="number-proven">@T[Model.NumberProvenKey]</p>
     }
     <form method="post" action="@ClientPortalDefaults.ChoosePasswordPath" asp-antiforgery="true" class="space-y-5" novalidate data-testid="choose-password-form">
         <input type="hidden" name="return" value="@Model.ReturnPath" />
@@ -57,18 +57,24 @@
                 @Html.ValidationMessage("Phone", null, new { id = "phone-error", @class = "field-error" })
             </div>
         }
-        <div class="space-y-1.5">
-            <label for="Password" class="field-label">@T["ClientPortal.Password.Label"]</label>
-            <input id="Password" name="Password" required type="password" minlength="@ClientPasswordRules.MinLength" maxlength="@ClientPasswordRules.MaxLength" autocomplete="new-password" aria-describedby="password-hint password-error" class="field @ViewData.ModelState.InvalidClass("Password")" />
-            <p id="password-hint" class="field-hint">@T.Format("ClientPortal.Account.PasswordHint", ClientPasswordRules.MinLength)</p>
-            @Html.ValidationMessage("Password", null, new { id = "password-error", @class = "field-error" })
-        </div>
+        @if (!Model.WithoutPassword)
+        {
+            <div class="space-y-1.5">
+                <label for="Password" class="field-label">@T["ClientPortal.Password.Label"]</label>
+                <input id="Password" name="Password" required type="password" minlength="@ClientPasswordRules.MinLength" maxlength="@ClientPasswordRules.MaxLength" autocomplete="new-password" aria-describedby="password-hint password-error" class="field @ViewData.ModelState.InvalidClass("Password")" />
+                <p id="password-hint" class="field-hint">@T.Format("ClientPortal.Account.PasswordHint", ClientPasswordRules.MinLength)</p>
+                @Html.ValidationMessage("Password", null, new { id = "password-error", @class = "field-error" })
+            </div>
+        }
         <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
             <input id="StaySignedIn" name="StaySignedIn" type="checkbox" value="true" checked="@Model.Form.StaySignedIn" aria-describedby="stay-hint" data-testid="stay-signed-in" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
-            <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T["ClientPortal.Password.StayHint"]</span></span>
+            <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T[Model.StayHintKey]</span></span>
         </label>
-        <p class="text-sm text-stone-600">@T["ClientPortal.Account.OtherDevices"]</p>
-        <button type="submit" data-testid="save-password" class="btn btn-primary w-full">@T["ClientPortal.Account.Submit"]</button>
+        @if (!Model.WithoutPassword)
+        {
+            <p class="text-sm text-stone-600">@T["ClientPortal.Account.OtherDevices"]</p>
+        }
+        <button type="submit" data-testid="save-password" class="btn btn-primary w-full">@T[Model.SubmitKey]</button>
     </form>
     <p class="text-center text-sm"><a href="@ClientPortalDefaults.WithReturn(ClientPortalDefaults.AccountPath, Model.ReturnPath)" class="font-medium underline underline-offset-4" data-testid="another-email">@T["Booking.GetStarted.Another"]</a></p>
 </section>

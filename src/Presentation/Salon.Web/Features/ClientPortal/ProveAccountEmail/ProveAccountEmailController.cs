@@ -24,14 +24,16 @@ public sealed class ProveAccountEmailController(
     IDispatcher dispatcher,
     ILocalizationService localizer,
     ITenantContext tenantContext,
-    IClientAccountProofCookie proofs) : SalonControllerBase
+    IClientAccountProofCookie proofs,
+    IClientSignIn signIn) : SalonControllerBase
 {
     [HttpGet(ClientPortalDefaults.AccountPath)]
     [HttpGet(ClientPortalDefaults.ForgotPasswordPath)]
     public IActionResult Email([FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath)
     {
         Response.Headers.CacheControl = "no-store";
-        return View(ViewModelFor(null, returnPath, TakeFlash()));
+        // Google named an address it does not answer for (ADR 0163): the code goes to it without typing it again.
+        return View(ViewModelFor(TempData[ClientPortalDefaults.AccountEmailTempDataKey] as string, returnPath, TakeFlash()));
     }
 
     [HttpPost(ClientPortalDefaults.AccountPath)]
@@ -125,7 +127,8 @@ public sealed class ProveAccountEmailController(
             email,
             ClientPortalDefaults.SafeReturn(returnPath),
             ClientPortalDefaults.WithReturn(ClientPortalDefaults.PasswordPath, returnPath),
-            flash);
+            flash,
+            signIn.ByGoogle && !forgot);
     }
 
     private static AccountEmailCodeViewModel CodeViewModelFor(string? returnPath, PendingAccountCode pending, string? problemKey)
@@ -133,7 +136,7 @@ public sealed class ProveAccountEmailController(
 }
 
 /// <param name="Flash">Why the visitor is here, when they did not choose to be; null otherwise.</param>
-public sealed record AccountEmailViewModel(string TitleKey, string LeadKey, string FormPath, string? Email, string? ReturnPath, string SignInPath, string? Flash);
+public sealed record AccountEmailViewModel(string TitleKey, string LeadKey, string FormPath, string? Email, string? ReturnPath, string SignInPath, string? Flash, bool ByGoogle);
 
 /// <param name="AnotherEmailPath">Where to type the address again, or to ask for a new code.</param>
 /// <param name="ProblemKey">Why this code can no longer be used; null while it can.</param>

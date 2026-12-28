@@ -39,11 +39,13 @@ public sealed class ChoosePasswordValidator : AbstractValidator<ChoosePasswordCo
         ArgumentNullException.ThrowIfNull(tenantLookup);
         ArgumentNullException.ThrowIfNull(localizer);
 
+        // Somebody Google vouched for has nothing to type here (ADR 0163).
         RuleFor(c => c.Password)
             .Must(p => p?.Length >= ClientPasswordRules.MinLength)
             .WithMessage(_ => localizer.Format("ClientPortal.Password.Validation.TooShort", ClientPasswordRules.MinLength))
             .Must(p => p is null || p.Length <= ClientPasswordRules.MaxLength)
-            .WithMessage(_ => localizer.Format("ClientPortal.Password.Validation.TooLong", ClientPasswordRules.MaxLength));
+            .WithMessage(_ => localizer.Format("ClientPortal.Password.Validation.TooLong", ClientPasswordRules.MaxLength))
+            .When(c => !c.Proof.WithoutPassword);
 
         RuleFor(c => c).CustomAsync(async (command, context, cancellationToken) =>
         {
@@ -93,7 +95,7 @@ public sealed class ChoosePasswordHandler(IClientPasswordService service) : IReq
         ArgumentNullException.ThrowIfNull(request);
         ClientName.TryNormalise(request.FirstName, out var firstName);
         ClientName.TryNormalise(request.LastName, out var lastName);
-        return service.SetAsync(request.Proof, new ClientPasswordChoice(request.Password!, firstName, lastName, request.Phone), cancellationToken);
+        return service.SetAsync(request.Proof, new ClientPasswordChoice(request.Proof.WithoutPassword ? null : request.Password!, firstName, lastName, request.Phone), cancellationToken);
     }
 }
 

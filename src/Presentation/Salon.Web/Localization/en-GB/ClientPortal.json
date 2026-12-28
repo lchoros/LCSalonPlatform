@@ -82,5 +82,17 @@
   "ClientPortal.Account.NumberProven": "Your number is confirmed. Type your password once more to finish.",
   "ClientPortal.Account.AnotherPhone": "Use another number",
   "ClientPortal.Account.ProofGone": "Please confirm your email address again.",
-  "ClientPortal.Account.DifferentCards": "The salon has this mobile number with another email address, or on a second card of yours. Sign in with that address, or ask the salon to put it right."
+  "ClientPortal.Account.DifferentCards": "The salon has this mobile number with another email address, or on a second card of yours. Sign in with that address, or ask the salon to put it right.",
+  "ClientPortal.Google.Continue": "Continue with Google",
+  "ClientPortal.Google.Or": "or",
+  "ClientPortal.Google.FinishTitle": "One last step",
+  "ClientPortal.Google.NewLead": "Google confirmed your email address. Check your name and add your mobile number.",
+  "ClientPortal.Google.NumberProven": "Your number is confirmed. Press the button to finish.",
+  "ClientPortal.Google.StayHint": "Next time you won't need to sign in here. Untick this on a device other people use too.",
+  "ClientPortal.Google.Finish": "Finish",
+  "ClientPortal.Google.Ready": "You're all set. Next time, just choose \"Continue with Google\".",
+  "ClientPortal.Google.CheckAddress": "We need to check this email address ourselves. We'll send you a code, then you choose a password.",
+  "ClientPortal.Google.Expired": "Signing in with Google took too long, or it was started in another window. Please try again.",
+  "ClientPortal.Google.Cancelled": "You didn't finish signing in with Google. Try again, or use your email address and password.",
+  "ClientPortal.Google.Unavailable": "Google didn't answer as it should. Try again in a moment, or use your email address and password."
 }
