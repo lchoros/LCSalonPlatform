@@ -36,11 +36,14 @@ public sealed class WithoutOutcomeController(IDispatcher dispatcher, ILocalizati
     /// <summary>The fee page of a visit (ADR 0022); the Payments module owns the route.</summary>
     public const string FeePath = "/admin/payments/fees";
 
+    /// <summary>TempData key of the card of the visit just marked as a no-show, so the next page can lead back to it (ADR 0161).</summary>
+    private const string MarkedVisitTempDataKey = "MarkedVisit";
+
     [HttpGet("")]
     public async Task<IActionResult> Index(int? page, CancellationToken cancellationToken)
     {
         var visits = await dispatcher.SendAsync(new WithoutOutcomeQuery(page), cancellationToken);
-        return View(new WithoutOutcomeViewModel(visits, PagerModel.For(visits, PageAddress), TakeFlash()));
+        return View(new WithoutOutcomeViewModel(visits, PagerModel.For(visits, PageAddress), TakeFlash(), TempData[MarkedVisitTempDataKey] as string));
     }
 
     [HttpPost("{id:guid}/{outcome}")]
@@ -70,6 +73,11 @@ public sealed class WithoutOutcomeController(IDispatcher dispatcher, ILocalizati
         }
 
         SetFlash(localizer[$"Appointments.Outcome.Recorded.{chosen}"]);
+        if (chosen == VisitOutcome.DidNotCome && !result.FeeProposed)
+        {
+            TempData[MarkedVisitTempDataKey] = $"{CardPath}/{id}";
+        }
+
         // The paths are built from the route's Guid and a number, never from text the request supplied.
         return Redirect(result.FeeProposed ? $"{FeePath}/{id}" : PageAddress(page ?? 1));
     }

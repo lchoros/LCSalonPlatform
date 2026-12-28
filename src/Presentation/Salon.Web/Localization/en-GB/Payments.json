@@ -15,6 +15,8 @@
   "Payments.Fee.Skip": "No fee this time",
   "Payments.Fee.None.NotMissed": "Fees apply only to missed visits and late cancellations.",
   "Payments.Fee.None.Policy": "Your cancellation policy sets no fee for this visit.",
+  "Payments.Fee.MarkedByMistake": "Marked by mistake? Open the visit",
+  "Payments.Fee.WaivedByUndo": "The no-show was undone.",
   "Payments.Fee.OpenPolicy": "Open the cancellation policy",
   "Payments.Fee.Status.Owed": "Owed",
   "Payments.Fee.Status.Paid": "Paid",

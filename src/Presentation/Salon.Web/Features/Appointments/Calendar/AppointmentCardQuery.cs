@@ -2,6 +2,7 @@ using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
+using Salon.Services.Appointments;
 
 namespace Salon.Web.Features.Appointments.Calendar;
 
@@ -54,6 +55,12 @@ public sealed record AppointmentCard(
     /// <summary>Everything that happened to the visit, oldest first (ADR 0091).</summary>
     public IReadOnlyList<VisitHistoryLine> History { get; init; } = [];
 
+    /// <summary>What marking it as a no-show would do, for the question (ADR 0161); null when it cannot be marked.</summary>
+    public NoShowPreview? NoShow { get; init; }
+
+    /// <summary>For a no-show: undoing it, or why that cannot be done any more (ADR 0161); null for every other visit.</summary>
+    public NoShowUndo? UndoNoShow { get; init; }
+
     /// <summary>The visit's processing gap in the salon's time (ADR 0135): the person is free for another client then; null when it has none.</summary>
     public (LocalTime Start, LocalTime End)? Gap { get; init; }
 
@@ -74,8 +81,8 @@ public sealed record VisitPlace(LocalDateTime At, string? StaffName);
 /// <summary>A status button: the URL segment of the day list's <c>POST admin/appointments/{id}/{segment}</c> route and the label key.</summary>
 public sealed record CardAction(string Segment, AppointmentStatus Target, string LabelKey)
 {
-    /// <summary>True for a step that cannot be taken back with one tap: its button asks first (ADR 0092).</summary>
-    public bool AsksFirst => Target == AppointmentStatus.CancelledBySalon;
+    /// <summary>True for a step that cannot be taken back with one tap: its button asks first (ADR 0092, ADR 0161).</summary>
+    public bool AsksFirst => Target is AppointmentStatus.CancelledBySalon or AppointmentStatus.NoShow;
 }
 
 public static class CardActions

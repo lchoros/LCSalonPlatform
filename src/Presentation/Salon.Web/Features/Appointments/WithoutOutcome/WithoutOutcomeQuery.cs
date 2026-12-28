@@ -2,6 +2,7 @@ using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Paging;
+using Salon.Services.Appointments;
 using Salon.Web.Framework.Lists;
 
 namespace Salon.Web.Features.Appointments.WithoutOutcome;
@@ -30,9 +31,13 @@ public sealed record VisitWithoutOutcome(
 {
     /// <summary>The outcomes the desk may choose for this visit, in button order.</summary>
     public IReadOnlyList<VisitOutcome> Choices { get; } = VisitOutcomeRules.Choices(Status);
+
+    /// <summary>What "did not come" would do, for its question (ADR 0161); null when it is not a choice.</summary>
+    public NoShowPreview? NoShow { get; init; }
 }
 
 /// <param name="Visits">The page shown.</param>
 /// <param name="Pager">Links to the other pages (shared list component, ADR 0032).</param>
 /// <param name="Flash">What the previous request did (post-redirect-get), if anything.</param>
-public sealed record WithoutOutcomeViewModel(Paged<VisitWithoutOutcome> Visits, PagerModel Pager, string? Flash);
+/// <param name="MarkedVisitPath">The card of the visit just marked as a no-show, where that can be undone (ADR 0161); null otherwise.</param>
+public sealed record WithoutOutcomeViewModel(Paged<VisitWithoutOutcome> Visits, PagerModel Pager, string? Flash, string? MarkedVisitPath = null);

@@ -1,0 +1,25 @@
+@using System.Globalization
+@using Salon.Services.Appointments
+@model NoShowUndo
+@* Taking a no-show back (ADR 0161), on the day list and the visit's card: the question while it can be done, otherwise
+   the reason it cannot. The UndoNoShow slice owns the address. *@
+@if (Model.Refusal is { } refusal)
+{
+    <p class="text-sm text-stone-600" data-testid="undo-no-show-refused">@T[$"Appointments.NoShow.Undo.Refused.{refusal}"]</p>
+}
+else
+{
+    <details class="confirm" data-testid="confirm-undo-no-show">
+        <summary class="btn btn-compact btn-secondary px-3">@T["Appointments.NoShow.Undo"]</summary>
+        <form method="post" action="/admin/appointments/@Model.AppointmentId/undo-no-show" asp-antiforgery="true" class="confirm-panel" data-testid="action-undo-no-show">
+            <div class="w-full space-y-1">
+                <p>@T.Format("Appointments.NoShow.Undo.Sure", T[$"Appointments.Status.{Model.ReturnsTo}"])</p>
+                @if (Model.FeeToWaive is { } fee)
+                {
+                    <p data-testid="undo-no-show-fee">@T.Format("Appointments.NoShow.Undo.SureFee", fee.ToDisplayString(CultureInfo.CurrentCulture))</p>
+                }
+            </div>
+            <button type="submit" class="btn btn-compact btn-danger" data-testid="undo-no-show-yes">@T["Appointments.NoShow.Undo.Yes"]</button>
+        </form>
+    </details>
+}

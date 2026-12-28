@@ -8,8 +8,11 @@ using Salon.Core.Clients;
 using Salon.Core.Identity;
 using Salon.Core.Payments;
 using Salon.Core.Settings;
+using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
+using Salon.Services.Payments;
 using Salon.Services.Settings;
 using Salon.Tests.Integration.Clients;
 using Salon.Tests.Integration.Infrastructure;
@@ -128,7 +131,7 @@ public class UndoNoShowTests(SalonWebApplicationFactory factory) : IAsyncLifetim
     [Fact]
     public async Task Undoing_returns_the_visit_to_the_status_it_had_and_the_history_says_who_did_it()
     {
-        var visit = await VisitAsync(Now + Duration.FromMinutes(5), AppointmentStatus.Confirmed);
+        var visit = await VisitAsync(Now - Duration.FromMinutes(5), AppointmentStatus.Confirmed);
         using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
         await MarkAsync(client, visit);
 
@@ -257,6 +260,70 @@ public class UndoNoShowTests(SalonWebApplicationFactory factory) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task A_fee_added_on_another_screen_while_the_no_show_is_being_undone_waits_and_is_refused()
+    {
+        await SavePolicyAsync(noShowPercent: 100);
+        var visit = await VisitAsync(Now - Duration.FromHours(1), AppointmentStatus.Booked);
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        await MarkAsync(client, visit);
+        await using var undoing = factory.CreateTenantScope(_studio.Id);
+        await using var transaction = await undoing.ServiceProvider.GetRequiredService<SalonDbContext>().Database.BeginTransactionAsync();
+        await undoing.ServiceProvider.GetRequiredService<INoShowService>().UndoAsync(visit.Id, null);
+
+        await using var charging = factory.CreateTenantScope(_studio.Id);
+        var charge = charging.ServiceProvider.GetRequiredService<IClientAccountService>().ChargeFeeAsync(visit.Id, null, null);
+        await Task.WhenAny(charge, Task.Delay(TimeSpan.FromMilliseconds(500)));
+        charge.IsCompleted.ShouldBeFalse("it waits for the undo to finish");
+        await transaction.CommitAsync();
+
+        (await Should.ThrowAsync<ClientAccountException>(() => charge)).Refusal.ShouldBe(ClientAccountRefusal.NoFeeUnderPolicy);
+        (await StatusAsync(visit.Id)).ShouldBe(AppointmentStatus.Booked);
+        (await EntriesAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_a_transaction_of_the_callers_a_refused_undo_still_leaves_everything_as_it_was()
+    {
+        await SavePolicyAsync(noShowPercent: 100);
+        var visit = await VisitAsync(Now - Duration.FromHours(1), AppointmentStatus.Booked);
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        await MarkAsync(client, visit);
+        await PostAsync(client, FeePath(visit), await GetAsync(client, FeePath(visit)));
+        await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, _staffId, _serviceId, visit.Start, AppointmentStatus.Booked);
+
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            (await Should.ThrowAsync<NoShowUndoRefusedException>(() => scope.ServiceProvider.GetRequiredService<INoShowService>().UndoAsync(visit.Id, null)))
+                .Refusal.ShouldBe(NoShowUndoRefusal.TimeTaken);
+        }
+
+        (await EntriesAsync()).ShouldHaveSingleItem().Kind.ShouldBe(ClientAccountEntryKind.NoShowFee);
+        (await StatusAsync(visit.Id)).ShouldBe(AppointmentStatus.NoShow);
+    }
+
+    [Fact]
+    public async Task A_client_booked_again_with_somebody_else_at_that_time_is_said_and_not_refused()
+    {
+        var visit = await VisitAsync(Now - Duration.FromHours(1), AppointmentStatus.Booked);
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        await MarkAsync(client, visit);
+        var tom = new StaffMember { DisplayName = "Tom", CreatedAt = Now };
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+            db.StaffMembers.Add(tom);
+            await db.SaveChangesAsync();
+        }
+
+        await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, tom.Id, _serviceId, visit.Start, AppointmentStatus.Booked);
+
+        await UndoAsync(client, visit);
+
+        (await StatusAsync(visit.Id)).ShouldBe(AppointmentStatus.Booked, "the desk may, as with any booking of its own (ADR 0135)");
+        (await GetAsync(client, DayPath(visit))).ShouldContain("Olivia Brown is also booked for Cut with Tom");
+    }
+
+    [Fact]
     public async Task A_time_kept_for_a_waiting_client_stops_the_undo_until_it_is_let_go()
     {
         var visit = await VisitAsync(Now + Duration.FromHours(3), AppointmentStatus.Booked);
@@ -271,7 +338,7 @@ public class UndoNoShowTests(SalonWebApplicationFactory factory) : IAsyncLifetim
 
         await using (var scope = factory.CreateTenantScope(_studio.Id))
         {
-            await scope.ServiceProvider.GetRequiredService<SalonDbContext>().WaitlistOffers.Where(o => o.Id == offer).ExecuteUpdateAsync(o => o.SetProperty(x => x.EndedAt, Now));
+            (await scope.ServiceProvider.GetRequiredService<IWaitlistOfferService>().ReleaseAsync(offer, null)).ShouldBeTrue();
         }
 
         await UndoAsync(client, visit);

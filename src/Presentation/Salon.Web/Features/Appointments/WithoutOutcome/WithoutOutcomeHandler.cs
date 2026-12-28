@@ -16,6 +16,7 @@ namespace Salon.Web.Features.Appointments.WithoutOutcome;
 public sealed class WithoutOutcomeHandler(
     SalonDbContext db,
     IVisitOutcomeService outcomes,
+    INoShowService noShows,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup) : IRequestHandler<WithoutOutcomeQuery, Paged<VisitWithoutOutcome>>
 {
@@ -31,6 +32,7 @@ public sealed class WithoutOutcomeHandler(
 
         var page = Pages.Cut(await outcomes.ListMissingAsync(cancellationToken), request.Page, WithoutOutcomeQuery.PageSize);
 
+        var previews = await noShows.PreviewAsync([.. page.Items.Select(a => a.Id)], cancellationToken);
         var clientIds = page.Items.Select(a => a.ClientId).Distinct().ToArray();
         var clients = await db.Clients.AsNoTracking()
             .Where(c => clientIds.Contains(c.Id))
@@ -60,7 +62,10 @@ public sealed class WithoutOutcomeHandler(
                     services.GetValueOrDefault(a.ServiceId, string.Empty),
                     person?.DisplayName ?? string.Empty,
                     person?.Colour ?? string.Empty,
-                    a.Status);
+                    a.Status)
+                {
+                    NoShow = previews.GetValueOrDefault(a.Id),
+                };
             })
             .ToArray();
 

@@ -15,6 +15,8 @@
   "Payments.Fee.Skip": "Tym razem bez opłaty",
   "Payments.Fee.None.NotMissed": "Opłaty dotyczą tylko nieobecności i późnych odwołań.",
   "Payments.Fee.None.Policy": "Zasady odwołań salonu nie przewidują opłaty za tę wizytę.",
+  "Payments.Fee.MarkedByMistake": "Oznaczono przez pomyłkę? Otwórz wizytę",
+  "Payments.Fee.WaivedByUndo": "Nieobecność została cofnięta.",
   "Payments.Fee.OpenPolicy": "Otwórz zasady odwołań",
   "Payments.Fee.Status.Owed": "Do zapłaty",
   "Payments.Fee.Status.Paid": "Zapłacona",

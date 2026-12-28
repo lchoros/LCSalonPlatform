@@ -12,7 +12,7 @@
   "Guide.Day.Step1": "Open Appointments. Use Today and the arrows to move between days.",
   "Guide.Day.Step2": "When a client confirms, tap Confirm. When they walk in, tap Arrived.",
   "Guide.Day.Step3": "After the visit, tap Checkout to take the payment; the visit is then marked completed.",
-  "Guide.Day.Step4": "If a client does not come, tap No-show. It is kept on their card.",
+  "Guide.Day.Step4": "If a client does not come, tap No-show and confirm. It is kept on their card. Marked by mistake? You can undo it the same day.",
   "Guide.Day.Step5": "To cancel, tap Cancel and then \"Yes, cancel the visit\". The client is told and the time becomes free.",
 
 
