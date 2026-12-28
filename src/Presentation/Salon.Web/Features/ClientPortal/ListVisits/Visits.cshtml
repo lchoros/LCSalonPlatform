@@ -8,6 +8,10 @@
         <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["ClientPortal.Visits.Title"]</h1>
         <p class="text-stone-700" data-testid="portal-lead">@T.Format("ClientPortal.Visits.Lead", Model.SalonName)</p>
     </header>
+    @if (Model.Flash is not null)
+    {
+        <p role="status" data-testid="portal-flash" class="notice notice-ok">@Model.Flash</p>
+    }
 
     @if (Model.Visits.Count == 0)
     {
@@ -73,6 +77,10 @@
         <form method="post" action="@Model.SignOutPath" asp-antiforgery="true">
             <button type="submit" data-testid="portal-sign-out" class="btn btn-secondary w-full">@T["ClientPortal.Visits.SignOut"]</button>
         </form>
+        @if (Model.PasswordPath is { } passwordPath)
+        {
+            <p class="text-center text-sm"><a href="@passwordPath" data-testid="portal-password" class="font-medium underline underline-offset-4">@T["ClientPortal.Password.Change"]</a></p>
+        }
     </div>
     @await Component.InvokeAsync("SalonContact")
 </section>

@@ -288,5 +288,8 @@
   "Clients.Data.Waitlist.Offer.Released": "zwolniony przez salon",
   "Clients.Data.Waitlist.Offer.Gone": "nie dało się go już zarezerwować",
   "Clients.Import.Result.NextDiary": "Dalej: nadchodzące tygodnie terminarza.",
-  "Clients.Import.Result.NextDiaryLink": "Przenieś terminarz z pliku"
+  "Clients.Import.Result.NextDiaryLink": "Przenieś terminarz z pliku",
+  "Clients.Data.Password": "Hasło do logowania online",
+  "Clients.Data.Password.Set": "Ustawione (przechowywane tylko w nieczytelnej postaci)",
+  "Clients.Data.Password.None": "Brak"
 }

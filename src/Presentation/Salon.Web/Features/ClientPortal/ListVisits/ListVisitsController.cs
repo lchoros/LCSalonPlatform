@@ -16,14 +16,15 @@ namespace Salon.Web.Features.ClientPortal.ListVisits;
 /// <c>/my-bookings</c> (ADR 0083): the visits still ahead of the client who proved their number, each with the links
 /// to the change and cancel pages that already exist (ADR 0014, ADR 0021), then the visits of the last year with how
 /// each ended and "Book again" (ADR 0113). Only the client's own cookie opens it; a staff login does not. Without a
-/// session that stands, the visitor is sent to the page that emails their personal link. The page is never cached.
+/// session that stands, the visitor is sent to the sign-in page: the password (ADR 0159) or the emailed link. The page is never cached.
 /// </summary>
 [ClientPortalGate]
 public sealed class ListVisitsController(
     IDispatcher dispatcher,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
-    IClientPortalSession session) : SalonControllerBase
+    IClientPortalSession session,
+    IClientSignIn signIn) : SalonControllerBase
 {
     [HttpGet(ClientPortalDefaults.VisitsPath)]
     public async Task<IActionResult> Visits(CancellationToken cancellationToken)
@@ -44,7 +45,7 @@ public sealed class ListVisitsController(
                 session.Clear(Response);
             }
 
-            return Redirect(ClientPortalDefaults.LinkPagePath);
+            return Redirect(signIn.PagePath);
         }
 
         session.Slide(Response, current);
@@ -58,7 +59,11 @@ public sealed class ListVisitsController(
             [.. visits.Select(v => RowFor(v, zone, culture))],
             [.. past.Select(v => PastRowFor(v, zone, culture))],
             PublicBookingDefaults.BookPath,
-            ClientPortalDefaults.SignOutPath));
+            ClientPortalDefaults.SignOutPath)
+        {
+            Flash = TakeFlash(),
+            PasswordPath = signIn.ByPassword ? ClientPortalDefaults.ForgotPasswordPath : null,
+        });
     }
 
     private static VisitRow RowFor(ClientPortalVisit visit, DateTimeZone zone, CultureInfo culture)
@@ -112,4 +117,11 @@ public sealed record VisitRow(string ServiceName, string StaffName, string Day, 
 /// <param name="BookAgainPath">The booking flow from this service; null when the salon no longer offers it.</param>
 public sealed record PastVisitRow(string ServiceName, string StaffName, string Day, string Time, string StartIso, string? StateKey, string? BookAgainPath);
 
-public sealed record ListVisitsViewModel(string SalonName, IReadOnlyList<VisitRow> Visits, IReadOnlyList<PastVisitRow> PastVisits, string BookPath, string SignOutPath);
+public sealed record ListVisitsViewModel(string SalonName, IReadOnlyList<VisitRow> Visits, IReadOnlyList<PastVisitRow> PastVisits, string BookPath, string SignOutPath)
+{
+    /// <summary>"Your password is saved"; null otherwise.</summary>
+    public string? Flash { get; init; }
+
+    /// <summary>Where the client chooses a password, or another one (ADR 0159); null while passwords are off.</summary>
+    public string? PasswordPath { get; init; }
+}

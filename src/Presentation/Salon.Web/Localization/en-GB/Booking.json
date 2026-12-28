@@ -288,5 +288,8 @@
   "Booking.Owner.Send": "Send me a code",
   "Booking.Owner.OtherClient": "You are signed in with details that don't match this appointment. The code will sign you in as the client it belongs to.",
   "Booking.Owner.WrongContact": "Not yours any more? Please contact the salon.",
-  "Booking.Owner.NoContact": "We can't confirm online that this appointment is yours. Please contact the salon to change or cancel it."
+  "Booking.Owner.NoContact": "We can't confirm online that this appointment is yours. Please contact the salon to change or cancel it.",
+  "Booking.Public.SignIn.LeadPassword": "Sign in with your email address and password and skip this form.",
+  "Booking.GetStarted.HavePassword": "Have a password with us?",
+  "Booking.GetStarted.WithPassword": "Sign in with password"
 }

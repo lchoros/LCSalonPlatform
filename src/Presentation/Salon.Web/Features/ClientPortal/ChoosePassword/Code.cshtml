@@ -1,0 +1,30 @@
+@using Salon.Web.Features.ClientPortal.ChoosePassword
+@model AccountPhoneCodeViewModel
+@{
+    ViewData["Title"] = T["Booking.Public.Verify.Title"];
+    ViewData["Focused"] = true;
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.Verify.Title"]</h1>
+        <p class="text-stone-700" data-testid="code-sent-to">@T.Format("Booking.Public.Verify.Sent", Model.MaskedPhone)</p>
+    </header>
+    @if (Model.ProblemKey is { } problem)
+    {
+        <p role="alert" data-testid="verify-message" class="notice notice-warn">@T[problem]</p>
+        <a href="@Model.AnotherPhonePath" data-testid="start-again" class="btn btn-primary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
+    }
+    else
+    {
+        <form method="post" asp-antiforgery="true" class="space-y-5" novalidate data-testid="account-phone-code-form">
+            <input type="hidden" name="return" value="@Model.ReturnPath" />
+            <div class="space-y-1.5">
+                <label for="Code" class="field-label">@T["Booking.Public.Verify.Code"]</label>
+                <input id="Code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" aria-describedby="code-error" class="field min-h-16 text-center text-3xl font-semibold tracking-[0.4em] tabular-nums" data-testid="code" autofocus />
+                @Html.ValidationMessage("Code", null, new { id = "code-error", @class = "field-error" })
+            </div>
+            <button type="submit" data-testid="submit-code" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
+        </form>
+        <p class="text-center text-sm"><a href="@Model.AnotherPhonePath" class="font-medium underline underline-offset-4" data-testid="another-phone">@T["ClientPortal.Account.AnotherPhone"]</a></p>
+    }
+</section>

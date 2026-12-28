@@ -288,5 +288,8 @@
   "Clients.Data.Waitlist.Offer.Released": "let go by the salon",
   "Clients.Data.Waitlist.Offer.Gone": "could not be booked any more",
   "Clients.Import.Result.NextDiary": "Next: the coming weeks of your diary.",
-  "Clients.Import.Result.NextDiaryLink": "Bring your diary over from a file"
+  "Clients.Import.Result.NextDiaryLink": "Bring your diary over from a file",
+  "Clients.Data.Password": "Password for online sign-in",
+  "Clients.Data.Password.Set": "Set (kept only in a scrambled form)",
+  "Clients.Data.Password.None": "None"
 }
