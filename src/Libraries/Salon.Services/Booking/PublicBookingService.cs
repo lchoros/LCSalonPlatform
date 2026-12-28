@@ -16,6 +16,7 @@ using Salon.Services.ClientPortal;
 using Salon.Services.Clients;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
+using Salon.Services.Payments;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 
@@ -38,6 +39,7 @@ internal sealed class PublicBookingService(
     IVerificationCodeSender codes,
     ICodeAttempts attempts,
     IOnlineClientCards cards,
+    IDepositTermsService deposits,
     IClock clock,
     ILogger<PublicBookingService> logger) : IPublicBookingService
 {
@@ -92,9 +94,16 @@ internal sealed class PublicBookingService(
         {
             pending.Channel = channel;
             var card = await cards.FindOrCreateAsync(pending, cancellationToken).ConfigureAwait(false);
+            var deposit = await DepositChangeAsync(pending, card.Id, card.Proven, cancellationToken).ConfigureAwait(false);
+            if (deposit == DepositChange.Higher && await CanConfirmAsync(pending, card.Id, cancellationToken).ConfigureAwait(false))
+            {
+                logger.LogInformation("Client {ClientId} of tenant {TenantId} is shown a higher deposit before booking", card.Id, tenant.Id);
+                return new PublicBookingStart(null, null) { ClientId = card.Id, Deposit = deposit };
+            }
+
             var booked = await BookPendingAsync(pending, card.Id, cancellationToken).ConfigureAwait(false);
             logger.LogInformation("Appointment {AppointmentId} booked for tenant {TenantId} on an address proven before", booked.Id, tenant.Id);
-            return new PublicBookingStart(null, booked.Id) { ClientId = card.Proven ? card.Id : null };
+            return new PublicBookingStart(null, booked.Id) { ClientId = card.Proven ? card.Id : null, Deposit = deposit };
         }
 
         var now = clock.GetCurrentInstant();
@@ -164,7 +173,7 @@ internal sealed class PublicBookingService(
         return new PendingVerification(row.Id, row.PhoneE164, PhoneVerificationRules.ServiceOf(row), row.AppointmentId, usable, PhoneVerificationRules.AttemptsLeft(row), row.Channel, row.Email);
     }
 
-    public async Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, string? provenEmail = null, CancellationToken cancellationToken = default)
+    public async Task<PublicBookingVerification> VerifyAndBookAsync(Guid verificationId, string? code, string? provenEmail = null, bool canConfirmDeposit = false, CancellationToken cancellationToken = default)
     {
         var row = await db.PhoneVerifications.FirstOrDefaultAsync(v => v.Id == verificationId && v.Purpose == PhoneVerificationPurpose.Booking, cancellationToken).ConfigureAwait(false);
         if (row is null)
@@ -212,12 +221,23 @@ internal sealed class PublicBookingService(
                 await KeepProvenEmailAsync(card.Id, address, cancellationToken).ConfigureAwait(false);
             }
 
+            var deposit = await DepositChangeAsync(row, card.Id, card.Proven, cancellationToken).ConfigureAwait(false);
+            if (canConfirmDeposit && deposit == DepositChange.Higher && await CanConfirmAsync(row, card.Id, cancellationToken).ConfigureAwait(false))
+            {
+                logger.LogInformation("Verification {VerificationId} passed; client {ClientId} is shown a higher deposit before booking", row.Id, card.Id);
+                return new PublicBookingVerification(PublicBookingVerificationOutcome.ConfirmDeposit, ServiceId: row.ServiceId, ClientId: card.Id)
+                {
+                    Deposit = deposit,
+                    Chosen = new ChosenVisit(PartsOf(row), row.Start),
+                };
+            }
+
             var appointment = await BookPendingAsync(row, card.Id, cancellationToken).ConfigureAwait(false);
             row.AppointmentId = appointment.Id;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             // The client is named only here, where the code was right a moment ago: this is what may sign them in (ADR 0102),
             // and only on a card the code proved (ADR 0149): an emailed code does not open a card found by its number alone.
-            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: card.Proven ? appointment.ClientId : null);
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.Booked, appointment.Id, ServiceId: row.ServiceId, ClientId: card.Proven ? appointment.ClientId : null) { Deposit = deposit };
         }
         catch (ClientAlreadyBookedException)
         {
@@ -358,31 +378,50 @@ internal sealed class PublicBookingService(
         // The services in order (ADR 0095): one for most bookings; for several the first appointment stands for the visit.
         // Each with the person the client chose for it, or nobody for "anyone" (ADR 0096): those are settled now, by
         // the plan the times came from.
-        IReadOnlyList<Guid> serviceIds = [PhoneVerificationRules.ServiceOf(pending), .. pending.ExtraServiceIds];
-        List<Guid?> chosen = [pending.StaffMemberId];
-        for (var i = 0; i < pending.ExtraServiceIds.Count; i++)
-        {
-            var person = i < pending.ExtraStaffIds.Count ? pending.ExtraStaffIds[i] : Guid.Empty;
-            chosen.Add(person == Guid.Empty ? null : person);
-        }
-
+        var parts = PartsOf(pending);
         List<Guid> staffIds;
-        if (chosen.All(c => c is not null))
+        if (parts.All(p => p.StaffMemberId is not null))
         {
-            staffIds = [.. chosen.Select(c => c!.Value)];
+            staffIds = [.. parts.Select(p => p.StaffMemberId!.Value)];
         }
         else
         {
-            var zone = await ZoneAsync(cancellationToken).ConfigureAwait(false);
-            var day = pending.Start.InZone(zone).Date;
-            var plan = await availability.GetVisitPlanAsync([.. serviceIds.Select((id, i) => new VisitPart(id, chosen[i]))], day, day, SlotRule.Bookable, GapAudience.Online, cancellationToken).ConfigureAwait(false);
-            staffIds = [.. (plan.FirstOrDefault(s => s.Start == pending.Start) ?? throw new SlotNoLongerAvailableException()).StaffMemberIds];
+            staffIds = [.. (await PlanAsync(parts, pending.Start, cancellationToken).ConfigureAwait(false) ?? throw new SlotNoLongerAvailableException()).StaffMemberIds];
         }
 
         var booked = await booking.BookVisitAsync(
-            new BookVisitRequest(clientId, staffIds[0], serviceIds, pending.Start, AppointmentSource.Online) { StaffMemberIds = staffIds },
+            new BookVisitRequest(clientId, staffIds[0], [.. parts.Select(p => p.ServiceId)], pending.Start, AppointmentSource.Online) { StaffMemberIds = staffIds },
             cancellationToken).ConfigureAwait(false);
         return booked[0];
+    }
+
+    /// <summary>The services of a pending booking in order, each with the person chosen for it, or nobody for "anyone".</summary>
+    private static List<VisitPart> PartsOf(PhoneVerification pending)
+        => [new VisitPart(PhoneVerificationRules.ServiceOf(pending), pending.StaffMemberId),
+            .. pending.ExtraServiceIds.Select((id, i) => new VisitPart(id, i < pending.ExtraStaffIds.Count && pending.ExtraStaffIds[i] != Guid.Empty ? pending.ExtraStaffIds[i] : null))];
+
+    /// <summary>
+    /// Whether this client is asked for another deposit than the page showed (ADR 0170). Not said of a card that was only
+    /// found by its number: whoever typed it has not proven that it is theirs.
+    /// </summary>
+    private async Task<DepositChange> DepositChangeAsync(PhoneVerification pending, Guid clientId, bool proven, CancellationToken cancellationToken)
+        => proven ? await deposits.CompareAsync(PartsOf(pending), clientId, cancellationToken).ConfigureAwait(false) : DepositChange.None;
+
+    /// <summary>
+    /// Whether the client can confirm this visit signed in: a sign-in started now would stand (if not, they would be asked
+    /// for a code again and again), and the visit can still be had. If it cannot, booking it says why.
+    /// </summary>
+    private async Task<bool> CanConfirmAsync(PhoneVerification pending, Guid clientId, CancellationToken cancellationToken)
+        => await portal.FindClientAsync(clientId, clock.GetCurrentInstant(), cancellationToken).ConfigureAwait(false) is not null
+            && await PlanAsync(PartsOf(pending), pending.Start, cancellationToken).ConfigureAwait(false) is not null;
+
+    /// <summary>The visit at that very time with a person for each part; null when it cannot be had.</summary>
+    private async Task<VisitSlot?> PlanAsync(IReadOnlyList<VisitPart> parts, Instant start, CancellationToken cancellationToken)
+    {
+        var zone = await ZoneAsync(cancellationToken).ConfigureAwait(false);
+        var day = start.InZone(zone).Date;
+        var plan = await availability.GetVisitPlanAsync(parts, day, day, SlotRule.Bookable, GapAudience.Online, cancellationToken).ConfigureAwait(false);
+        return plan.FirstOrDefault(s => s.Start == start);
     }
 
     /// <summary>

@@ -21,6 +21,7 @@ public static class VerifyResponseMapper
         // Nor for this: a service or a person switched off meanwhile. The app goes back to the times, which are asked for afresh.
         PublicBookingVerificationOutcome.NoLongerBookable => VerifyOutcomes.SlotTaken,
         PublicBookingVerificationOutcome.NotFound => null,
+        // ConfirmDeposit (ADR 0170) is only answered to a caller that asked for it, and the app has no step for it.
         _ => throw new InvalidOperationException($"Unexpected verification outcome {outcome}."),
     };
 }

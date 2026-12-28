@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using NodaTime.Text;
 using Salon.Core.Booking;
 using Salon.Core.Cqrs;
 using Salon.Core.Payments;
@@ -70,7 +71,7 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
         PublicBookingVerification result;
         try
         {
-            result = await dispatcher.SendAsync(new VerifyCodeCommand(id, form.Code, ProvenEmail()), cancellationToken);
+            result = await dispatcher.SendAsync(new VerifyCodeCommand(id, form.Code, ProvenEmail()) { CanConfirmDeposit = signIn.IsOffered }, cancellationToken);
         }
         catch (ValidationException ex)
         {
@@ -96,8 +97,12 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 // The address proven before the form (ADR 0153) has done its work.
                 provenEmail.Forget(Response);
 
-                // With a payment gateway on (ADR 0082) the pay step comes first; it passes straight on when no deposit is due.
-                return Redirect(result.AppointmentId is { } booked && deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(booked) : $"/book/done/{result.AppointmentId}");
+                return Redirect(PublicBookingDefaults.AfterBookingPath(result.AppointmentId!.Value, deposits.IsAvailable, result.Deposit));
+            case PublicBookingVerificationOutcome.ConfirmDeposit when result is { ClientId: { } known, Chosen: { } chosen }:
+                // Signed in, and back to the visit they chose with their own deposit in front of them (ADR 0170).
+                signIn.Start(Response, known, form.StaySignedIn);
+                provenEmail.Forget(Response);
+                return LocalRedirect(RecheckPath(chosen));
             case PublicBookingVerificationOutcome.WrongCode:
                 ModelState.AddModelError(nameof(VerifyCodeForm.Code), localizer.Plural("Booking.Public.Verify.Wrong", result.AttemptsLeft));
                 return View(ViewModelFor(pending, VerifyState.Open, staySignedIn: form.StaySignedIn));
@@ -118,6 +123,19 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
             default:
                 throw new InvalidOperationException($"Unexpected verification outcome {result.Outcome}.");
         }
+    }
+
+    /// <summary>The last step for the visit that was chosen, which says that the deposit is another one.</summary>
+    private static string RecheckPath(ChosenVisit chosen)
+    {
+        var further = chosen.Parts.Skip(1).ToList();
+        return PublicBookingDefaults.DetailsPath(
+            chosen.Parts[0].ServiceId,
+            InstantPattern.ExtendedIso.Format(chosen.Start),
+            chosen.Parts[0].StaffMemberId,
+            VisitBasket.Write(further.Select(p => p.ServiceId)),
+            VisitBasket.WriteStaff(further.Select(p => p.StaffMemberId?.ToString() ?? PublicBookingDefaults.AnyStaff)))
+            + $"&{PublicBookingDefaults.RecheckParameter}=true";
     }
 
     private string? ProvenEmail()

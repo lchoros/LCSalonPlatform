@@ -42,6 +42,11 @@
         <a href="/book/@Model.Form.ServiceId?date=@local.Date.ToIso()&from=@local.Date.ToIso()@(Model.Form.StaffMemberId is { } backSid ? $"&staff={backSid}" : "&staff=any")@(Model.Form.Also is { } backAlso ? $"&also={backAlso}" : null)@(Model.Form.With is { } backWith ? $"&with={backWith}" : null)" class="btn btn-compact btn-secondary ml-auto shrink-0" data-testid="change-time">@T["Booking.Public.ChangeTime"]</a>
     </div>
 
+    @if (Model.DepositRecheck)
+    {
+        <p role="status" class="notice notice-warn" data-testid="deposit-recheck">@T["Booking.Public.Deposit.Recheck"]</p>
+    }
+
     @if (s.Deposit is { } depositDue)
     {
         <p class="notice border-stone-200 bg-white text-stone-700" data-testid="deposit-terms">@T.Format(s.DepositTermsKey, depositDue.ToDisplayString(culture))</p>

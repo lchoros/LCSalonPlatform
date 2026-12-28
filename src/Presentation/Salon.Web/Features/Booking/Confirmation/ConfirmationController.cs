@@ -30,7 +30,7 @@ public sealed class ConfirmationController(
     ILocalizationService localizer) : SalonControllerBase
 {
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Done(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Done(Guid id, bool depositChanged, CancellationToken cancellationToken)
     {
         var appointment = await dispatcher.SendAsync(new ConfirmationQuery(id), cancellationToken);
         if (appointment is null)
@@ -41,7 +41,7 @@ public sealed class ConfirmationController(
         // [RequireTenant] has already turned a tenant-less request into a 404; instants are shown in the salon's zone (rule 5).
         var tenant = await tenantLookup.FindByIdAsync(tenantContext.TenantId!.Value, cancellationToken);
         var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
-        var model = new ConfirmationViewModel(appointment, tenant?.Name ?? string.Empty, zone, PublicBookingDefaults.CancelPath(appointment.PublicToken));
+        var model = new ConfirmationViewModel(appointment, tenant?.Name ?? string.Empty, zone, PublicBookingDefaults.CancelPath(appointment.PublicToken)) { DepositChanged = depositChanged };
         if (!deposits.IsAvailable || appointment.Deposit is null)
         {
             return View(model);
@@ -62,6 +62,12 @@ public sealed class ConfirmationController(
 /// <param name="CancelPath">The client's own link to cancel.</param>
 public sealed record ConfirmationViewModel(PublicAppointment Appointment, string SalonName, DateTimeZone Zone, string CancelPath)
 {
+    /// <summary>The client has just booked and the deposit is not the one shown before (ADR 0170): the page says so.</summary>
+    public bool DepositChanged { get; init; }
+
+    /// <summary>The sentence for that: another amount, or none after all.</summary>
+    public string DepositChangedKey => Appointment.Deposit is null ? "Booking.Public.Deposit.ChangedToNone" : "Booking.Public.Deposit.Changed";
+
     /// <summary>The deposit the salon holds for this visit; null when none is held, or when no payment gateway is on.</summary>
     public Money? DepositReceived { get; init; }
 

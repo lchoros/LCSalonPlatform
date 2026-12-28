@@ -9,6 +9,9 @@ namespace Salon.Web.Framework.Booking.Code;
 /// </summary>
 public sealed record VerifyCodeCommand(Guid VerificationId, string? Code, string? ProvenEmail = null) : ICommand<PublicBookingVerification>
 {
+    /// <summary>The caller can show the visit once more before it is booked, when the deposit is higher than was said (ADR 0170). The app cannot yet.</summary>
+    public bool CanConfirmDeposit { get; init; }
+
     /// <summary>The code never appears in a log line.</summary>
     public override string ToString() => $"{nameof(VerifyCodeCommand)} {{ VerificationId = {VerificationId} }}";
 }
