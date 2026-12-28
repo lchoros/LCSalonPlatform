@@ -22,4 +22,7 @@ public interface IPublicUrlBuilder
     /// (ADR 0050). The page still asks for a sign-in.
     /// </summary>
     string SalonUrl(string tenantSlug, string pathAndQuery);
+
+    /// <summary>A page of the platform itself, on no salon's address, e.g. <c>https://app.salon.example/signin</c>.</summary>
+    string PlatformUrl(string path);
 }
