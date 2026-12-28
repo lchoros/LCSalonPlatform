@@ -68,6 +68,9 @@ public abstract class BookingApiControllerBase : SalonControllerBase
     /// <summary>409 for a new client who holds as many upcoming visits as the salon allows (ADR 0149); the sentence says so.</summary>
     protected ObjectResult TooManyUpcoming() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.TooManyUpcoming"]);
 
+    /// <summary>409: the service or the person was switched off meanwhile. The same code as <see cref="Taken"/>; the sentence says why.</summary>
+    protected ObjectResult NoLongerBookable() => Refusal(StatusCodes.Status409Conflict, ApiProblemCodes.SlotTaken, Localizer["Booking.Public.NoLongerBookable"]);
+
     /// <summary>429: the number has had all the codes it may have this hour.</summary>
     protected ObjectResult TooManyCodes(CodeChannel channel = CodeChannel.Text)
         => Refusal(StatusCodes.Status429TooManyRequests, ApiProblemCodes.TooManyCodes, Localizer[channel == CodeChannel.Email ? "Booking.Public.Validation.TooManyCodesEmail" : "Booking.Public.Validation.TooManyCodes"]);

@@ -36,6 +36,7 @@ internal sealed class PublicBookingService(
     IClientService clients,
     IClientPortalService portal,
     IVerificationCodeSender codes,
+    IOnlineClientCards cards,
     IClock clock,
     ILogger<PublicBookingService> logger) : IPublicBookingService
 {
@@ -79,10 +80,17 @@ internal sealed class PublicBookingService(
             throw new ArgumentException("An email address is required: the code is sent to it.", nameof(request));
         }
 
+        // The address was proven before, but it is on somebody else's card (ADR 0155): this person proves their number, or
+        // one address could book as any number of people. Whoever holds the address may learn that it is known here.
+        if (channel == CodeChannel.Email && email == provenEmail && await cards.IsAddressOfSomebodyElseAsync(pending, cancellationToken).ConfigureAwait(false))
+        {
+            channel = CodeChannel.Text;
+        }
+
         if (channel == CodeChannel.Email && email == provenEmail)
         {
             pending.Channel = channel;
-            var card = await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false);
+            var card = await cards.FindOrCreateAsync(pending, cancellationToken).ConfigureAwait(false);
             var booked = await BookPendingAsync(pending, card.Id, cancellationToken).ConfigureAwait(false);
             logger.LogInformation("Appointment {AppointmentId} booked for tenant {TenantId} on an address proven before", booked.Id, tenant.Id);
             return new PublicBookingStart(null, booked.Id) { ClientId = card.Proven ? card.Id : null };
@@ -182,8 +190,9 @@ internal sealed class PublicBookingService(
             case PhoneVerificationOutcome.Expired:
                 return new PublicBookingVerification(PublicBookingVerificationOutcome.Expired, ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.AlreadyVerified:
-                // Verified earlier but the booking failed (slot taken); the code has been spent, the client starts again.
-                return new PublicBookingVerification(PublicBookingVerificationOutcome.SlotTaken, ServiceId: row.ServiceId);
+                // Verified earlier but the booking failed (slot taken, or the service switched off); the code has been spent, the client starts again.
+                var gone = await SwitchedOffServiceAsync([PhoneVerificationRules.ServiceOf(row), .. row.ExtraServiceIds], cancellationToken).ConfigureAwait(false);
+                return new PublicBookingVerification(gone is null ? PublicBookingVerificationOutcome.SlotTaken : PublicBookingVerificationOutcome.NoLongerBookable, ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.Verified:
                 break;
             default:
@@ -193,7 +202,7 @@ internal sealed class PublicBookingService(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var card = await FindOrCreateClientAsync(row, cancellationToken).ConfigureAwait(false);
+            var card = await cards.FindOrCreateAsync(row, cancellationToken).ConfigureAwait(false);
             if (row.Channel == CodeChannel.Text && row.Email is { } address && address == provenEmail)
             {
                 await KeepProvenEmailAsync(card.Id, address, cancellationToken).ConfigureAwait(false);
@@ -214,6 +223,11 @@ internal sealed class PublicBookingService(
         catch (TooManyUpcomingVisitsException)
         {
             return new PublicBookingVerification(PublicBookingVerificationOutcome.TooManyUpcoming, ServiceId: row.ServiceId);
+        }
+        catch (NoLongerBookableException ex)
+        {
+            logger.LogInformation(ex, "Verification {VerificationId} passed but the service or the person was switched off", row.Id);
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.NoLongerBookable, ServiceId: row.ServiceId);
         }
         catch (SlotNoLongerAvailableException ex)
         {
@@ -321,7 +335,7 @@ internal sealed class PublicBookingService(
 
     /// <summary>Finds or creates the client by phone, picks the person for "anyone", books as Online. Throws <see cref="SlotNoLongerAvailableException"/>.</summary>
     private async Task<Appointment> BookPendingAsync(PhoneVerification pending, CancellationToken cancellationToken)
-        => await BookPendingAsync(pending, (await FindOrCreateClientAsync(pending, cancellationToken).ConfigureAwait(false)).Id, cancellationToken).ConfigureAwait(false);
+        => await BookPendingAsync(pending, (await cards.FindOrCreateAsync(pending, cancellationToken).ConfigureAwait(false)).Id, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Books what the row carries for a client who is already known: the signed-in one (ADR 0102), or the one just found or created.</summary>
     private async Task<Appointment> BookPendingAsync(PhoneVerification pending, Guid clientId, CancellationToken cancellationToken)
@@ -411,42 +425,6 @@ internal sealed class PublicBookingService(
     }
 
     /// <summary>
-    /// The card the booking goes on, and whether the code proved it (ADR 0149). A texted code proves the number, so the
-    /// card of that number is proven. An emailed code proves the address: the card holding it is proven; failing that the
-    /// card of the number, made since the code was sent, takes the booking but is not proven. A new card is proven,
-    /// because it is made from what the client typed. A row booked without any code proves nothing; its caller ignores it.
-    /// </summary>
-    private async Task<(Guid Id, bool Proven)> FindOrCreateClientAsync(PhoneVerification pending, CancellationToken cancellationToken)
-    {
-        if (pending.Channel == CodeChannel.Email && pending.Email is { } proven
-            && await db.Clients.AsNoTracking().Where(c => c.Email == proven && c.ErasedAt == null && c.MergedIntoClientId == null).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } byEmail)
-        {
-            await KeepConsentAsync(byEmail, pending, cancellationToken).ConfigureAwait(false);
-            return (byEmail, true);
-        }
-
-        var existing = await clients.FindByPhoneAsync(pending.PhoneE164, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-        {
-            await KeepConsentAsync(existing.Id, pending, cancellationToken).ConfigureAwait(false);
-            return (existing.Id, pending.Channel == CodeChannel.Text);
-        }
-
-        // Another card may already own the email (a family sharing one address); the phone decides, the email is then left off.
-        var email = pending.Email;
-        if (email is not null && await db.Clients.AnyAsync(c => c.Email == email, cancellationToken).ConfigureAwait(false))
-        {
-            logger.LogInformation("Email of the new online client is already on another card in tenant {TenantId}; stored without it", pending.TenantId);
-            email = null;
-        }
-
-        var created = await clients.CreateAsync(
-            new CreateClientRequest(pending.FirstName, pending.LastName, pending.PhoneE164, email, MarketingConsent: pending.MarketingConsent, MarketingConsentWording: pending.ConsentWording),
-            cancellationToken).ConfigureAwait(false);
-        return (created, true);
-    }
-
-    /// <summary>
     /// The number and the address were both proven by the same person (ADR 0153): a card without an address gets it, so the
     /// next booking needs no text. An address already on the card, or on another card, is left as it is.
     /// </summary>
@@ -457,21 +435,6 @@ internal sealed class PublicBookingService(
         {
             card.Email = email;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>A tick for marketing on the form is recorded on a card that does not carry the consent yet.</summary>
-    private async Task KeepConsentAsync(Guid clientId, PhoneVerification pending, CancellationToken cancellationToken)
-    {
-        if (!pending.MarketingConsent)
-        {
-            return;
-        }
-
-        var card = await db.Clients.AsNoTracking().Where(c => c.Id == clientId).Select(c => new { c.MarketingConsent }).FirstAsync(cancellationToken).ConfigureAwait(false);
-        if (!card.MarketingConsent)
-        {
-            await clients.SetMarketingConsentAsync(clientId, granted: true, pending.ConsentWording, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -547,11 +510,17 @@ internal sealed class PublicBookingService(
             throw new ArgumentException($"A visit has one to {VisitRules.MaxServices} services, each once.", nameof(serviceIds));
         }
 
-        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        if (serviceIds.Any(id => !activeIds.Contains(id)))
+        if (await SwitchedOffServiceAsync(serviceIds, cancellationToken).ConfigureAwait(false) is { } gone)
         {
-            throw new InvalidOperationException($"Service {serviceIds.First(id => !activeIds.Contains(id))} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {gone} does not exist or is not active in this salon.");
         }
+    }
+
+    /// <summary>The first of these services this salon does not offer (any more); null when all can be booked.</summary>
+    private async Task<Guid?> SwitchedOffServiceAsync(IReadOnlyList<Guid> serviceIds, CancellationToken cancellationToken)
+    {
+        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return serviceIds.Where(id => !activeIds.Contains(id)).Select(id => (Guid?)id).FirstOrDefault();
     }
 
     /// <summary>The booking as a row; stored only when a code is sent for it.</summary>

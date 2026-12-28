@@ -6,6 +6,7 @@ using Salon.Core.Settings;
 using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Catalog;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
@@ -72,7 +73,7 @@ internal sealed class AvailabilityService(
         var active = listed.Select(s => s.Id).ToList();
         if (serviceIds.FirstOrDefault(id => !active.Contains(id)) is { } missing && missing != Guid.Empty)
         {
-            throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
@@ -112,7 +113,7 @@ internal sealed class AvailabilityService(
             recovery.For(first.ServiceId),
             settings.SlotStepMinutes,
             now,
-            Duration.FromMinutes(settings.MinNoticeMinutes),
+            Notice(audience, settings),
             settings.MaxAdvanceDays,
             [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })],
             firstGap);
@@ -263,7 +264,7 @@ internal sealed class AvailabilityService(
             .ConfigureAwait(false);
         if (serviceIds.FirstOrDefault(id => listed.All(d => d.Id != id)) is { } missing && missing != Guid.Empty)
         {
-            throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         // One service after another without a gap: the visit is as long as its services together.
@@ -306,7 +307,7 @@ internal sealed class AvailabilityService(
             recovery.ForVisit(serviceIds),
             settings.SlotStepMinutes,
             now,
-            Duration.FromMinutes(settings.MinNoticeMinutes),
+            Notice(audience, settings),
             settings.MaxAdvanceDays,
             staff,
             gap);
@@ -328,6 +329,13 @@ internal sealed class AvailabilityService(
     /// </summary>
     private static bool GapsBookable(GapAudience audience, BookingSettings settings)
         => audience == GapAudience.Desk || settings.OnlineBookingInGaps;
+
+    /// <summary>
+    /// How soon a visit may start (ADR 0160): the salon's notice is for clients booking online. The desk has the client in
+    /// front of it, so only a time that has already begun is out.
+    /// </summary>
+    private static Duration Notice(GapAudience audience, BookingSettings settings)
+        => audience == GapAudience.Desk ? Duration.Zero : Duration.FromMinutes(settings.MinNoticeMinutes);
 
     /// <summary>
     /// What one booked visit takes of its staff member's day (ADR 0135): its active parts when this caller may book

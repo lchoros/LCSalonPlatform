@@ -6,7 +6,8 @@ namespace Salon.Core.Appointments;
 /// The only way an appointment changes status (ADR 0012). Pure: no clock, no database.
 /// <c>Booked → Confirmed → Arrived → Completed</c>; <c>Booked|Confirmed → NoShow</c>;
 /// <c>Booked|Confirmed|Arrived → CancelledByClient|CancelledBySalon</c>; Completed, NoShow and both cancelled states
-/// are terminal. <see cref="Active"/> are the statuses that hold the staff member's time (and that the exclusion
+/// are terminal, with one narrow way back: a no-show undone on the day it was marked (<see cref="UndoNoShow"/>, ADR 0161),
+/// which is not in the table on purpose. <see cref="Active"/> are the statuses that hold the staff member's time (and that the exclusion
 /// constraint guards).
 /// </summary>
 public static class AppointmentStateMachine
@@ -69,6 +70,37 @@ public static class AppointmentStateMachine
             At = now,
             ByUserId = byUserId,
             Reason = reason,
+        };
+    }
+
+    /// <summary>
+    /// Takes a no-show back (ADR 0161): the visit returns to the status it had before <paramref name="marking"/>, the
+    /// history row that made it a no-show, and the returned row says who did it. Only on the salon's day it was marked.
+    /// Throws <see cref="InvalidAppointmentTransitionException"/> and changes nothing otherwise.
+    /// </summary>
+    public static AppointmentStatusChange UndoNoShow(Appointment appointment, AppointmentStatusChange marking, Instant now, DateTimeZone zone, Guid? byUserId)
+    {
+        ArgumentNullException.ThrowIfNull(appointment);
+        ArgumentNullException.ThrowIfNull(marking);
+
+        if (appointment.Status != AppointmentStatus.NoShow
+            || marking.AppointmentId != appointment.Id
+            || !NoShowUndoRules.IsMarking(marking)
+            || !NoShowUndoRules.IsSameDay(marking.At, now, zone))
+        {
+            throw new InvalidAppointmentTransitionException(appointment.Status, marking.From ?? marking.To);
+        }
+
+        var before = marking.From!.Value;
+        appointment.Status = before;
+        return new AppointmentStatusChange
+        {
+            TenantId = appointment.TenantId,
+            AppointmentId = appointment.Id,
+            From = AppointmentStatus.NoShow,
+            To = before,
+            At = now,
+            ByUserId = byUserId,
         };
     }
 }

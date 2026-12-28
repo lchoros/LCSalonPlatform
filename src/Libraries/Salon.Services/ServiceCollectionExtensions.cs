@@ -51,20 +51,25 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAvailabilityService, AvailabilityService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IVisitOutcomeService, VisitOutcomeService>();
+        services.AddScoped<INoShowService, NoShowService>();
         services.AddScoped<ISetupProgressService, SetupProgressService>();
         services.AddScoped<IWaitlistService, WaitlistService>();
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
         services.AddScoped<Staff.IStaffPhotoService, Staff.StaffPhotoService>();
         // Which login belongs to which person (ADR 0125): the team forms, the landing, the menu and "My day" ask it.
         services.AddScoped<Staff.IStaffLoginService, Staff.StaffLoginService>();
+        // What somebody who leaves the team leaves behind (ADR 0162); needs IUserService (registered by the host) at resolve time.
+        services.AddScoped<Staff.IStaffLeavingService, Staff.StaffLeavingService>();
         services.AddScoped<IServicePhotoService, ServicePhotoService>();
         services.AddScoped<ISalonPhotoService, SalonPhotoService>();
         services.AddScoped<ISalonLogoService, SalonLogoService>();
         // Emails or texts the code (ADR 0149); needs ITextCodeAvailability (Web.Framework) at resolve time.
         services.AddScoped<IVerificationCodeSender, VerificationCodeSender>();
         // Needs IClientService (registered by the host next to the field encryptor) and IPublicUrlBuilder (Web.Framework) at resolve time.
+        services.AddScoped<IOnlineClientCards, OnlineClientCards>();
         services.AddScoped<IPublicBookingService, PublicBookingService>();
         services.AddScoped<IBookingEmailProofService, BookingEmailProofService>();
+        services.AddScoped<IVisitOwnerService, VisitOwnerService>();
         services.AddScoped<IPublicWaitlistService, PublicWaitlistService>();
         // "My bookings" for a client (ADR 0083): the same code, proving a number instead of carrying a booking.
         services.AddScoped<ClientPortal.IClientPortalService, ClientPortal.ClientPortalService>();

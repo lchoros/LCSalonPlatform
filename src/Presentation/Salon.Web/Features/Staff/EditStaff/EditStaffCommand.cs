@@ -13,9 +13,23 @@ namespace Salon.Web.Features.Staff.EditStaff;
 /// <param name="Phone">Optional.</param>
 /// <param name="Colour">Hex <c>#RRGGBB</c> as posted by <c>&lt;input type="color"&gt;</c>.</param>
 /// <param name="IsBookable">False for people who take no appointments themselves.</param>
-/// <param name="IsActive">False for people who are not active.</param>
+/// <param name="IsActive">
+/// False for people who no longer work here. For somebody who still does, it only asks: the LeaveTeam page makes them
+/// inactive, once it has shown their login and coming visits (ADR 0162).
+/// </param>
 /// <param name="Title">The role line on the team page (ADR 0109), "Hairdresser"; optional.</param>
 /// <param name="Bio">A few sentences on the team page (ADR 0109), plain text; optional.</param>
-public sealed record EditStaffCommand(Guid Id, string DisplayName, string? Email, string? Phone, string Colour, bool IsBookable, bool IsActive, string? Title = null, string? Bio = null) : ICommand<bool>
+public sealed record EditStaffCommand(Guid Id, string DisplayName, string? Email, string? Phone, string Colour, bool IsBookable, bool IsActive, string? Title = null, string? Bio = null) : ICommand<EditStaffOutcome>
 {
+}
+
+public enum EditStaffOutcome
+{
+    /// <summary>The salon has no such person.</summary>
+    NotFound,
+
+    Saved,
+
+    /// <summary>The details are saved; the person still works here until the leaving page is confirmed.</summary>
+    SavedButStillHere,
 }

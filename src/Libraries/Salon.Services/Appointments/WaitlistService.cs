@@ -171,8 +171,10 @@ internal sealed class WaitlistService(
 
     public async Task<int> CloseForBookingAsync(Guid clientId, Guid serviceId, Guid appointmentId, CancellationToken cancellationToken = default)
     {
+        // The booking arrives through the outbox; when the card was merged in between, the visit and the wish are on the kept card.
+        var current = await db.Appointments.AsNoTracking().Where(a => a.Id == appointmentId).Select(a => (Guid?)a.ClientId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? clientId;
         var entries = await db.WaitlistEntries
-            .Where(w => w.ClientId == clientId && w.ServiceId == serviceId && w.ClosedAt == null)
+            .Where(w => w.ClientId == current && w.ServiceId == serviceId && w.ClosedAt == null)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0)
         {

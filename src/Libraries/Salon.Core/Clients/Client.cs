@@ -31,6 +31,12 @@ public class Client : BaseEntity, ITenantEntity
     /// <summary>E.164-style: a leading <c>+</c> followed by digits only; searched by digits.</summary>
     public string? Phone { get; set; }
 
+    /// <summary>
+    /// The number was only typed by somebody booking online: no texted code has proven it and nobody at the salon entered
+    /// it (ADR 0155). Such a number may be a typing mistake and so somebody else's: it signs nobody in to this card.
+    /// </summary>
+    public bool PhoneUnproven { get; set; }
+
     /// <summary>Stored lower-case.</summary>
     public string? Email { get; set; }
 

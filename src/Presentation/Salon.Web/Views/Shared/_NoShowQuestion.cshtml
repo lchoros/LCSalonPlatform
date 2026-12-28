@@ -1,0 +1,22 @@
+@using System.Globalization
+@using Salon.Services.Appointments
+@model NoShowPreview
+@* What marking a no-show will do (ADR 0161), under the button on the day list, the card and "Visits without an outcome".
+   The caller owns the form, because each place posts to its own address. *@
+<div class="w-full space-y-1" data-testid="no-show-question">
+    <p class="font-medium">@T["Appointments.NoShow.Sure"]</p>
+    @if (Model.FreesTime)
+    {
+        <p>@T["Appointments.NoShow.Sure.FreesTime"]</p>
+    }
+    @if (Model.DepositHeld is { } deposit)
+    {
+        <p data-testid="no-show-deposit">@T.Format("Appointments.NoShow.Sure.Deposit", deposit.ToDisplayString(CultureInfo.CurrentCulture))</p>
+    }
+    @if (Model.Fee is { } fee)
+    {
+        <p data-testid="no-show-fee">@T.Format("Appointments.NoShow.Sure.Fee", fee.ToDisplayString(CultureInfo.CurrentCulture))</p>
+    }
+    <p>@T["Appointments.NoShow.Sure.Undo"]</p>
+</div>
+<button type="submit" class="btn btn-compact btn-danger" data-testid="no-show-yes">@T["Appointments.NoShow.Yes"]</button>

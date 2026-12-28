@@ -9,7 +9,7 @@ namespace Salon.Tests.E2E.Appointments;
 
 /// <summary>
 /// The demo owner on a phone finds two visits of earlier days that nobody marked: the day list says so, the list names
-/// them, one tap each records that one client came and the other did not, and the notice is gone (ADR 0034). 390 px,
+/// them, one tap records that one client came, a question answered that the other did not, and the notice is gone (ADR 0034). 390 px,
 /// axe clean, no horizontal scroll.
 /// </summary>
 public class VisitsWithoutOutcomeE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppFixture>
@@ -72,8 +72,11 @@ public class VisitsWithoutOutcomeE2ETests(KestrelAppFixture app) : IClassFixture
         (await page.GetByTestId("flash").TextContentAsync()).ShouldNotBeNull().ShouldStartWith("The visit is marked as completed.");
         (await page.GetByTestId("visit").CountAsync()).ShouldBe(1);
 
-        // 4. Mick did not: the list is empty.
-        await page.GetByTestId("visit").Filter(new LocatorFilterOptions { HasText = missed }).GetByTestId("outcome-did-not-come").GetByRole(AriaRole.Button).ClickAsync();
+        // 4. Mick did not: this one asks first (ADR 0161), and then the list is empty.
+        var question = page.GetByTestId("visit").Filter(new LocatorFilterOptions { HasText = missed }).GetByTestId("confirm-did-not-come");
+        await question.Locator("summary").ClickAsync();
+        await CheckPageAsync(page, styled, "no-show-yes", "without-outcome-question-mobile-390.png");
+        await question.GetByTestId("no-show-yes").ClickAsync();
         await page.ReachAsync("**/admin/appointments/without-outcome");
         (await page.GetByTestId("flash").TextContentAsync()).ShouldBe("The visit is marked as a no-show.");
         (await page.GetByTestId("empty-state").IsVisibleAsync()).ShouldBeTrue();

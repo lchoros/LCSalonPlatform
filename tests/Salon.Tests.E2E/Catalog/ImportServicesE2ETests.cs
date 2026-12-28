@@ -52,6 +52,11 @@ public class ImportServicesE2ETests(KestrelAppFixture app) : IClassFixture<Kestr
         await page.GetByTestId("import-services").ClickAsync();
         await page.ReachAsync("**/admin/services/import");
         (await page.GetByTestId("import-columns").TextContentAsync()).ShouldNotBeNull().ShouldContain("Category,Service,Variant,Minutes,Price,Deposit %");
+
+        // The example line wraps on a narrow phone: a line that scrolls sideways cannot be read with a keyboard.
+        await page.SetViewportSizeAsync(320, 844);
+        (await page.GetByTestId("import-columns").Locator(".font-mono").EvaluateAsync<bool>("e => e.scrollWidth > e.clientWidth")).ShouldBeFalse();
+        await page.SetViewportSizeAsync(390, 844);
         (await page.GetByTestId("import-rules").TextContentAsync()).ShouldNotBeNull().ShouldContain("Nothing is removed.");
         await CheckAndShootAsync(page, "services-import-upload-mobile-390.png");
 

@@ -102,6 +102,8 @@ public sealed class VerifyCodeController(IDispatcher dispatcher, ILocalizationSe
                 return View(ViewModelFor(pending, VerifyState.PickAnother, localizer["Booking.Public.AlreadyBooked"]));
             case PublicBookingVerificationOutcome.TooManyUpcoming:
                 return View(ViewModelFor(pending, VerifyState.Refused, localizer["Booking.Public.TooManyUpcoming"]));
+            case PublicBookingVerificationOutcome.NoLongerBookable:
+                return View(ViewModelFor(pending, VerifyState.ChooseAgain, localizer["Booking.Public.NoLongerBookable"]));
             case PublicBookingVerificationOutcome.NotFound:
                 return NotFound();
             default:
@@ -136,6 +138,9 @@ public enum VerifyState
     /// <summary>Verified, but the slot went: back to the time picker.</summary>
     PickAnother,
 
+    /// <summary>Verified, but the service or the person was switched off: back to the list of services.</summary>
+    ChooseAgain,
+
     /// <summary>Not booked, and another time or code would not change it (ADR 0149): only the sentence is shown.</summary>
     Refused,
 }
@@ -146,6 +151,12 @@ public sealed record VerifyCodeViewModel(Guid VerificationId, string SentTo, Gui
 {
     /// <summary>True when the code went by email (ADR 0149).</summary>
     public bool ByEmail { get; init; }
+
+    /// <summary>Where the way on leads: the times of the service, or the list of services when it may be the service that went.</summary>
+    public string AgainPath => State == VerifyState.ChooseAgain ? "/book" : $"/book/{ServiceId}";
+
+    /// <summary>What the way on says.</summary>
+    public string AgainKey => State == VerifyState.PickAnother ? "Booking.Public.Verify.PickAnother" : "Booking.Public.Verify.StartAgain";
 
     /// <summary>The sentence that says where the code went.</summary>
     public string SentKey => ByEmail ? "Booking.Public.Verify.SentByEmail" : "Booking.Public.Verify.Sent";

@@ -9,6 +9,7 @@ using Salon.Services.Booking;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -18,12 +19,14 @@ namespace Salon.Web.Features.Booking.CancelBooking;
 /// <c>/book/cancel/{token}</c> (ADR 0014). GET shows the appointment and a confirm button; POST cancels it as the client.
 /// A token this salon does not know, one already used, or an appointment that has started gets a localized message on
 /// the same page (200, not 404: the client followed a link from their own SMS and deserves an explanation).
+/// Only the visit's own client gets this far (ADR 0154): <see cref="VisitOwnerOnlyAttribute"/> asks anybody else for a code.
 /// </summary>
 [RequireTenant]
 [Route("book/cancel")]
 public sealed class CancelBookingController(IDispatcher dispatcher, ITenantContext tenantContext, ITenantLookup tenantLookup, ISettingService settings, IClock clock) : SalonControllerBase
 {
     [HttpGet("{token}")]
+    [VisitOwnerOnly]
     public async Task<IActionResult> Cancel(string token, CancellationToken cancellationToken)
     {
         var appointment = await dispatcher.SendAsync(new CancelBookingQuery(token), cancellationToken);
@@ -46,6 +49,7 @@ public sealed class CancelBookingController(IDispatcher dispatcher, ITenantConte
 
     [HttpPost("{token}")]
     [ValidateAntiForgeryToken]
+    [VisitOwnerOnly]
     public async Task<IActionResult> CancelConfirmed(string token, CancellationToken cancellationToken)
     {
         var result = await dispatcher.SendAsync(new CancelBookingCommand(token), cancellationToken);

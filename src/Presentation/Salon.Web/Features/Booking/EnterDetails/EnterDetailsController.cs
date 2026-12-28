@@ -77,7 +77,7 @@ public sealed class EnterDetailsController(
         var proven = Proven();
         if (signIn.AsksEmailFirst && summary.CodeByEmail && proven is null)
         {
-            return Redirect(StartPath(serviceId, here));
+            return LocalRedirect(StartPath(serviceId, here));
         }
 
         form = form with { Email = proven?.Email };
@@ -167,6 +167,10 @@ public sealed class EnterDetailsController(
         {
             return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
         }
+        catch (NoLongerBookableException)
+        {
+            return View(new EnterDetailsViewModel(summary, command, SlotTaken: true) { SignInPath = signInPath, ChangeEmailPath = changeEmailPath, NoLongerBookable = true });
+        }
         catch (VerificationCodeNotSentException notSent)
         {
             // The provider failed for a moment (ADR 0120): the same form, what was typed, and the button again.
@@ -248,6 +252,11 @@ public sealed class EnterDetailsController(
         {
             Response.Headers.CacheControl = "no-store";
             return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, AlreadyBooked = ex is ClientAlreadyBookedException, TooManyUpcoming = ex is TooManyUpcomingVisitsException });
+        }
+        catch (NoLongerBookableException)
+        {
+            Response.Headers.CacheControl = "no-store";
+            return View(nameof(Details), new EnterDetailsViewModel(summary, form, SlotTaken: true) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, NoLongerBookable = true });
         }
 
         if (booked is not { } appointmentId)
@@ -399,6 +408,15 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
     /// <summary>Refused because a new client holds as many upcoming visits as the salon allows (ADR 0149): no other time is offered.</summary>
     public bool TooManyUpcoming { get; init; }
 
+    /// <summary>Refused because the service or the person was switched off meanwhile, not because the time went.</summary>
+    public bool NoLongerBookable { get; init; }
+
     /// <summary>The sentence <see cref="SlotTaken"/> shows.</summary>
-    public string TakenKey => TooManyUpcoming ? "Booking.Public.TooManyUpcoming" : AlreadyBooked ? "Booking.Public.AlreadyBooked" : "Booking.Public.SlotTaken";
+    public string TakenKey => NoLongerBookable ? "Booking.Public.NoLongerBookable" : TooManyUpcoming ? "Booking.Public.TooManyUpcoming" : AlreadyBooked ? "Booking.Public.AlreadyBooked" : "Booking.Public.SlotTaken";
+
+    /// <summary>Where the way on beside it leads: the times again, or the list of services when it may be the service that went.</summary>
+    public string PickAgainPath => NoLongerBookable ? "/book" : Form.Also is { } also ? $"/book/{Form.ServiceId}?also={also}" : $"/book/{Form.ServiceId}";
+
+    /// <summary>What the way on says.</summary>
+    public string PickAgainKey => NoLongerBookable ? "Booking.Public.Verify.StartAgain" : "Booking.Public.Verify.PickAnother";
 }

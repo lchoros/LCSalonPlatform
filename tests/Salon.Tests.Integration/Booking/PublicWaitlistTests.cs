@@ -134,6 +134,27 @@ public partial class PublicWaitlistTests(SalonWebApplicationFactory factory) : I
     }
 
     [Fact]
+    public async Task The_real_owner_of_a_mistyped_number_waits_on_a_card_of_their_own()
+    {
+        // The rule a booking has (ADR 0155), because the list finds or makes the card the same way.
+        await SwitchAsync(_studio.Id, on: true);
+        var stranger = await VisitSeed.ClientAsync(factory, _studio.Id, "Ben", "Carter", PhoneE164);
+        await InScopeAsync(_studio.Id, db => db.Clients.ExecuteUpdateAsync(c => c.SetProperty(x => x.PhoneUnproven, true)));
+        using var visitor = factory.ClientFor(HostA);
+
+        await JoinAsync(visitor, Fields());
+
+        await InScopeAsync(_studio.Id, async db =>
+        {
+            var entry = await db.WaitlistEntries.AsNoTracking().SingleAsync();
+            entry.ClientId.ShouldNotBe(stranger);
+            var olivia = await db.Clients.AsNoTracking().SingleAsync(c => c.Id == entry.ClientId);
+            (olivia.FirstName, olivia.Phone, olivia.PhoneUnproven).ShouldBe(("Olivia", PhoneE164, false));
+            (await db.Clients.AsNoTracking().SingleAsync(c => c.Id == stranger)).Phone.ShouldBeNull();
+        });
+    }
+
+    [Fact]
     public async Task A_code_sent_for_the_waitlist_cannot_make_a_booking_and_a_booking_code_cannot_join_the_list()
     {
         await SwitchAsync(_studio.Id, on: true);

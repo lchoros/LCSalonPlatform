@@ -32,6 +32,9 @@ public sealed class VisitFeeController(IDispatcher dispatcher, ILocalizationServ
     /// <summary>The day list of a day, for the way back; the Appointments module owns the route (ADR 0043: addresses are built here, not in the view).</summary>
     public static string DayPath(LocalDate day) => "/admin/appointments?date=" + LocalDatePattern.Iso.Format(day);
 
+    /// <summary>The visit's card, where a no-show can be undone (ADR 0161); the Appointments module owns the route.</summary>
+    public static string CardPath(Guid appointmentId) => "/admin/appointments/calendar/" + appointmentId;
+
     /// <summary>The fee page of a visit and the base of its forms.</summary>
     public static string FeePath(Guid appointmentId) => BasePath + "/" + appointmentId;
 

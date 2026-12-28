@@ -70,7 +70,7 @@ public interface IClientService
     /// <summary>
     /// Merges the duplicate <paramref name="sourceId"/> into <paramref name="targetId"/> in one transaction (ADR 0017,
     /// <see cref="Salon.Core.Clients.ClientMergeRules"/>): the source's appointments (and so their status history) move to
-    /// the target, notes are joined, health notes, patch test, phone and email of the target are kept and only filled from
+    /// the target with everything else that hangs off the card, notes are joined, health notes, patch test, phone and email of the target are kept and only filled from
     /// the source where empty, consent is never gained, and the source becomes inactive with
     /// <see cref="Salon.Core.Clients.Client.MergedIntoClientId"/> set and its contact details cleared (they are unique per
     /// salon). Publishes <see cref="Salon.Core.Clients.Events.ClientsMerged"/>. An id the tenant does not own throws
@@ -93,6 +93,9 @@ public sealed record CreateClientRequest(
     bool MarketingConsent = false,
     string? MarketingConsentWording = null)
 {
+    /// <summary>See <see cref="Client.PhoneUnproven"/>: true only for a number typed online that no text has proven.</summary>
+    public bool PhoneUnproven { get; init; }
+
     /// <summary>Keeps contact details and health notes out of any log line that prints the request.</summary>
     public override string ToString() => $"{nameof(CreateClientRequest)} {{ FirstName = {FirstName}, LastName = {LastName} }}";
 }

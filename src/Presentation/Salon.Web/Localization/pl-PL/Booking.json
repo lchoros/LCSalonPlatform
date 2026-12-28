@@ -36,6 +36,7 @@
   "Booking.Public.SendCode": "Wyślij kod",
   "Booking.Public.Book": "Zarezerwuj",
   "Booking.Public.SlotTaken": "Niestety ten termin został właśnie zajęty. Wybierz inny.",
+  "Booking.Public.NoLongerBookable": "Niestety tej usługi lub osoby nie można już zarezerwować online. Wybierz ponownie.",
   "Booking.Public.TooManyUpcoming": "Masz już u nas zarezerwowane wizyty. Po pierwszej z nich zarezerwujesz online kolejne. Do tego czasu zadzwoń do salonu.",
   "Booking.Public.AlreadyBooked": "Masz już wizytę w tym czasie. Wybierz inną godzinę lub zadzwoń do salonu.",
   "Booking.Public.Validation.StartInvalid": "Najpierw wybierz termin.",
@@ -85,6 +86,7 @@
   "Booking.Public.Change.Done": "Twoja wizyta została przeniesiona. Wysłaliśmy SMS z nowym terminem.",
   "Booking.Public.Change.TooLate": "Ta wizyta już się rozpoczęła i nie można jej zmienić online. Zadzwoń do salonu.",
   "Booking.Public.Change.SeveralServices": "Ta wizyta obejmuje kilka usług i nie można jej przenieść online. Odwołaj ją i zarezerwuj ponownie albo zadzwoń do salonu.",
+  "Booking.Public.Change.NoLongerBookable": "Twoja wizyta jest nadal zarezerwowana. Tej usługi nie można już rezerwować online, więc terminu nie da się tu zmienić. Skontaktuj się z salonem.",
   "Booking.Public.Change.Keep": "Zostaw obecny termin",
   "Booking.Public.Cancel.ChangeInstead": "Zmień termin zamiast odwoływać",
   "Booking.Public.Terms.Title": "Zmiana i odwołanie wizyty",
@@ -281,5 +283,12 @@
   "Booking.Team.BookWith": "Umów wizytę: {0}",
   "Booking.Team.Empty": "Nikt tu jeszcze nie przyjmuje rezerwacji online.",
   "Booking.Public.BookingWith": "Rezerwujesz u: {0}",
-  "Booking.Public.BookingWithClear": "pokaż wszystkie"
+  "Booking.Public.BookingWithClear": "pokaż wszystkie",
+  "Booking.Owner.Title": "Potwierdź, że to Ty",
+  "Booking.Owner.LeadEmail": "Aby zmienić lub odwołać tę wizytę, potwierdź, że jest Twoja. Wyślemy 6-cyfrowy kod e-mailem na adres {0}.",
+  "Booking.Owner.LeadText": "Aby zmienić lub odwołać tę wizytę, potwierdź, że jest Twoja. Wyślemy 6-cyfrowy kod SMS-em na numer {0}.",
+  "Booking.Owner.Send": "Wyślij mi kod",
+  "Booking.Owner.OtherClient": "Dane, na które jesteś zalogowana lub zalogowany, nie pasują do tej wizyty. Kod zaloguje Cię jako osobę, do której należy wizyta.",
+  "Booking.Owner.WrongContact": "To już nieaktualne dane? Skontaktuj się z salonem.",
+  "Booking.Owner.NoContact": "Nie możemy potwierdzić online, że ta wizyta jest Twoja. Skontaktuj się z salonem, aby ją zmienić lub odwołać."
 }

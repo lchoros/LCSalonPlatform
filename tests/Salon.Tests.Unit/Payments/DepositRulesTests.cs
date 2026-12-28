@@ -22,6 +22,21 @@ public class DepositRulesTests
     }
 
     [Theory]
+    [InlineData(20, 5, 15, true, true, true)]
+    [InlineData(20, 5, 15, true, false, true)]
+    [InlineData(20, 20, 0, false, true, true)]
+    [InlineData(20, 5, 15, false, true, true)]
+    [InlineData(20, 20, 0, false, false, false)]
+    [InlineData(20, 5, 0, false, true, false)]
+    [InlineData(20, 5, 8, false, true, false)]
+    [InlineData(20, 5, 20, true, true, false)]
+    [InlineData(0, 5, 0, false, true, false)]
+    public void A_deposit_is_used_when_the_bill_is_settled_and_needed_it(decimal price, decimal deposit, decimal paidOtherwise, bool hasFinalPayment, bool isCompleted, bool expected)
+    {
+        DepositRules.IsUsed(price, deposit, paidOtherwise, hasFinalPayment, isCompleted).ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData(45, 20, 9)]
     [InlineData(19.99, 50, 10.00)]
     [InlineData(45, 100, 45)]

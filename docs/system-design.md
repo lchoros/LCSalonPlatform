@@ -1,6 +1,7 @@
 # System design — Salon Platform (as built at the end of M0)
 
-Read with CLAUDE.md. This file describes what exists; `docs/PLAN.md` says what comes next and `docs/adr/` records why.
+Read with CLAUDE.md. **First read `docs/decisions.md`: what the owner has decided about the product; it wins over older
+text here and in the ADRs.** This file describes what exists; `docs/PLAN.md` says what comes next and `docs/adr/` records why.
 
 ## 1. Shape
 One ASP.NET Core MVC host (`Salon.Web`) serving every salon from one deployment. A salon is a **tenant**; its public

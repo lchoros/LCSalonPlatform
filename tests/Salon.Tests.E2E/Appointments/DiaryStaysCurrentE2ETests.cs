@@ -49,7 +49,7 @@ public class DiaryStaysCurrentE2ETests(KestrelAppFixture app) : IClassFixture<Ke
 
         // Half a minute and more with nothing new: the page is the same page, not a reloaded one.
         await page.EvaluateAsync("() => { window.diaryStayed = true; }");
-        await page.Clock.FastForwardAsync("00:40");
+        await LookAfterAsync(page, "00:40");
         await Assertions.Expect(page.GetByTestId("calendar-grid")).ToHaveAttributeAsync("data-stamp", new System.Text.RegularExpressions.Regex(".+"));
         (await page.EvaluateAsync<bool>("() => window.diaryStayed === true")).ShouldBeTrue("nothing changed, so nothing reloaded");
 
@@ -59,7 +59,7 @@ public class DiaryStaysCurrentE2ETests(KestrelAppFixture app) : IClassFixture<Ke
 
         // Someone is in the date field: the page does not change under their hand, however long they take.
         await page.GetByTestId("jump-date").FocusAsync();
-        await page.Clock.FastForwardAsync("01:10");
+        await LookAfterAsync(page, "01:10");
         (await page.EvaluateAsync<bool>("() => window.diaryStayed === true")).ShouldBeTrue("a field has the focus, so the new visit waits");
         await Assertions.Expect(blocks).ToHaveCountAsync(1);
 
@@ -70,6 +70,18 @@ public class DiaryStaysCurrentE2ETests(KestrelAppFixture app) : IClassFixture<Ke
         await Assertions.Expect(blocks).ToHaveCountAsync(2);
         await Assertions.Expect(page.GetByTestId("calendar-grid")).ToContainTextAsync("Maya");
         (await page.EvaluateAsync<bool>("() => window.diaryStayed === true")).ShouldBeFalse("the page was loaded again to show the new visit");
+    }
+
+    /// <summary>
+    /// Moves the page's clock on and waits for the answer to the look that this sets off. Without the wait the next step
+    /// can overtake the answer, and the page then plans its following look later than the test expects it.
+    /// </summary>
+    private static async Task LookAfterAsync(IPage page, string time)
+    {
+        var answer = await page.RunAndWaitForResponseAsync(() => page.Clock.FastForwardAsync(time), r => r.Url.Contains("/calendar/stamp", StringComparison.Ordinal));
+        (await answer.FinishedAsync()).ShouldBeNull();
+        // The page reads the answer in its own turn; two frames later it has planned its next look.
+        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
     }
 
     private static Instant At(LocalDate day, int hour, int minute) => London.AtLeniently(day.At(new LocalTime(hour, minute))).ToInstant();

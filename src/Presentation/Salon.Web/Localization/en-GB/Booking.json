@@ -36,6 +36,7 @@
   "Booking.Public.SendCode": "Send code",
   "Booking.Public.Book": "Book",
   "Booking.Public.SlotTaken": "Sorry, that time has just been taken. Please pick another.",
+  "Booking.Public.NoLongerBookable": "Sorry, this service or team member can no longer be booked online. Please choose again.",
   "Booking.Public.TooManyUpcoming": "You already have visits booked with us. Once you have been for your first one you can book more online. Until then, please call the salon.",
   "Booking.Public.AlreadyBooked": "You already have a visit booked at this time. Please pick another time, or call the salon.",
   "Booking.Public.Validation.StartInvalid": "Choose a time first.",
@@ -85,6 +86,7 @@
   "Booking.Public.Change.Done": "Your appointment has been moved. We've texted you the new time.",
   "Booking.Public.Change.TooLate": "This appointment has already started and cannot be changed online. Please call the salon.",
   "Booking.Public.Change.SeveralServices": "This visit has several services and cannot be moved online. Cancel it and book again, or call the salon.",
+  "Booking.Public.Change.NoLongerBookable": "Your visit is still booked. This service can no longer be booked online, so the time cannot be changed here. Please contact the salon.",
   "Booking.Public.Change.Keep": "Keep my current time",
   "Booking.Public.Cancel.ChangeInstead": "Change the time instead",
   "Booking.Public.Terms.Title": "Changes and cancellation",
@@ -281,5 +283,12 @@
   "Booking.Team.BookWith": "Book with {0}",
   "Booking.Team.Empty": "Nobody takes online bookings here yet.",
   "Booking.Public.BookingWith": "Booking with {0}",
-  "Booking.Public.BookingWithClear": "show all"
+  "Booking.Public.BookingWithClear": "show all",
+  "Booking.Owner.Title": "Confirm it's you",
+  "Booking.Owner.LeadEmail": "To change or cancel this appointment, confirm that it is yours. We'll email a 6-digit code to {0}.",
+  "Booking.Owner.LeadText": "To change or cancel this appointment, confirm that it is yours. We'll text a 6-digit code to {0}.",
+  "Booking.Owner.Send": "Send me a code",
+  "Booking.Owner.OtherClient": "You are signed in with details that don't match this appointment. The code will sign you in as the client it belongs to.",
+  "Booking.Owner.WrongContact": "Not yours any more? Please contact the salon.",
+  "Booking.Owner.NoContact": "We can't confirm online that this appointment is yours. Please contact the salon to change or cancel it."
 }

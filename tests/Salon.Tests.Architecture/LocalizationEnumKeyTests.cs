@@ -50,6 +50,15 @@ public partial class LocalizationResourceTests
     }
 
     [Fact]
+    public void Every_reason_a_no_show_cannot_be_undone_has_its_text()
+    {
+        var known = Resources.Value[SupportedCultures.EnGb];
+
+        Enum.GetNames<NoShowUndoRefusal>().Select(name => $"Appointments.NoShow.Undo.Refused.{name}")
+            .Where(key => !known.ContainsKey(key)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Every_message_channel_and_placeholder_the_messages_page_names_has_its_text()
     {
         var expected = new List<string>();

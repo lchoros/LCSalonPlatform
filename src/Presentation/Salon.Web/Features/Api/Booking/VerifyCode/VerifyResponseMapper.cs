@@ -18,6 +18,8 @@ public static class VerifyResponseMapper
         PublicBookingVerificationOutcome.AlreadyBooked => VerifyOutcomes.SlotTaken,
         // Nor for this (ADR 0149); the app refuses the booking, and learns to say why with its own email step.
         PublicBookingVerificationOutcome.TooManyUpcoming => VerifyOutcomes.SlotTaken,
+        // Nor for this: a service or a person switched off meanwhile. The app goes back to the times, which are asked for afresh.
+        PublicBookingVerificationOutcome.NoLongerBookable => VerifyOutcomes.SlotTaken,
         PublicBookingVerificationOutcome.NotFound => null,
         _ => throw new InvalidOperationException($"Unexpected verification outcome {outcome}."),
     };

@@ -9,6 +9,7 @@ using Salon.Core.Paging;
 using Salon.Core.Payments;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Availability;
 using Salon.Services.Security;
 using Salon.Services.Tenancy;
 
@@ -74,6 +75,7 @@ internal sealed class ClientService(
             FirstName = firstName!,
             LastName = lastName!,
             Phone = phone,
+            PhoneUnproven = phone is not null && request.PhoneUnproven,
             Email = email,
             Notes = notes,
             HealthNotesProtected = healthNotes is null ? null : encryptor.Protect(healthNotes),
@@ -303,6 +305,8 @@ internal sealed class ClientService(
 
         client.FirstName = first!;
         client.LastName = last!;
+        // A number the salon enters is its own word (ADR 0155); saving the card without touching the number says nothing.
+        client.PhoneUnproven = client.PhoneUnproven && client.Phone == normalisedPhone;
         client.Phone = normalisedPhone;
         client.Email = normalisedEmail;
         client.Notes = plainNotes;
@@ -385,10 +389,12 @@ internal sealed class ClientService(
         {
             var now = clock.GetCurrentInstant();
             var sourcePhone = source.Phone;
+            var sourcePhoneUnproven = source.PhoneUnproven;
             var sourceEmail = source.Email;
 
             // The source goes first: phone and email are unique per salon, so they must be free before the target may take them.
             source.Phone = null;
+            source.PhoneUnproven = false;
             source.Email = null;
             source.IsActive = false;
             source.MergedIntoClientId = target.Id;
@@ -399,6 +405,7 @@ internal sealed class ClientService(
             target.Notes = ClientMergeRules.UnionNotes(target.Notes, source.Notes);
             target.HealthNotesProtected = ClientMergeRules.ChooseHealthNotes(target.HealthNotesProtected, source.HealthNotesProtected);
             target.LastPatchTestOn = ClientMergeRules.ChoosePatchTest(target.LastPatchTestOn, source.LastPatchTestOn);
+            target.PhoneUnproven = string.IsNullOrEmpty(target.Phone) ? sourcePhoneUnproven : target.PhoneUnproven;
             target.Phone = ClientMergeRules.ChooseContact(target.Phone, sourcePhone);
             target.Email = ClientMergeRules.ChooseContact(target.Email, sourceEmail);
             // The kept card's own deposit rule wins; without one it takes the duplicate's (ADR 0023).
@@ -436,6 +443,13 @@ internal sealed class ClientService(
                 .ExecuteUpdateAsync(l => l.SetProperty(x => x.ClientId, target.Id), cancellationToken)
                 .ConfigureAwait(false);
 
+            // And what they are waiting for (ADR 0041), once the two cards no longer wait for the same service.
+            await CombineWishesAsync(target.Id, source.Id, now, byUserId, cancellationToken).ConfigureAwait(false);
+            await db.WaitlistEntries
+                .Where(w => w.ClientId == source.Id)
+                .ExecuteUpdateAsync(w => w.SetProperty(x => x.ClientId, target.Id), cancellationToken)
+                .ConfigureAwait(false);
+
             await publisher.PublishAsync(new ClientsMerged(target.Id, source.Id, tenantId), cancellationToken).ConfigureAwait(false);
             if (transaction is not null)
             {
@@ -452,6 +466,47 @@ internal sealed class ClientService(
                 await transaction.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// A client waits once for a service (ADR 0041, a unique index). Where both cards wait for the same one, the entry
+    /// that asked first stays open and asks for what both asked for; the other is closed as merged (ADR 0158).
+    /// </summary>
+    private async Task CombineWishesAsync(Guid targetId, Guid sourceId, Instant now, Guid? byUserId, CancellationToken cancellationToken)
+    {
+        var open = await db.WaitlistEntries
+            .Where(w => (w.ClientId == targetId || w.ClientId == sourceId) && w.ClosedAt == null)
+            .OrderBy(w => w.CreatedAt).ThenBy(w => w.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var pairs = open.GroupBy(w => w.ServiceId).Where(g => g.Count() == 2).Select(g => (Earlier: g.First(), Later: g.Last())).ToArray();
+        if (pairs.Length == 0)
+        {
+            return;
+        }
+
+        var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
+        var today = now.InZone(zone).Date;
+        foreach (var (earlier, later) in pairs)
+        {
+            var wish = WaitlistRules.Combine(earlier, later, today);
+            earlier.StaffMemberId = wish.StaffMemberId;
+            earlier.NotBefore = wish.NotBefore;
+            earlier.NotAfter = wish.NotAfter;
+            earlier.Note = wish.Note;
+            // Told on either card is told: the same person is not texted twice in a day (ADR 0056).
+            earlier.LastToldAt = earlier.LastToldAt is { } told && later.LastToldAt is { } otherTold ? Instant.Max(told, otherTold) : earlier.LastToldAt ?? later.LastToldAt;
+            later.ClosedAt = now;
+            later.Outcome = WaitlistOutcome.Merged;
+            later.ClosedByUserId = byUserId;
+
+            // A time kept for the closed wish goes on being kept for the open one, unless that holds one already (ADR 0065).
+            await db.WaitlistOffers
+                .Where(o => o.WaitlistEntryId == later.Id && o.EndedAt == null && !db.WaitlistOffers.Any(x => x.WaitlistEntryId == earlier.Id && x.EndedAt == null))
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.WaitlistEntryId, earlier.Id), cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Waitlist entry {EntryId} closed: its wish goes on in entry {KeptEntryId} after a merge", later.Id, earlier.Id);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<ClientVisit>> ProjectVisitsAsync(IQueryable<Appointment> ordered, int take, DateTimeZone zone, CancellationToken cancellationToken)

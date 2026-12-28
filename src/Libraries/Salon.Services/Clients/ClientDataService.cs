@@ -169,10 +169,13 @@ internal sealed class ClientDataService(
             }
         }
 
+        // Requests are read from the merged cards too: before ADR 0158 a merge left them behind.
+        var merged = await MergedCardsAsync(clientId, cancellationToken).ConfigureAwait(false);
+        Guid[] cards = [clientId, .. merged];
         var waitRows = await (
             from w in db.WaitlistEntries.AsNoTracking()
             join s in db.Services.AsNoTracking() on w.ServiceId equals s.Id
-            where w.ClientId == clientId
+            where cards.Contains(w.ClientId)
             orderby w.CreatedAt, w.Id
             select new { w.Id, w.CreatedAt, Service = s.Name, w.StaffMemberId, w.NotBefore, w.NotAfter, w.Note, w.Outcome })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -187,7 +190,6 @@ internal sealed class ClientDataService(
         var staff = await db.StaffMembers.AsNoTracking()
             .Where(m => staffIds.Contains(m.Id))
             .ToDictionaryAsync(m => m.Id, m => m.DisplayName, cancellationToken).ConfigureAwait(false);
-        var merged = await db.Clients.CountAsync(c => c.MergedIntoClientId == clientId, cancellationToken).ConfigureAwait(false);
 
         // Ids only: who made a copy of whose data. The copy holds health data, so making one leaves a trace.
         logger.LogInformation("Copy of the data of client {ClientId} made by user {UserId}", clientId, byUserId ?? Guid.Empty);
@@ -199,7 +201,7 @@ internal sealed class ClientDataService(
             [.. productRows.Select(p => new CopyProduct(p.AddedAt.InZone(zone), p.ProductName, p.Quantity, p.ReturnedQuantity, new Money(p.UnitPrice, p.Currency), p.Paid))],
             forms,
             [.. waitRows.Select(w => new CopyWaitlistEntry(w.CreatedAt.InZone(zone).Date, w.Service, w.StaffMemberId is { } id ? staff.GetValueOrDefault(id) : null, w.NotBefore, w.NotAfter, w.Note, w.Outcome) { Offered = [.. offered[w.Id]] })],
-            merged);
+            merged.Count);
     }
 
     public async Task<ErasurePreview?> PreviewErasureAsync(Guid clientId, CancellationToken cancellationToken = default)
@@ -211,6 +213,7 @@ internal sealed class ClientDataService(
             return null;
         }
 
+        Guid[] cards = [clientId, .. await MergedCardsAsync(clientId, cancellationToken).ConfigureAwait(false)];
         return new ErasurePreview(
             client.Id,
             client.FullName,
@@ -218,7 +221,7 @@ internal sealed class ClientDataService(
             await db.Appointments.CountAsync(a => a.ClientId == clientId, cancellationToken).ConfigureAwait(false),
             await db.ClientAccountEntries.CountAsync(e => e.ClientId == clientId, cancellationToken).ConfigureAwait(false),
             await db.ConsultationRecords.CountAsync(r => r.ClientId == clientId, cancellationToken).ConfigureAwait(false),
-            await db.WaitlistEntries.CountAsync(w => w.ClientId == clientId, cancellationToken).ConfigureAwait(false));
+            await db.WaitlistEntries.CountAsync(w => cards.Contains(w.ClientId), cancellationToken).ConfigureAwait(false));
     }
 
     public async Task<ErasureResult> EraseAsync(Guid clientId, Guid? byUserId, CancellationToken cancellationToken = default)
@@ -247,6 +250,10 @@ internal sealed class ClientDataService(
             var firstName = localizer.Get(ErasedFirstNameKey, culture);
             var lastName = localizer.Get(ErasedLastNameKey, culture);
 
+            // Every duplicate merged into this card, also through another one: they are the same person (ADR 0017, ADR 0158).
+            var merged = await MergedCardsAsync(clientId, cancellationToken).ConfigureAwait(false);
+            Guid[] cards = [clientId, .. merged];
+
             // Health data first: what the client said before a colour (ADR 0058).
             var forms = await db.ConsultationRecords.Where(r => r.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
@@ -254,7 +261,7 @@ internal sealed class ClientDataService(
             await db.ClientAccessLinks.Where(l => l.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // What they were waiting for, and what they typed on the booking pages (ADR 0041, ADR 0014).
-            var waiting = await db.WaitlistEntries.Where(w => w.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var waiting = await db.WaitlistEntries.Where(w => cards.Contains(w.ClientId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.PhoneVerifications
                 .Where(v => (phone != null && v.PhoneE164 == phone) || (email != null && v.Email == email) || (v.AppointmentId != null && db.Appointments.Any(a => a.Id == v.AppointmentId && a.ClientId == clientId)))
                 .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -268,8 +275,8 @@ internal sealed class ClientDataService(
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            // Duplicates merged into this card (ADR 0017) kept their names: they are the same person.
-            var duplicates = await db.Clients.Where(c => c.MergedIntoClientId == clientId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            // The merged cards kept their names.
+            var duplicates = await db.Clients.Where(c => merged.Contains(c.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var duplicate in duplicates)
             {
                 ClientErasureRules.Scrub(duplicate, firstName, lastName, now, byUserId);
@@ -303,6 +310,29 @@ internal sealed class ClientDataService(
         }
     }
 
+    /// <summary>
+    /// Every card merged into this one, directly or through others (A into B, then B into C), read a step at a time
+    /// through the tenant filter. A card already seen is not followed again, so cards that point at each other end the walk.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> MergedCardsAsync(Guid clientId, CancellationToken cancellationToken)
+    {
+        var seen = new HashSet<Guid> { clientId };
+        var merged = new List<Guid>();
+        Guid[] step = [clientId];
+        while (step.Length > 0)
+        {
+            var into = step;
+            var found = await db.Clients.AsNoTracking()
+                .Where(c => c.MergedIntoClientId != null && into.Contains(c.MergedIntoClientId.Value))
+                .Select(c => c.Id)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            step = [.. found.Where(seen.Add)];
+            merged.AddRange(step);
+        }
+
+        return merged;
+    }
+
     private async Task<IReadOnlyList<ErasureBlocker>> BlockersAsync(Client client, CancellationToken cancellationToken)
     {
         if (client.ErasedAt is not null || client.MergedIntoClientId is not null)
@@ -314,7 +344,9 @@ internal sealed class ClientDataService(
         var active = AppointmentStateMachine.Active.ToArray();
         var upcoming = await db.Appointments.CountAsync(a => a.ClientId == client.Id && active.Contains(a.Status) && a.End > now, cancellationToken).ConfigureAwait(false);
         var account = await accounts.GetAccountAsync(client.Id, cancellationToken).ConfigureAwait(false);
-        return ClientErasureRules.Blockers(false, false, upcoming, account.Deposits.Any(d => d.IsHeld), account.Owed is not null);
+
+        // A deposit that paid for a visit is not the client's money any more and cannot be given back (ADR 0156).
+        return ClientErasureRules.Blockers(false, false, upcoming, account.Deposits.Any(d => d.CanReturn), account.Owed is not null);
     }
 
     private async Task<(Guid TenantId, DateTimeZone Zone, string Culture)> SalonAsync(CancellationToken cancellationToken)

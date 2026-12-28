@@ -40,7 +40,10 @@ public class PhoneVerification : BaseEntity, ITenantEntity
 
     public Instant? VerifiedAt { get; set; }
 
-    /// <summary>Set once the verified booking has been made, so a repeated POST lands on the same confirmation.</summary>
+    /// <summary>
+    /// Set once the verified booking has been made, so a repeated POST lands on the same confirmation. On a row of
+    /// <see cref="PhoneVerificationPurpose.VisitOwner"/> it is the visit the code is about.
+    /// </summary>
     public Guid? AppointmentId { get; set; }
 
     // The pending booking.
@@ -118,4 +121,10 @@ public enum PhoneVerificationPurpose
     /// The number and the names are empty; <see cref="PhoneVerification.ServiceId"/> is the service they are booking.
     /// </summary>
     BookingEmail = 4,
+
+    /// <summary>
+    /// The row proves that somebody with a visit's link is the client whose visit it is (ADR 0154): the code goes to the
+    /// contact on the card. <see cref="PhoneVerification.AppointmentId"/> is that visit from the start.
+    /// </summary>
+    VisitOwner = 5,
 }

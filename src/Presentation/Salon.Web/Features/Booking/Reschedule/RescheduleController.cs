@@ -4,6 +4,7 @@ using NodaTime.Text;
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
 using Salon.Services.Localization;
+using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
 
@@ -11,9 +12,10 @@ namespace Salon.Web.Features.Booking.Reschedule;
 
 /// <summary>
 /// "Change the time" behind the client's own link (ADR 0021): the same secret token as the cancel link, the same engine
-/// as a new booking, and the visit keeps its current time until another one is chosen.
+/// as a new booking, and the visit keeps its current time until another one is chosen. Only for the visit's own client (ADR 0154).
 /// </summary>
 [RequireTenant]
+[VisitOwnerOnly]
 [Route("book/change")]
 public sealed class RescheduleController(IDispatcher dispatcher, ILocalizationService localizer) : SalonControllerBase
 {

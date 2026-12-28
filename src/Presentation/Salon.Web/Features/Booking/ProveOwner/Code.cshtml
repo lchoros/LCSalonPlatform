@@ -1,0 +1,34 @@
+@using Salon.Web.Features.Booking.ProveOwner
+@model OwnerCodeViewModel
+@{
+    ViewData["Title"] = T[Model.TitleKey];
+    ViewData["Focused"] = true;
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T[Model.TitleKey]</h1>
+        <p class="text-stone-700" data-testid="code-sent-to">@T.Format(Model.SentKey, Model.SentTo)</p>
+    </header>
+    @if (Model.ProblemKey is { } problem)
+    {
+        <p role="alert" data-testid="verify-message" class="notice notice-warn">@T[problem]</p>
+        <a href="@Model.AskAgainPath" data-testid="start-again" class="btn btn-primary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
+    }
+    else
+    {
+        <form method="post" asp-antiforgery="true" class="space-y-5" novalidate data-testid="owner-code-form">
+            <input type="hidden" name="return" value="@Model.ReturnPath" />
+            <div class="space-y-1.5">
+                <label for="Code" class="field-label">@T["Booking.Public.Verify.Code"]</label>
+                <input id="Code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" aria-describedby="code-error" class="field min-h-16 text-center text-3xl font-semibold tracking-[0.4em] tabular-nums" data-testid="code" autofocus />
+                @Html.ValidationMessage("Code", null, new { id = "code-error", @class = "field-error" })
+            </div>
+            <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
+                <input id="StaySignedIn" name="StaySignedIn" type="checkbox" value="true" checked="@Model.StaySignedIn" aria-describedby="stay-hint" data-testid="stay-signed-in" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
+                <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T["ClientPortal.Stay.Hint"]</span></span>
+            </label>
+            <button type="submit" data-testid="submit-code" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
+        </form>
+        <p class="text-center text-sm"><a href="@Model.AskAgainPath" class="font-medium underline underline-offset-4" data-testid="owner-ask-again">@T["Booking.Public.Verify.StartAgain"]</a></p>
+    }
+</section>

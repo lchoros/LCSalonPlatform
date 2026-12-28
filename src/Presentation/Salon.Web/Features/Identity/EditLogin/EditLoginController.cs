@@ -75,16 +75,11 @@ public sealed class EditLoginHandler(IUserService users, IStaffLoginService peop
             throw new ValidationException([new ValidationFailure(nameof(EditLoginCommand.StaffMemberId), localizer.Format("Identity.Team.Validation.PersonTaken", check.PersonName!, check.TakenBy!))]);
         }
 
-        // The salon always keeps at least one active owner login (ADR 0076): count the others, not the edited one.
-        var wasActiveOwner = user is { IsActive: true, Role: Role.Owner };
+        // The salon always keeps at least one active owner login (ADR 0076).
         var staysActiveOwner = request is { IsActive: true, Role: Role.Owner };
-        if (wasActiveOwner && !staysActiveOwner)
+        if (!staysActiveOwner && OwnerLoginRules.IsLastActiveOwner(await users.ListAsync(cancellationToken), user.Id))
         {
-            var otherActiveOwners = (await users.ListAsync(cancellationToken)).Count(u => u.Id != user.Id && u.IsActive && u.Role == Role.Owner);
-            if (otherActiveOwners == 0)
-            {
-                throw new ValidationException([new ValidationFailure(nameof(EditLoginCommand.Role), localizer["Identity.Team.Validation.LastOwner"])]);
-            }
+            throw new ValidationException([new ValidationFailure(nameof(EditLoginCommand.Role), localizer["Identity.Team.Validation.LastOwner"])]);
         }
 
         if (user.Role != request.Role)
@@ -170,8 +165,7 @@ public sealed class EditLoginController(IDispatcher dispatcher, IUserService use
             return null;
         }
 
-        var lastOwner = user is { IsActive: true, Role: Role.Owner }
-            && (await users.ListAsync(cancellationToken)).Count(u => u.IsActive && u.Role == Role.Owner) == 1;
+        var lastOwner = OwnerLoginRules.IsLastActiveOwner(await users.ListAsync(cancellationToken), user.Id);
         var person = await people.FindForLoginAsync(user.Id, cancellationToken);
         return new EditLoginViewModel(user.Id, user.DisplayName, user.Email, user.Role, user.IsActive, lastOwner, StaffMemberId: person?.StaffMemberId);
     }

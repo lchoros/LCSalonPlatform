@@ -21,6 +21,7 @@ public sealed class AppointmentCardHandler(
     SalonDbContext db,
     IAvailabilityService availability,
     IClientAccountService accounts,
+    INoShowService noShows,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IClock clock) : IRequestHandler<AppointmentCardQuery, AppointmentCard>
@@ -105,6 +106,10 @@ public sealed class AppointmentCardHandler(
         {
             Today = clock.GetCurrentInstant().InZone(zone).Date,
             Chosen = request.MoveStart is { } tapped ? slots.FirstOrDefault(s => s.Start == tapped) : null,
+            NoShow = AppointmentStateMachine.CanTransition(appointment.Status, AppointmentStatus.NoShow)
+                ? (await noShows.PreviewAsync([appointment.Id], cancellationToken)).GetValueOrDefault(appointment.Id)
+                : null,
+            UndoNoShow = await noShows.FindUndoAsync(appointment.Id, cancellationToken),
             History = await HistoryAsync(appointment, staff, zone, cancellationToken),
             Gap = appointment is { GapStart: { } gapStart, GapEnd: { } gapEnd }
                 ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
