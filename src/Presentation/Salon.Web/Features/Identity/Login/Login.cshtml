@@ -14,7 +14,7 @@
         </header>
         @if (ViewData["PasswordChanged"] is true)
         {
-            <p class="notice notice-success" role="status" data-testid="password-changed">@T["Identity.Login.PasswordChanged"]</p>
+            <p class="notice notice-ok" role="status" data-testid="password-changed">@T["Identity.Login.PasswordChanged"]</p>
         }
         <form method="post" asp-action="Login" class="space-y-5" novalidate data-testid="login-form">
             <div asp-validation-summary="ModelOnly" data-testid="login-error" class="notice notice-error" role="alert"></div>
