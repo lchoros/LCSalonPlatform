@@ -222,10 +222,13 @@ internal sealed class VisitOwnerService(
         return new VisitOwnerProof(outcome, ClientId: visit.ClientId);
     }
 
-    /// <summary>By email, which is free, unless the host texts every code or the card has no address (ADR 0149).</summary>
+    /// <summary>
+    /// By email, which is free, unless the host texts every code or the card has no address (ADR 0149). A number nobody
+    /// proved is texted only when there is no address to use instead (ADR 0155).
+    /// </summary>
     private CodeChannel? ChannelFor(Visit visit) => visit switch
     {
-        { Phone: not null } when textCodes.IsOn || visit.Email is null => CodeChannel.Text,
+        { Phone: not null } when (textCodes.IsOn && !visit.PhoneUnproven) || visit.Email is null => CodeChannel.Text,
         { Email: not null } => CodeChannel.Email,
         _ => null,
     };
@@ -244,12 +247,12 @@ internal sealed class VisitOwnerService(
         => PublicBookingToken.LooksValid(publicToken)
             ? await db.Appointments.AsNoTracking()
                 .Where(a => a.PublicToken == publicToken)
-                .Join(db.Clients, a => a.ClientId, c => c.Id, (a, c) => new Visit(a.Id, a.ServiceId, a.Status, a.Start, c.Id, c.Phone, c.Email))
+                .Join(db.Clients, a => a.ClientId, c => c.Id, (a, c) => new Visit(a.Id, a.ServiceId, a.Status, a.Start, c.Id, c.Phone, c.PhoneUnproven, c.Email))
                 .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false)
             : null;
 
-    private sealed record Visit(Guid Id, Guid ServiceId, AppointmentStatus Status, Instant Start, Guid ClientId, string? Phone, string? Email)
+    private sealed record Visit(Guid Id, Guid ServiceId, AppointmentStatus Status, Instant Start, Guid ClientId, string? Phone, bool PhoneUnproven, string? Email)
     {
         /// <summary>Keeps the phone and email out of any log line that prints the record.</summary>
         public override string ToString() => $"{nameof(Visit)} {{ Id = {Id} }}";

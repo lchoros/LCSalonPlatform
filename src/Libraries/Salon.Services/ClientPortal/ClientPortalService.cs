@@ -63,7 +63,7 @@ internal sealed class ClientPortalService(
 
         // Both paths do the same work: a row, a rendered text. A number without a card gets a row that no six digits
         // can prove, and its text is simply not handed to the provider.
-        var known = await CardsWith(number).AnyAsync(cancellationToken).ConfigureAwait(false);
+        var known = await CardsProvenWith(number).AnyAsync(cancellationToken).ConfigureAwait(false);
         var code = PhoneVerificationRules.GenerateCode();
         var salt = PhoneVerificationRules.GenerateSalt();
         var pending = new PhoneVerification
@@ -122,7 +122,7 @@ internal sealed class ClientPortalService(
         }
 
         var phone = row.PhoneE164;
-        var clientId = await CardsWith(phone)
+        var clientId = await CardsProvenWith(phone)
             .OrderBy(c => c.CreatedAt)
             .ThenBy(c => c.Id)
             .Select(c => (Guid?)c.Id)
@@ -253,6 +253,12 @@ internal sealed class ClientPortalService(
         AppointmentStatus.CancelledByClient or AppointmentStatus.CancelledBySalon => ClientPortalVisitState.Cancelled,
         _ => ClientPortalVisitState.Unrecorded,
     };
+
+    /// <summary>
+    /// The cards a code texted to the number may open: not one where the number was only typed, which may be a stranger's
+    /// mistake (ADR 0155).
+    /// </summary>
+    private IQueryable<Client> CardsProvenWith(string phone) => CardsWith(phone).Where(c => !c.PhoneUnproven);
 
     /// <summary>The cards a number opens: the ones that carry it and are still a person the salon serves.</summary>
     private IQueryable<Client> CardsWith(string phone)

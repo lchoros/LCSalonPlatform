@@ -90,7 +90,7 @@ internal sealed class PublicWaitlistService(
     ITenantLookup tenantLookup,
     ISettingService settings,
     IWaitlistService waitlist,
-    IClientService clients,
+    IOnlineClientCards cards,
     IVerificationCodeSender codes,
     IClock clock,
     ILogger<PublicWaitlistService> logger) : IPublicWaitlistService
@@ -247,36 +247,12 @@ internal sealed class PublicWaitlistService(
     }
 
     /// <summary>
-    /// Finds or creates the client and puts them on the desk's list (ADR 0041): by the proven address for an emailed code
-    /// (ADR 0149), else by the number.
+    /// Finds or creates the client as a booking does (<see cref="IOnlineClientCards"/>) and puts them on the desk's list
+    /// (ADR 0041).
     /// </summary>
     private async Task<PublicWaitlistOutcome> JoinAsync(PhoneVerification pending, CancellationToken cancellationToken)
     {
-        var byEmail = pending.Channel == CodeChannel.Email && pending.Email is { } proven
-            ? await db.Clients.AsNoTracking().Where(c => c.Email == proven && c.ErasedAt == null && c.MergedIntoClientId == null).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-            : null;
-        var existing = byEmail is null ? await clients.FindByPhoneAsync(pending.PhoneE164, cancellationToken).ConfigureAwait(false) : null;
-        Guid clientId;
-        if (byEmail is { } found)
-        {
-            clientId = found;
-        }
-        else if (existing is not null)
-        {
-            clientId = existing.Id;
-        }
-        else
-        {
-            // Another card may already own the email (a family sharing one address); the phone decides, the email is then left off.
-            var email = pending.Email;
-            if (email is not null && await db.Clients.AnyAsync(c => c.Email == email, cancellationToken).ConfigureAwait(false))
-            {
-                email = null;
-            }
-
-            clientId = await clients.CreateAsync(new CreateClientRequest(pending.FirstName, pending.LastName, pending.PhoneE164, email), cancellationToken).ConfigureAwait(false);
-        }
-
+        var (clientId, _) = await cards.FindOrCreateAsync(pending, cancellationToken).ConfigureAwait(false);
         var added = await waitlist.AddAsync(
             new WaitlistRequest(clientId, PhoneVerificationRules.ServiceOf(pending), pending.StaffMemberId, pending.WaitNotBefore, pending.WaitNotAfter, pending.WaitNote),
             byUserId: null,

@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
         // Emails or texts the code (ADR 0149); needs ITextCodeAvailability (Web.Framework) at resolve time.
         services.AddScoped<IVerificationCodeSender, VerificationCodeSender>();
         // Needs IClientService (registered by the host next to the field encryptor) and IPublicUrlBuilder (Web.Framework) at resolve time.
+        services.AddScoped<IOnlineClientCards, OnlineClientCards>();
         services.AddScoped<IPublicBookingService, PublicBookingService>();
         services.AddScoped<IBookingEmailProofService, BookingEmailProofService>();
         services.AddScoped<IVisitOwnerService, VisitOwnerService>();

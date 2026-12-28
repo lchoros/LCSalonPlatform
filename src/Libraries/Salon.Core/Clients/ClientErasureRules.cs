@@ -69,6 +69,7 @@ public static class ClientErasureRules
         client.FirstName = firstName;
         client.LastName = lastName;
         client.Phone = null;
+        client.PhoneUnproven = false;
         client.Email = null;
         client.Notes = null;
         client.HealthNotesProtected = null;
