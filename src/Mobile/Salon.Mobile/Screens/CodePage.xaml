@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (the phone offers the texted code
+<!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (for a texted code the phone may offer it
      above the keyboard), the button, and under the field what was wrong (not six digits, or a wrong one with the
      attempts left), with the field's edge red. A spent or expired code, or a time taken meanwhile, sends the client back
      to the time screen with a message there. The button stays right under the field, not at the bottom: the keyboard is
@@ -14,14 +14,14 @@
     xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
     xmlns:l="clr-namespace:Salon.Mobile.Localization"
     x:DataType="cc:CodeScreen"
-    Title="{l:Word Code.Title}">
+    Title="{Binding Title}">
 
     <Grid>
         <Grid RowDefinitions="Auto,*">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <!-- The title may take two lines (it is long in Polish): the arrow stays level with its first line. -->
                 <p:IconButton x:Name="BackButton" VerticalOptions="Start" Icon="{StaticResource IconBack}" Color="{DynamicResource Ink}" Description="{l:AppWord Back}" />
-                <Label Grid.Column="1" Margin="4,7,0,0" Text="{l:Word Code.Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
+                <Label Grid.Column="1" Margin="4,7,0,0" Text="{Binding Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
             </Grid>
 
             <ScrollView Grid.Row="1">

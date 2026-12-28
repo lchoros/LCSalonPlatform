@@ -28,6 +28,7 @@ public sealed partial class CodeScreen : ObservableObject
     private string? _codeError;
     private string? _message;
     private string _sentText = string.Empty;
+    private string _title;
 
     public CodeScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text, TimeProvider? clock = null)
     {
@@ -39,6 +40,7 @@ public sealed partial class CodeScreen : ObservableObject
         _navigator = navigator;
         _session = session;
         Text = text;
+        _title = text[TextKeys.CodeTitlePlain];
         _clock = clock ?? TimeProvider.System;
 
         LoadCommand = new AsyncCommand(LoadAsync);
@@ -94,7 +96,14 @@ public sealed partial class CodeScreen : ObservableObject
         private set => SetProperty(ref _message, value);
     }
 
-    /// <summary>"We've texted a 6-digit code to •••• ••• 789…".</summary>
+    /// <summary>"Enter the code we texted you", or emailed; "Enter your code" where the server did not say.</summary>
+    public string Title
+    {
+        get => _title;
+        private set => SetProperty(ref _title, value);
+    }
+
+    /// <summary>"We've texted a 6-digit code to •••• ••• 789…", or emailed it to "j•••@example.com" (ADR 0149).</summary>
     public string SentText
     {
         get => _sentText;
@@ -127,16 +136,36 @@ public sealed partial class CodeScreen : ObservableObject
         }
 
         Tick();
-        SentText = Text.Format(TextKeys.CodeSent, OnOneLine(_session.MaskedPhone));
+        SayWhereItWent();
+    }
+
+    /// <summary>Only what the server said; without an address to show, a sentence that is true either way.</summary>
+    private void SayWhereItWent()
+    {
+        if (!string.IsNullOrWhiteSpace(_session.MaskedEmail))
+        {
+            Title = Text[TextKeys.CodeTitleEmail];
+            SentText = Text.Format(TextKeys.CodeSentEmail, _session.MaskedEmail);
+        }
+        else if (!string.IsNullOrWhiteSpace(_session.MaskedPhone))
+        {
+            Title = Text[TextKeys.CodeTitle];
+            SentText = Text.Format(TextKeys.CodeSent, OnOneLine(_session.MaskedPhone));
+        }
+        else
+        {
+            Title = Text[TextKeys.CodeTitlePlain];
+            SentText = Text[TextKeys.CodeSentPlain];
+        }
     }
 
     /// <summary>
     /// The masked number as the server sent it, its spaces made non-breaking so it never splits across two lines at a
     /// large text size ("•••• •••" on one, "123." on the next; ADR 0127).
     /// </summary>
-    private static string OnOneLine(string? maskedPhone)
+    private static string OnOneLine(string maskedPhone)
     {
-        return (maskedPhone ?? string.Empty).Replace(' ', '\u00A0');
+        return maskedPhone.Replace(' ', '\u00A0');
     }
 
     public async Task VerifyAsync()

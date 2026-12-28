@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Salon.Api.Contracts.Booking;
+using Salon.Mobile.Configuration;
 using Salon.Mobile.Core.Api;
 using Salon.Mobile.Core.Demo;
 
@@ -17,7 +18,7 @@ internal sealed class ShotApi(DemoBookingApi demo) : IBookingApi
 
     public static ShotApi Create()
     {
-        return new ShotApi(new DemoBookingApi(ShotClock.Instance, ShotRun.Latency));
+        return new ShotApi(new DemoBookingApi(ShotClock.Instance, ShotRun.Latency, AppSettings.DemoEmailsCodes));
     }
 
     public async Task<ApiResult<ServiceList>> GetServicesAsync(CancellationToken cancellationToken = default)

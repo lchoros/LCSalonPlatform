@@ -312,7 +312,7 @@ public class DetailsScreenTests
 
         app.Api.OnStart = _ => ApiResult.Refused<StartBookingResponse>(429, new ApiProblem("tooManyCodes", string.Empty));
         await screen.SubmitAsync();
-        screen.Message.ShouldBe("We have already sent several codes to this number. Please wait an hour and try again.");
+        screen.Message.ShouldBe("We have already sent you several codes. Please wait an hour and try again.");
         app.Navigator.Last.ShouldBe(FakeNavigator.Details);
     }
 
