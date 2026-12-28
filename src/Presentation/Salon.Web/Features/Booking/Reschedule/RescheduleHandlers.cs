@@ -11,6 +11,7 @@ using Salon.Services.Booking;
 using Salon.Services.Catalog;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
+using Salon.Web.Framework.Booking.Times;
 
 namespace Salon.Web.Features.Booking.Reschedule;
 
@@ -24,8 +25,6 @@ public sealed class RescheduleOptionsHandler(
     IServiceOfferingResolver offerings,
     IClock clock) : IRequestHandler<RescheduleQuery, RescheduleOptions>
 {
-    public const int DaysShown = 14;
-
     public async Task<RescheduleOptions> HandleAsync(RescheduleQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -86,15 +85,19 @@ public sealed class RescheduleOptionsHandler(
 
         var rules = await settings.LoadAsync<BookingSettings>(cancellationToken);
         var today = now.InZone(zone).Date;
-        var dayCount = Math.Clamp(rules.MaxAdvanceDays + 1, 1, DaysShown);
-        var last = today.PlusDays(dayCount - 1);
+        var current = appointment.Start.InZone(zone).Date;
+        var asked = request.Date ?? request.Tapped?.InZone(zone).Date;
+        // As far ahead as a new booking reaches, over the same days (ADR 0167); opened where the visit is.
+        var window = request.From is { } from
+            ? DayWindow.StartingOn(from, today, rules.MaxAdvanceDays)
+            : DayWindow.Holding(asked ?? current, today, rules.MaxAdvanceDays);
         // The time this visit holds now is free for it (the engine ignores it), but offering it back would be no change.
         // The client's own times: with the salon's setting on, start times that suit the diary (ADR 0111), and the
         // processing gap of another visit is free only with the salon's gap setting on (ADR 0135).
         IReadOnlyList<Slot> free;
         try
         {
-            free = await availability.GetSlotsAsync(appointment.ServiceId, staffId, today, last, appointment.Id, SlotRule.Client, GapAudience.Online, cancellationToken);
+            free = await availability.GetSlotsAsync(appointment.ServiceId, staffId, window.First, window.Last, appointment.Id, SlotRule.Client, GapAudience.Online, cancellationToken);
         }
         catch (NoLongerBookableException)
         {
@@ -104,13 +107,12 @@ public sealed class RescheduleOptionsHandler(
         var slots = free.Where(s => s.Start != appointment.Start).ToList();
         var byDay = slots.ToLookup(s => s.Start.InZone(zone).Date);
 
-        var days = Enumerable.Range(0, dayCount).Select(today.PlusDays).Select(d => new RescheduleDay(d, byDay[d].Any())).ToList();
-        var current = appointment.Start.InZone(zone).Date;
-        var selected = request.Date is { } requested && requested >= today && requested <= last
+        var days = window.Days(d => byDay[d].Any());
+        var selected = asked is { } requested && window.Holds(requested)
             ? requested
-            : current >= today && current <= last && byDay[current].Any()
+            : window.Holds(current) && byDay[current].Any()
                 ? current
-                : days.FirstOrDefault(d => d.HasSlots)?.Date ?? today;
+                : days.FirstOrDefault(d => d.HasSlots)?.Date ?? window.First;
 
         return new RescheduleOptions(
             appointment,
@@ -121,7 +123,11 @@ public sealed class RescheduleOptionsHandler(
             selected,
             staff,
             staffId,
-            byDay[selected].Select(s => new RescheduleSlot(s.Start, s.Start.InZone(zone).TimeOfDay)).DistinctBy(s => s.Start).ToList());
+            byDay[selected].Select(s => new RescheduleSlot(s.Start, s.Start.InZone(zone).TimeOfDay)).DistinctBy(s => s.Start).ToList())
+        {
+            EarlierFrom = window.EarlierFrom,
+            LaterFrom = window.LaterFrom,
+        };
     }
 }
 

@@ -3,7 +3,9 @@ using NodaTime;
 using NodaTime.Text;
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
+using Salon.Services.Formatting;
 using Salon.Services.Localization;
+using Salon.Web.Framework.Booking.Times;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
@@ -20,9 +22,9 @@ namespace Salon.Web.Features.Booking.Reschedule;
 public sealed class RescheduleController(IDispatcher dispatcher, ILocalizationService localizer) : SalonControllerBase
 {
     [HttpGet("{token}")]
-    public async Task<IActionResult> Change(string token, string? date, string? staff, CancellationToken cancellationToken)
+    public async Task<IActionResult> Change(string token, string? date, string? staff, string? from, CancellationToken cancellationToken)
     {
-        var options = await dispatcher.SendAsync(new RescheduleQuery(token, ParseDate(date), staff), cancellationToken);
+        var options = await dispatcher.SendAsync(new RescheduleQuery(token, ParseDate(date), staff, ParseDate(from)), cancellationToken);
         return View(new RescheduleViewModel(token, options, null));
     }
 
@@ -43,9 +45,9 @@ public sealed class RescheduleController(IDispatcher dispatcher, ILocalizationSe
             return View("Change", new RescheduleViewModel(token, current with { State = RescheduleState.Moved }, null));
         }
 
-        // Taken meanwhile: the same page again with fresh times and a message. Every other outcome is a state of its own.
+        // Taken meanwhile: the same page again with fresh times of the day that was tapped and a message. Every other outcome is a state of its own.
         var staff = staffMemberId is { } id ? id.ToString() : RescheduleQuery.AnyStaff;
-        var options = await dispatcher.SendAsync(new RescheduleQuery(token, null, staff), cancellationToken);
+        var options = await dispatcher.SendAsync(new RescheduleQuery(token, null, staff, Tapped: newStart), cancellationToken);
         var message = result.Outcome switch
         {
             PublicRescheduleOutcome.SlotTaken => localizer["Booking.Public.SlotTaken"],
@@ -79,4 +81,22 @@ public sealed class RescheduleController(IDispatcher dispatcher, ILocalizationSe
 }
 
 /// <param name="Message">Shown above the times, for example when the chosen one was taken meanwhile.</param>
-public sealed record RescheduleViewModel(string Token, RescheduleOptions Options, string? Message);
+public sealed record RescheduleViewModel(string Token, RescheduleOptions Options, string? Message)
+{
+    /// <summary>The row of days, as on the booking's time page.</summary>
+    public DayRow Row => new(
+        Options.Days,
+        Options.SelectedDate,
+        Options.EarlierFrom is { } earlier ? $"{Page}?from={earlier.ToIso()}&staff={StaffValue}#days" : null,
+        Options.LaterFrom is { } later ? $"{Page}?from={later.ToIso()}&staff={StaffValue}#days" : null,
+        day => DayPath(day, StaffValue));
+
+    private string Page => $"/book/change/{Uri.EscapeDataString(Token)}";
+
+    private string StaffValue => Options.SelectedStaffId is { } id ? id.ToString() : RescheduleQuery.AnyStaff;
+
+    /// <summary>The same day with <paramref name="staff"/>: a person's id, or <see cref="RescheduleQuery.AnyStaff"/>.</summary>
+    public string StaffPath(string staff) => DayPath(Options.SelectedDate, staff);
+
+    private string DayPath(LocalDate day, string staff) => $"{Page}?date={day.ToIso()}&from={Options.Days[0].Date.ToIso()}&staff={staff}#days";
+}

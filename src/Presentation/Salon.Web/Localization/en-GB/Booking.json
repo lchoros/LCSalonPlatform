@@ -23,6 +23,7 @@
   "Booking.Public.Slots.Evening": "Evening",
   "Booking.Public.NoSlotsOnDay": "No free times on this day. Try another day.",
   "Booking.Public.NoSlotsAtAll": "No free times in the next {0} days. Please call the salon.",
+  "Booking.Public.NoSlotsInTheseDays": "No free times on these days. Try other days or call the salon.",
   "Booking.Public.YourDetails": "Your details",
   "Booking.Public.ChangeTime": "Change time",
   "Booking.Public.FirstName": "First name",

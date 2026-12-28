@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Globalization;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
+using NodaTime;
+using NodaTime.Text;
 using Salon.Tests.E2E.Infrastructure;
 
 namespace Salon.Tests.E2E.Booking;
@@ -189,15 +191,33 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         (await page.GetByTestId("cancel-link").GetAttributeAsync("href")).ShouldNotBeNull().ShouldStartWith("/book/cancel/");
         await CaptureAsync(page, "book-done-mobile-390.png");
 
-        // A change of plan (ADR 0021): the link on the confirmation, one tap on another time, and the visit has moved.
+        // A change of plan (ADR 0021): the link on the confirmation, the days as far ahead as a new booking has them (ADR
+        // 0167), one tap on another time, and the visit has moved.
         await page.GetByTestId("change-link").TapAsync();
         await page.ReachAsync("**/book/change/*");
         (await page.GetByTestId("change-when").TextContentAsync()).ShouldNotBeNull().ShouldContain(chosenTime);
         await CaptureAsync(page, "book-change-mobile-390.png");
-        var newTime = (await page.GetByTestId("slot").First.TextContentAsync()).ShouldNotBeNull().Trim();
-        newTime.ShouldNotBe(chosenTime, "the time the visit already has is not offered back");
-        await page.GetByTestId("slot").First.TapAsync();
+        (await page.GetByTestId("slot").First.TextContentAsync()).ShouldNotBeNull().Trim().ShouldNotBe(chosenTime, "the time the visit already has is not offered back");
+        await page.GetByTestId("day").Last.TapAsync();
+        await SettleSwapAsync(page);
+        await page.GetByTestId("later-days").TapAsync();
+        await Assertions.Expect(page.GetByTestId("earlier-days")).ToHaveCountAsync(1);
+        await SettleSwapAsync(page);
+        await ChosenDayShouldBeInSightAsync(page);
+        await page.GetByTestId("later-days").TapAsync();
+        await page.ReachAsync(url => url.Contains($"from={Ahead(28)}", StringComparison.Ordinal));
+        await page.GetByTestId("earlier-days").TapAsync();
+        await page.ReachAsync(url => url.Contains($"from={Ahead(14)}", StringComparison.Ordinal));
+        await SettleSwapAsync(page);
+        await ChosenDayShouldBeInSightAsync(page);
+        await CaptureAsync(page, "book-change-later-days-mobile-390.png");
+        await CaptureDesktopAsync(page.Url, "book-change-later-days-desktop-1280.png", await context.StorageStateAsync());
+        var newDay = (await page.GetByTestId("selected-day").TextContentAsync()).ShouldNotBeNull().Trim();
+        var newSlot = page.GetByTestId("slot").Nth(Math.Min(3, await page.GetByTestId("slot").CountAsync() - 1));
+        var newTime = (await newSlot.TextContentAsync()).ShouldNotBeNull().Trim();
+        await newSlot.TapAsync();
         (await page.GetByTestId("change-result").TextContentAsync()).ShouldNotBeNull().ShouldContain("Your appointment has been moved.");
+        (await page.GetByTestId("change-when").TextContentAsync()).ShouldNotBeNull().ShouldContain(newDay);
         (await page.GetByTestId("change-when").TextContentAsync()).ShouldNotBeNull().ShouldContain(newTime);
         await CaptureAsync(page, "book-changed-mobile-390.png");
 
@@ -242,14 +262,32 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
     }
 
     /// <summary>The same step on a 1280 px desktop (goal 4 of the UX pass): a centred column of the same components, axe clean.</summary>
-    private async Task CaptureDesktopAsync(string url, string fileName)
+    private async Task CaptureDesktopAsync(string url, string fileName, string? signedInAs = null)
     {
         const int desktopWidth = 1280;
-        await using var desktop = await app.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = desktopWidth, Height = 800 } });
+        await using var desktop = await app.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = desktopWidth, Height = 800 }, StorageState = signedInAs });
         var page = await desktop.NewPageAsync();
         (await page.GotoAsync(url)).ShouldNotBeNull().Ok.ShouldBeTrue();
         await CaptureAsync(page, fileName, desktopWidth);
     }
+
+    /// <summary>A date the salon counts from today, as an address carries it.</summary>
+    private static string Ahead(int days)
+        => LocalDatePattern.Iso.Format(SystemClock.Instance.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb["Europe/London"]).Date.PlusDays(days));
+
+    /// <summary>Waits until what a tap on the change page fetched is in place and has come up from pale.</summary>
+    private static async Task SettleSwapAsync(IPage page)
+        => await page.WaitForFunctionAsync("() => !document.querySelector('main[aria-busy]') && !document.getAnimations().some(a => a.playState === 'running')");
+
+    /// <summary>However far the row was slid before, the day the times are of can be seen (only with the stylesheet present).</summary>
+    private static async Task ChosenDayShouldBeInSightAsync(IPage page)
+        => (await page.EvaluateAsync<bool>("""
+            () => {
+                const row = document.querySelector('[data-testid=date-strip]').getBoundingClientRect();
+                const day = document.querySelector('[data-testid=day][aria-current=date]').getBoundingClientRect();
+                return !Array.from(document.styleSheets).some(s => s.href && s.cssRules.length > 0) || (day.left >= row.left - 1 && day.right <= row.right + 1);
+            }
+            """)).ShouldBeTrue("the chosen day is in sight");
 
     /// <summary>Full-page screenshot, no horizontal scroll (when the stylesheet is present), axe clean.</summary>
     private static async Task CaptureAsync(IPage page, string fileName, int width = Width)

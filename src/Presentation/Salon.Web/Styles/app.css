@@ -706,6 +706,12 @@
     grid-area: close;
   }
 
+  /* The month and its arrows alone, on a page with a title of its own (the client's change page). */
+  .book-top.is-days {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "earlier month later";
+  }
+
   @media (width < 40rem) {
     .book-top.has-month {
       grid-template-columns: 1fr auto auto auto;

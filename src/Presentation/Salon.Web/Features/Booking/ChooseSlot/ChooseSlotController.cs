@@ -4,6 +4,7 @@ using NodaTime.Text;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Tenancy;
+using Salon.Services.Formatting;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.Booking.Times;
@@ -129,6 +130,18 @@ public sealed record ChooseSlotViewModel(string SalonName, ChooseSlotResult Resu
 
     /// <summary>This page with one service's "who with" answered: the line (0 is the first service) and the answer, a person's id or "any" (ADR 0096).</summary>
     public Func<int, string, string> StaffPath { get; init; } = (_, _) => string.Empty;
+
+    /// <summary>The row of days; <paramref name="staffQuery"/> is the answer to "who with" as every link on the page carries it.</summary>
+    public DayRow Row(string staffQuery)
+    {
+        var page = $"/book/{Result.ServiceId}";
+        return new DayRow(
+            Result.Days,
+            Result.SelectedDate,
+            Result.EarlierFrom is { } earlier ? $"{page}?from={earlier.ToIso()}{staffQuery}#days" : null,
+            Result.LaterFrom is { } later ? $"{page}?from={later.ToIso()}{staffQuery}#days" : null,
+            day => $"{page}?date={day.ToIso()}&from={Result.Days[0].Date.ToIso()}{staffQuery}#days");
+    }
 
     /// <summary>The staff line of the first service whose "who with" is still owed: what a too-early Continue points at.</summary>
     public string FirstOpenStaffLine => $"staff-line-{Math.Max(0, Result.Lines.ToList().FindIndex(l => l.NeedsStaffChoice))}";
