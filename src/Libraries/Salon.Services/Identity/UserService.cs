@@ -64,6 +64,7 @@ internal sealed class UserService(SalonDbContext db, IPasswordService passwords,
         var user = await RequireAsync(userId, cancellationToken).ConfigureAwait(false);
         user.PasswordHash = passwords.Hash(user, password);
         user.SecurityStamp = User.NewSecurityStamp();
+        await TakeBackLinksAsync(userId, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -81,6 +82,7 @@ internal sealed class UserService(SalonDbContext db, IPasswordService passwords,
         var user = await RequireAsync(userId, cancellationToken).ConfigureAwait(false);
         user.IsActive = false;
         user.SecurityStamp = User.NewSecurityStamp();
+        await TakeBackLinksAsync(userId, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -127,6 +129,17 @@ internal sealed class UserService(SalonDbContext db, IPasswordService passwords,
         {
             throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown role.");
         }
+    }
+
+    /// <summary>
+    /// A password set or a login turned off spends every link that could still set one (ADR 0145, ADR 0148), in the
+    /// caller's save. Turning the login on again does not bring them back.
+    /// </summary>
+    private async Task TakeBackLinksAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetCurrentInstant();
+        var open = await db.StaffLoginLinks.Where(l => l.UserId == userId && l.UsedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false);
+        open.ForEach(l => l.UsedAt = now);
     }
 
     private async Task<User> RequireAsync(Guid userId, CancellationToken cancellationToken)

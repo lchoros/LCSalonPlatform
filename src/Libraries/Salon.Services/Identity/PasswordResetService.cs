@@ -1,18 +1,12 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using Salon.Core.Identity;
-using Salon.Core.Messaging;
-using Salon.Core.Tenancy;
 using Salon.Data;
-using Salon.Services.Localization;
-using Salon.Services.Notifications;
-using Salon.Services.Tenancy;
 
 namespace Salon.Services.Identity;
 
-/// <summary>"Forgot password?" for a salon's staff (ADR 0145), in the current salon only.</summary>
+/// <summary>"Forgot password?" for a salon's staff (ADR 0145) and the page an invitation opens (ADR 0148), in the current salon only.</summary>
 public interface IPasswordResetService
 {
     /// <summary>The page a link leads to, on the salon's own address.</summary>
@@ -24,13 +18,13 @@ public interface IPasswordResetService
     /// </summary>
     Task RequestAsync(string? email, CancellationToken cancellationToken = default);
 
-    /// <summary>True when the link would set a password now. Opening the page uses nothing.</summary>
-    Task<bool> WorksAsync(string? token, CancellationToken cancellationToken = default);
+    /// <summary>What the link is for when it would set a password now, else null. Opening the page uses nothing.</summary>
+    Task<StaffLoginLinkPurpose?> FindPurposeAsync(string? token, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the password through the link and spends it, ends a lockout and signs the login out everywhere. False when
-    /// the link does not work here (unknown, another salon's, used, taken back or expired). The password must already
-    /// meet the rules; the user service checks them again.
+    /// the link does not work here (unknown, another salon's, used, taken back, expired, or an invitation to a login used
+    /// since). The password must already meet the rules; the user service checks them again.
     /// </summary>
     Task<bool> ResetAsync(string? token, string password, CancellationToken cancellationToken = default);
 }
@@ -38,11 +32,7 @@ public interface IPasswordResetService
 internal sealed class PasswordResetService(
     SalonDbContext db,
     IUserService users,
-    ITenantContext tenantContext,
-    ITenantLookup tenantLookup,
-    IPublicUrlBuilder urls,
-    IEmailSender mail,
-    ILocalizationService localizer,
+    StaffLinkMailer mailer,
     IClock clock,
     ILogger<PasswordResetService> logger) : IPasswordResetService
 {
@@ -53,7 +43,7 @@ internal sealed class PasswordResetService(
             return;
         }
 
-        var tenant = await TenantAsync(cancellationToken).ConfigureAwait(false);
+        var tenant = await mailer.TenantAsync(cancellationToken).ConfigureAwait(false);
         var user = await users.FindByEmailAsync(email.Trim(), cancellationToken).ConfigureAwait(false);
         if (user is not { IsActive: true })
         {
@@ -72,16 +62,15 @@ internal sealed class PasswordResetService(
         }
 
         // A newer link takes back the open ones: only the latest email works.
-        await TakeBackOpenLinksAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
+        await TakeBackOpenResetsAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
         var token = StaffLoginLinkRules.GenerateToken();
         var link = StaffLoginLinkRules.NewReset(tenant.Id, user.Id, StaffLoginLinkRules.Hash(token), now);
         db.StaffLoginLinks.Add(link);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var address = urls.SalonUrl(tenant.Slug, $"{IPasswordResetService.ResetPath}?token={token}");
         try
         {
-            await mail.SendAsync(Message(user.Email, tenant, address), cancellationToken).ConfigureAwait(false);
+            await mailer.SendAsync("Identity.Reset.Email", user.Email, tenant, token, cancellationToken).ConfigureAwait(false);
             logger.LogInformation("Password reset link {LinkId} emailed to user {UserId} of tenant {TenantId}", link.Id, user.Id, tenant.Id);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -91,8 +80,8 @@ internal sealed class PasswordResetService(
         }
     }
 
-    public async Task<bool> WorksAsync(string? token, CancellationToken cancellationToken = default)
-        => await FindWorkingAsync(token, cancellationToken).ConfigureAwait(false) is not null;
+    public async Task<StaffLoginLinkPurpose?> FindPurposeAsync(string? token, CancellationToken cancellationToken = default)
+        => (await FindWorkingAsync(token, cancellationToken).ConfigureAwait(false))?.Purpose;
 
     public async Task<bool> ResetAsync(string? token, string password, CancellationToken cancellationToken = default)
     {
@@ -109,17 +98,12 @@ internal sealed class PasswordResetService(
             return false;
         }
 
-        // The password first: it hashes it and rotates the security stamp, which ends every session of this login
-        // (ADR 0009). A password the user service refuses throws here, before the link is spent.
-        await users.SetPasswordAsync(user.Id, password, cancellationToken).ConfigureAwait(false);
-
-        var now = clock.GetCurrentInstant();
-        link.UsedAt = now;
+        // One save: the new password, a new security stamp, which ends every session of this login (ADR 0009), and every
+        // open link of it spent, this one too. A password the user service refuses throws here, and nothing is saved.
         user.FailedLoginCount = 0;
         user.LockedOutUntil = null;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await TakeBackOpenLinksAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
-        logger.LogInformation("Password of user {UserId} of tenant {TenantId} set through reset link {LinkId}", user.Id, link.TenantId, link.Id);
+        await users.SetPasswordAsync(user.Id, password, cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Password of user {UserId} of tenant {TenantId} set through link {LinkId}", user.Id, link.TenantId, link.Id);
         return true;
     }
 
@@ -132,11 +116,20 @@ internal sealed class PasswordResetService(
         }
 
         var hash = StaffLoginLinkRules.Hash(token!);
-        var link = await db.StaffLoginLinks.FirstOrDefaultAsync(l => l.TokenHash == hash && l.Purpose == StaffLoginLinkPurpose.Reset, cancellationToken).ConfigureAwait(false);
-        return link is not null && StaffLoginLinkRules.Works(link, clock.GetCurrentInstant()) ? link : null;
+        var link = await db.StaffLoginLinks.FirstOrDefaultAsync(l => l.TokenHash == hash, cancellationToken).ConfigureAwait(false);
+        if (link is null || !StaffLoginLinkRules.Works(link, clock.GetCurrentInstant()))
+        {
+            return null;
+        }
+
+        // An invitation is dead once its login was used, whoever used it (ADR 0148).
+        return link.Purpose != StaffLoginLinkPurpose.Invitation
+            || (await users.FindByIdAsync(link.UserId, cancellationToken).ConfigureAwait(false) is { } user && StaffLoginLinkRules.CanBeInvited(user))
+            ? link
+            : null;
     }
 
-    private async Task TakeBackOpenLinksAsync(Guid userId, Instant now, CancellationToken cancellationToken)
+    private async Task TakeBackOpenResetsAsync(Guid userId, Instant now, CancellationToken cancellationToken)
     {
         var open = await db.StaffLoginLinks
             .Where(l => l.UserId == userId && l.Purpose == StaffLoginLinkPurpose.Reset && l.UsedAt == null)
@@ -147,24 +140,5 @@ internal sealed class PasswordResetService(
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>A security message in the salon's language, from resource keys: not a template a salon edits.</summary>
-    private EmailMessage Message(string to, TenantInfo tenant, string address)
-    {
-        var subject = string.Format(System.Globalization.CultureInfo.GetCultureInfo(tenant.Culture), localizer.Get("Identity.Reset.Email.Subject", tenant.Culture), tenant.Name);
-        var lead = string.Format(System.Globalization.CultureInfo.GetCultureInfo(tenant.Culture), localizer.Get("Identity.Reset.Email.Lead", tenant.Culture), tenant.Name);
-        var expiry = localizer.Get("Identity.Reset.Email.Expiry", tenant.Culture);
-        var ignore = localizer.Get("Identity.Reset.Email.Ignore", tenant.Culture);
-        var text = $"{lead}\n\n{address}\n\n{expiry}\n{ignore}";
-        var html = $"<p>{WebUtility.HtmlEncode(lead)}</p><p><a href=\"{WebUtility.HtmlEncode(address)}\">{WebUtility.HtmlEncode(address)}</a></p><p>{WebUtility.HtmlEncode(expiry)}<br>{WebUtility.HtmlEncode(ignore)}</p>";
-        return new EmailMessage(to, subject, html, text);
-    }
-
-    private async Task<TenantInfo> TenantAsync(CancellationToken cancellationToken)
-    {
-        var tenantId = tenantContext.TenantId ?? throw new TenantViolationException("A password reset belongs to a salon, but no tenant is set in the current scope.");
-        return await tenantLookup.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"Tenant {tenantId} does not exist.");
     }
 }

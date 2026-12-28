@@ -22,10 +22,12 @@ public interface IUserService
 
     Task<User?> FindByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Sets a new password and spends every open link to this login, a reset or an invitation (ADR 0148).</summary>
     Task SetPasswordAsync(Guid userId, string password, CancellationToken cancellationToken = default);
 
     Task SetRoleAsync(Guid userId, Role role, CancellationToken cancellationToken = default);
 
+    /// <summary>Turns a login off and spends every open link to it.</summary>
     Task DeactivateAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Turns a login back on; the stamp rotates like every other security change.</summary>

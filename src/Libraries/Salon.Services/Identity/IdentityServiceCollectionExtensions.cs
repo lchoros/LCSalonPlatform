@@ -13,7 +13,9 @@ public static class IdentityServiceCollectionExtensions
     {
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ISignInService, SignInService>();
+        services.AddScoped<StaffLinkMailer>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<IStaffInvitationService, StaffInvitationService>();
         services.AddScoped<IOwnLookService, OwnLookService>();
         return services;
     }
