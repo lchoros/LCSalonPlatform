@@ -1,0 +1,7 @@
+@using Salon.Web.Framework.ClientPortal
+@* A second button of the form around it (ADR 0163): the token, the way back and "Keep me signed in" go with it. *@
+<p class="text-center text-sm text-stone-600">@T["ClientPortal.Google.Or"]</p>
+<button type="submit" formaction="@ClientPortalDefaults.GooglePath" formnovalidate data-testid="continue-google" class="btn btn-secondary btn-compact w-full">
+    <img src="~/icons/google.svg" alt="" width="18" height="18" asp-append-version="true" />
+    @T["ClientPortal.Google.Continue"]
+</button>

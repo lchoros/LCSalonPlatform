@@ -388,5 +388,9 @@
   "Settings.BookingGaps.Saved": "Ustawienie rezerwacji w przerwie zostało zapisane.",
   "Settings.Messages.Token.MyBookingsUrl": "Link do wszystkich wizyt klienta",
   "Settings.Messages.Name.ClientPortal.Link": "Link do Twoich wizyt",
-  "Settings.Messages.When.ClientPortal.Link": "Wysyłane, gdy klient poprosi o swój link w zakładce Moje wizyty, jeśli Moje wizyty są włączone."
+  "Settings.Messages.When.ClientPortal.Link": "Wysyłane, gdy klient poprosi o swój link w zakładce Moje wizyty, jeśli Moje wizyty są włączone.",
+  "Settings.Messages.Name.ClientPortal.AccountCode": "Kod do konta klienta",
+  "Settings.Messages.When.ClientPortal.AccountCode": "Wysyłane, gdy klient zakłada konto lub nie pamięta hasła, jeśli logowanie hasłem jest włączone.",
+  "Settings.Messages.Name.ClientPortal.PasswordChanged": "Zmiana hasła",
+  "Settings.Messages.When.ClientPortal.PasswordChanged": "Wysyłane po zmianie hasła klienta, aby zauważył, jeśli to nie on."
 }

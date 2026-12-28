@@ -8,10 +8,10 @@ public class MessageTemplateCatalogTests
     private static readonly string[] BookingTokens = ["SalonName", "ClientFirstName", "ServiceName", "StaffName", "AppointmentStart"];
 
     [Fact]
-    public void Lists_exactly_the_four_booking_templates_the_code_the_two_waitlist_messages_and_the_link_email()
+    public void Lists_exactly_the_four_booking_templates_the_code_the_two_waitlist_messages_and_the_three_account_emails()
     {
         MessageTemplateCatalog.All.Select(d => d.Key).Order(StringComparer.Ordinal)
-            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "ClientPortal.Link", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
+            .ShouldBe(["Booking.Cancelled", "Booking.Code", "Booking.Confirmation", "Booking.Reminder", "Booking.Rescheduled", "ClientPortal.AccountCode", "ClientPortal.Link", "ClientPortal.PasswordChanged", "Waitlist.TimeFreed", "Waitlist.TimeHeld"]);
     }
 
     [Fact]

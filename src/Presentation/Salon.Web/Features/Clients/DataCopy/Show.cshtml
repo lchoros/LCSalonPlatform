@@ -25,6 +25,7 @@
             <div><dt class="@labelClass">@T["Clients.Card.Email"]</dt><dd class="break-all" data-testid="copy-email">@(card.Email ?? none)</dd></div>
             <div><dt class="@labelClass">@T["Clients.Data.CreatedOn"]</dt><dd>@card.CreatedAt.InZone(copy.MadeAt.Zone).Date.ToString("d", culture)</dd></div>
             <div><dt class="@labelClass">@T["Clients.Card.MarketingConsent"]</dt><dd data-testid="copy-consent">@(card.MarketingConsent && card.MarketingConsentAt is { } consentAt ? T.Format("Clients.Card.ConsentGranted", consentAt.InZone(copy.MadeAt.Zone).LocalDateTime.ToString("g", culture)) : T["Clients.Card.ConsentNotGranted"])</dd></div>
+            <div><dt class="@labelClass">@T["Clients.Data.Password"]</dt><dd data-testid="copy-password">@T[copy.HasPassword ? "Clients.Data.Password.Set" : "Clients.Data.Password.None"]</dd></div>
         </dl>
         @if (card.MarketingConsentWording is { } wording)
         {

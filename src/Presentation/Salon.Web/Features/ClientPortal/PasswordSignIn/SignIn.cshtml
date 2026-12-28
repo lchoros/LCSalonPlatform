@@ -1,0 +1,61 @@
+@using Salon.Web.Features.ClientPortal.PasswordSignIn
+@using Salon.Web.Framework.ClientPortal
+@model PasswordSignInViewModel
+@{
+    ViewData["Title"] = T["ClientPortal.Password.Title"];
+    ViewData["Focused"] = Model.ReturnPath is not null;
+}
+<section class="mx-auto max-w-sm space-y-6">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="password-title">@T["ClientPortal.Password.Title"]</h1>
+        <p class="text-stone-700">@T[Model.ReturnPath is null ? "ClientPortal.Password.Lead" : "ClientPortal.Password.LeadBooking"]</p>
+    </header>
+    @if (Model.Flash is not null)
+    {
+        <p role="status" data-testid="portal-flash" class="notice notice-ok">@Model.Flash</p>
+    }
+    @if (Model.Problem is not null)
+    {
+        <p role="alert" data-testid="portal-problem" class="notice notice-warn">@Model.Problem</p>
+    }
+    <form method="post" action="@ClientPortalDefaults.PasswordPath" asp-antiforgery="true" class="space-y-5" novalidate data-testid="password-form">
+        <input type="hidden" name="return" value="@Model.ReturnPath" />
+        @if (ViewData.ModelState[string.Empty] is { Errors.Count: > 0 } refused)
+        {
+            <p role="alert" class="notice notice-error" data-testid="password-wrong">@refused.Errors[0].ErrorMessage</p>
+        }
+        <div class="space-y-1.5">
+            <label for="Email" class="field-label">@T["Booking.Public.EmailForCode"]</label>
+            <input id="Email" name="Email" value="@Model.Email" required type="email" inputmode="email" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-error" class="field @ViewData.ModelState.InvalidClass("Email")" />
+            @Html.ValidationMessage("Email", null, new { id = "email-error", @class = "field-error" })
+        </div>
+        <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between gap-3">
+                <label for="Password" class="field-label">@T["ClientPortal.Password.Label"]</label>
+                <a href="@Model.ForgotPath" class="text-sm font-medium underline underline-offset-4" data-testid="forgot-password">@T["ClientPortal.Password.Forgot"]</a>
+            </div>
+            <input id="Password" name="Password" required type="password" maxlength="128" autocomplete="current-password" aria-describedby="password-error" class="field @ViewData.ModelState.InvalidClass("Password")" />
+            @Html.ValidationMessage("Password", null, new { id = "password-error", @class = "field-error" })
+        </div>
+        <label class="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3">
+            <input id="StaySignedIn" name="StaySignedIn" type="checkbox" value="true" checked="@Model.StaySignedIn" aria-describedby="stay-hint" data-testid="stay-signed-in" class="mt-0.5 size-5 shrink-0 rounded border-stone-300 accent-stone-900" />
+            <span class="text-sm text-stone-700"><span class="block font-medium text-stone-900">@T["ClientPortal.Stay.Label"]</span><span id="stay-hint">@T["ClientPortal.Password.StayHint"]</span></span>
+        </label>
+        <button type="submit" data-testid="password-submit" class="btn btn-primary w-full">@T["ClientPortal.Password.Submit"]</button>
+        @if (Model.ByGoogle)
+        {
+            @* Inside the form, so that the tick above counts for Google too. *@
+            <partial name="_ContinueWithGoogle" />
+        }
+    </form>
+    @* The other ways in. *@
+    <div class="space-y-3 border-t border-stone-200 pt-5">
+        <p class="text-center text-sm text-stone-600">@T["ClientPortal.Password.NoAccount"]</p>
+        <a href="@Model.CreatePath" class="btn btn-secondary w-full" data-testid="create-account">@T["ClientPortal.Password.Create"]</a>
+        <p class="text-center text-sm"><a href="@Model.LinkPath" class="font-medium underline underline-offset-4" data-testid="password-by-link">@T["ClientPortal.Password.ByLink"]</a></p>
+        @if (Model.ReturnPath is { } backPath)
+        {
+            <p class="text-center text-sm"><a href="@backPath" class="font-medium underline underline-offset-4" data-testid="portal-back-to-booking">@T["ClientPortal.Password.Guest"]</a></p>
+        }
+    </div>
+</section>

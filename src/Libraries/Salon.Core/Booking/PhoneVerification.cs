@@ -49,8 +49,8 @@ public class PhoneVerification : BaseEntity, ITenantEntity
     // The pending booking.
 
     /// <summary>
-    /// The service being booked or waited for. Null only on a row that proves a number and carries nothing else
-    /// (<see cref="PhoneVerificationPurpose.ClientPortal"/>, ADR 0083); the database refuses null for the other purposes.
+    /// The service being booked or waited for. Null only on a row that books nothing (<see cref="PhoneVerificationPurpose.ClientPortal"/>,
+    /// ADR 0083, and <see cref="PhoneVerificationPurpose.ClientAccount"/>, ADR 0159); the database refuses null for the other purposes.
     /// </summary>
     public Guid? ServiceId { get; set; }
 
@@ -127,4 +127,10 @@ public enum PhoneVerificationPurpose
     /// contact on the card. <see cref="PhoneVerification.AppointmentId"/> is that visit from the start.
     /// </summary>
     VisitOwner = 5,
+
+    /// <summary>
+    /// The row proves the email address of somebody who is making an account or choosing a new password (ADR 0159), or, by
+    /// text, the mobile number they typed there when it is on another card already. No service.
+    /// </summary>
+    ClientAccount = 6,
 }

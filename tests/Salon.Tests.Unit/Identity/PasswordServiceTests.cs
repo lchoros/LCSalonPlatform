@@ -58,4 +58,18 @@ public class PasswordServiceTests
     {
         Should.Throw<ArgumentException>(() => _service.Hash(User, string.Empty));
     }
+
+    [Fact]
+    public void Clients_and_staff_share_one_hasher()
+    {
+        // ADR 0159: a client's password is hashed with the same parameters, without making up a user for it.
+        var hashing = new PasswordHashing(Options.Create(new PasswordHasherOptions()));
+
+        var hash = hashing.Hash(Password);
+
+        hashing.Verify(hash, Password).ShouldBe(PasswordVerification.Success);
+        _service.Verify(User, hash, Password).ShouldBe(PasswordVerification.Success);
+        hashing.Verify(hash, "correct-horse-9").ShouldBe(PasswordVerification.Failed);
+        hashing.Verify("not-a-hash", Password).ShouldBe(PasswordVerification.Failed);
+    }
 }

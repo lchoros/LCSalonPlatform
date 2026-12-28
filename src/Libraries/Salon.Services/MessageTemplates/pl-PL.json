@@ -38,5 +38,15 @@
     "Sms": "{{SalonName}}: Twoje wizyty: {{MyBookingsUrl}}",
     "EmailSubject": "Twoje wizyty w salonie {{SalonName}}",
     "EmailBody": "Cześć {{ClientFirstName}},\noto Twój link do wizyt zarezerwowanych w {{SalonName}}: {{MyBookingsUrl}}\nOtwiera je na każdym urządzeniu, bez hasła, i działa przez 90 dni od ostatniego użycia. Nie przekazuj tej wiadomości dalej.\nJeśli to nie Ty prosiłeś(-aś) o link, zignoruj tę wiadomość."
+  },
+  "ClientPortal.AccountCode": {
+    "Sms": "{{SalonName}}: Twój kod to {{Code}}. Ważny przez 10 minut.",
+    "EmailSubject": "Twój kod do {{SalonName}}",
+    "EmailBody": "Twój kod to {{Code}}. Wpisz go, aby potwierdzić adres e-mail i ustawić hasło w {{SalonName}}. Ważny przez 10 minut.\nJeśli to nie Ty prosisz o kod, zignoruj tę wiadomość. Nikomu nie podawaj kodu."
+  },
+  "ClientPortal.PasswordChanged": {
+    "Sms": "{{SalonName}}: Twoje hasło zostało zmienione. Jeśli to nie Ty, skontaktuj się z nami.",
+    "EmailSubject": "Twoje hasło w {{SalonName}} zostało zmienione",
+    "EmailBody": "Cześć {{ClientFirstName}},\nhasło do Twoich wizyt w {{SalonName}} zostało właśnie zmienione, a inne urządzenia wylogowane.\nJeśli to Ty, nie musisz nic robić.\nJeśli to nie Ty, wybierz „Nie pamiętasz hasła?” na stronie logowania, ustaw nowe hasło i daj nam znać."
   }
 }

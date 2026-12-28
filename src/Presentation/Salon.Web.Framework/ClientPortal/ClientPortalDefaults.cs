@@ -36,6 +36,36 @@ public static class ClientPortalDefaults
     /// </summary>
     public const string LinkPagePath = Salon.Services.ClientPortal.ClientAccessLinkPaths.LinkPrefix;
 
+    /// <summary>Email and password (ADR 0159).</summary>
+    public const string PasswordPath = VisitsPath + "/password";
+
+    /// <summary>"Create account": the address, then its code, then the password (ADR 0159).</summary>
+    public const string AccountPath = VisitsPath + "/account";
+
+    /// <summary>The same pages for somebody who forgot their password, or never chose one.</summary>
+    public const string ForgotPasswordPath = VisitsPath + "/forgot-password";
+
+    /// <summary>Where the password is chosen once the address is proven.</summary>
+    public const string ChoosePasswordPath = AccountPath + "/password";
+
+    /// <summary>Where the code texted to a number on another card is entered; the id of its row follows.</summary>
+    public const string AccountPhonePath = AccountPath + "/mobile";
+
+    /// <summary>"Continue with Google" (ADR 0163): the button posts here, and the cookie of the trip is sent nowhere else.</summary>
+    public const string GooglePath = VisitsPath + "/google";
+
+    /// <summary>Where the client lands on the salon's own host after Google.</summary>
+    public const string GoogleDonePath = GooglePath + "/done";
+
+    /// <summary>The one address Google knows, on the platform's host. It only sends the browser on to the salon's.</summary>
+    public const string GoogleCallbackPath = "/signin/google";
+
+    /// <summary>What the platform's page says to the salon's when the client changed their mind at Google.</summary>
+    public const string GoogleCancelled = "cancelled";
+
+    /// <summary>TempData key of an address to fill in on "Create account", so that it is in no page address.</summary>
+    public const string AccountEmailTempDataKey = "AccountEmail";
+
     /// <summary>The short address of a personal link in a text (ADR 0113): <c>/m/{secret}</c>, which forwards to the link.</summary>
     public const string ShortLinkPrefix = Salon.Services.ClientPortal.ClientAccessLinkPaths.ShortPrefix;
 

@@ -54,7 +54,7 @@ public class MessageTemplatesPageTests(SalonWebApplicationFactory factory) : IAs
         html.ShouldContain($"href=\"{ConfirmationEmail}\" data-testid=\"edit-Booking.Confirmation-Email\"");
         html.ShouldContain($"href=\"{CodeSms}\" data-testid=\"edit-Booking.Code-Sms\"");
         html.ShouldContain($"href=\"{CodeEmail}\" data-testid=\"edit-Booking.Code-Email\"", Case.Sensitive, "the code goes by email while text codes are off (ADR 0149)");
-        Count(html, ">Standard wording<").ShouldBe(13, "four messages and the code on two channels, the two waitlist messages and the personal link (ADR 0113) on one");
+        Count(html, ">Standard wording<").ShouldBe(15, "four messages and the code on two channels; the two waitlist messages, the personal link (ADR 0113), the account code and the changed password (ADR 0159) on one");
         html.ShouldContain("data-testid=\"edit-ClientPortal.Link-Email\"");
         html.ShouldNotContain("data-testid=\"edit-ClientPortal.Link-Sms\"", Case.Sensitive, "the personal link goes out by email only");
         html.ShouldContain("data-testid=\"edit-Waitlist.TimeFreed-Sms\"");

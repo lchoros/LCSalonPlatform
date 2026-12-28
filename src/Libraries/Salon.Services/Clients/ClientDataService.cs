@@ -32,6 +32,9 @@ public sealed record ClientDataCopy(
     IReadOnlyList<CopyWaitlistEntry> Waitlist,
     int MergedCards)
 {
+    /// <summary>Whether they chose a password for the online pages (ADR 0159). That it exists, never the hash.</summary>
+    public bool HasPassword { get; init; }
+
     /// <summary>Never the content: a copy must not end up in a log line because somebody printed it.</summary>
     public override string ToString() => $"{nameof(ClientDataCopy)} {{ ClientId = {Card.Id} }}";
 }
@@ -201,7 +204,10 @@ internal sealed class ClientDataService(
             [.. productRows.Select(p => new CopyProduct(p.AddedAt.InZone(zone), p.ProductName, p.Quantity, p.ReturnedQuantity, new Money(p.UnitPrice, p.Currency), p.Paid))],
             forms,
             [.. waitRows.Select(w => new CopyWaitlistEntry(w.CreatedAt.InZone(zone).Date, w.Service, w.StaffMemberId is { } id ? staff.GetValueOrDefault(id) : null, w.NotBefore, w.NotAfter, w.Note, w.Outcome) { Offered = [.. offered[w.Id]] })],
-            merged.Count);
+            merged.Count)
+        {
+            HasPassword = await db.ClientLogins.AnyAsync(l => l.ClientId == clientId, cancellationToken).ConfigureAwait(false),
+        };
     }
 
     public async Task<ErasurePreview?> PreviewErasureAsync(Guid clientId, CancellationToken cancellationToken = default)
@@ -259,6 +265,9 @@ internal sealed class ClientDataService(
 
             // The personal links that signed them in (ADR 0113): a hash and some dates, but about them.
             await db.ClientAccessLinks.Where(l => l.ClientId == clientId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
+            // Their password (ADR 0159).
+            await db.ClientLogins.Where(l => cards.Contains(l.ClientId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // What they were waiting for, and what they typed on the booking pages (ADR 0041, ADR 0014).
             var waiting = await db.WaitlistEntries.Where(w => cards.Contains(w.ClientId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

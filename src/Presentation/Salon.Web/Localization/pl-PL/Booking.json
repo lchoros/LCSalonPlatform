@@ -290,5 +290,8 @@
   "Booking.Owner.Send": "Wyślij mi kod",
   "Booking.Owner.OtherClient": "Dane, na które jesteś zalogowana lub zalogowany, nie pasują do tej wizyty. Kod zaloguje Cię jako osobę, do której należy wizyta.",
   "Booking.Owner.WrongContact": "To już nieaktualne dane? Skontaktuj się z salonem.",
-  "Booking.Owner.NoContact": "Nie możemy potwierdzić online, że ta wizyta jest Twoja. Skontaktuj się z salonem, aby ją zmienić lub odwołać."
+  "Booking.Owner.NoContact": "Nie możemy potwierdzić online, że ta wizyta jest Twoja. Skontaktuj się z salonem, aby ją zmienić lub odwołać.",
+  "Booking.Public.SignIn.LeadPassword": "Zaloguj się adresem e-mail i hasłem, aby pominąć ten formularz.",
+  "Booking.GetStarted.HavePassword": "Masz u nas hasło?",
+  "Booking.GetStarted.WithPassword": "Zaloguj się hasłem"
 }

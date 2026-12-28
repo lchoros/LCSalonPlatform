@@ -50,6 +50,7 @@ public sealed class SalonWebApplicationFactory : WebApplicationFactory<Program>,
         // Likewise for the public booking limits (ADR 0014); the per-phone limit is a domain rule and stays.
         Environment.SetEnvironmentVariable("PublicBooking__SmsCodeRateLimit__PermitLimit", "100000");
         Environment.SetEnvironmentVariable("PublicBooking__CodeVerifyRateLimit__PermitLimit", "100000");
+        Environment.SetEnvironmentVariable("PublicBooking__AccountFormRateLimit__PermitLimit", "100000");
     }
 
     public async Task InitializeAsync()

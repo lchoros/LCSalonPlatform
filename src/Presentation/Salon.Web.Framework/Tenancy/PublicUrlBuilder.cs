@@ -29,16 +29,28 @@ internal sealed class PublicUrlBuilder(IOptions<TenancyOptions> options, IHostEn
         return parts.Length == 2 ? address + "?" + parts[1] : address;
     }
 
+    public string PlatformUrl(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return BuildOn($"{SubdomainTenantSlugParser.PlatformLabel}.{BaseDomain}", path);
+    }
+
+    private string BaseDomain => options.Value.BaseDomains.FirstOrDefault() ?? TenancyOptions.DefaultBaseDomain;
+
     private string Build(string tenantSlug, string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantSlug);
-        var settings = options.Value;
-        var baseDomain = settings.BaseDomains.FirstOrDefault() ?? TenancyOptions.DefaultBaseDomain;
-        var scheme = settings.PublicScheme ?? (environment.IsDevelopment() ? Uri.UriSchemeHttp : Uri.UriSchemeHttps);
         // A salon served on a host of its own (ADR 0137) is linked there; every other salon on its subdomain.
         var slug = tenantSlug.ToLowerInvariant();
-        var ownHost = settings.Hosts.FirstOrDefault(h => string.Equals(h.Value?.Trim(), slug, StringComparison.OrdinalIgnoreCase)).Key;
-        var builder = new UriBuilder(scheme, ownHost ?? $"{slug}.{baseDomain}") { Path = path };
+        var ownHost = options.Value.Hosts.FirstOrDefault(h => string.Equals(h.Value?.Trim(), slug, StringComparison.OrdinalIgnoreCase)).Key;
+        return BuildOn(ownHost ?? $"{slug}.{BaseDomain}", path);
+    }
+
+    private string BuildOn(string host, string path)
+    {
+        var settings = options.Value;
+        var scheme = settings.PublicScheme ?? (environment.IsDevelopment() ? Uri.UriSchemeHttp : Uri.UriSchemeHttps);
+        var builder = new UriBuilder(scheme, host) { Path = path };
         if (settings.PublicPort is { } port)
         {
             builder.Port = port;

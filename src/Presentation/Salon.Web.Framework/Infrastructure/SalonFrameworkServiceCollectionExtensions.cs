@@ -75,6 +75,12 @@ public static class SalonFrameworkServiceCollectionExtensions
         services.AddSalonPublicBooking();
         // A client's own pages (ADR 0083): the session cookie that is not the staff cookie.
         services.AddSingleton<IClientPortalSession, ClientPortalSessionCookie>();
+        // The codes somebody entered before choosing a password (ADR 0159).
+        services.AddSingleton<IClientAccountProofCookie, ClientAccountProofCookie>();
+        // "Continue with Google" (ADR 0163). Its HTTP client writes no log lines of its own.
+        services.AddOptions<GoogleOptions>().BindConfiguration(GoogleOptions.SectionName);
+        services.AddSingleton<IGoogleSignInTickets, GoogleSignInTickets>();
+        services.AddHttpClient<IGoogleIdentity, GoogleIdentity>(GoogleIdentity.Configure).RemoveAllLoggers();
         // The same sign-in as the booking flow asks about it (ADR 0102): flag, salon and cookie in one question.
         services.AddScoped<IClientSignIn, ClientSignIn>();
         // Whether the service layer may make and open personal links to those pages (ADR 0113): the same flag.

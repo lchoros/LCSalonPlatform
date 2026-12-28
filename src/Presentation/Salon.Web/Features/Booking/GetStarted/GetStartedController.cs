@@ -47,7 +47,7 @@ public sealed class GetStartedController(
         }
 
         var email = change ? null : returning.Read(Request, tenantContext.TenantId!.Value)?.Email;
-        return View(new GetStartedViewModel(serviceId, back, email));
+        return View(ViewModelFor(serviceId, back, email));
     }
 
     [HttpPost("")]
@@ -76,7 +76,7 @@ public sealed class GetStartedController(
             ModelState.AddModelError(nameof(AskEmailCommand.Email), localizer[CodeNotSentReply.MessageKey]);
         }
 
-        return View(new GetStartedViewModel(serviceId, back, email));
+        return View(ViewModelFor(serviceId, back, email));
     }
 
     [HttpGet("{id:guid}")]
@@ -148,13 +148,17 @@ public sealed class GetStartedController(
     private static string Back(Guid serviceId, string? returnPath)
         => ClientPortalDefaults.SafeReturn(returnPath) is { } safe && safe.StartsWith($"/book/{serviceId}/details?", StringComparison.OrdinalIgnoreCase) ? safe : $"/book/{serviceId}";
 
+    private GetStartedViewModel ViewModelFor(Guid serviceId, string back, string? email)
+        => new(serviceId, back, email, signIn.ByPassword ? signIn.PathFrom(back) : null);
+
     private static GetStartedCodeViewModel ViewModelFor(Guid serviceId, string back, PendingEmailProof pending, string? problemKey, bool staySignedIn = true)
         => new(pending.MaskedEmail, back, ClientPortalDefaults.WithReturn($"/book/{serviceId}/start", back) + "&change=true", problemKey, staySignedIn);
 }
 
 /// <param name="ReturnPath">The step to go on with.</param>
 /// <param name="Email">What was typed, or what this device remembers from last time.</param>
-public sealed record GetStartedViewModel(Guid ServiceId, string ReturnPath, string? Email);
+/// <param name="PasswordPath">Where a client with a password signs in instead (ADR 0159); null while passwords are off.</param>
+public sealed record GetStartedViewModel(Guid ServiceId, string ReturnPath, string? Email, string? PasswordPath);
 
 /// <param name="AnotherEmailPath">Where to type the address again, or to ask for a new code.</param>
 /// <param name="ProblemKey">Why this code can no longer be used; null while it can.</param>
