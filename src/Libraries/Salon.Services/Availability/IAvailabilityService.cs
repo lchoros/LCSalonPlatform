@@ -25,7 +25,8 @@ public interface IAvailabilityService
     /// <summary>
     /// As <see cref="GetSlotsAsync(Guid, Guid?, LocalDate, LocalDate, GapAudience, CancellationToken)"/>, but the appointment
     /// <paramref name="excludeAppointmentId"/> does not count as busy: the slots a visit could be moved to, including the
-    /// time it holds now (ADR 0016).
+    /// time it holds now (ADR 0016). For the desk, when that visit's service has been retired since, the slots are measured by
+    /// the visit's own length and gap (ADR 0167); online, and without a visit, a retired service is refused.
     /// </summary>
     Task<IReadOnlyList<Slot>> GetSlotsAsync(Guid serviceId, Guid? staffMemberId, LocalDate fromDate, LocalDate toDate, Guid? excludeAppointmentId, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default);
 

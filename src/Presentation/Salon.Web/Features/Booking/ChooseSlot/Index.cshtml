@@ -15,8 +15,8 @@
     // The person goes on to the next step; "anyone" only has to be remembered on this page.
     var personQuery = (r.SelectedStaffId is { } sid ? $"&staff={sid}" : string.Empty) + Model.AlsoQuery;
     var staffQuery = r.AnyoneChosen && r.Staff.Count > 1 ? $"&staff={ChooseSlotQuery.AnyStaff}{Model.AlsoQuery}" : personQuery;
-    var hasAnySlot = r.Days.Any(d => d.HasSlots);
     var windowStart = (r.Days.Count > 0 ? r.Days[0].Date : r.SelectedDate).ToIso();
+    var row = Model.Row(staffQuery);
 }
 @* On a phone one column; from lg two (ADR 0094, "The wide screen"): the choosing at the left, the booking in a card
    at the right that stays in view. The same elements serve both — the grid places them — so nothing is in the page
@@ -38,29 +38,12 @@
     @* The top of the page (ADR 0094, stage 5). On a phone it is one line, as on the screen the owner sent: the month as
        the title, the two arrows that page the days, and the way out. On a desk the title stands above and the month
        sits between its arrows. One set of elements, placed by the grid, so nothing is in the page twice. Every day
-       and week link comes back here (#days). The arrows always hold their places: where there is nothing earlier or
-       later the arrow is drawn faint and is not a link. *@
+       and week link comes back here (#days). *@
     <header id="days" class="book-top has-month">
         <h1 class="book-title book-top-title">@T["Booking.Public.ChooseTime"]</h1>
         @if (r.Days.Count > 0)
         {
-            @if (r.EarlierFrom is { } earlier)
-            {
-                <a href="/book/@r.ServiceId?from=@earlier.ToIso()@staffQuery#days" class="strip-arrow book-top-earlier" data-testid="earlier-days" aria-label="@T["Booking.Public.EarlierDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></a>
-            }
-            else
-            {
-                <span class="strip-arrow is-off book-top-earlier" data-testid="earlier-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></span>
-            }
-            <p class="day-month book-top-month" data-testid="month">@r.SelectedDate.ToString("MMMM yyyy", culture)</p>
-            @if (r.LaterFrom is { } later)
-            {
-                <a href="/book/@r.ServiceId?from=@later.ToIso()@staffQuery#days" class="strip-arrow book-top-later" data-testid="later-days" aria-label="@T["Booking.Public.LaterDays"]"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></a>
-            }
-            else
-            {
-                <span class="strip-arrow is-off book-top-later" data-testid="later-days-off" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></span>
-            }
+            <partial name="_DayArrows" model="row" />
         }
         @* The way out of a booking asks first (ADR 0094): the link only opens the question below. *@
         <a href="#discard" class="book-close book-top-close" data-testid="close-booking" aria-label="@T["Booking.Public.Close"]"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></a>
@@ -118,17 +101,7 @@
 
     @if (r.Days.Count > 0)
     {
-        <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="vt-days day-strip scroll-row day-fit">
-            @foreach (var day in r.Days)
-            {
-                var on = day.Date == r.SelectedDate;
-                <a href="/book/@r.ServiceId?date=@day.Date.ToIso()&from=@windowStart@staffQuery#days" class="tile @Badges.DayTile(on, day.HasSlots)" aria-current="@(on ? "date" : null)" data-testid="day" data-has-slots="@day.HasSlots.ToString().ToLowerInvariant()">
-                    <span class="tile-day">@day.Date.ToString("ddd", culture)</span>
-                    <span class="tile-date tabular-nums">@day.Date.Day</span>
-                    <span class="tile-bar" aria-hidden="true"></span>
-                </a>
-            }
-        </nav>
+        <partial name="_DayRow" model="row" />
 
         <div class="vt-times space-y-3">
             @* The day in words is for a desk and for a screen reader; on a phone the chosen tile says it. *@
@@ -140,7 +113,7 @@
             @if (r.Slots.Count == 0)
             {
                 <p data-testid="no-slots" class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600">
-                    @(hasAnySlot ? T["Booking.Public.NoSlotsOnDay"] : T.Format("Booking.Public.NoSlotsAtAll", r.Days.Count))
+                    @T.Format(row.NoTimesKey, r.Days.Count)
                 </p>
             }
             else

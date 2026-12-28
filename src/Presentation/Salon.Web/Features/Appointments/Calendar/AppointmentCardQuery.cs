@@ -17,7 +17,7 @@ public sealed record AppointmentCardQuery(Guid AppointmentId, Guid? MoveStaffId,
 /// <param name="Day">The appointment's local day, for the back link.</param>
 /// <param name="Actions">The status buttons, in order; empty for a finished or cancelled visit.</param>
 /// <param name="IsActive">True when the visit holds a slot and can be moved.</param>
-/// <param name="Staff">Bookable staff for the move select (plus the visit's own person, even if no longer bookable).</param>
+/// <param name="Staff">Bookable staff for the move select; not the visit's own person once they take no more bookings (ADR 0167).</param>
 /// <param name="Slots">Free starts for the move selection; empty when nothing is free or the visit cannot be moved.</param>
 /// <param name="ClientOwes">Open fees on the client's account (ADR 0022), so the desk sees them when the client is back; null when nothing is owed.</param>
 /// <param name="DepositDue">The deposit the booking asks for (ADR 0023); null when it asks for none.</param>

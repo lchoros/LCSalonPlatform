@@ -46,6 +46,7 @@ internal sealed class BookingEmailProofService(
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IVerificationCodeSender codes,
+    ICodeAttempts attempts,
     IClock clock,
     ILogger<BookingEmailProofService> logger) : IBookingEmailProofService
 {
@@ -116,7 +117,7 @@ internal sealed class BookingEmailProofService(
             return new EmailProof(null);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (outcome != PhoneVerificationOutcome.Verified)
         {

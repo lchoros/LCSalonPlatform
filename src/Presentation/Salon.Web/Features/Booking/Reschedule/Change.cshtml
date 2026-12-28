@@ -8,8 +8,6 @@
     var culture = CultureInfo.CurrentCulture;
     ViewData["Title"] = T["Booking.Public.Change.Title"];
     var token = Uri.EscapeDataString(Model.Token);
-    var staffValue = o.SelectedStaffId is { } sid ? sid.ToString() : RescheduleQuery.AnyStaff;
-    var hasAnySlot = o.Days.Any(d => d.HasSlots);
 }
 <section class="mx-auto max-w-2xl space-y-6">
     <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.Change.Title"]</h1>
@@ -32,6 +30,7 @@
     @switch (o.State)
     {
         case RescheduleState.Choose:
+            var row = Model.Row;
             <p class="text-stone-700">@T["Booking.Public.Change.Lead"]</p>
 
             @if (Model.Message is { } message)
@@ -42,34 +41,29 @@
             @if (o.Staff.Count > 1)
             {
                 <nav aria-label="@T["Booking.Public.With"]" data-testid="staff-picker" class="scroll-row" data-swap>
-                    <a href="/book/change/@token?date=@o.SelectedDate.ToIso()&staff=@RescheduleQuery.AnyStaff" class="pill @Badges.DayTile(o.SelectedStaffId is null, true)" aria-current="@(o.SelectedStaffId is null ? "true" : null)" data-testid="staff-any">@T["Booking.Public.Anyone"]</a>
+                    <a href="@Model.StaffPath(RescheduleQuery.AnyStaff)" class="pill @Badges.DayTile(o.SelectedStaffId is null, true)" aria-current="@(o.SelectedStaffId is null ? "true" : null)" data-testid="staff-any">@T["Booking.Public.Anyone"]</a>
                     @foreach (var person in o.Staff)
                     {
                         var on = person.Id == o.SelectedStaffId;
-                        <a href="/book/change/@token?date=@o.SelectedDate.ToIso()&staff=@person.Id" class="pill @Badges.DayTile(on, true)" aria-current="@(on ? "true" : null)" data-testid="staff-option">@person.DisplayName</a>
+                        <a href="@Model.StaffPath(person.Id.ToString())" class="pill @Badges.DayTile(on, true)" aria-current="@(on ? "true" : null)" data-testid="staff-option">@person.DisplayName</a>
                     }
                 </nav>
             }
 
-            @* Whole days in the row, as on the time page (ADR 0130). *@
-            <nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" class="scroll-row day-fit" data-swap>
-                @foreach (var day in o.Days)
-                {
-                    var on = day.Date == o.SelectedDate;
-                    <a href="/book/change/@token?date=@day.Date.ToIso()&staff=@staffValue" class="tile @Badges.DayTile(on, day.HasSlots)" aria-current="@(on ? "date" : null)" data-testid="day" data-has-slots="@day.HasSlots.ToString().ToLowerInvariant()">
-                        <span class="text-xs font-medium uppercase">@day.Date.ToString("ddd", culture)</span>
-                        <span class="text-xl font-bold tabular-nums">@day.Date.Day</span>
-                        <span class="text-xs">@day.Date.ToString("MMM", culture)</span>
-                    </a>
-                }
-            </nav>
+            @* The same days, arrows and month as on the booking's time page (ADR 0167). *@
+            <div id="days" class="space-y-3" data-swap>
+                <div class="book-top is-days">
+                    <partial name="_DayArrows" model="row" />
+                </div>
+                <partial name="_DayRow" model="row" />
+            </div>
 
             <div class="space-y-3">
                 <h2 class="text-lg font-semibold" data-testid="selected-day">@o.SelectedDate.ToString("dddd, d MMMM", culture)</h2>
                 @if (o.Slots.Count == 0)
                 {
                     <p data-testid="no-slots" class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600">
-                        @(hasAnySlot ? T["Booking.Public.NoSlotsOnDay"] : T.Format("Booking.Public.NoSlotsAtAll", o.Days.Count))
+                        @T.Format(row.NoTimesKey, o.Days.Count)
                     </p>
                 }
                 else
@@ -126,7 +120,7 @@
     }
     @await Component.InvokeAsync("SalonContact")
 </section>
-@* Brings the chosen day into the row of days when the page opens (ADR 0130); taps are swapped by swap-part.js. *@
+@* Brings the chosen day into the row of days when the page opens and after a tap, which swap-part.js swaps in place (ADR 0130). *@
 @section Scripts {
     <script type="module" src="~/js/booking-slots.js" asp-append-version="true"></script>
 }

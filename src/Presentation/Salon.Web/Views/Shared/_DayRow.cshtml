@@ -1,0 +1,15 @@
+@using System.Globalization
+@using Salon.Web.Framework.Booking.Times
+@model DayRow
+@* Whole days in a row (ADR 0130). data-from tells one window of days from another, so a swap in place starts a new row. *@
+<nav aria-label="@T["Booking.Public.Day"]" data-testid="date-strip" data-from="@Model.Days[0].Date.ToIso()" class="vt-days day-strip scroll-row day-fit">
+    @foreach (var day in Model.Days)
+    {
+        var on = day.Date == Model.Selected;
+        <a href="@Model.DayPath(day.Date)" class="tile @Badges.DayTile(on, day.HasSlots)" aria-current="@(on ? "date" : null)" data-testid="day" data-has-slots="@day.HasSlots.ToString().ToLowerInvariant()">
+            <span class="tile-day">@day.Date.ToString("ddd", CultureInfo.CurrentCulture)</span>
+            <span class="tile-date tabular-nums">@day.Date.Day</span>
+            <span class="tile-bar" aria-hidden="true"></span>
+        </a>
+    }
+</nav>

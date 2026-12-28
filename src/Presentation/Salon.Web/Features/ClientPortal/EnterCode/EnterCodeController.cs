@@ -7,6 +7,7 @@ using Salon.Services.ClientPortal;
 using Salon.Services.Clients;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Booking;
+using Salon.Web.Framework.Booking.Code;
 using Salon.Web.Framework.ClientPortal;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Mvc;
@@ -32,11 +33,20 @@ public sealed class EnterCodeController(
     private const string CodeField = "Code";
 
     [HttpGet(ClientPortalDefaults.CodePathPrefix + "/{id:guid}")]
-    public async Task<IActionResult> Code(Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+    public async Task<IActionResult> Code(Guid id, [FromQuery(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken, bool stay = true)
     {
         var pending = await dispatcher.SendAsync(new PendingCodeQuery(id), cancellationToken);
-        return pending is null ? NotFound() : View(ViewModelFor(pending, ClientPortalDefaults.SafeReturn(returnPath), staySignedIn: true));
+        return pending is null ? NotFound() : View(ViewModelFor(pending, ClientPortalDefaults.SafeReturn(returnPath), stay));
     }
+
+    /// <summary>"Send again" (ADR 0166): one more code to the same number, if it is a client's, and the same page for anybody.</summary>
+    [HttpPost(ClientPortalDefaults.CodePathPrefix + "/{id:guid}/again")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    public async Task<IActionResult> Again(Guid id, bool staySignedIn, [FromForm(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
+        => await dispatcher.SendAsync(new PendingCodeQuery(id), cancellationToken) is null
+            ? NotFound()
+            : await this.SendAgainAsync(returnPath, staySignedIn, () => dispatcher.SendAsync(new SendSignInCodeAgainCommand(id), cancellationToken));
 
     [HttpPost(ClientPortalDefaults.CodePathPrefix + "/{id:guid}")]
     [ValidateAntiForgeryToken]

@@ -11,7 +11,7 @@
 
     @if (!Model.StartAgain)
     {
-        <form method="post" asp-action="Verify" class="space-y-5" novalidate data-testid="verify-form">
+        <form id="code-form" method="post" asp-action="Verify" class="space-y-5" novalidate data-testid="verify-form">
             <div asp-validation-summary="ModelOnly" class="notice notice-error" role="alert"></div>
             <div class="space-y-1.5">
                 <label for="Code" class="field-label">@T["Booking.Public.Verify.Code"]</label>
@@ -20,10 +20,12 @@
             </div>
             <button type="submit" data-testid="submit-code" class="btn btn-primary w-full">@T["Booking.Waitlist.Submit"]</button>
         </form>
+        @await Component.InvokeAsync("SendCodeAgain", new { form = "code-form" })
     }
     else
     {
         <p role="alert" data-testid="verify-message" class="notice notice-warn">@Model.Message</p>
-        <a href="@JoinWaitlistController.FormPath(Model.ServiceId)" data-testid="start-again" class="btn btn-primary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
+        @await Component.InvokeAsync("SendCodeAgain")
+        <a href="@JoinWaitlistController.FormPath(Model.ServiceId)" data-testid="start-again" class="btn btn-secondary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
     }
 </section>
