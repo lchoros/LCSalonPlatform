@@ -162,6 +162,13 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
 - [x] A reminder that is refused is tried again (ADR 0152)
 - [x] "Get started" (ADR 0153, Tier 2, `Features:GetStarted`, off): a booking asks for the email address and its code first; a known client then only confirms, a new one gives name and mobile once
 - [x] Changing or cancelling a visit needs its client signed in (ADR 0154, Tier 2): anybody else with the link is offered a code sent to the contact on the visit's card
+- [x] The right card for an online booking (ADR 0155, Tier 2): a mobile that was only typed is marked unproven (`clients.phone_unproven`), and a proven one takes it back; somebody else on a shared address gets a card of their own
+- [x] A deposit and a gift voucher count once (ADR 0156, Tier 2): a deposit that paid for the visit does not go back, and voucher, deposit return and payment take the same lock on the visit
+- [x] Switched off meanwhile: a service or a person turned off while a client's code is on its way sends the client back to the times with a reason, not to an error
+- [x] Merged cards are one person (ADR 0158, Tier 2): erasing and the copy follow every merge, and waitlist requests move with one. Not done: a one-off repair of cards merged and erased before this
+- [x] The desk books at short notice (ADR 0160, Tier 1): the salon's notice is for online booking only
+- [x] A no-show asks first and can be undone the same day (ADR 0161, Tier 2)
+- [x] One page for somebody who leaves the team (ADR 0162, Tier 2): their login and their coming visits, before they become inactive; no visit is moved or cancelled for the salon
 - [ ] Pilot salon onboarding, daily fix list
 
 ## v1.1 Grow
