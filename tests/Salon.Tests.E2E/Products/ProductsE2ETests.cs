@@ -80,6 +80,8 @@ public class ProductsE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppF
         await page.ReachAsync(url => new Uri(url).AbsolutePath == "/admin/products");
         await page.GetByTestId("filter-tile").Filter(new LocatorFilterOptions { HasText = "Low stock" }).ClickAsync();
         await page.ReachAsync(url => url.Contains("show=low", StringComparison.Ordinal));
+        // Searched for by name: a database used before has products of earlier runs, enough to push this one to page two.
+        (await page.GotoAsync($"{page.Url}&q={Uri.EscapeDataString(name)}")).ShouldNotBeNull().Ok.ShouldBeTrue();
         var row = page.GetByTestId("product-card").Filter(new LocatorFilterOptions { HasText = name });
         (await row.CountAsync()).ShouldBe(1);
         (await row.GetAttributeAsync("data-low")).ShouldBe("true");
