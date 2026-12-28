@@ -168,6 +168,29 @@ public class WholeDaysInTheRowE2ETests(KestrelAppFixture app) : IClassFixture<Ke
     }
 
     [Fact]
+    public async Task The_chosen_day_comes_into_view_when_the_page_gets_narrower()
+    {
+        // Opened where all fourteen days fit, there is nothing to scroll; then the phone is turned. A slow phone can also
+        // lay the page out at its own width only after the script has run.
+        await ArrangeAsync();
+        await using var context = await PhoneAsync(1400);
+        var page = await context.NewPageAsync();
+        var timePage = await OpenTimePageAsync(page);
+        var later = (await page.GetByTestId("day").Nth(11).GetAttributeAsync("href")).ShouldNotBeNull();
+        (await page.GotoAsync(new Uri(new Uri(timePage), later).ToString())).ShouldNotBeNull().Ok.ShouldBeTrue();
+        if (await StyledAsync(page))
+        {
+            await page.SetViewportSizeAsync(390, 844);
+            await page.EvaluateAsync(SettleScript);
+            var row = await MeasureAsync(page);
+            ShouldBeWholeDays(row, 5, "turned to 390 px");
+            row.ChosenWhole.ShouldBeTrue("the chosen day is in view");
+        }
+
+        await app.ClearBookingDataAsync(Slug);
+    }
+
+    [Fact]
     public async Task With_large_text_fewer_days_show_still_whole_and_readable()
     {
         await ArrangeAsync();
