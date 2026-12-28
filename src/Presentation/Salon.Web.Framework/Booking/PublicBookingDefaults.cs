@@ -43,6 +43,9 @@ public static class PublicBookingDefaults
 
     public static string CancelPath(string publicToken) => $"{BookPath}/cancel/{Uri.EscapeDataString(publicToken)}";
 
+    /// <summary>Where a client who cancelled late asks for their money back (ADR 0173); the answer is on <see cref="CancelPath"/>.</summary>
+    public static string MoneyBackPath(string publicToken) => $"{CancelPath(publicToken)}/money-back";
+
     /// <summary>The page where the client behind the link picks another time (ADR 0021).</summary>
     public static string ChangePath(string publicToken) => $"{BookPath}/change/{Uri.EscapeDataString(publicToken)}";
 

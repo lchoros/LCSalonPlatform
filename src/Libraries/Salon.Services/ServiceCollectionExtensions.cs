@@ -96,6 +96,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScheduleTask, DailySummaryTask>();
         // The client account (ADR 0022): needs the payment plugin the host registers, at resolve time.
         services.AddScoped<IClientAccountService, ClientAccountService>();
+        services.AddScoped<IMoneyBackService, MoneyBackService>();
         // No online gateway unless a plugin replaces this (ADR 0082): the booking flow then takes no money, as before.
         services.TryAddSingleton<IOnlineDepositCheckout, NoOnlineDepositCheckout>();
         services.AddScoped<IReceiptService, ReceiptService>();

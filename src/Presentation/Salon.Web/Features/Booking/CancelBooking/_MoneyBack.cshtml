@@ -1,0 +1,26 @@
+@using Salon.Web.Features.Booking.CancelBooking
+@model CancelBookingViewModel
+@* What became of the money of a cancelled visit, and the way to ask for it after a late cancellation (ADR 0173). *@
+@if (Model.Money.Count > 0)
+{
+    <div class="notice space-y-1 border-stone-200 bg-white text-stone-700" data-testid="money-back">
+        @foreach (var paid in Model.Money)
+        {
+            if (paid.ServiceName is { } service)
+            {
+                <p class="font-medium text-stone-900">@service</p>
+            }
+            foreach (var line in paid.Lines)
+            {
+                <p data-testid="money-back-line">@line</p>
+            }
+        }
+    </div>
+}
+@if (Model.CanAsk)
+{
+    <form method="post" action="@Model.AskPath" asp-antiforgery="true" class="space-y-3" data-testid="ask-money-back-form">
+        <partial name="_MoneyBackReason" />
+        <button type="submit" class="btn btn-secondary w-full" data-testid="ask-money-back-send">@T["Booking.MoneyBack.Ask"]</button>
+    </form>
+}

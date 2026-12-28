@@ -59,7 +59,7 @@ public sealed class ChangeStatusHandler(
 
         // A missed or late-cancelled visit may carry a fee (ADR 0022): the controller then shows its preview instead of the day.
         var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
-        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy);
+        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy, moved.CancelledLate);
         return new ChangeStatusResult(day, true, current.Status, moved.Status, proposal is not null);
     }
 

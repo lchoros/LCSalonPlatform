@@ -2,9 +2,12 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using Salon.Core.Cqrs;
+using Salon.Core.Payments;
 using Salon.Core.Tenancy;
 using Salon.Services.ClientPortal;
 using Salon.Services.Formatting;
+using Salon.Services.Localization;
+using Salon.Services.Payments;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.ClientPortal;
@@ -24,7 +27,8 @@ public sealed class ListVisitsController(
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IClientPortalSession session,
-    IClientSignIn signIn) : SalonControllerBase
+    IClientSignIn signIn,
+    ILocalizationService localizer) : SalonControllerBase
 {
     [HttpGet(ClientPortalDefaults.VisitsPath)]
     public async Task<IActionResult> Visits(CancellationToken cancellationToken)
@@ -50,6 +54,7 @@ public sealed class ListVisitsController(
 
         session.Slide(Response, current);
         var past = await dispatcher.SendAsync(new PastVisitsQuery(current.ClientId, current.IssuedAt), cancellationToken) ?? [];
+        var money = await dispatcher.SendAsync(new CancelledVisitMoneyQuery(current.ClientId, current.IssuedAt), cancellationToken) ?? [];
 
         var tenant = await tenantLookup.FindByIdAsync(tenantId, cancellationToken);
         var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
@@ -62,6 +67,7 @@ public sealed class ListVisitsController(
             ClientPortalDefaults.SignOutPath)
         {
             Flash = TakeFlash(),
+            Money = [.. money.Select(m => MoneyRowFor(m, zone, culture))],
             PasswordPath = signIn.ByPassword ? ClientPortalDefaults.ForgotPasswordPath : null,
         });
     }
@@ -101,6 +107,18 @@ public sealed class ListVisitsController(
             visit.ServiceId is { } serviceId ? BookAgainPath(serviceId) : null);
     }
 
+    private MoneyRow MoneyRowFor(CancelledVisitMoney visit, DateTimeZone zone, CultureInfo culture)
+    {
+        var local = visit.Start.InZone(zone).LocalDateTime;
+        return new MoneyRow(
+            visit.ServiceName,
+            local.Date.ToDayHeading(culture),
+            local.TimeOfDay.ToClockTime(),
+            visit.Start.ToIso(),
+            MoneyBackText.Lines(localizer, visit, zone, culture),
+            visit is { State: MoneyBackState.SalonDecides, PublicToken: { } token } ? PublicBookingDefaults.CancelPath(token) : null);
+    }
+
     /// <summary>The booking flow from its second step, as the service list links it (ChooseStaff: <c>/book/{serviceId}/staff</c>).</summary>
     private static string BookAgainPath(Guid serviceId) => $"{PublicBookingDefaults.BookPath}/{serviceId}/staff";
 }
@@ -117,10 +135,17 @@ public sealed record VisitRow(string ServiceName, string StaffName, string Day, 
 /// <param name="BookAgainPath">The booking flow from this service; null when the salon no longer offers it.</param>
 public sealed record PastVisitRow(string ServiceName, string StaffName, string Day, string Time, string StartIso, string? StateKey, string? BookAgainPath);
 
+/// <summary>A cancelled visit that money was paid for (ADR 0173).</summary>
+/// <param name="Lines">How the money stands, a sentence each.</param>
+/// <param name="AskPath">Where the client asks for it; null when there is nothing to ask for.</param>
+public sealed record MoneyRow(string ServiceName, string Day, string Time, string StartIso, IReadOnlyList<string> Lines, string? AskPath);
+
 public sealed record ListVisitsViewModel(string SalonName, IReadOnlyList<VisitRow> Visits, IReadOnlyList<PastVisitRow> PastVisits, string BookPath, string SignOutPath)
 {
     /// <summary>"Your password is saved"; null otherwise.</summary>
     public string? Flash { get; init; }
+
+    public IReadOnlyList<MoneyRow> Money { get; init; } = [];
 
     /// <summary>Where the client chooses a password, or another one (ADR 0159); null while passwords are off.</summary>
     public string? PasswordPath { get; init; }

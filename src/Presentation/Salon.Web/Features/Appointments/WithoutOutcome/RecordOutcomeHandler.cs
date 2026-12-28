@@ -25,7 +25,7 @@ public sealed class RecordOutcomeHandler(IVisitOutcomeService outcomes, ISetting
 
         // A missed visit may carry a fee (ADR 0022): the controller then shows its preview, where a person decides.
         var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
-        var proposal = CancellationPolicy.Propose(visit.Status, visit.Start, visit.CancelledAt, visit.Price, policy);
+        var proposal = CancellationPolicy.Propose(visit.Status, visit.Start, visit.CancelledAt, visit.Price, policy, visit.CancelledLate);
         return new RecordOutcomeResult(true, proposal is not null);
     }
 }

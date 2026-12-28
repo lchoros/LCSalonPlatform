@@ -69,7 +69,7 @@
   "Payments.Deposit.History.Received": "Received: {0}. Recorded by {1}",
   "Payments.Deposit.History.Returned": "Returned: {0}. Recorded by {1}",
   "Payments.Deposit.Return.Title": "Return the deposit",
-  "Payments.Deposit.Return.Hint": "Give the money back as usual, then record it here. If the client missed the visit or cancelled late, the deposit stays with the salon and counts toward the fee.",
+  "Payments.Deposit.Return.Hint": "Give the money back as usual, then record it here. If the client missed the visit or cancelled late, you decide. A deposit you keep counts toward the fee.",
   "Payments.Deposit.Return.Method": "How it was returned",
   "Payments.Deposit.Return.Submit": "Record the return of {0}",
   "Payments.Deposit.Return.Sure": "Record the return of {0}? It cannot be undone, and no deposit can be recorded for this visit again.",

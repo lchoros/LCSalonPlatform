@@ -1,6 +1,7 @@
 using NodaTime;
 using Salon.Core.Cqrs;
 using Salon.Services.ClientPortal;
+using Salon.Services.Payments;
 
 namespace Salon.Web.Features.ClientPortal.ListVisits;
 
@@ -33,5 +34,17 @@ public sealed class PastVisitsHandler(IClientPortalService portal) : IRequestHan
     {
         ArgumentNullException.ThrowIfNull(request);
         return portal.GetPastVisitsAsync(request.ClientId, request.SignedInAt, cancellationToken);
+    }
+}
+
+/// <summary>What became of the money paid for cancelled visits (ADR 0173); null when the session no longer stands.</summary>
+public sealed record CancelledVisitMoneyQuery(Guid ClientId, Instant SignedInAt) : IQuery<IReadOnlyList<CancelledVisitMoney>?>;
+
+public sealed class CancelledVisitMoneyHandler(IClientPortalService portal) : IRequestHandler<CancelledVisitMoneyQuery, IReadOnlyList<CancelledVisitMoney>?>
+{
+    public Task<IReadOnlyList<CancelledVisitMoney>?> HandleAsync(CancelledVisitMoneyQuery request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return portal.GetCancelledVisitMoneyAsync(request.ClientId, request.SignedInAt, cancellationToken);
     }
 }

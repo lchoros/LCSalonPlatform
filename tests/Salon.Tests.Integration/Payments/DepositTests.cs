@@ -455,7 +455,7 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         var saved = await PostAsync(client, "/admin/settings/cancellation-policy", new()
         {
             ["DepositPercent"] = "20",
-            ["FreeChangeHours"] = "24",
+            ["FreeChange"] = "24",
             ["LateCancellationFeePercent"] = "50",
             ["NoShowFeePercent"] = "100",
         }, policy);

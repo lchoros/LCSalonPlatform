@@ -8,8 +8,9 @@
 <section class="mx-auto max-w-lg space-y-6">
     <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">@T["Booking.Public.Cancel.Title"]</h1>
 
-    @if (Model.Appointment is { } a && Model.State is CancelState.Confirm or CancelState.Cancelled)
+    @if (Model.ShowsVisit)
     {
+        var a = Model.Appointment!;
         var local = a.Start.InZone(Model.Zone).LocalDateTime;
         <dl class="facts" data-testid="booking-details">
             <dt>@T["Booking.Public.Done.Service"]</dt>
@@ -30,7 +31,22 @@
             {
                 <p role="status" data-testid="late-cancel-warning" class="notice notice-warn">@T.Format("Booking.Public.Cancel.LateFee", lateFee.ToDisplayString(culture))</p>
             }
+            @if (Model.MoneyBefore is { } moneyBefore)
+            {
+                <p data-testid="money-back-before" class="notice @(Model.InsideNotice ? "notice-warn" : "notice-ok")">@moneyBefore</p>
+            }
             <form method="post" asp-action="CancelConfirmed" asp-route-token="@Model.Appointment!.PublicToken" class="flex flex-col gap-3" data-testid="cancel-form">
+                @if (Model.OffersToAsk)
+                {
+                    @* The reason opens under the box when it is ticked, in the stylesheet: the page needs no script. *@
+                    <div>
+                        <input id="ask-money-back" name="askMoneyBack" type="checkbox" value="true" class="peer mr-2 size-5 align-middle accent-brand" data-testid="ask-money-back" />
+                        <label for="ask-money-back" class="align-middle">@T["Booking.MoneyBack.Ask"]</label>
+                        <div class="hidden pt-3 peer-checked:block">
+                            <partial name="_MoneyBackReason" />
+                        </div>
+                    </div>
+                }
                 <button type="submit" data-testid="confirm-cancel" class="btn btn-danger w-full">@T["Booking.Public.Cancel.Confirm"]</button>
                 @if (!Model.InsideNotice)
                 {
@@ -45,10 +61,12 @@
             {
                 <p data-testid="late-cancel-fee" class="notice notice-warn">@T.Format("Booking.Public.Cancel.DoneLateFee", feeDue.ToDisplayString(culture))</p>
             }
+            <partial name="_MoneyBack" />
             <a href="/book" data-testid="book-another" class="btn btn-primary w-full">@T["Booking.Public.Done.BookAnother"]</a>
             break;
         case CancelState.Already:
             <p role="status" data-testid="cancel-result" class="notice notice-warn">@T["Booking.Public.Cancel.Already"]</p>
+            <partial name="_MoneyBack" />
             break;
         case CancelState.TooLate:
             <p role="status" data-testid="cancel-result" class="notice notice-warn">@T["Booking.Public.Cancel.TooLate"]</p>

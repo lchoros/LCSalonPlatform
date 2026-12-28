@@ -46,6 +46,32 @@
         </ul>
     }
 
+    @if (Model.Money.Count > 0)
+    {
+        <section class="space-y-3" aria-labelledby="portal-money-title">
+            <h2 id="portal-money-title" class="text-lg font-semibold">@T["ClientPortal.Visits.Money"]</h2>
+            <ul class="list-card" data-testid="portal-money">
+                @foreach (var visit in Model.Money)
+                {
+                    <li class="flex flex-wrap items-start justify-between gap-3 p-4" data-testid="portal-money-visit">
+                        <div class="min-w-0 space-y-1">
+                            <p class="font-semibold">@visit.ServiceName</p>
+                            <p class="text-sm text-stone-700"><time datetime="@visit.StartIso" class="tabular-nums">@visit.Day, @visit.Time</time></p>
+                            @foreach (var line in visit.Lines)
+                            {
+                                <p class="text-sm text-stone-700" data-testid="portal-money-line">@line</p>
+                            }
+                        </div>
+                        @if (visit.AskPath is not null)
+                        {
+                            <a href="@visit.AskPath" data-testid="portal-money-ask" class="btn btn-compact btn-secondary px-3">@T["Booking.MoneyBack.Ask"]<span class="sr-only">: @visit.ServiceName, @visit.Day</span></a>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (Model.PastVisits.Count > 0)
     {
         <section class="space-y-3" aria-labelledby="portal-past-title">

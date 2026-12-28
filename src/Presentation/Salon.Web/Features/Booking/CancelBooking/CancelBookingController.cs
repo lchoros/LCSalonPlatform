@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using Salon.Core.Cqrs;
@@ -6,6 +7,8 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Services.Booking;
+using Salon.Services.Localization;
+using Salon.Services.Payments;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Booking;
@@ -23,7 +26,7 @@ namespace Salon.Web.Features.Booking.CancelBooking;
 /// </summary>
 [RequireTenant]
 [Route("book/cancel")]
-public sealed class CancelBookingController(IDispatcher dispatcher, ITenantContext tenantContext, ITenantLookup tenantLookup, ISettingService settings, IClock clock) : SalonControllerBase
+public sealed class CancelBookingController(IDispatcher dispatcher, ITenantContext tenantContext, ITenantLookup tenantLookup, ISettingService settings, IMoneyBackService moneyBack, ILocalizationService localizer, IClock clock) : SalonControllerBase
 {
     [HttpGet("{token}")]
     [VisitOwnerOnly]
@@ -50,9 +53,9 @@ public sealed class CancelBookingController(IDispatcher dispatcher, ITenantConte
     [HttpPost("{token}")]
     [ValidateAntiForgeryToken]
     [VisitOwnerOnly]
-    public async Task<IActionResult> CancelConfirmed(string token, CancellationToken cancellationToken)
+    public async Task<IActionResult> CancelConfirmed(string token, bool askMoneyBack, string? reason, CancellationToken cancellationToken)
     {
-        var result = await dispatcher.SendAsync(new CancelBookingCommand(token), cancellationToken);
+        var result = await dispatcher.SendAsync(new CancelBookingCommand(token, askMoneyBack, reason), cancellationToken);
         var state = result.Outcome switch
         {
             PublicCancellationOutcome.Cancelled => CancelState.Cancelled,
@@ -80,8 +83,16 @@ public sealed class CancelBookingController(IDispatcher dispatcher, ITenantConte
             lateFee = amount > 0m ? appointment.Price with { Amount = amount } : null;
         }
 
-        return new CancelBookingViewModel(appointment, state, tenant?.Name ?? string.Empty, zone, insideNotice, lateFee);
-
+        var money = appointment is null ? null : await moneyBack.GetForVisitAsync(appointment.Id, cancellationToken);
+        var culture = CultureInfo.CurrentCulture;
+        return new CancelBookingViewModel(appointment, state, tenant?.Name ?? string.Empty, zone, insideNotice, lateFee)
+        {
+            MoneyBefore = money is null || state != CancelState.Confirm ? null : MoneyBackText.BeforeCancelling(localizer, money, insideNotice, culture),
+            Money = money is null || state == CancelState.Confirm
+                ? []
+                : [.. money.Cancelled.Select(c => new CancelledMoney(money.Cancelled.Count > 1 ? c.ServiceName : null, MoneyBackText.Lines(localizer, c, zone, culture)))],
+            CanAsk = money is { CanAsk: true },
+        };
     }
 }
 
@@ -96,4 +107,23 @@ public enum CancelState
 
 /// <param name="InsideNotice">True when the free-change period of the salon's policy is over (ADR 0022).</param>
 /// <param name="LateFee">The late-cancellation fee the salon may charge; null when the policy sets none or the cancellation is in time.</param>
-public sealed record CancelBookingViewModel(PublicAppointment? Appointment, CancelState State, string SalonName, DateTimeZone Zone, bool InsideNotice = false, Money? LateFee = null);
+public sealed record CancelBookingViewModel(PublicAppointment? Appointment, CancelState State, string SalonName, DateTimeZone Zone, bool InsideNotice = false, Money? LateFee = null)
+{
+    /// <summary>What happens to the money they paid if they cancel now (ADR 0173); null when they paid none.</summary>
+    public string? MoneyBefore { get; init; }
+
+    /// <summary>What became of the money of the cancelled visit, for each service it was paid for.</summary>
+    public IReadOnlyList<CancelledMoney> Money { get; init; } = [];
+
+    /// <summary>The visit was cancelled late and the client has not asked for the money yet.</summary>
+    public bool CanAsk { get; init; }
+
+    public bool OffersToAsk => State == CancelState.Confirm && InsideNotice && MoneyBefore is not null;
+
+    public bool ShowsVisit => Appointment is not null && (State is CancelState.Confirm or CancelState.Cancelled || Money.Count > 0);
+
+    public string AskPath => PublicBookingDefaults.MoneyBackPath(Appointment?.PublicToken ?? string.Empty);
+}
+
+/// <param name="ServiceName">Set only when more than one service of the visit was paid for.</param>
+public sealed record CancelledMoney(string? ServiceName, IReadOnlyList<string> Lines);

@@ -46,7 +46,7 @@ internal sealed class ClientAccountService(
         if (fee is null)
         {
             var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken).ConfigureAwait(false);
-            proposal = CancellationPolicy.Propose(visit.Status, visit.Start.ToInstant(), visit.CancelledAt, visit.Price, policy);
+            proposal = CancellationPolicy.Propose(visit.Status, visit.Start.ToInstant(), visit.CancelledAt, visit.Price, policy, visit.CancelledLate);
         }
 
         return new AppointmentFee(visit.Id, visit.ClientId, visit.ClientName, visit.ServiceName, visit.StaffName, visit.Start, visit.Status, visit.Price, proposal, fee, Held(deposits)?.Amount)
@@ -934,7 +934,7 @@ internal sealed class ClientAccountService(
     {
         var appointment = await db.Appointments.AsNoTracking()
             .Where(a => a.Id == appointmentId)
-            .Select(a => new { a.Id, a.ClientId, a.ServiceId, a.StaffMemberId, a.Start, a.Status, a.CancelledAt, a.PriceAmount, a.Currency, a.DepositAmount })
+            .Select(a => new { a.Id, a.ClientId, a.ServiceId, a.StaffMemberId, a.Start, a.Status, a.CancelledAt, a.CancelledLate, a.PriceAmount, a.Currency, a.DepositAmount })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (appointment is null)
         {
@@ -956,7 +956,8 @@ internal sealed class ClientAccountService(
             new Money(appointment.PriceAmount, appointment.Currency),
             appointment.DepositAmount,
             appointment.ServiceId,
-            appointment.StaffMemberId);
+            appointment.StaffMemberId,
+            appointment.CancelledLate);
     }
 
     /// <summary>
@@ -1092,5 +1093,6 @@ internal sealed class ClientAccountService(
         Money Price,
         decimal DepositAmount,
         Guid ServiceId,
-        Guid StaffMemberId);
+        Guid StaffMemberId,
+        bool? CancelledLate);
 }

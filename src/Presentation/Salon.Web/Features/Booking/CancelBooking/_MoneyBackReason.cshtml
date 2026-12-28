@@ -1,0 +1,6 @@
+@using Salon.Core.Payments
+<div class="space-y-1">
+    <label for="reason" class="field-label">@T["Booking.MoneyBack.Reason"]</label>
+    <textarea id="reason" name="reason" rows="2" maxlength="@MoneyBackRequest.TextMaxLength" aria-describedby="reason-hint" class="field" data-testid="money-back-reason"></textarea>
+    <p id="reason-hint" class="field-hint">@T["Booking.MoneyBack.ReasonHint"]</p>
+</div>

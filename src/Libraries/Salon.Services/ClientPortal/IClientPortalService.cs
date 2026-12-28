@@ -1,5 +1,6 @@
 using NodaTime;
 using Salon.Services.Booking;
+using Salon.Services.Payments;
 
 namespace Salon.Services.ClientPortal;
 
@@ -48,6 +49,12 @@ public interface IClientPortalService
     /// stands, as <see cref="FindClientAsync"/> says.
     /// </summary>
     Task<IReadOnlyList<ClientPortalPastVisit>?> GetPastVisitsAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What became of the money paid for visits that were cancelled (ADR 0173), of the same cards and months as the past
+    /// visits and with those still ahead. Null when the session no longer stands.
+    /// </summary>
+    Task<IReadOnlyList<CancelledVisitMoney>?> GetCancelledVisitMoneyAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The client a session hangs on, for the booking's last step (ADR 0102). Null when the session no longer stands:

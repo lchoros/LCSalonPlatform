@@ -94,6 +94,47 @@ public partial class PublicBookingTests
     }
 
     [Fact]
+    public async Task Only_the_visits_own_client_sees_its_money_and_asks_for_it_back()
+    {
+        var (visit, token) = await SophiesVisitAsync();
+        await SavePolicyAsync(_studio.Id, hours: 336, latePercent: 0, noShowPercent: 0);
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            await scope.ServiceProvider.GetRequiredService<Salon.Services.Payments.IClientAccountService>().RecordDepositAsync(visit, 8m, Core.Payments.PaymentMethod.Cash, null);
+        }
+
+        await using var host = TextCodesOff();
+        using var sophie = ClientOf(host, HostA);
+        await ProveVisitAsync(host, sophie, token);
+        var page = await HtmlOfAsync(await PostAsync(sophie, $"/book/cancel/{token}", [], await GetAsync(sophie, $"/book/cancel/{token}")));
+        page.ShouldContain("data-testid=\"ask-money-back-form\"");
+
+        // A stranger with the link reads nothing and asks for nothing.
+        using var stranger = ClientOf(host, HostA);
+        var form = await GetAsync(stranger, DetailsPath(At(10, 30), _annaId));
+        var ask = $"/book/cancel/{token}/money-back";
+        (await PostAsync(stranger, ask, new() { ["reason"] = "Mine" }, form)).Headers.Location!.OriginalString.ShouldBe(MinePath(token, ask));
+        (await RequestsAsync()).ShouldBe(0);
+        (await GetAsync(stranger, MinePath(token, ask))).ShouldNotContain("8.00");
+
+        // Her own list leads to the form, and then says that she asked.
+        var list = await GetAsync(sophie, "/my-bookings");
+        list.ShouldContain("You cancelled late, so the salon decides whether you get £8.00 back.");
+        list.ShouldContain($"<a href=\"/book/cancel/{token}\" data-testid=\"portal-money-ask\"");
+        await PostAsync(sophie, ask, new() { ["reason"] = "Ill child" }, page);
+        (await RequestsAsync()).ShouldBe(1);
+        var after = await GetAsync(sophie, "/my-bookings");
+        after.ShouldContain("You asked for £8.00 back on ");
+        after.ShouldNotContain("data-testid=\"portal-money-ask\"");
+
+        async Task<int> RequestsAsync()
+        {
+            await using var scope = factory.CreateTenantScope(_studio.Id);
+            return await scope.ServiceProvider.GetRequiredService<SalonDbContext>().MoneyBackRequests.CountAsync();
+        }
+    }
+
+    [Fact]
     public async Task A_client_with_no_address_gets_the_code_by_text()
     {
         var (_, token) = await SophiesVisitAsync(email: null);

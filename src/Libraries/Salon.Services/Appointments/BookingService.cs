@@ -279,7 +279,27 @@ internal sealed class BookingService(
         }
 
         var to = byClient ? AppointmentStatus.CancelledByClient : AppointmentStatus.CancelledBySalon;
-        return TransitionAsync(appointmentId, to, byUserId, reason, (a, at) => new AppointmentCancelled(a.Id, a.TenantId, at, a.Status), cancellationToken);
+        return TransitionAsync(appointmentId, to, byUserId, reason, (a, at) => new AppointmentCancelled(a.Id, a.TenantId, at, a.Status), cancellationToken, KeepWhetherLateAsync);
+    }
+
+    /// <summary>
+    /// Whether this was a late cancellation goes with the visit, by the policy of now (ADR 0173). A visit of several
+    /// services is judged by where it begins: the parts the salon took out earlier do not count.
+    /// </summary>
+    private async Task KeepWhetherLateAsync(Appointment appointment, CancellationToken cancellationToken)
+    {
+        var start = appointment.Start;
+        if (appointment.VisitGroupId is { } groupId)
+        {
+            AppointmentStatus[] ofTheVisit = [.. AppointmentStateMachine.Active, AppointmentStatus.CancelledByClient];
+            var first = await db.Appointments
+                .Where(a => a.VisitGroupId == groupId && ofTheVisit.Contains(a.Status))
+                .MinAsync(a => (Instant?)a.Start, cancellationToken).ConfigureAwait(false);
+            start = first is { } begins && begins < start ? begins : start;
+        }
+
+        var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken).ConfigureAwait(false);
+        appointment.CancelledLate = CancellationPolicy.IsInsideNotice(start, appointment.CancelledAt ?? clock.GetCurrentInstant(), policy.FreeChangeHours);
     }
 
     public Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default)
