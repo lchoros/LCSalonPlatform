@@ -112,6 +112,16 @@ public static class PhoneVerificationRules
         return now >= verification.ExpiresAt;
     }
 
+    /// <summary>
+    /// Whether a right code still stands for its contact <paramref name="within"/> after it was entered (ADR 0159). A row
+    /// whose attempts are used up proves nothing any more: that is how a proof is spent.
+    /// </summary>
+    public static bool StillProves(PhoneVerification verification, Instant now, Duration within)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+        return verification.VerifiedAt is { } verifiedAt && now < verifiedAt + within && !IsDead(verification);
+    }
+
     public static int AttemptsLeft(PhoneVerification verification)
     {
         ArgumentNullException.ThrowIfNull(verification);
