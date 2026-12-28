@@ -45,8 +45,8 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
     public async Task InitializeAsync()
     {
         await factory.ResetDatabaseAsync();
-        _studio = await factory.CreateTenantAsync("studio-20", "Studio 20");
-        _warsaw = await factory.CreateTenantAsync("warsaw", "Warsaw");
+        _studio = await factory.CreateTenantAsync("studio-20", name: "Studio 20");
+        _warsaw = await factory.CreateTenantAsync("warsaw", name: "Warsaw");
         _host = HostWith(new() { ["Features:ClientPasswords"] = "true", ["Features:TextCodes"] = "false" });
     }
 

@@ -56,5 +56,6 @@ passwords.
 ## Consequences
 
 - Clients can choose a weak password of eight characters; there is no list of leaked ones.
-- No email tells a client that their password was changed. Worth adding with its own template.
-- The code's email still says "booking code": it uses the salon's own wording of that message.
+- The account's code has an email template of its own, and an email tells the owner when an existing password was
+  changed. It has no link, so nobody learns to follow one from such an email. The salon can word both. If that email
+  cannot be sent, the password is changed all the same and the log says so.

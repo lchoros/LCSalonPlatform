@@ -12,7 +12,8 @@ namespace Salon.Services.Booking;
 
 /// <summary>
 /// Sends a verification code the way codes go now (ADR 0149): by email to the
-/// address typed with it, or by text (<see cref="ChannelForAsync"/>). Both use the salon's own wording of <see cref="MessageTemplateCatalog.BookingCode"/>.
+/// address typed with it, or by text (<see cref="ChannelForAsync"/>). Both use the salon's own wording of <see cref="MessageTemplateCatalog.BookingCode"/>;
+/// the email for an account has <see cref="MessageTemplateCatalog.ClientPortalAccountCode"/>.
 /// The code is handed over while the client waits, before anything is stored (ADR 0120): a provider that fails becomes
 /// <see cref="VerificationCodeNotSentException"/> and the client presses the button again.
 /// </summary>
@@ -54,7 +55,9 @@ internal sealed class VerificationCodeSender(
         }
 
         ArgumentException.ThrowIfNullOrEmpty(email);
-        var rendered = await templates.RenderAsync(MessageTemplateCatalog.BookingCode, MessageChannel.Email, tenant.Culture, tokens, cancellationToken).ConfigureAwait(false);
+        // Somebody making an account books nothing (ADR 0159).
+        var template = purpose == PhoneVerificationPurpose.ClientAccount ? MessageTemplateCatalog.ClientPortalAccountCode : MessageTemplateCatalog.BookingCode;
+        var rendered = await templates.RenderAsync(template, MessageChannel.Email, tenant.Culture, tokens, cancellationToken).ConfigureAwait(false);
         var message = new EmailMessage(email, rendered.Subject ?? tenant.Name, await html.ToHtmlAsync(rendered.Body, tenant, cancellationToken).ConfigureAwait(false), rendered.Body);
         try
         {

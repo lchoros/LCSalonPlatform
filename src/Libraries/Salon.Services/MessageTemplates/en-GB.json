@@ -38,5 +38,15 @@
     "Sms": "{{SalonName}}: your bookings: {{MyBookingsUrl}}",
     "EmailSubject": "Your bookings at {{SalonName}}",
     "EmailBody": "Hi {{ClientFirstName}},\nHere is your link to the visits you have booked at {{SalonName}}: {{MyBookingsUrl}}\nIt opens them on any device, with no password, and keeps working for 90 days after you last use it. Please do not forward this email.\nIf you did not ask for it, you can ignore this email."
+  },
+  "ClientPortal.AccountCode": {
+    "Sms": "{{SalonName}}: your code is {{Code}}. It expires in 10 minutes.",
+    "EmailSubject": "Your code for {{SalonName}}",
+    "EmailBody": "Your code is {{Code}}. Enter it to confirm your email address and choose your password at {{SalonName}}. It expires in 10 minutes.\nIf you did not ask for it, you can ignore this email. Never give the code to anybody."
+  },
+  "ClientPortal.PasswordChanged": {
+    "Sms": "{{SalonName}}: your password was changed. If it wasn't you, please contact us.",
+    "EmailSubject": "Your password at {{SalonName}} was changed",
+    "EmailBody": "Hi {{ClientFirstName}},\nThe password you use to see your bookings at {{SalonName}} has just been changed, and your other devices were signed out.\nIf it was you, there is nothing to do.\nIf it wasn't you, choose \"Forgot password?\" on our sign-in page to set a new one, and please tell us."
   }
 }

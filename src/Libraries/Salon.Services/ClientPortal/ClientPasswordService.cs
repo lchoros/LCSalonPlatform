@@ -37,7 +37,8 @@ public interface IClientPasswordService
 
     /// <summary>
     /// Sets the password, unless the number typed is on another card: that one is texted a code first. Every other
-    /// device is signed out, the personal links stop, a lock is lifted and the proof is spent.
+    /// device is signed out, the personal links stop, a lock is lifted and the proof is spent. Where there was a password
+    /// before, an email tells its owner.
     /// </summary>
     Task<ClientPasswordResult> SetAsync(ClientAccountProof proof, ClientPasswordChoice choice, CancellationToken cancellationToken = default);
 }
@@ -93,6 +94,7 @@ internal sealed class ClientPasswordService(
     IOnlineClientCards cards,
     IClientPortalService portal,
     IPasswordHashing passwords,
+    IClientPasswordChangedEmail changedEmail,
     IClock clock,
     ILogger<ClientPasswordService> logger) : IClientPasswordService
 {
@@ -238,6 +240,7 @@ internal sealed class ClientPasswordService(
         var now = clock.GetCurrentInstant();
         var hash = passwords.Hash(password);
         var login = await db.ClientLogins.FirstOrDefaultAsync(l => l.ClientId == clientId, cancellationToken).ConfigureAwait(false);
+        var changed = login is not null;
         if (login is null)
         {
             login = new ClientLogin { ClientId = clientId, PasswordHash = hash, CreatedAt = now };
@@ -259,6 +262,10 @@ internal sealed class ClientPasswordService(
         // The sign-in of this device begins after this, so it is not cut off with the others.
         await portal.SignOutEverywhereAsync(clientId, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Password set for client {ClientId}", clientId);
+        if (changed)
+        {
+            await changedEmail.SendAsync(await TenantAsync(cancellationToken).ConfigureAwait(false), clientId, address).ConfigureAwait(false);
+        }
     }
 
     private async Task<Guid> SendCodeAsync(CodeChannel channel, string address, string phone, string firstName, string lastName, CancellationToken cancellationToken)

@@ -34,6 +34,12 @@ public static class MessageTemplateCatalog
     /// </summary>
     public const string ClientPortalLink = "ClientPortal.Link";
 
+    /// <summary>The code that proves the address of a client who makes an account or chooses a new password (ADR 0159). Email only.</summary>
+    public const string ClientPortalAccountCode = "ClientPortal.AccountCode";
+
+    /// <summary>Tells a client that the password of their account was changed (ADR 0159). Email only, and it carries no link.</summary>
+    public const string ClientPortalPasswordChanged = "ClientPortal.PasswordChanged";
+
     /// <summary>
     /// The tag of a client's personal link to "My bookings" (ADR 0113). Where the client cannot have one (the feature
     /// is off, or the card has no number to sign in with) it renders nothing, and in an email its whole line goes.
@@ -56,6 +62,8 @@ public static class MessageTemplateCatalog
         new(WaitlistTimeFreed, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "BookingUrl"]),
         new(WaitlistTimeHeld, SmsOnly, ["SalonName", "ClientFirstName", "ServiceName", "AppointmentStart", "HeldUntil", "BookingUrl"]),
         new(ClientPortalLink, EmailOnly, ["SalonName", "ClientFirstName", MyBookingsUrlToken]) { RequiredTokenNames = [MyBookingsUrlToken] },
+        new(ClientPortalAccountCode, EmailOnly, ["SalonName", "Code"]) { RequiredTokenNames = ["Code"] },
+        new(ClientPortalPasswordChanged, EmailOnly, ["SalonName", "ClientFirstName"]),
     }.ToDictionary(d => d.Key, StringComparer.Ordinal);
 
     public static IReadOnlyList<MessageTemplateDefinition> All { get; } = [.. Definitions.Values];

@@ -388,5 +388,9 @@
   "Settings.BookingGaps.Saved": "The booking gap setting has been saved.",
   "Settings.Messages.Token.MyBookingsUrl": "Link to all their bookings",
   "Settings.Messages.Name.ClientPortal.Link": "Your link to your bookings",
-  "Settings.Messages.When.ClientPortal.Link": "Sent when a client asks for their link under My bookings, while My bookings is switched on."
+  "Settings.Messages.When.ClientPortal.Link": "Sent when a client asks for their link under My bookings, while My bookings is switched on.",
+  "Settings.Messages.Name.ClientPortal.AccountCode": "Code for a client's account",
+  "Settings.Messages.When.ClientPortal.AccountCode": "Sent when a client makes an account or has forgotten their password, while signing in with a password is switched on.",
+  "Settings.Messages.Name.ClientPortal.PasswordChanged": "Password changed",
+  "Settings.Messages.When.ClientPortal.PasswordChanged": "Sent when a client's password is changed, so they notice if it wasn't them."
 }
