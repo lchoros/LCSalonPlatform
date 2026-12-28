@@ -9,6 +9,7 @@
 @inject ITenantLookup TenantLookup
 @inject Salon.Services.Settings.ISettingService Settings
 @inject Microsoft.Extensions.Options.IOptionsMonitor<FeaturesOptions> Features
+@inject IClientSignIn ClientSignIn
 @{
     // Invariant culture (e.g. a CI runner with no locale) has an empty name; the page must still declare a language.
     var uiCulture = System.Globalization.CultureInfo.CurrentUICulture.Name;
@@ -38,6 +39,8 @@
     // the purple, which is the theme itself, where there is no salon. Settings are cached per tenant.
     var accent = TenantContext.TenantId is null ? ButtonColours.Default : ButtonColours.Normalize((await Settings.LoadAsync<LookSettings>()).ButtonColour);
     var myBookings = Features.CurrentValue.ClientPortal && TenantContext.TenantId is not null;
+    // Somebody without a session looks for the words "Sign in", not for bookings they cannot see yet (the owner, 2026-12-28).
+    var myBookingsLabel = ClientSignIn.Current(Context.Request) is null ? "Layout.SignIn" : "Layout.MyBookings";
     var salonFooter = Salon.Web.Components.PublicFooterViewComponent.ShowsOn(Context.Request.Path, TenantContext.TenantId is not null, focused);
 }
 <html lang="@lang" class="h-full bg-stone-50" data-accent="@accent" own-look="@adminShell">
@@ -173,7 +176,7 @@
                     @if (myBookings)
                     {
                         @* A client's way to their own visits (ADR 0083), on a salon's pages and only while the flag is on. *@
-                        <a href="@ClientPortalDefaults.VisitsPath" data-testid="my-bookings-link" class="btn btn-compact btn-secondary px-3 text-sm">@T["Layout.MyBookings"]</a>
+                        <a href="@ClientPortalDefaults.VisitsPath" data-testid="my-bookings-link" class="btn btn-compact btn-secondary px-3 text-sm">@T[myBookingsLabel]</a>
                     }
                     @if (signedIn)
                     {
