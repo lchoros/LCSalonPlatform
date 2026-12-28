@@ -14,7 +14,8 @@ namespace Salon.Services.ClientPortal;
 
 /// <summary>
 /// Making an account and "Forgot password?" (ADR 0159), which are one thing: a code proves the email address, then a
-/// password is chosen for the card that holds it, or for a new card. The codes are those of a booking (ADR 0014,
+/// password is chosen for the card that holds it, or for a new card. An address that Google proves (ADR 0163) goes the
+/// same way without the code and without the password. The codes are those of a booking (ADR 0014,
 /// ADR 0149). Nothing before the right code depends on whether the address is known here.
 /// </summary>
 public interface IClientPasswordService
@@ -32,19 +33,32 @@ public interface IClientPasswordService
     /// <summary>Checks a code. A right one is worth <see cref="ClientPasswordRules.ProofLifetime"/>.</summary>
     Task<AccountCodeCheck> VerifyAsync(Guid id, CodeChannel channel, string? code, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Takes an address that somebody else has proven already (ADR 0163). A card that holds it and can be signed in is
+    /// the answer; with none, the answer is a proof as good as a right code, for the page that asks the rest. The names
+    /// are only suggested there. Throws <see cref="ArgumentException"/> for something that is no address.
+    /// </summary>
+    Task<AcceptedAddress> AcceptAsync(string? email, string? firstName, string? lastName, CancellationToken cancellationToken = default);
+
     /// <summary>What to ask the person who proved the address; null when the proof is spent or too old.</summary>
     Task<ClientPasswordForm?> FindFormAsync(ClientAccountProof proof, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the password, unless the number typed is on another card: that one is texted a code first. Every other
     /// device is signed out, the personal links stop, a lock is lifted and the proof is spent. Where there was a password
-    /// before, an email tells its owner.
+    /// before, an email tells its owner. Without a password the card is found or made in the same way and nothing else
+    /// happens: a password that exists stays, and so do the other devices.
     /// </summary>
     Task<ClientPasswordResult> SetAsync(ClientAccountProof proof, ClientPasswordChoice choice, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The codes a visitor has entered, by the ids of their rows: the address, and the number when that was needed too.</summary>
-public sealed record ClientAccountProof(Guid EmailCodeId, Guid? TextCodeId = null);
+/// <param name="WithoutPassword">Google proved the address (ADR 0163): no password is asked for.</param>
+public sealed record ClientAccountProof(Guid EmailCodeId, Guid? TextCodeId = null, bool WithoutPassword = false);
+
+/// <param name="ClientId">The card to sign in; null when something has to be asked first.</param>
+/// <param name="ProofId">The row that proves the address meanwhile; null when there is a card.</param>
+public sealed record AcceptedAddress(Guid? ClientId, Guid? ProofId);
 
 public sealed record PendingAccountCode(string MaskedContact, bool IsUsable);
 
@@ -55,14 +69,15 @@ public sealed record AccountCodeCheck(PhoneVerificationOutcome? Outcome, int Att
 /// <param name="CardName">Whose card the address is on; null when it is on none.</param>
 /// <param name="AsksName">No card holds the address: the name is asked, and the number.</param>
 /// <param name="AsksPhone">The card has no number, or there is no card (ADR 0102).</param>
-public sealed record ClientPasswordForm(string Email, string? CardName, bool AsksName, bool AsksPhone)
+/// <param name="FirstName">What to fill in when the name is asked; empty when nobody told us.</param>
+public sealed record ClientPasswordForm(string Email, string? CardName, bool AsksName, bool AsksPhone, string FirstName = "", string LastName = "")
 {
     /// <summary>Keeps the address and the name out of any log line that prints the record.</summary>
     public override string ToString() => nameof(ClientPasswordForm);
 }
 
-/// <summary>What was typed. The name and the number are read only when the form asks for them.</summary>
-public sealed record ClientPasswordChoice(string Password, string? FirstName = null, string? LastName = null, string? Phone = null)
+/// <summary>What was typed; no password for a client who signs in with Google. The name and the number are read only when the form asks for them.</summary>
+public sealed record ClientPasswordChoice(string? Password = null, string? FirstName = null, string? LastName = null, string? Phone = null)
 {
     /// <summary>Keeps the password and the person out of any log line that prints the record.</summary>
     public override string ToString() => nameof(ClientPasswordChoice);
@@ -132,17 +147,40 @@ internal sealed class ClientPasswordService(
         return new AccountCodeCheck(outcome, PhoneVerificationRules.AttemptsLeft(row));
     }
 
+    public async Task<AcceptedAddress> AcceptAsync(string? email, string? firstName, string? lastName, CancellationToken cancellationToken = default)
+    {
+        if (!EmailAddress.TryNormalise(email, out var address) || address is null)
+        {
+            throw new ArgumentException("An email address is required: it says whose card it is.", nameof(email));
+        }
+
+        var tenant = await TenantAsync(cancellationToken).ConfigureAwait(false);
+        if (await HolderAsync(address, cancellationToken).ConfigureAwait(false) is { Phone: not null } holder)
+        {
+            return new AcceptedAddress(holder.Id, null);
+        }
+
+        // No code goes out, and none could ever match this row.
+        ClientName.TryNormalise(firstName, out var first);
+        ClientName.TryNormalise(lastName, out var last);
+        var row = NewRow(tenant.Id, CodeChannel.Email, address, string.Empty, first ?? string.Empty, last ?? string.Empty, PhoneVerificationRules.GenerateUnmatchableSecret());
+        PhoneVerificationRules.ProveWithoutCode(row, row.CreatedAt);
+        db.PhoneVerifications.Add(row);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new AcceptedAddress(null, row.Id);
+    }
+
     public async Task<ClientPasswordForm?> FindFormAsync(ClientAccountProof proof, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(proof);
-        if (await ProvenAsync(proof.EmailCodeId, CodeChannel.Email, cancellationToken).ConfigureAwait(false) is not { Email: { } address })
+        if (await ProvenAsync(proof.EmailCodeId, CodeChannel.Email, cancellationToken).ConfigureAwait(false) is not { Email: { } address } proven)
         {
             return null;
         }
 
         var holder = await HolderAsync(address, cancellationToken).ConfigureAwait(false);
         var phoneProven = await ProvenTextAsync(proof, address, cancellationToken).ConfigureAwait(false) is not null;
-        return new ClientPasswordForm(address, holder?.FullName, holder is null && !phoneProven, holder?.Phone is null && !phoneProven);
+        return new ClientPasswordForm(address, holder?.FullName, holder is null && !phoneProven, holder?.Phone is null && !phoneProven, proven.FirstName, proven.LastName);
     }
 
     public async Task<ClientPasswordResult> SetAsync(ClientAccountProof proof, ClientPasswordChoice choice, CancellationToken cancellationToken = default)
@@ -164,7 +202,7 @@ internal sealed class ClientPasswordService(
         {
             if (await CardOfProvenNumberAsync(text, holder, cancellationToken).ConfigureAwait(false) is not { } card)
             {
-                logger.LogInformation("Password refused in tenant {TenantId}: number and address are on different cards", text.TenantId);
+                logger.LogInformation("Account refused in tenant {TenantId}: number and address are on different cards", text.TenantId);
                 return new ClientPasswordResult(ClientPasswordOutcome.DifferentCards);
             }
 
@@ -192,7 +230,16 @@ internal sealed class ClientPasswordService(
                 : (await cards.FindOrCreateAsync(NewRow(tenant.Id, CodeChannel.Email, address, phone, firstName, lastName, PhoneVerificationRules.GenerateUnmatchableSecret()), cancellationToken).ConfigureAwait(false)).Id;
         }
 
-        await SaveAsync(cardId, choice.Password, address, cancellationToken).ConfigureAwait(false);
+        if (choice.Password is { } password)
+        {
+            await SaveAsync(cardId, password, address, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await SpendAsync(db.PhoneVerifications.Where(v => v.Id == proof.EmailCodeId || v.Id == proof.TextCodeId), cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Account of client {ClientId} ready without a password", cardId);
+        }
+
         return new ClientPasswordResult(ClientPasswordOutcome.Saved, cardId);
     }
 
@@ -255,10 +302,7 @@ internal sealed class ClientPasswordService(
 
         // Every proof of this address is spent, not only the one used: somebody who read the inbox once cannot come back
         // with theirs and change the password again.
-        await db.PhoneVerifications
-            .Where(v => v.Purpose == PhoneVerificationPurpose.ClientAccount && v.Email == address)
-            .ExecuteUpdateAsync(s => s.SetProperty(v => v.Attempts, PhoneVerificationRules.MaxAttempts), cancellationToken)
-            .ConfigureAwait(false);
+        await SpendAsync(db.PhoneVerifications.Where(v => v.Purpose == PhoneVerificationPurpose.ClientAccount && v.Email == address), cancellationToken).ConfigureAwait(false);
         // The sign-in of this device begins after this, so it is not cut off with the others.
         await portal.SignOutEverywhereAsync(clientId, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Password set for client {ClientId}", clientId);
@@ -267,6 +311,9 @@ internal sealed class ClientPasswordService(
             await changedEmail.SendAsync(await TenantAsync(cancellationToken).ConfigureAwait(false), clientId, address).ConfigureAwait(false);
         }
     }
+
+    private static Task<int> SpendAsync(IQueryable<PhoneVerification> proofs, CancellationToken cancellationToken)
+        => proofs.ExecuteUpdateAsync(s => s.SetProperty(v => v.Attempts, PhoneVerificationRules.MaxAttempts), cancellationToken);
 
     private async Task<Guid> SendCodeAsync(CodeChannel channel, string address, string phone, string firstName, string lastName, CancellationToken cancellationToken)
     {
