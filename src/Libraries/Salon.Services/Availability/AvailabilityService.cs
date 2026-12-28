@@ -6,6 +6,7 @@ using Salon.Core.Settings;
 using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Catalog;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
@@ -72,7 +73,7 @@ internal sealed class AvailabilityService(
         var active = listed.Select(s => s.Id).ToList();
         if (serviceIds.FirstOrDefault(id => !active.Contains(id)) is { } missing && missing != Guid.Empty)
         {
-            throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         var settings = await settingService.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
@@ -263,7 +264,7 @@ internal sealed class AvailabilityService(
             .ConfigureAwait(false);
         if (serviceIds.FirstOrDefault(id => listed.All(d => d.Id != id)) is { } missing && missing != Guid.Empty)
         {
-            throw new InvalidOperationException($"Service {missing} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {missing} does not exist or is not active in this salon.");
         }
 
         // One service after another without a gap: the visit is as long as its services together.
