@@ -156,6 +156,9 @@ internal sealed class ClientAccountService(
     {
         var paid = await RequireMethodAsync(method, cancellationToken).ConfigureAwait(false);
         var tenantId = RequireTenant();
+
+        // The visit may be being paid or cancelled on another screen (ADR 0156): wait, then read it as it is.
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var visit = await GetDepositAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (visit.Deposit is not null)
         {
@@ -255,7 +258,7 @@ internal sealed class ClientAccountService(
             }
             catch (ClientAccountException)
             {
-                // The desk recorded a deposit for this visit in the same instant (it takes no lock). The transaction is
+                // Every deposit waits for the lock above, so this is only the database's last word. The transaction is
                 // lost with the refused line; whoever asked reads the ledger again.
                 logger.LogWarning("Online deposit for appointment {AppointmentId} met another deposit being recorded; nothing written", payment.AppointmentId);
                 return OnlineDepositOutcome.BeingRecorded;
@@ -470,6 +473,9 @@ internal sealed class ClientAccountService(
     public async Task<VisitBill> AddProductAsync(Guid appointmentId, Guid productId, int quantity, Guid? byUserId, CancellationToken cancellationToken = default)
     {
         var tenantId = RequireTenant();
+
+        // A bill being paid at this very moment takes the unpaid line with it (ADR 0156): this unit is then a new line.
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (!bill.CanPay)
         {
@@ -536,6 +542,8 @@ internal sealed class ClientAccountService(
 
     public async Task<VisitBill> RemoveProductAsync(Guid appointmentId, Guid lineId, CancellationToken cancellationToken = default)
     {
+        // A bill being paid at this very moment sells this line (ADR 0156): what was sold does not go.
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var line = await db.VisitProductLines.FirstOrDefaultAsync(l => l.Id == lineId && l.AppointmentId == appointmentId, cancellationToken).ConfigureAwait(false)
             ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (line.IsPaid)

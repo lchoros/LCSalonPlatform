@@ -3,9 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Payments;
+using Salon.Core.Products;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Payments;
+using Salon.Services.Products;
 using Salon.Tests.Integration.Clients;
 using Salon.Tests.Integration.Infrastructure;
 
@@ -126,6 +129,98 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
         refused.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task A_deposit_recorded_while_the_bill_is_being_paid_in_full_is_refused()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+
+        // The checkout as the desk runs it: the payment and the visit's end in one transaction.
+        var (waited, refused) = await AtOnceAsync(
+            async s =>
+            {
+                await Account(s).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null);
+                await Booking(s).CompleteAsync(visit);
+            },
+            s => Account(s).RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null));
+
+        (await LinesAsync(visit)).Select(l => (l.Kind, l.Amount)).ShouldBe([(ClientAccountEntryKind.VisitPayment, 20m)], "a £20 visit takes £20");
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<ClientAccountException>().Refusal.ShouldBe(ClientAccountRefusal.VisitNotActive);
+    }
+
+    [Fact]
+    public async Task A_bill_paid_while_the_deposit_is_being_recorded_takes_it_off()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Account(s).RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null),
+            s => Account(s).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null));
+
+        (await LinesAsync(visit)).Select(l => (l.Kind, l.Amount)).ShouldBe([(ClientAccountEntryKind.DepositPaid, 5m), (ClientAccountEntryKind.VisitPayment, 15m)]);
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_deposit_recorded_while_the_visit_is_being_cancelled_is_refused()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Confirmed);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Booking(s).CancelAsync(visit, byClient: true, reason: null),
+            s => Account(s).RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null));
+
+        (await LinesAsync(visit)).ShouldBeEmpty();
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<ClientAccountException>().Refusal.ShouldBe(ClientAccountRefusal.VisitNotActive);
+    }
+
+    [Fact]
+    public async Task Two_desks_recording_the_deposit_leave_one()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Confirmed);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Account(s).RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null),
+            s => Account(s).RecordDepositAsync(visit, 5m, PaymentMethod.CardAtSalonTerminal, null));
+
+        (await LinesAsync(visit)).Select(l => (l.Kind, l.Method)).ShouldBe([(ClientAccountEntryKind.DepositPaid, PaymentMethod.Cash)]);
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<ClientAccountException>().Refusal.ShouldBe(ClientAccountRefusal.DepositAlreadyRecorded);
+    }
+
+    [Fact]
+    public async Task A_product_rung_up_while_the_bill_is_being_paid_is_a_line_of_its_own_still_to_pay()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+        var (shampoo, _) = await ShampooOnBillAsync(visit);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Account(s).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null),
+            s => Account(s).AddProductAsync(visit, shampoo, 1, null));
+
+        (await LinesAsync(visit)).Where(l => l.Kind == ClientAccountEntryKind.ProductSale).Select(l => l.Amount).ShouldBe([10m]);
+        (await ProductLinesAsync(visit)).Select(l => (l.Quantity, l.IsPaid)).ShouldBe([(1, true), (1, false)], "one was paid for, the other is still owed");
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_product_taken_off_the_bill_while_it_is_being_paid_stays()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+        var (_, line) = await ShampooOnBillAsync(visit);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Account(s).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null),
+            s => Account(s).RemoveProductAsync(visit, line));
+
+        (await ProductLinesAsync(visit)).Select(l => (l.Id, l.IsPaid)).ShouldBe([(line, true)], "what was sold stays on the bill");
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<ClientAccountException>().Refusal.ShouldBe(ClientAccountRefusal.ProductLinePaid);
+    }
+
     private static Task TakeAsync(IServiceProvider services, Way way, Guid visit, Dictionary<Way, string> codes) => way switch
     {
         Way.RestByCard => Account(services).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null),
@@ -135,6 +230,8 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
     };
 
     private static IClientAccountService Account(IServiceProvider services) => services.GetRequiredService<IClientAccountService>();
+
+    private static IBookingService Booking(IServiceProvider services) => services.GetRequiredService<IBookingService>();
 
     /// <summary>
     /// Runs <paramref name="first"/> in a transaction and leaves it open, starts <paramref name="second"/> in another,
@@ -201,6 +298,28 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
     {
         await using var scope = factory.CreateTenantScope(_studio.Id);
         return (await scope.ServiceProvider.GetRequiredService<IGiftVoucherService>().SellAsync(amount, PaymentMethod.CardAtSalonTerminal, null, null, null)).Code;
+    }
+
+    /// <summary>One bottle of shampoo at £10 on the visit's bill, not paid yet: the product and its line.</summary>
+    private async Task<(Guid Product, Guid Line)> ShampooOnBillAsync(Guid visit)
+    {
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+        var product = new Product { Name = "Shampoo 250 ml", RetailPrice = 10m, Currency = "GBP" };
+        db.Products.Add(product);
+        await db.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<IStockService>().RecordAsync(product.Id, StockMovementKind.Counted, 5, null, null);
+        var bill = await Account(scope.ServiceProvider).AddProductAsync(visit, product.Id, 1, null);
+        return (product.Id, bill.Products.ShouldHaveSingleItem().LineId);
+    }
+
+    private async Task<List<VisitProductLine>> ProductLinesAsync(Guid visit)
+    {
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        return await scope.ServiceProvider.GetRequiredService<SalonDbContext>().VisitProductLines.AsNoTracking()
+            .Where(l => l.AppointmentId == visit)
+            .OrderBy(l => l.AddedAt).ThenBy(l => l.Id)
+            .ToListAsync();
     }
 
     /// <summary>What is on the account for the visit, in the order it was written.</summary>
