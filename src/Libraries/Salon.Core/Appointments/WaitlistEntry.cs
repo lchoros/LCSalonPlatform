@@ -63,7 +63,13 @@ public enum WaitlistOutcome
 
     /// <summary>The desk took the client off the list: they no longer want it, or could not be reached.</summary>
     Removed = 2,
+
+    /// <summary>The client had two cards waiting for the same service; the wish goes on in the other entry (ADR 0158).</summary>
+    Merged = 3,
 }
+
+/// <summary>What one open wish asks for after two cards that waited for the same service became one (ADR 0158).</summary>
+public sealed record CombinedWish(Guid? StaffMemberId, LocalDate? NotBefore, LocalDate? NotAfter, string? Note);
 
 /// <summary>Who is waiting and for what (ADR 0041). Pure.</summary>
 public static class WaitlistRules
@@ -97,6 +103,43 @@ public static class WaitlistRules
             && (notAfter is null || day <= notAfter)
             && (wantedStaffId is null || wantedStaffId == staffId);
 
+    /// <summary>Put between two remarks when two wishes become one.</summary>
+    public const string NoteSeparator = " / ";
+
+    /// <summary>
+    /// Two wishes of one person for one service, after their cards were merged (ADR 0158): every day either asked for,
+    /// anybody when they did not name the same person, and both remarks, the earlier first, cut to the column. A wish
+    /// whose last day has passed adds nothing to one that is still possible, as when a client asks again (ADR 0041).
+    /// </summary>
+    public static CombinedWish Combine(WaitlistEntry earlier, WaitlistEntry later, LocalDate today)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        ArgumentNullException.ThrowIfNull(later);
+        var earlierPossible = IsStillPossible(earlier.NotAfter, today);
+        if (earlierPossible != IsStillPossible(later.NotAfter, today))
+        {
+            var wish = earlierPossible ? earlier : later;
+            return new CombinedWish(wish.StaffMemberId, wish.NotBefore, wish.NotAfter, wish.Note);
+        }
+
+        return new CombinedWish(
+            earlier.StaffMemberId == later.StaffMemberId ? earlier.StaffMemberId : null,
+            earlier.NotBefore is { } first && later.NotBefore is { } otherFirst ? LocalDate.Min(first, otherFirst) : null,
+            earlier.NotAfter is { } last && later.NotAfter is { } otherLast ? LocalDate.Max(last, otherLast) : null,
+            JoinNotes(NormalizeNote(earlier.Note), NormalizeNote(later.Note)));
+    }
+
     /// <summary>Whether the client may be sent a message now: never told, or told long enough ago.</summary>
     public static bool CanBeTold(Instant? lastToldAt, Instant now) => lastToldAt is null || now - lastToldAt.Value >= TellAgainAfter;
+
+    private static string? JoinNotes(string? earlier, string? later)
+    {
+        if (earlier is null || later is null || earlier == later)
+        {
+            return earlier ?? later;
+        }
+
+        var both = earlier + NoteSeparator + later;
+        return both.Length > WaitlistEntry.NoteMaxLength ? both[..WaitlistEntry.NoteMaxLength].TrimEnd() : both;
+    }
 }
