@@ -113,7 +113,7 @@ internal sealed class AvailabilityService(
             recovery.For(first.ServiceId),
             settings.SlotStepMinutes,
             now,
-            Duration.FromMinutes(settings.MinNoticeMinutes),
+            Notice(audience, settings),
             settings.MaxAdvanceDays,
             [.. candidates[0].Select(id => byId[id] with { ServiceDuration = offered[first.ServiceId][id].Duration })],
             firstGap);
@@ -307,7 +307,7 @@ internal sealed class AvailabilityService(
             recovery.ForVisit(serviceIds),
             settings.SlotStepMinutes,
             now,
-            Duration.FromMinutes(settings.MinNoticeMinutes),
+            Notice(audience, settings),
             settings.MaxAdvanceDays,
             staff,
             gap);
@@ -329,6 +329,13 @@ internal sealed class AvailabilityService(
     /// </summary>
     private static bool GapsBookable(GapAudience audience, BookingSettings settings)
         => audience == GapAudience.Desk || settings.OnlineBookingInGaps;
+
+    /// <summary>
+    /// How soon a visit may start (ADR 0160): the salon's notice is for clients booking online. The desk has the client in
+    /// front of it, so only a time that has already begun is out.
+    /// </summary>
+    private static Duration Notice(GapAudience audience, BookingSettings settings)
+        => audience == GapAudience.Desk ? Duration.Zero : Duration.FromMinutes(settings.MinNoticeMinutes);
 
     /// <summary>
     /// What one booked visit takes of its staff member's day (ADR 0135): its active parts when this caller may book
