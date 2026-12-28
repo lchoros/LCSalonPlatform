@@ -127,6 +127,7 @@ public class DarkSweepE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
                 ($"/admin/products/{productId}/edit", "product-edit", null),
                 ("/admin/staff", "staff", null),
                 ($"/admin/staff/{staffId}/edit", "staff-edit", null),
+                ($"/admin/staff/{staffId}/leaving", "staff-leaving", null),
                 ($"/admin/staff/{staffId}/hours", "working-hours", null),
                 ($"/admin/staff/{staffId}/time-off", "time-off", null),
                 ("/admin/staff/commission", "commission", null),
