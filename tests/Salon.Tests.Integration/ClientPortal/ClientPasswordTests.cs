@@ -552,6 +552,31 @@ public partial class ClientPasswordTests(SalonWebApplicationFactory factory) : I
     }
 
     [Fact]
+    public async Task Typing_mistakes_on_the_password_page_do_not_use_up_the_codes_of_everybody_on_the_same_network()
+    {
+        await CardAsync("Olivia", OliviaPhone, Olivia);
+        await _host.DisposeAsync();
+        _host = HostWith(new()
+        {
+            ["Features:ClientPasswords"] = "true",
+            ["Features:TextCodes"] = "false",
+            ["PublicBooking:SmsCodeRateLimit:PermitLimit"] = "2",
+            ["PublicBooking:AccountFormRateLimit:PermitLimit"] = "3",
+        });
+        using var browser = Browser();
+        var form = await ProveAsync(browser, Olivia);
+        for (var i = 0; i < 3; i++)
+        {
+            (await PostAsync(browser, ChoosePath, form, new() { ["Password"] = "short-7" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        // The page has a limit of its own, and somebody else here still gets their code.
+        (await PostAsync(browser, ChoosePath, form, new() { ["Password"] = "short-7" })).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        using var neighbour = Browser();
+        await AskAsync(neighbour, "neighbour@example.com");
+    }
+
+    [Fact]
     public async Task The_pages_speak_polish_too()
     {
         using var browser = Browser(_host, HostB);

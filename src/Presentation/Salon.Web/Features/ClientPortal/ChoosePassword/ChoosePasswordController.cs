@@ -38,7 +38,7 @@ public sealed class ChoosePasswordController(
 
     [HttpPost(ClientPortalDefaults.ChoosePasswordPath)]
     [ValidateAntiForgeryToken]
-    [EnableRateLimiting(PublicBookingDefaults.SmsCodeRateLimitPolicy)]
+    [EnableRateLimiting(PublicBookingDefaults.AccountFormRateLimitPolicy)]
     public async Task<IActionResult> Choose(ChoosePasswordForm form, [FromForm(Name = ClientPortalDefaults.ReturnParameter)] string? returnPath, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(form);

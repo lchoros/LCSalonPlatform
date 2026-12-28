@@ -20,6 +20,9 @@ public static class PublicBookingDefaults
     /// <summary>Rate-limiting policy on the verify POST: per address, see <see cref="PublicBookingOptions.CodeVerifyRateLimit"/>.</summary>
     public const string CodeVerifyRateLimitPolicy = "code-verify";
 
+    /// <summary>Rate-limiting policy on the page where a client chooses a password (ADR 0159): per address, see <see cref="PublicBookingOptions.AccountFormRateLimit"/>.</summary>
+    public const string AccountFormRateLimitPolicy = "account-form";
+
     /// <summary>Rate-limiting policy on the pay step (ADR 0082), each of which opens a session at the payment gateway: per address, see <see cref="PublicBookingOptions.DepositPayRateLimit"/>.</summary>
     public const string DepositPayRateLimitPolicy = "deposit-pay";
 

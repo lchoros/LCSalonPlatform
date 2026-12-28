@@ -37,6 +37,9 @@ forgotten password, never at every sign-in** (see `docs/decisions.md`). Google s
 - *Guessing.* Ten tries a minute from one network address; five wrong tries lock the password. A try is counted before
   the password is looked at, so guesses sent at once are all counted. Somebody can lock another's password for 15
   minutes; the emailed link and "Forgot password?" still work.
+- *Sending texts at the salon's cost.* The password page takes thirty posts an hour from one network address, counted
+  apart from the codes: typing mistakes must not stop a neighbour's code. It opens only after an emailed code, and one
+  number gets three texts an hour at most.
 - *A stolen password or device.* Setting a password signs out every other device, stops the personal links and spends
   every other code of that address.
 - *Reading the client's inbox* opens the account, as it already did through the emailed link (ADR 0113).
