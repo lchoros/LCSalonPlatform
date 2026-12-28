@@ -42,6 +42,7 @@
   "Appointments.NoShow.Undo.Refused.FeePaid": "The client has paid the no-show fee, so this no-show cannot be undone.",
   "Appointments.NoShow.Undo.Refused.TimeTaken": "Somebody else is booked at that time now, so this no-show cannot be undone. Book the client a new time.",
   "Appointments.NoShow.Undo.Refused.TimeKept": "That time is kept for a client on the waiting list. Let it go first, then undo the no-show.",
+  "Appointments.NoShow.Undo.Refused.MoneyGivenBack": "What the client paid for this visit was given back, so this no-show cannot be undone. Book the client a new visit.",
   "Appointments.NoShow.Undo.Refused.ClientErased": "The client's details were erased, so this no-show cannot be undone.",
   "Appointments.Book.Title": "Book for a client",
   "Appointments.Book.Back": "Back to appointments",

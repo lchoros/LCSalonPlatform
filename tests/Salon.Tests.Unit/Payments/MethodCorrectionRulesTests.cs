@@ -20,6 +20,7 @@ public class MethodCorrectionRulesTests
     private static readonly ClientAccountEntryKind[] MoneyOut =
     [
         ClientAccountEntryKind.DepositReturned, ClientAccountEntryKind.ProductReturn, ClientAccountEntryKind.VoucherRefund,
+        ClientAccountEntryKind.VisitRefund,
     ];
 
     [Fact]

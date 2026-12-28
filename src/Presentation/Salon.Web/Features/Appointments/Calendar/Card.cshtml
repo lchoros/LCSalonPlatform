@@ -97,6 +97,13 @@
         {
             <a href="/admin/payments/checkout/@card.Id" data-testid="card-checkout-link" class="btn btn-compact btn-primary w-full sm:w-auto">@T["Appointments.Calendar.Card.Checkout"]</a>
         }
+        @if (card.GiveBack is { } giveBack)
+        {
+            <p class="notice notice-warn" data-testid="card-give-back">
+                @T.Format("Payments.Checkout.Refund.StillHeld", giveBack.ToDisplayString(culture))
+                <a href="/admin/payments/checkout/@card.Id" class="font-medium underline">@T["Payments.Checkout.Refund.OpenBill"]</a>
+            </p>
+        }
         @if (card.ClientOwes is { } owes)
         {
             <p class="notice notice-warn" data-testid="card-client-owes">

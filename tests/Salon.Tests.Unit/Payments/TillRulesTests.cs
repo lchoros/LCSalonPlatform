@@ -26,6 +26,7 @@ public class TillRulesTests
     [InlineData(ClientAccountEntryKind.ProductSale, 1)]
     [InlineData(ClientAccountEntryKind.DepositReturned, -1)]
     [InlineData(ClientAccountEntryKind.ProductReturn, -1)]
+    [InlineData(ClientAccountEntryKind.VisitRefund, -1)]
     [InlineData(ClientAccountEntryKind.NoShowFee, 0)]
     [InlineData(ClientAccountEntryKind.LateCancellationFee, 0)]
     [InlineData(ClientAccountEntryKind.FeeWaived, 0)]
