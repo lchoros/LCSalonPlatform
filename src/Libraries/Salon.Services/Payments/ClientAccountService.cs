@@ -8,7 +8,6 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
-using Salon.Services.Appointments;
 using Salon.Services.Products;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
@@ -57,7 +56,7 @@ internal sealed class ClientAccountService(
         var tenantId = RequireTenant();
 
         // The no-show may be being undone on another screen (ADR 0161): wait, then read the visit as it is.
-        await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var visit = await GetFeeAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (visit.Fee is not null)
         {
@@ -215,7 +214,7 @@ internal sealed class ClientAccountService(
         try
         {
             // The client's browser coming back and the gateway's webhook can arrive together: one after the other.
-            if (await LockVisitAsync(payment.AppointmentId, cancellationToken).ConfigureAwait(false) == 0)
+            if (await VisitLock.HoldAsync(db, payment.AppointmentId, cancellationToken).ConfigureAwait(false) == 0)
             {
                 return OnlineDepositOutcome.NotFound;
             }
@@ -377,7 +376,7 @@ internal sealed class ClientAccountService(
         var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
         try
         {
-            await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+            await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
             var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
             if (partId is { } sent)
             {
@@ -444,7 +443,6 @@ internal sealed class ClientAccountService(
         }
     }
 
-    private Task<int> LockVisitAsync(Guid appointmentId, CancellationToken cancellationToken) => db.LockVisitAsync(appointmentId, cancellationToken);
 
     public async Task<VisitBill> AddProductAsync(Guid appointmentId, Guid productId, int quantity, Guid? byUserId, CancellationToken cancellationToken = default)
     {
@@ -592,7 +590,7 @@ internal sealed class ClientAccountService(
         var tenantId = RequireTenant();
 
         // A part payment recorded at this very moment must be seen before the rest is worked out (ADR 0061).
-        await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
         var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (!bill.CanPay)
         {

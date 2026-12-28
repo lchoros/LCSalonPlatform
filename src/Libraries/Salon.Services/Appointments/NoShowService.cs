@@ -87,7 +87,7 @@ internal sealed class NoShowService(
         try
         {
             // One after the other with a second click on the button and with the fee being added on another screen.
-            if (await db.LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false) == 0)
+            if (await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false) == 0)
             {
                 throw new AppointmentNotFoundException(appointmentId);
             }
