@@ -1,0 +1,113 @@
+@using System.Globalization
+@using Salon.Web.Features.Staff.LeaveTeam
+@model LeaveTeamViewModel
+@{
+    var person = Model.Person;
+    var culture = CultureInfo.CurrentCulture;
+    ViewData["Title"] = T.Format(person.IsActive ? "Staff.Leaving.Title" : "Staff.Leaving.Title.Left", person.DisplayName);
+    const string headingClass = "text-lg font-semibold";
+    const string rowClass = "flex min-h-14 flex-col justify-center gap-0.5 p-3 transition-colors hover:bg-brand-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand";
+}
+<section class="mx-auto max-w-lg space-y-6" data-testid="leaving-page">
+    <a href="@LeaveTeamController.StaffPath" class="back-link" data-testid="back">&larr; @T["Staff.TimeOff.Back"]</a>
+    @if (Model.Problem is { } problem)
+    {
+        <p role="alert" class="notice notice-error" data-testid="leaving-problem">@problem</p>
+    }
+    @* Not the usual floating flash, which fades: this one matters until the page is confirmed. *@
+    @if (Model.Flash is { } flash)
+    {
+        <p role="status" class="notice notice-warn" data-testid="leaving-not-yet">@flash</p>
+    }
+    <header class="space-y-2">
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        @if (person.IsActive)
+        {
+            <p class="text-stone-600">@T["Staff.Leaving.Lead"]</p>
+        }
+    </header>
+
+    <section class="panel space-y-3" aria-labelledby="leaving-visits-heading">
+        <h2 id="leaving-visits-heading" class="@headingClass">@T["Staff.Leaving.Visits.Title"]</h2>
+        @if (person.VisitCount == 0)
+        {
+            <p class="text-sm text-stone-600" data-testid="leaving-no-visits">@T["Staff.Leaving.Visits.None"]</p>
+        }
+        else
+        {
+            <div class="notice notice-warn space-y-1" data-testid="leaving-visits-count">
+                <p class="font-semibold">@T.Plural("Staff.Leaving.Visits.Left", person.VisitCount, person.DisplayName)</p>
+                <p>@T["Staff.Leaving.Visits.Hint"]</p>
+            </div>
+            <ul class="list-card" data-testid="leaving-visits">
+                @foreach (var visit in person.Visits)
+                {
+                    <li data-testid="leaving-visit">
+                        <a href="@LeaveTeamController.CardPath(visit.AppointmentId)" class="@rowClass">
+                            <span class="font-semibold tabular-nums">@LeaveTeamText.When(visit.Start, culture)</span>
+                            <span class="font-medium">@visit.ClientName</span>
+                            <span class="text-sm text-stone-600">@visit.ServiceName</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            @if (person.MoreVisits > 0)
+            {
+                <p class="text-sm text-stone-600" data-testid="leaving-more-visits">@T.Format("Staff.Leaving.Visits.More", person.MoreVisits)</p>
+            }
+        }
+        @if (person.WaitingCount > 0)
+        {
+            <p class="text-sm text-stone-700" data-testid="leaving-waiting">
+                @T.Plural("Staff.Leaving.Waiting", person.WaitingCount, person.DisplayName)
+                <a href="@LeaveTeamController.WaitlistPath" class="inline-flex min-h-11 items-center font-medium underline underline-offset-2">@T["Staff.Leaving.Waiting.Link"]</a>
+            </p>
+        }
+    </section>
+
+    <form method="post" asp-action="Confirm" asp-route-id="@person.StaffMemberId" class="space-y-6" data-testid="leaving-form">
+        <section class="panel space-y-3" aria-labelledby="leaving-login-heading" data-testid="leaving-login">
+            <h2 id="leaving-login-heading" class="@headingClass">@T["Staff.Leaving.Login.Title"]</h2>
+            @if (person.Login is { } login)
+            {
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="font-medium" data-testid="leaving-login-name">@login.DisplayName</span>
+                    <span class="text-sm text-stone-600" data-testid="leaving-login-role">@T[$"Identity.Team.Role.{login.Role}"]</span>
+                    <span class="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700" data-testid="leaving-login-state">@T[login.IsOn ? "Staff.Leaving.Login.On" : "Staff.Leaving.Login.Off"]</span>
+                </p>
+                @if (Model.CanSwitchOff)
+                {
+                    <label class="flex min-h-11 items-center gap-3 font-medium">
+                        <input type="checkbox" name="SwitchOffLogin" value="@login.Id" checked="@(!Model.IsOwnLogin)" aria-describedby="leaving-login-hint" class="size-5 shrink-0 rounded border-stone-400" data-testid="leaving-switch-off" />
+                        @T["Staff.Leaving.Login.SwitchOff"]
+                    </label>
+                    <p id="leaving-login-hint" class="text-sm text-stone-600">@T["Staff.Leaving.Login.SwitchOffHint"]</p>
+                    @if (Model.IsOwnLogin)
+                    {
+                        <p class="notice notice-warn" data-testid="leaving-own-login">@T["Staff.Leaving.Login.Own"]</p>
+                    }
+                }
+                else if (login is { IsOn: true, IsLastOwner: true })
+                {
+                    <p class="text-sm text-stone-700" data-testid="leaving-last-owner">@T["Staff.Leaving.Login.LastOwner"]</p>
+                }
+                else if (login.IsOn)
+                {
+                    <p class="notice notice-warn" data-testid="leaving-ask-owner">@T.Format("Staff.Leaving.Login.AskOwner", string.Join(", ", login.Managers))</p>
+                }
+            }
+            else
+            {
+                <p class="text-sm text-stone-600" data-testid="leaving-no-login">@T["Staff.Leaving.Login.None"]</p>
+            }
+        </section>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <a href="@LeaveTeamController.StaffPath" class="btn btn-compact btn-secondary">@T["Staff.Leaving.Cancel"]</a>
+            @if (Model.HasSomethingToConfirm)
+            {
+                <button type="submit" class="btn btn-compact btn-primary" data-testid="leaving-confirm">@T[person.IsActive ? "Staff.Leaving.Confirm" : "Staff.Leaving.Confirm.Login"]</button>
+            }
+        </div>
+    </form>
+</section>
