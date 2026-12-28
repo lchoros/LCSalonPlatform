@@ -3,7 +3,7 @@ namespace Salon.Core.Settings;
 /// <summary>Per-salon online booking rules. The Booking module (M1) reads these through ISettingService.</summary>
 public sealed class BookingSettings : ISettings
 {
-    /// <summary>Clients cannot book a slot that starts sooner than this.</summary>
+    /// <summary>Clients booking online cannot take a slot that starts sooner than this. The desk can (ADR 0160).</summary>
     public int MinNoticeMinutes { get; set; } = 60;
 
     /// <summary>How far ahead the public calendar is open: the last bookable day is today plus this many days.</summary>
