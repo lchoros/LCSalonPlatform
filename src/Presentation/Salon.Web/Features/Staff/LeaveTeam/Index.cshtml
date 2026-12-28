@@ -14,9 +14,10 @@
     {
         <p role="alert" class="notice notice-error" data-testid="leaving-problem">@problem</p>
     }
+    @* Not the usual floating flash, which fades: this one matters until the page is confirmed. *@
     @if (Model.Flash is { } flash)
     {
-        <p role="status" class="notice notice-warn" data-testid="flash">@flash</p>
+        <p role="status" class="notice notice-warn" data-testid="leaving-not-yet">@flash</p>
     }
     <header class="space-y-2">
         <h1 class="page-title">@ViewData["Title"]</h1>
