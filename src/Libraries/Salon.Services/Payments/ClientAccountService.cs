@@ -8,6 +8,7 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Products;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;

@@ -234,10 +234,12 @@ internal sealed class BookingService(
     public Task<Appointment> MarkNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default)
         => TransitionAsync(appointmentId, AppointmentStatus.NoShow, byUserId, null, (a, at) => new AppointmentNoShow(a.Id, a.TenantId, at), cancellationToken);
 
-    public async Task<Appointment> UndoNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    public Task<Appointment> UndoNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => UndoNoShowLockedAsync(appointmentId, byUserId, cancellationToken), cancellationToken);
+
+    private async Task<Appointment> UndoNoShowLockedAsync(Guid appointmentId, Guid? byUserId, CancellationToken cancellationToken)
     {
-        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
-            ?? throw new AppointmentNotFoundException(appointmentId);
+        var appointment = await LockedAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         var history = await db.AppointmentStatusChanges.AsNoTracking()
             .Where(c => c.AppointmentId == appointmentId && c.To == AppointmentStatus.NoShow)
             .ToListAsync(cancellationToken)
@@ -280,10 +282,12 @@ internal sealed class BookingService(
         return TransitionAsync(appointmentId, to, byUserId, reason, (a, at) => new AppointmentCancelled(a.Id, a.TenantId, at, a.Status), cancellationToken);
     }
 
-    public async Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default)
+    public Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => MoveLockedAsync(appointmentId, staffMemberId, newStart, byUserId, audience, cancellationToken), cancellationToken);
+
+    private async Task<Appointment> MoveLockedAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId, GapAudience audience, CancellationToken cancellationToken)
     {
-        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
-            ?? throw new AppointmentNotFoundException(appointmentId);
+        var appointment = await LockedAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         if (!AppointmentStateMachine.IsActive(appointment.Status))
         {
             throw new AppointmentNotActiveException(appointmentId, appointment.Status);
@@ -370,15 +374,19 @@ internal sealed class BookingService(
         return appointment;
     }
 
-    public async Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    public Task<Appointment> ChangeGapAsync(Guid appointmentId, int gapMinutes, Guid? byUserId = null, CancellationToken cancellationToken = default)
     {
         if (!AppointmentGapRules.IsLengthAllowed(gapMinutes))
         {
             throw new ArgumentOutOfRangeException(nameof(gapMinutes), gapMinutes, $"A gap is {AppointmentGapRules.MinLengthMinutes} to {ServiceRules.MaxProcessingMinutes} minutes, in steps of {AppointmentGapRules.MinLengthMinutes}.");
         }
 
-        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
-            ?? throw new AppointmentNotFoundException(appointmentId);
+        return VisitLock.InTransactionAsync(db, () => ChangeGapLockedAsync(appointmentId, gapMinutes, byUserId, cancellationToken), cancellationToken);
+    }
+
+    private async Task<Appointment> ChangeGapLockedAsync(Guid appointmentId, int gapMinutes, Guid? byUserId, CancellationToken cancellationToken)
+    {
+        var appointment = await LockedAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         if (!AppointmentStateMachine.IsActive(appointment.Status))
         {
             throw new AppointmentNotActiveException(appointmentId, appointment.Status);
@@ -494,7 +502,28 @@ internal sealed class BookingService(
             .ConfigureAwait(false);
     }
 
-    private async Task<Appointment> TransitionAsync(
+    /// <summary>
+    /// The visit, held until the transaction ends (<see cref="VisitLock"/>) and read as it is now: whoever was changing
+    /// it at this very moment has finished. A copy this scope read earlier is refreshed, for a query would hand it back
+    /// as it was.
+    /// </summary>
+    private async Task<Appointment> LockedAsync(Guid appointmentId, CancellationToken cancellationToken)
+    {
+        if (await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false) == 0)
+        {
+            throw new AppointmentNotFoundException(appointmentId);
+        }
+
+        if (db.ChangeTracker.Entries<Appointment>().FirstOrDefault(e => e.Entity.Id == appointmentId) is not { } known)
+        {
+            return await db.Appointments.FirstAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false);
+        }
+
+        await known.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        return known.Entity;
+    }
+
+    private Task<Appointment> TransitionAsync(
         Guid appointmentId,
         AppointmentStatus to,
         Guid? byUserId,
@@ -502,9 +531,18 @@ internal sealed class BookingService(
         Func<Appointment, Instant, IEvent> eventFor,
         CancellationToken cancellationToken,
         Func<Appointment, CancellationToken, Task>? alsoChange = null)
+        => VisitLock.InTransactionAsync(db, () => TransitionLockedAsync(appointmentId, to, byUserId, reason, eventFor, alsoChange, cancellationToken), cancellationToken);
+
+    private async Task<Appointment> TransitionLockedAsync(
+        Guid appointmentId,
+        AppointmentStatus to,
+        Guid? byUserId,
+        string? reason,
+        Func<Appointment, Instant, IEvent> eventFor,
+        Func<Appointment, CancellationToken, Task>? alsoChange,
+        CancellationToken cancellationToken)
     {
-        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
-            ?? throw new AppointmentNotFoundException(appointmentId);
+        var appointment = await LockedAsync(appointmentId, cancellationToken).ConfigureAwait(false);
 
         var now = clock.GetCurrentInstant();
         // Throws InvalidAppointmentTransitionException before anything is tracked as changed.

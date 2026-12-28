@@ -244,8 +244,12 @@ internal sealed class PublicBookingService(
             ? ProjectAsync(db.Appointments.Where(a => a.PublicToken == publicToken), cancellationToken)
             : Task.FromResult<PublicAppointment?>(null);
 
-    public async Task<PublicCancellation> CancelByTokenAsync(string? publicToken, CancellationToken cancellationToken = default)
+    public Task<PublicCancellation> CancelByTokenAsync(string? publicToken, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => CancelByTokenLockedAsync(publicToken, cancellationToken), cancellationToken);
+
+    private async Task<PublicCancellation> CancelByTokenLockedAsync(string? publicToken, CancellationToken cancellationToken)
     {
+        await HoldVisitAsync(publicToken, cancellationToken).ConfigureAwait(false);
         var appointment = await FindByTokenAsync(publicToken, cancellationToken).ConfigureAwait(false);
         if (appointment is null)
         {
@@ -322,6 +326,11 @@ internal sealed class PublicBookingService(
         {
             logger.LogInformation("Reschedule of appointment {AppointmentId} refused: the client has another visit at that time", appointment.Id);
             return new PublicReschedule(PublicRescheduleOutcome.AlreadyBooked, appointment);
+        }
+        catch (AppointmentNotActiveException)
+        {
+            // Cancelled or finished on another screen in the same instant (ADR 0165).
+            return new PublicReschedule(PublicRescheduleOutcome.NotActive, await FindByTokenAsync(publicToken, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is SlotNoLongerAvailableException or InvalidOperationException)
         {
@@ -403,6 +412,29 @@ internal sealed class PublicBookingService(
         {
             logger.LogInformation("Online booking refused: new client {ClientId} already holds {Count} upcoming visits", clientId, upcoming);
             throw new TooManyUpcomingVisitsException();
+        }
+    }
+
+    /// <summary>
+    /// Holds every part of the visit the link stands for (ADR 0165), always in the order of their ids: two links to one
+    /// visit never wait for each other. What is read after is the visit as it is.
+    /// </summary>
+    private async Task HoldVisitAsync(string? publicToken, CancellationToken cancellationToken)
+    {
+        if (!PublicBookingToken.LooksValid(publicToken))
+        {
+            return;
+        }
+
+        var parts = await db.Appointments.AsNoTracking()
+            .Where(a => a.PublicToken == publicToken || (a.VisitGroupId != null && db.Appointments.Any(b => b.PublicToken == publicToken && b.VisitGroupId == a.VisitGroupId)))
+            .OrderBy(a => a.Id)
+            .Select(a => a.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var id in parts)
+        {
+            await VisitLock.HoldAsync(db, id, cancellationToken).ConfigureAwait(false);
         }
     }
 

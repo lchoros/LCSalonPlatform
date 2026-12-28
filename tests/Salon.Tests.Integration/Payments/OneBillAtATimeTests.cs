@@ -2,15 +2,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Salon.Core.Appointments;
+using Salon.Core.Booking;
+using Salon.Core.Cqrs;
 using Salon.Core.Payments;
 using Salon.Core.Products;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Appointments;
+using Salon.Services.Booking;
 using Salon.Services.Payments;
 using Salon.Services.Products;
 using Salon.Tests.Integration.Clients;
 using Salon.Tests.Integration.Infrastructure;
+using Salon.Web.Features.Appointments.DayList;
 
 namespace Salon.Tests.Integration.Payments;
 
@@ -221,6 +225,209 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
         refused.ShouldBeOfType<ClientAccountException>().Refusal.ShouldBe(ClientAccountRefusal.ProductLinePaid);
     }
 
+    [Fact]
+    public async Task A_visit_cancelled_while_it_is_being_paid_stays_paid()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+
+        var (waited, refused) = await AtOnceAsync(s => CheckoutAsync(s, visit), s => Booking(s).CancelAsync(visit, byClient: false, reason: null));
+
+        await ShouldBeAsync(visit, AppointmentStatus.Completed);
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<InvalidAppointmentTransitionException>().From.ShouldBe(AppointmentStatus.Completed);
+    }
+
+    [Fact]
+    public async Task A_no_show_marked_while_the_client_is_arriving_and_paying_is_refused()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Confirmed);
+
+        var (waited, refused) = await AtOnceAsync(
+            async s =>
+            {
+                await Booking(s).MarkArrivedAsync(visit);
+                await CheckoutAsync(s, visit);
+            },
+            s => Booking(s).MarkNoShowAsync(visit));
+
+        await ShouldBeAsync(visit, AppointmentStatus.Completed);
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<InvalidAppointmentTransitionException>().From.ShouldBe(AppointmentStatus.Completed);
+    }
+
+    [Fact]
+    public async Task A_visit_completed_while_it_is_being_cancelled_stays_cancelled()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+
+        var (waited, refused) = await AtOnceAsync(s => Booking(s).CancelAsync(visit, byClient: false, reason: null), s => Booking(s).CompleteAsync(visit));
+
+        await ShouldBeAsync(visit, AppointmentStatus.CancelledBySalon);
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<InvalidAppointmentTransitionException>().From.ShouldBe(AppointmentStatus.CancelledBySalon);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_visit_moved_or_stretched_while_it_is_being_cancelled_is_left_alone(bool move)
+    {
+        var visit = await VisitAsync(AppointmentStatus.Confirmed);
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Booking(s).CancelAsync(visit, byClient: true, reason: null),
+            s => move ? Booking(s).MoveAsync(visit, _staffId, Now + Duration.FromDays(1)) : Booking(s).ChangeGapAsync(visit, 15));
+
+        await ShouldBeAsync(visit, AppointmentStatus.CancelledByClient);
+        waited.ShouldBeTrue();
+        refused.ShouldBeOfType<AppointmentNotActiveException>().Status.ShouldBe(AppointmentStatus.CancelledByClient);
+    }
+
+    [Fact]
+    public async Task The_day_list_says_the_visit_has_changed_when_the_till_was_first()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+        ChangeStatusResult? answer = null;
+
+        var (waited, refused) = await AtOnceAsync(
+            s => CheckoutAsync(s, visit),
+            async s => answer = await s.GetRequiredService<IDispatcher>().SendAsync(new ChangeStatusCommand(visit, AppointmentTransition.Cancel, null), CancellationToken.None));
+
+        await ShouldBeAsync(visit, AppointmentStatus.Completed);
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull("the desk reads a sentence, not an error page");
+        (answer.ShouldNotBeNull().Succeeded, answer.From, answer.To).ShouldBe((false, AppointmentStatus.Completed, AppointmentStatus.CancelledBySalon));
+    }
+
+    [Fact]
+    public async Task An_outcome_recorded_twice_at_once_is_recorded_once()
+    {
+        var visit = await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, _staffId, _serviceId, Now - Duration.FromDays(3), AppointmentStatus.Confirmed);
+        Appointment? second = null;
+
+        var (waited, refused) = await AtOnceAsync(
+            s => s.GetRequiredService<IVisitOutcomeService>().RecordAsync(visit, VisitOutcome.Came),
+            async s => second = await s.GetRequiredService<IVisitOutcomeService>().RecordAsync(visit, VisitOutcome.DidNotCome));
+
+        await ShouldBeAsync(visit, AppointmentStatus.Completed);
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull();
+        second.ShouldBeNull("the visit already had its outcome");
+    }
+
+    [Fact]
+    public async Task A_visit_read_before_somebody_else_changed_it_is_read_again()
+    {
+        var visit = await VisitAsync(AppointmentStatus.Arrived);
+        await using var early = factory.CreateTenantScope(_studio.Id);
+        (await early.ServiceProvider.GetRequiredService<SalonDbContext>().Appointments.SingleAsync(a => a.Id == visit)).Status.ShouldBe(AppointmentStatus.Arrived);
+        await using (var other = factory.CreateTenantScope(_studio.Id))
+        {
+            await Booking(other.ServiceProvider).CancelAsync(visit, byClient: false, reason: null);
+        }
+
+        var refused = await Should.ThrowAsync<InvalidAppointmentTransitionException>(() => Booking(early.ServiceProvider).CompleteAsync(visit));
+
+        refused.From.ShouldBe(AppointmentStatus.CancelledBySalon);
+        await ShouldBeAsync(visit, AppointmentStatus.CancelledBySalon);
+    }
+
+    [Fact]
+    public async Task A_client_moving_a_visit_the_salon_is_cancelling_reads_that_it_is_cancelled()
+    {
+        var start = Now + Duration.FromDays(5);
+        var visit = await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, _staffId, _serviceId, start, AppointmentStatus.Booked);
+        var link = PublicBookingToken.Generate();
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            await scope.ServiceProvider.GetRequiredService<SalonDbContext>().Appointments.Where(a => a.Id == visit).ExecuteUpdateAsync(u => u.SetProperty(a => a.PublicToken, link));
+        }
+
+        PublicReschedule? answer = null;
+
+        var (waited, refused) = await AtOnceAsync(
+            s => Booking(s).CancelAsync(visit, byClient: false, reason: null),
+            async s => answer = await s.GetRequiredService<IPublicBookingService>().RescheduleByTokenAsync(link, _staffId, start + Duration.FromHours(1)));
+
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull();
+        answer.ShouldNotBeNull().Outcome.ShouldBe(PublicRescheduleOutcome.NotActive);
+        answer.Appointment.ShouldNotBeNull().Status.ShouldBe(AppointmentStatus.CancelledBySalon);
+    }
+
+    [Fact]
+    public async Task A_visit_of_two_services_cancelled_twice_at_once_is_cancelled_once()
+    {
+        var (_, last, link) = await VisitOfTwoServicesAsync();
+        PublicCancellation? second = null;
+
+        var (waited, refused) = await AtOnceAsync(
+            s => s.GetRequiredService<IPublicBookingService>().CancelByTokenAsync(link),
+            async s => second = await s.GetRequiredService<IPublicBookingService>().CancelByTokenAsync(link));
+
+        waited.ShouldBeTrue();
+        refused.ShouldBeNull();
+        second.ShouldNotBeNull().Outcome.ShouldBe(PublicCancellationOutcome.AlreadyCancelled);
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        (await scope.ServiceProvider.GetRequiredService<SalonDbContext>().AppointmentStatusChanges.CountAsync(c => c.AppointmentId == last && c.To == AppointmentStatus.CancelledByClient)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_parts_of_a_visit_are_locked_in_one_order_whichever_part_the_link_names()
+    {
+        // The link is the last part's. Somebody holds that part, so the cancellation stops there, with the first held already.
+        var (first, last, link) = await VisitOfTwoServicesAsync();
+        var firstWasFree = true;
+
+        var (waited, _) = await AtOnceAsync(
+            s => s.GetRequiredService<SalonDbContext>().Appointments.Where(a => a.Id == last).ExecuteUpdateAsync(u => u.SetProperty(a => a.Notes, "held")),
+            s => s.GetRequiredService<IPublicBookingService>().CancelByTokenAsync(link),
+            async () =>
+            {
+                await using var scope = factory.CreateTenantScope(_studio.Id);
+                var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>().Database;
+                firstWasFree = (await db.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM salon.appointments WHERE id = {first} FOR UPDATE SKIP LOCKED").ToListAsync()).Count > 0;
+            });
+
+        waited.ShouldBeTrue();
+        firstWasFree.ShouldBeFalse("two links to one visit must not wait for each other");
+    }
+
+    /// <summary>The checkout as the desk runs it: the payment and the visit's end in one transaction.</summary>
+    private static async Task CheckoutAsync(IServiceProvider services, Guid visit)
+    {
+        await Account(services).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null);
+        await Booking(services).CompleteAsync(visit);
+    }
+
+    /// <summary>The visit stands so, and its history ends there: nobody wrote over it.</summary>
+    private async Task ShouldBeAsync(Guid visit, AppointmentStatus status)
+    {
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+        (await db.Appointments.AsNoTracking().SingleAsync(a => a.Id == visit)).Status.ShouldBe(status);
+        (await db.AppointmentStatusChanges.AsNoTracking().Where(c => c.AppointmentId == visit).OrderByDescending(c => c.At).FirstAsync()).To.ShouldBe(status);
+    }
+
+    /// <summary>Two services in one visit tomorrow (ADR 0095): its parts by id, and the link the last of them carries.</summary>
+    private async Task<(Guid First, Guid Last, string Link)> VisitOfTwoServicesAsync()
+    {
+        var start = Now + Duration.FromDays(1);
+        Guid[] ids =
+        [
+            await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, _staffId, _serviceId, start, AppointmentStatus.Booked),
+            await VisitSeed.AppointmentAsync(factory, _studio.Id, _clientId, _staffId, _serviceId, start + Duration.FromMinutes(30), AppointmentStatus.Booked),
+        ];
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+        var parts = await db.Appointments.Where(a => ids.Contains(a.Id)).OrderBy(a => a.Id).ToListAsync();
+        var group = Guid.CreateVersion7();
+        parts.ForEach(p => p.VisitGroupId = group);
+        parts[1].PublicToken = PublicBookingToken.Generate();
+        await db.SaveChangesAsync();
+        return (parts[0].Id, parts[1].Id, parts[1].PublicToken!);
+    }
+
     private static Task TakeAsync(IServiceProvider services, Way way, Guid visit, Dictionary<Way, string> codes) => way switch
     {
         Way.RestByCard => Account(services).PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null),
@@ -237,7 +444,7 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
     /// Runs <paramref name="first"/> in a transaction and leaves it open, starts <paramref name="second"/> in another,
     /// and commits the first when the second waits for it or is done. Says whether it waited and how it was refused.
     /// </summary>
-    private async Task<(bool Waited, Exception? Refused)> AtOnceAsync(Func<IServiceProvider, Task> first, Func<IServiceProvider, Task> second)
+    private async Task<(bool Waited, Exception? Refused)> AtOnceAsync(Func<IServiceProvider, Task> first, Func<IServiceProvider, Task> second, Func<Task>? whileItWaits = null)
     {
         await using var one = factory.CreateTenantScope(_studio.Id);
         await using var held = await one.ServiceProvider.GetRequiredService<SalonDbContext>().Database.BeginTransactionAsync();
@@ -254,13 +461,18 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
         });
 
         var waited = await IsBlockedBeforeItEndsAsync(running, backend);
+        if (whileItWaits is not null)
+        {
+            await whileItWaits();
+        }
+
         await held.CommitAsync();
         try
         {
             await running;
             return (waited, null);
         }
-        catch (Exception ex) when (ex is ClientAccountException or GiftVoucherException)
+        catch (Exception ex) when (ex is ClientAccountException or GiftVoucherException or InvalidAppointmentTransitionException or AppointmentNotActiveException)
         {
             return (waited, ex);
         }
