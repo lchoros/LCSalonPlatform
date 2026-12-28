@@ -219,7 +219,7 @@ public class PublicBookingE2ETests(KestrelAppFixture app) : IClassFixture<Kestre
         await page.ChooseAnyoneAsync();
         // Not the first: at some hours that is the time the visit has just moved to, which rightly leads to its
         // confirmation instead (ADR 0151).
-        await page.GetByTestId("slot").Nth(3).TapAsync();
+        await page.TapSlotAsync(3);
         await page.GetByTestId("continue").TapAsync();
         await page.ReachAsync("**/details?*");
         (await page.GetByTestId("signed-in-name").TextContentAsync()).ShouldBe("Olivia Brown");
