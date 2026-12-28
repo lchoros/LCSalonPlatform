@@ -4,9 +4,10 @@ using Salon.Data;
 namespace Salon.Services.Payments;
 
 /// <summary>
-/// The one lock on a visit's bill (ADR 0061, ADR 0156). Whoever writes money, a gift voucher or a deposit's return
-/// against a visit takes it first, before any other row (a voucher, a product), and reads the bill only after: so two
-/// requests go one after the other, the second sees what the first wrote, and neither can hold what the other waits for.
+/// The one lock on a visit's bill (ADR 0061, ADR 0156). Whoever writes money, a gift voucher, a deposit, its return
+/// or a product against a visit takes it first, before any other row (a voucher, a product), and reads the bill only
+/// after: so two requests go one after the other, the second sees what the first wrote, and neither can hold what the
+/// other waits for.
 /// </summary>
 internal static class VisitLock
 {
