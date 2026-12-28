@@ -29,7 +29,7 @@ public static class PrivacyNoticeRules
     /// The day the standard notice's wording was last changed. Shown as "last updated" until the owner saves the
     /// page, and moved on by whoever changes the standard text.
     /// </summary>
-    public static LocalDate StandardTextDate { get; } = new(2026, 11, 18);
+    public static LocalDate StandardTextDate { get; } = new(2026, 12, 28);
 
     /// <summary>A salon's own text must say something and fit.</summary>
     public static bool IsOwnText(string? text) => !string.IsNullOrWhiteSpace(text) && text.Trim().Length <= OwnTextMaxLength;
