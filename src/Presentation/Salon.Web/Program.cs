@@ -52,6 +52,9 @@ if (app.Configuration.GetValue<bool>("Database:SeedDemo"))
     await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync();
 }
 
+// First of all: the limits per network address need the visitor's, not Cloudflare's (ADR 0164).
+app.UseVisitorAddress();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
