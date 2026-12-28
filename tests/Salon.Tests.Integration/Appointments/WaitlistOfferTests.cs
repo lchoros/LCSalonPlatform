@@ -117,6 +117,23 @@ public class WaitlistOfferTests(SalonWebApplicationFactory factory) : IAsyncLife
     }
 
     [Fact]
+    public async Task A_time_of_somebody_who_left_is_offered_to_nobody()
+    {
+        await WaitAsync(_noah, _cut);
+        await WaitAsync(_mia, _cut, staff: _anna);
+        var freed = await CancelledAsync(At(11, 0), _anna);
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            await scope.ServiceProvider.GetRequiredService<SalonDbContext>().StaffMembers
+                .Where(s => s.Id == _anna)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsActive, false));
+        }
+
+        (await OfferAsync(freed, Noon)).ShouldBe(WaitlistOfferOutcome.NotBookable);
+        factory.Sms.Messages.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Only_somebody_who_asked_for_that_service_day_and_person_is_told()
     {
         var freed = await CancelledAsync(At(11, 0), _anna);

@@ -84,7 +84,7 @@ public class EditStaffTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/admin/staff");
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe($"/admin/staff/{_existing.Id}/leaving", "somebody who stops working here goes through the page that shows what is left (ADR 0162)");
 
         var updated = (await StaffAsync(_studio.Id, _existing.Id)).ShouldNotBeNull();
         updated.DisplayName.ShouldBe("Anna Kowalska");
@@ -92,7 +92,7 @@ public class EditStaffTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         updated.Phone.ShouldBe("+44 7700 900123");
         updated.Colour.ShouldBe("#BE185D");
         updated.IsBookable.ShouldBeFalse();
-        updated.IsActive.ShouldBeFalse();
+        updated.IsActive.ShouldBeTrue("until that page is confirmed; LeaveTeamTests confirms it");
         (await StaffAsync(_polish.Id, _existing.Id)).ShouldBeNull();
     }
 
