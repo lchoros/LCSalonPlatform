@@ -6,10 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Salon.Core.Settings;
-using Salon.Core.Tenancy;
 using Salon.Plugin.Payments.Stripe;
-using Salon.Services.Settings;
 
 namespace Salon.Tests.E2E.Infrastructure;
 
@@ -22,17 +19,6 @@ namespace Salon.Tests.E2E.Infrastructure;
 public sealed class StripeDepositsAppFixture : KestrelAppFixture
 {
     public PretendStripe Stripe { get; } = new();
-
-    /// <summary>Sets the share of the price the salon asks for as a deposit on every booking (ADR 0023).</summary>
-    public async Task AskForDepositAsync(Guid tenantId, decimal percent)
-    {
-        using var scope = HostServices.CreateScope();
-        scope.ServiceProvider.GetRequiredService<IMutableTenantContext>().SetTenant(tenantId);
-        var settings = scope.ServiceProvider.GetRequiredService<ISettingService>();
-        var booking = await settings.LoadAsync<BookingSettings>();
-        booking.DefaultDepositPercent = percent;
-        await settings.SaveAsync(booking);
-    }
 
     protected override void ConfigureHost(IWebHostBuilder builder)
     {
