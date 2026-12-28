@@ -49,7 +49,10 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
   The appointment card's move form stays as the no-script fallback
 - [x] Customer login (owner 2026-11-20, Tier 2; built, ADR 0083, 0102 and 0113, behind `Features:ClientPortal`, off
   until the owner switches it on): passwordless client area — phone number + SMS code (the booking
-  code machinery), showing upcoming visits with their change/cancel links; no passwords, no account to create
+  code machinery), showing upcoming visits with their change/cancel links. "No passwords, no account to create" was
+  replaced by the owner on 2026-12-28, see `docs/decisions.md`
+- [ ] Client accounts (owner 2026-12-28, Tier 2, `docs/decisions.md`): email and password, the emailed code once to
+  confirm the address (ADR 0159, being built); then "Sign in with Google"
 - [x] Stripe in test mode (owner 2026-11-20, Tier 2, ADR 0082, waits for the owner): `Salon.Plugin.Payments.Stripe`
   behind `Features:StripeDeposits` (off everywhere by default). After the SMS code a booking that asks for a deposit
   is sent to Stripe's hosted Checkout for exactly that deposit; paid, it is one held deposit on the client's account
@@ -155,6 +158,10 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
 - [x] The diary keeps itself current (ADR 0147, Tier 1): `CalendarStamp` over the diary's records, `GET /admin/appointments/calendar/stamp` (no-store), `diary-live.js` looks every 30 s while in sight and reloads when the stamp changed, never while someone points, types, drags or is in a field
 - [x] Booking and waitlist codes by email (ADR 0149, Tier 2): the code goes to the address on the form; a text only when the number is already on a card that does not carry that address; a new client holds at most two upcoming online visits until the first has been (`BookingSettings.NewClientMaxUpcoming`); `Features:TextCodes` brings texted codes back
 - [x] A booking is confirmed by email alone (ADR 0150, Tier 1): a client without an address is still texted; "Also text the confirmation" on the Reminders page brings the text back for one salon
+- [x] Back after booking shows the confirmation, not a second code (ADR 0151)
+- [x] A reminder that is refused is tried again (ADR 0152)
+- [x] "Get started" (ADR 0153, Tier 2, `Features:GetStarted`, off): a booking asks for the email address and its code first; a known client then only confirms, a new one gives name and mobile once
+- [x] Changing or cancelling a visit needs its client signed in (ADR 0154, Tier 2): anybody else with the link is offered a code sent to the contact on the visit's card
 - [ ] Pilot salon onboarding, daily fix list
 
 ## v1.1 Grow
