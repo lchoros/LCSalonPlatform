@@ -22,8 +22,6 @@ public sealed class ChooseSlotHandler(
     IVisitLineReader visitLines,
     IClock clock) : IRequestHandler<ChooseSlotQuery, ChooseSlotResult?>
 {
-    public const int DaysShown = 14;
-
     public async Task<ChooseSlotResult?> HandleAsync(ChooseSlotQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -51,22 +49,19 @@ public sealed class ChooseSlotHandler(
 
         // The strip is a window of up to two weeks that slides between today and the salon's booking horizon.
         var today = clock.GetCurrentInstant().InZone(zone).Date;
-        var horizon = today.PlusDays(Math.Max(rules.MaxAdvanceDays, 0));
-        var windowStart = request.From is { } from && from > today ? LocalDate.Min(from, horizon) : today;
-        var last = LocalDate.Min(windowStart.PlusDays(DaysShown - 1), horizon);
-        var dayCount = Period.DaysBetween(windowStart, last) + 1;
+        var window = DayWindow.StartingOn(request.From, today, rules.MaxAdvanceDays);
         // Until "who with" is answered the times are those of anyone who could do it (the owner, 2026-11-25): the
         // page shows them from the start, and the answer is asked for when the client goes on.
         var nobody = lines.Any(l => l.Staff.Count == 0);
         // A client's times: with the salon's setting on, start times that suit the diary (ADR 0111), and the processing
         // gap of another visit is free only with the salon's gap setting on (ADR 0135).
-        var slots = nobody ? [] : await availability.GetVisitPlanAsync([.. lines.Select(l => new VisitPart(l.ServiceId, l.StaffId))], windowStart, last, SlotRule.Client, GapAudience.Online, cancellationToken);
+        var slots = nobody ? [] : await availability.GetVisitPlanAsync([.. lines.Select(l => new VisitPart(l.ServiceId, l.StaffId))], window.First, window.Last, SlotRule.Client, GapAudience.Online, cancellationToken);
         var byDay = slots.ToLookup(s => s.Start.InZone(zone).Date);
 
-        var days = Enumerable.Range(0, dayCount).Select(windowStart.PlusDays).Select(d => new DayOption(d, byDay[d].Any())).ToList();
-        var selected = request.Date is { } requested && requested >= windowStart && requested <= last
+        var days = window.Days(d => byDay[d].Any());
+        var selected = request.Date is { } requested && window.Holds(requested)
             ? requested
-            : days.FirstOrDefault(d => d.HasSlots)?.Date ?? windowStart;
+            : days.FirstOrDefault(d => d.HasSlots)?.Date ?? window.First;
 
         var daySlots = byDay[selected].Select(s => new SlotOption(s.Start, s.Start.InZone(zone).TimeOfDay, s.StaffMemberIds[0])).ToList();
         var groups = Grouped(daySlots);
@@ -114,8 +109,8 @@ public sealed class ChooseSlotHandler(
             WaitlistOffered = rules.PublicWaitlist && lines.Count == 1,
             Lines = lines,
             NobodyOffersAll = nobody,
-            EarlierFrom = windowStart > today ? LocalDate.Max(today, windowStart.PlusDays(-DaysShown)) : null,
-            LaterFrom = last < horizon ? last.PlusDays(1) : null,
+            EarlierFrom = window.EarlierFrom,
+            LaterFrom = window.LaterFrom,
             Groups = groups,
             Chosen = chosenSlot,
             ChosenGroup = chosenPart,

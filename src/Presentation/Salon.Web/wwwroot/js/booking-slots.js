@@ -117,6 +117,11 @@ async function go(link) {
 // The client's change page has the same row of days and no time page around it: only the chosen day is shown there.
 showChosen(page ?? document);
 
+// There swap-part.js puts the days in place after a tap and says so: another two weeks may have their chosen day out of sight.
+if (!page) {
+    document.addEventListener('salon:swapped', () => showChosen(document));
+}
+
 // Again when the page changes width: a phone was turned, or got its own width only after this ran. A change of height
 // alone is the browser's bar coming and going, and must not move a row somebody has just swiped.
 let shownAt = document.documentElement.clientWidth;

@@ -54,6 +54,8 @@ public interface IBookingService
     /// <see cref="MoveReason"/>) and publishes <see cref="Core.Appointments.Events.AppointmentMoved"/>. Throws
     /// <see cref="AppointmentNotFoundException"/>, <see cref="AppointmentNotActiveException"/> for a finished or cancelled
     /// visit, <see cref="SlotNoLongerAvailableException"/> when the slot is not offered or Postgres refuses the overlap.
+    /// The desk may move a visit whose service has been retired since, a client may not; nobody moves one to a person who
+    /// takes no bookings (ADR 0167).
     /// <paramref name="audience"/> says who moves it, and so whether a processing gap counts as free (ADR 0135); the
     /// default follows the salon's own setting. Online, a time over another of the client's own visits is refused with
     /// <see cref="ClientAlreadyBookedException"/>; the desk is not refused for that.

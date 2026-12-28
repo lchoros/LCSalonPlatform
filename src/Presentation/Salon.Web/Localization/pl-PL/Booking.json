@@ -23,6 +23,7 @@
   "Booking.Public.Slots.Evening": "Wieczorem",
   "Booking.Public.NoSlotsOnDay": "Brak wolnych terminów w tym dniu. Wybierz inny dzień.",
   "Booking.Public.NoSlotsAtAll": "Brak wolnych terminów w ciągu najbliższych {0} dni. Zadzwoń do salonu.",
+  "Booking.Public.NoSlotsInTheseDays": "Brak wolnych terminów w tych dniach. Wybierz inne dni lub zadzwoń do salonu.",
   "Booking.Public.YourDetails": "Twoje dane",
   "Booking.Public.ChangeTime": "Zmień termin",
   "Booking.Public.FirstName": "Imię",

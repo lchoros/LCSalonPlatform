@@ -240,6 +240,8 @@ async function swap(url, control, step, keep = null) {
         }
 
         announce(main);
+        // For a page's own script that has something to do with what arrived (the change page's row of days).
+        document.dispatchEvent(new Event('salon:swapped'));
     } catch (error) {
         if (error?.name !== 'AbortError') {
             fallBack(url, step);

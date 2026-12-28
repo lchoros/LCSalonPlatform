@@ -312,9 +312,7 @@ internal sealed class BookingService(
 
         // The slot list measures the service; the visit keeps its own length and gap, which differ once its gap was
         // stretched (ADR 0135 step 5) or when the new person's own duration is not the one booked. What is written must fit.
-        var ownGap = appointment is { GapStart: { } ownGapStart, GapEnd: { } ownGapEnd }
-            ? new ProcessingGap((int)(ownGapStart - appointment.Start).TotalMinutes, (int)(ownGapEnd - ownGapStart).TotalMinutes)
-            : ProcessingGap.None;
+        var ownGap = ProcessingGap.Of(appointment);
         if (!await availability.CanHoldAsync(staffMemberId, newStart, Duration.FromMinutes(appointment.DurationMinutes), ownGap, appointment.Id, audience, cancellationToken).ConfigureAwait(false))
         {
             throw new SlotNoLongerAvailableException();

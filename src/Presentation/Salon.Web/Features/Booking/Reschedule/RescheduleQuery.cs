@@ -1,15 +1,18 @@
 using NodaTime;
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
+using Salon.Web.Framework.Booking.Times;
 
 namespace Salon.Web.Features.Booking.Reschedule;
 
 /// <summary>
 /// The "change the time" page behind a client's own link (ADR 0021): the booking as it is, and the times it could move
 /// to. <paramref name="Staff"/> is null for the person the visit is with now, <see cref="AnyStaff"/> for "anyone", or a
-/// staff id.
+/// staff id. <paramref name="From"/> is the first of the days shown, as on the booking's time page; without it they are the
+/// ones that hold the day asked for, or the visit's own. <paramref name="Tapped"/> is a time that was tapped and could not
+/// be had: its day is shown again.
 /// </summary>
-public sealed record RescheduleQuery(string? Token, LocalDate? Date, string? Staff) : IQuery<RescheduleOptions>
+public sealed record RescheduleQuery(string? Token, LocalDate? Date, string? Staff, LocalDate? From = null, Instant? Tapped = null) : IQuery<RescheduleOptions>
 {
     public const string AnyStaff = "any";
 }
@@ -50,7 +53,7 @@ public sealed record RescheduleOptions(
     RescheduleState State,
     string SalonName,
     DateTimeZone Zone,
-    IReadOnlyList<RescheduleDay> Days,
+    IReadOnlyList<DayOption> Days,
     LocalDate SelectedDate,
     IReadOnlyList<RescheduleStaff> Staff,
     Guid? SelectedStaffId,
@@ -59,11 +62,15 @@ public sealed record RescheduleOptions(
     /// <summary>The policy's notice period in hours, for the <see cref="RescheduleState.InsideNotice"/> message.</summary>
     public int FreeChangeHours { get; init; }
 
+    /// <summary>First of the earlier days the arrow leads to; null where there are none.</summary>
+    public LocalDate? EarlierFrom { get; init; }
+
+    /// <summary>First of the later days the arrow leads to; null where there are none.</summary>
+    public LocalDate? LaterFrom { get; init; }
+
     public static RescheduleOptions Without(PublicAppointment? appointment, RescheduleState state, string salonName, DateTimeZone zone)
         => new(appointment, state, salonName, zone, [], default, [], null, []);
 }
-
-public sealed record RescheduleDay(LocalDate Date, bool HasSlots);
 
 public sealed record RescheduleStaff(Guid Id, string DisplayName);
 
