@@ -29,8 +29,8 @@ and an unknown number. An id of another salon, or of a code for anything but a b
 ## Consequences
 
 - An app already installed reads the answers as before and skips the new field.
-- The app still says "texted" for a code that went by email (ADR 0149). The sentences added here say "sent", so they are
-  right for both.
+- The app now says "emailed" or "texted" as the server tells it (ADR 0149), and a sentence true of both where it does not.
+  "Done" says a confirmation is being sent, not how: the API does not say, and it may be either (ADR 0150).
 
 ## Rollback
 

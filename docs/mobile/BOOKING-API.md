@@ -15,7 +15,7 @@ this page says how they are used. Three lanes build against it at once: the API 
 - **The server decides**, the app shows. Prices, durations, who is free, whether Continue is allowed: all come back in
   the answers. The app holds only what the client chose (`VisitPartRequest` list, the day, the tapped time).
 - **Refusals** are `ApiProblem` with status 400 (`validation`), 404 (`notFound`), 409 (`slotTaken`), 429 (`tooManyCodes`).
-- **A code that could not be texted**: `start` and `again` may answer 503 with `Retry-After` and `tooManyCodes` with a sentence
+- **A code that could not be sent**: `start` and `again` may answer 503 with `Retry-After` and `tooManyCodes` with a sentence
   ("We could not send your code just now. Please try again in a moment."). The app reads every 5xx, with or without
   a body of ours, as "not just now": the form keeps everything typed, the server's sentence (or the app's own "Something
   went wrong. Please try again.") shows over it, and Send code can be pressed again. A 5xx is never read as the 429's
@@ -48,9 +48,11 @@ this page says how they are used. Three lanes build against it at once: the API 
    who is free at the chosen time) plus "Anyone available".
 3. **Add another service** when `canAddService`: back to the service list in "add" mode (what is already in the visit
    is not offered), then availability again with the longer list of parts, the day and time kept.
-4. **Details.** `GET /terms`, then the form: first name, last name, mobile number, email (optional), the marketing
+4. **Details.** `GET /terms`, then the form: first name, last name, mobile number, email (optional, but required where
+   `codeSentBy` is `email`: the code goes there), the marketing
    tick with `consentWording`, a link to `privacyUrl`. `POST /start`.
-5. **Code.** When `verificationId` comes back: six digits, `POST /verify/{id}`. `wrongCode` shows `attemptsLeft`;
+5. **Code.** When `verificationId` comes back, say where the code went by `codeSentBy` (`sms` with `maskedPhone`, `email`
+   with `maskedEmail`; it may differ from the terms, ADR 0149; neither: "We've sent you a 6-digit code"): six digits, `POST /verify/{id}`. `wrongCode` shows `attemptsLeft`;
    `slotTaken`, `expired`, `tooManyAttempts` lead back to the time screen (`expired` only where there is no "Send
    again"). See "Another code" below.
 6. **Done.** `GET /visits/{id}`: what was booked, when, who with, and "Manage this booking" opening `manageUrl` in the

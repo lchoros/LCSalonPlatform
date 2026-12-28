@@ -41,6 +41,17 @@ says the range of its prices and "Options: 3". The demo's two pictures are plain
 | `24-done.png` | Booked |
 | `large-text/*.png` | Some of the same screens with every word 1.3 times larger (a phone's larger text setting) |
 
+## With the code by email (`email/`)
+
+The same walk with the demo salon emailing its codes (`--email-codes`, ADR 0149), as a server does unless text codes are switched on. The set
+above texts them.
+
+| Picture | What it shows |
+|---|---|
+| `email/17-details.png`, `email/20-details-filled-end.png` | "Email" instead of "Email (optional)", and under it where the code will go |
+| `email/18-details-errors.png` | The address missing |
+| `email/22-code.png`, `dark/email/22-code.png`, `large-text/email/22-code.png` | "Enter the code we emailed you", the address with its middle hidden |
+
 ## In a salon's own button colour (`colours/sage/`)
 
 Since ADR 0122 the app wears the colour the salon gave its buttons on the web (`SalonInfo.ButtonColour`). The set above

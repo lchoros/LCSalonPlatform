@@ -72,6 +72,8 @@ four people, seven services, Sundays closed. Things to try:
   the time screen says once she is chosen (the staff step names no price, ADR 0104 amended).
 - **Brow shape and tint**: only Daniel does it, so the staff step is skipped and the time screen comes straight away.
 - The code is always **123456**; any other costs one of five attempts.
+- **Codes by email**: start a Debug build with `--email-codes` and the demo salon emails its codes, as a server with text
+  codes off does (ADR 0149): the address is required and the code screen names it. Works with `--shots` too.
 - **Send again** on the code screen is ready after a minute, and twice at most (three codes an hour, as on the server).
 - Nothing is kept after the app closes.
 
