@@ -31,7 +31,7 @@ namespace Salon.Tests.Integration.Api;
 /// same queries; the refusals are <see cref="ApiProblem"/>s.
 /// </summary>
 [Collection(SharedDatabase.Name)]
-public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsyncLifetime
+public sealed partial class BookingApiTests(SalonWebApplicationFactory factory) : IAsyncLifetime
 {
     private const string HostA = "studio-20.localhost";
     private const string HostB = "salon-pl.localhost";
