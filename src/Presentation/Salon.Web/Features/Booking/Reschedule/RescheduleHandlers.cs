@@ -89,8 +89,8 @@ public sealed class RescheduleOptionsHandler(
         var asked = request.Date ?? request.Tapped?.InZone(zone).Date;
         // As far ahead as a new booking reaches, over the same days (ADR 0167); opened where the visit is.
         var window = request.From is { } from
-            ? DayWindow.StartingOn(from, today, rules.MaxAdvanceDays)
-            : DayWindow.Holding(asked ?? current, today, rules.MaxAdvanceDays);
+            ? DayWindow.StartingOn(from, today, rules.OnlineAdvanceDays())
+            : DayWindow.Holding(asked ?? current, today, rules.OnlineAdvanceDays());
         // The time this visit holds now is free for it (the engine ignores it), but offering it back would be no change.
         // The client's own times: with the salon's setting on, start times that suit the diary (ADR 0111), and the
         // processing gap of another visit is free only with the salon's gap setting on (ADR 0135).

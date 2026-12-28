@@ -118,7 +118,7 @@
         </div>
         <div class="space-y-1">
             <label for="date" class="field-label">@T["Appointments.Book.Date"]</label>
-            <input id="date" name="date" type="date" value="@day" data-testid="date-input" class="@inputClass" />
+            <input id="date" name="date" type="date" value="@day" max="@form.LastDay.ToIso()" data-testid="date-input" class="@inputClass" />
         </div>
         <input type="hidden" name="asked" value="true" />
         @if (form.GapOf is { } choiceGap)
@@ -156,6 +156,10 @@
         @if (!form.ShowSlots)
         {
             <p class="@(Model.ServiceMissing ? "notice notice-error" : "text-sm text-stone-600")" data-testid="slots-hint">@T["Appointments.Book.ChooseServiceHint"]</p>
+        }
+        else if (form.IsTooFar)
+        {
+            <p class="notice notice-error" role="status" data-testid="too-far">@DeskReachText.TooFar(T, form.LastDay, CultureInfo.CurrentCulture)</p>
         }
         else if (form.Offering is { Offered: false })
         {

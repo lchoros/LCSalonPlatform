@@ -7,6 +7,7 @@ using NodaTime.Text;
 using Salon.Core.Cqrs;
 using Salon.Core.Identity;
 using Salon.Services.Appointments;
+using Salon.Services.Formatting;
 using Salon.Services.Localization;
 using Salon.Web.Framework.Controllers;
 using Salon.Web.Framework.Lists;
@@ -88,6 +89,10 @@ public sealed class BookForClientController(IDispatcher dispatcher, ILocalizatio
         {
             ModelState.AddValidationFailures(ex.Errors);
             return await RenderAgainAsync(command, gap, null, cancellationToken);
+        }
+        catch (TooFarAheadException ex)
+        {
+            return await RenderAgainAsync(command, gap, DeskReachText.TooFar(localizer, ex.LastDay, CultureInfo.CurrentCulture), cancellationToken);
         }
         catch (SlotNoLongerAvailableException)
         {

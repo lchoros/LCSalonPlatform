@@ -49,6 +49,9 @@ public sealed record AppointmentCard(
     /// <summary>Today in the salon's zone: the earliest day the move form offers (a past day never has free times).</summary>
     public LocalDate Today { get; init; }
 
+    /// <summary>The last day the desk books (ADR 0171): the latest day the move form offers.</summary>
+    public LocalDate LastDay { get; init; }
+
     /// <summary>The free time the desk tapped, when it is one of <see cref="Slots"/>: the move happens only on the confirm button (ADR 0086).</summary>
     public MoveSlot? Chosen { get; init; }
 
