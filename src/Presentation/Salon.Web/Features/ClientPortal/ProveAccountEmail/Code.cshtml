@@ -12,11 +12,12 @@
     @if (Model.ProblemKey is { } problem)
     {
         <p role="alert" data-testid="verify-message" class="notice notice-warn">@T[problem]</p>
-        <a href="@Model.AnotherEmailPath" data-testid="start-again" class="btn btn-primary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
+        @await Component.InvokeAsync("SendCodeAgain", new { back = Model.ReturnPath })
+        <a href="@Model.AnotherEmailPath" data-testid="start-again" class="btn btn-secondary w-full">@T["Booking.Public.Verify.StartAgain"]</a>
     }
     else
     {
-        <form method="post" asp-antiforgery="true" class="space-y-5" novalidate data-testid="account-code-form">
+        <form id="code-form" method="post" asp-antiforgery="true" class="space-y-5" novalidate data-testid="account-code-form">
             <input type="hidden" name="return" value="@Model.ReturnPath" />
             <div class="space-y-1.5">
                 <label for="Code" class="field-label">@T["Booking.Public.Verify.Code"]</label>
@@ -25,6 +26,7 @@
             </div>
             <button type="submit" data-testid="submit-code" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
         </form>
+        @await Component.InvokeAsync("SendCodeAgain", new { form = "code-form", back = Model.ReturnPath })
         <p class="text-center text-sm"><a href="@Model.AnotherEmailPath" class="font-medium underline underline-offset-4" data-testid="another-email">@T["Booking.GetStarted.Another"]</a></p>
     }
 </section>

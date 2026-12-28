@@ -1,4 +1,5 @@
 using NodaTime;
+using Salon.Services.Booking;
 
 namespace Salon.Services.ClientPortal;
 
@@ -23,6 +24,9 @@ public interface IClientPortalService
 
     /// <summary>What the code page shows; null when the id is not a sign-in of this salon.</summary>
     Task<ClientPortalPendingCode?> FindPendingAsync(Guid verificationId, CancellationToken cancellationToken = default);
+
+    /// <summary>"Send again" (ADR 0166). Like asking the first time, the answer says nothing about whether the number is known.</summary>
+    Task<CodeAgainOutcome> SendCodeAgainAsync(Guid verificationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks the code. A wrong one counts an attempt; a row that is expired, used up or already spent never opens the

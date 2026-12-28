@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISalonLogoService, SalonLogoService>();
         // Emails or texts the code (ADR 0149); needs ITextCodeAvailability (Web.Framework) at resolve time.
         services.AddScoped<IVerificationCodeSender, VerificationCodeSender>();
+        services.AddScoped<ICodeAttempts, CodeAttempts>();
         // Needs IClientService (registered by the host next to the field encryptor) and IPublicUrlBuilder (Web.Framework) at resolve time.
         services.AddScoped<IOnlineClientCards, OnlineClientCards>();
         services.AddScoped<IPublicBookingService, PublicBookingService>();

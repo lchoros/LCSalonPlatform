@@ -106,6 +106,7 @@ internal sealed class ClientPasswordService(
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
     IVerificationCodeSender codes,
+    ICodeAttempts attempts,
     IOnlineClientCards cards,
     IClientPortalService portal,
     IPasswordHashing passwords,
@@ -141,7 +142,7 @@ internal sealed class ClientPasswordService(
             return new AccountCodeCheck(null);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Account code {VerificationId} checked for tenant {TenantId}: {Outcome}", row.Id, row.TenantId, outcome);
         return new AccountCodeCheck(outcome, PhoneVerificationRules.AttemptsLeft(row));

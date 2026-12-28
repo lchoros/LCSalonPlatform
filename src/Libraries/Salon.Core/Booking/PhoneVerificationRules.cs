@@ -25,6 +25,9 @@ public static class PhoneVerificationRules
 
     public static Duration CodeRateWindow { get; } = Duration.FromHours(1);
 
+    /// <summary>How long after one code the next may be asked for with "Send again" (ADR 0166).</summary>
+    public static Duration SendAgainWait { get; } = Duration.FromMinutes(1);
+
     /// <summary>How long a row is kept after it was created before the clean-up task deletes it (ADR 0017): a day, well past its life.</summary>
     public static Duration DefaultRetention { get; } = Duration.FromHours(24);
 
@@ -132,6 +135,55 @@ public static class PhoneVerificationRules
         verification.VerifiedAt = now;
     }
 
+    /// <summary>
+    /// Whether this attempt may have another code (ADR 0166). An expired one may; one that was proven, or used up its wrong
+    /// tries, may not: a new code must never buy new tries.
+    /// </summary>
+    public static bool CanSendAgain(PhoneVerification verification)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+        return verification.VerifiedAt is null && !IsDead(verification);
+    }
+
+    /// <summary>What is left of <see cref="SendAgainWait"/>; zero when a code may go now.</summary>
+    public static Duration WaitToSendAgain(PhoneVerification verification, Instant now)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+        return Duration.Max(Duration.Zero, verification.CreatedAt + SendAgainWait - now);
+    }
+
+    /// <summary>
+    /// Gives the attempt a new code and a new life, and keeps its wrong tries (ADR 0166). The answer is a row for the code
+    /// it had: it counts towards the hourly limit, can never be proven itself, and shares the salt, which is how
+    /// <see cref="Verify"/> knows it as an earlier code of this attempt.
+    /// </summary>
+    public static PhoneVerification ReplaceCode(PhoneVerification verification, string code, Instant now)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+        var earlier = new PhoneVerification
+        {
+            TenantId = verification.TenantId,
+            Purpose = verification.Purpose,
+            Channel = verification.Channel,
+            PhoneE164 = verification.PhoneE164,
+            Email = verification.Email,
+            ServiceId = verification.ServiceId,
+            AppointmentId = verification.AppointmentId,
+            CodeSalt = verification.CodeSalt,
+            CodeHash = verification.CodeHash,
+            Start = verification.Start,
+            FirstName = string.Empty,
+            LastName = string.Empty,
+            CreatedAt = verification.CreatedAt,
+            ExpiresAt = verification.ExpiresAt,
+            Attempts = MaxAttempts,
+        };
+        verification.CodeHash = Hash(verification.CodeSalt, code);
+        verification.CreatedAt = now;
+        verification.ExpiresAt = now + Lifetime;
+        return earlier;
+    }
+
     public static int AttemptsLeft(PhoneVerification verification)
     {
         ArgumentNullException.ThrowIfNull(verification);
@@ -141,9 +193,10 @@ public static class PhoneVerificationRules
     /// <summary>
     /// Checks <paramref name="code"/> against the row. A wrong code counts an attempt (the caller persists the row); the
     /// right one stamps <see cref="PhoneVerification.VerifiedAt"/>. A spent, dead or expired row never verifies, whatever
-    /// the code, and counts nothing.
+    /// the code, and counts nothing. A code in <paramref name="earlier"/> is as good as the newest while it is valid
+    /// (ADR 0166): it went to the same contact for the same thing.
     /// </summary>
-    public static PhoneVerificationOutcome Verify(PhoneVerification verification, string? code, Instant now)
+    public static PhoneVerificationOutcome Verify(PhoneVerification verification, string? code, Instant now, IReadOnlyCollection<PhoneVerification>? earlier = null)
     {
         ArgumentNullException.ThrowIfNull(verification);
 
@@ -168,9 +221,9 @@ public static class PhoneVerificationRules
             return IsDead(verification) ? PhoneVerificationOutcome.TooManyAttempts : PhoneVerificationOutcome.WrongCode;
         }
 
-        var expected = Convert.FromBase64String(verification.CodeHash);
         var actual = Convert.FromBase64String(Hash(verification.CodeSalt, normalised));
-        if (!CryptographicOperations.FixedTimeEquals(expected, actual))
+        var valid = (earlier ?? []).Where(e => e.CodeSalt == verification.CodeSalt && !IsExpired(e, now)).Append(verification);
+        if (!valid.Any(v => CryptographicOperations.FixedTimeEquals(Convert.FromBase64String(v.CodeHash), actual)))
         {
             verification.Attempts++;
             return IsDead(verification) ? PhoneVerificationOutcome.TooManyAttempts : PhoneVerificationOutcome.WrongCode;

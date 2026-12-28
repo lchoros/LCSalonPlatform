@@ -26,6 +26,7 @@ internal sealed class ClientPortalService(
     ITenantLookup tenantLookup,
     IMessageTemplateService templates,
     ISmsSender sms,
+    ICodeAttempts attempts,
     IClock clock,
     ILogger<ClientPortalService> logger) : IClientPortalService
 {
@@ -101,6 +102,15 @@ internal sealed class ClientPortalService(
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<CodeAgainOutcome> SendCodeAgainAsync(Guid verificationId, CancellationToken cancellationToken = default)
+        => await FindPendingAsync(verificationId, cancellationToken).ConfigureAwait(false) is { } pending
+            ? await attempts.SendAgainAsync(
+                verificationId,
+                PhoneVerificationPurpose.ClientPortal,
+                deliver: await CardsProvenWith(pending.PhoneE164).AnyAsync(cancellationToken).ConfigureAwait(false),
+                cancellationToken).ConfigureAwait(false)
+            : CodeAgainOutcome.NotPossible;
+
     public async Task<ClientPortalSignIn> VerifyAsync(Guid verificationId, string? code, CancellationToken cancellationToken = default)
     {
         // A row made for a booking or the waitlist is not a sign-in: here it does not exist.
@@ -112,7 +122,7 @@ internal sealed class ClientPortalService(
             return new ClientPortalSignIn(ClientPortalSignInOutcome.NotFound);
         }
 
-        var outcome = PhoneVerificationRules.Verify(row, code, clock.GetCurrentInstant());
+        var outcome = await attempts.CheckAsync(row, code, cancellationToken).ConfigureAwait(false);
         // The attempt that was counted, or the stamp that spends the row: a code opens the door once.
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (outcome != PhoneVerificationOutcome.Verified)
