@@ -64,6 +64,16 @@
                     <dt data-testid="receipt-payment" data-kind="@payment.Kind">@T.Format($"Payments.Receipt.Paid.{payment.Kind}", PaymentMethodNames.Name(T, payment.Method, payment.MethodName))</dt>
                     <dd class="text-right tabular-nums">@payment.Amount.ToDisplayString(culture)</dd>
                 }
+                @if (receipt.Refunds.Count > 0)
+                {
+                    @foreach (var refund in receipt.Refunds)
+                    {
+                        <dt data-testid="receipt-refund">@T.Format("Payments.Receipt.GivenBack", refund.At.Date.ToDayHeading(culture), PaymentMethodNames.Name(T, refund.Method, refund.MethodName))</dt>
+                        <dd class="text-right tabular-nums">−@refund.Amount.ToDisplayString(culture)</dd>
+                    }
+                    <dt class="font-semibold">@T["Payments.Receipt.NetLabel"]</dt>
+                    <dd class="text-right font-semibold tabular-nums" data-testid="receipt-net">@receipt.Net.ToDisplayString(culture)</dd>
+                }
             </dl>
         </div>
 

@@ -155,7 +155,7 @@ internal sealed class NoShowService(
                 .Where(c => ids.Contains(c.AppointmentId) && c.To == AppointmentStatus.NoShow)
                 .ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToLookup(c => c.AppointmentId);
-        var fees = await LinesAsync(ids, [ClientAccountEntryKind.NoShowFee, ClientAccountEntryKind.FeePayment, ClientAccountEntryKind.FeeWaived], cancellationToken).ConfigureAwait(false);
+        var fees = await LinesAsync(ids, [ClientAccountEntryKind.NoShowFee, ClientAccountEntryKind.FeePayment, ClientAccountEntryKind.FeeWaived, ClientAccountEntryKind.VisitRefund], cancellationToken).ConfigureAwait(false);
         var clientIds = visits.Select(v => v.ClientId).Distinct().ToArray();
         var erased = await db.Clients.AsNoTracking()
             .Where(c => clientIds.Contains(c.Id) && c.ErasedAt != null)
@@ -173,6 +173,7 @@ internal sealed class NoShowService(
                 null => NoShowUndoRefusal.NoRecord,
                 _ when !NoShowUndoRules.IsSameDay(marking.At, now, zone) => NoShowUndoRefusal.DayOver,
                 _ when settled?.Kind == ClientAccountEntryKind.FeePayment => NoShowUndoRefusal.FeePaid,
+                _ when own.Any(l => l.Kind == ClientAccountEntryKind.VisitRefund) => NoShowUndoRefusal.MoneyGivenBack,
                 _ when erased.Contains(visit.ClientId) => NoShowUndoRefusal.ClientErased,
                 _ => null,
             };

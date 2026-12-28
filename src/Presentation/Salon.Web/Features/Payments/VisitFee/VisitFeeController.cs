@@ -29,6 +29,9 @@ public sealed class VisitFeeController(IDispatcher dispatcher, ILocalizationServ
 {
     public const string BasePath = "/admin/payments/fees";
 
+    /// <summary>The bill of the visit; the Checkout slice owns the route.</summary>
+    public static string CheckoutPath(Guid appointmentId) => $"/admin/payments/checkout/{appointmentId}";
+
     /// <summary>The day list of a day, for the way back; the Appointments module owns the route (ADR 0043: addresses are built here, not in the view).</summary>
     public static string DayPath(LocalDate day) => "/admin/appointments?date=" + LocalDatePattern.Iso.Format(day);
 

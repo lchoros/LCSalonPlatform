@@ -34,6 +34,7 @@ test helpers only. The pilot plan is a friend running their salon alone, and the
 - No email verification yet: phase 1 has no real email, and the flag keeps strangers out; noted as not built,
   wanted before the flag is ever on in public. Rate limiting beyond the platform's lockout policy is also not
   built, for the same reason.
+  **Since ADR 0169 the email address is proven by a link first, and both steps are limited.**
 - Staff logins still have no UI (the owner's login is the first ever created outside the seeder); a "team logins"
   admin page is the natural next slice.
 

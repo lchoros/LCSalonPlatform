@@ -16,8 +16,8 @@ public static class SalonAuthenticationServiceCollectionExtensions
 {
     /// <summary>
     /// Cookie sign-in (ADR 0009): the <c>salon.auth</c> cookie (HttpOnly, Secure, SameSite=Lax, host-only, 8 h sliding),
-    /// the password hasher, the user and sign-in services, authorization, and the per-address rate limit for the login
-    /// POST. Reads section <see cref="SalonAuthenticationOptions.SectionName"/>.
+    /// the password hasher, the user and sign-in services, authorization, and the per-address rate limits for the login
+    /// and sign-up POSTs. Reads section <see cref="SalonAuthenticationOptions.SectionName"/>.
     /// </summary>
     public static IServiceCollection AddSalonAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
@@ -36,6 +36,10 @@ public static class SalonAuthenticationServiceCollectionExtensions
         services.AddScoped<ICurrentStaffMember, CurrentStaffMember>();
         // The person's own light or dark back office, per request the same way (ADR 0128).
         services.AddScoped<ICurrentLook, CurrentLook>();
+
+        // Public sign-up: the link that proves the email address, and how many one inbox is sent (ADR 0169).
+        services.AddSingleton<ISignUpLinks, SignUpLinks>();
+        services.AddSingleton<ISignUpEmailLimit, SignUpEmailLimit>();
 
         services.AddScoped<SalonCookieAuthenticationEvents>();
         services.AddAuthentication(SalonAuthenticationDefaults.Scheme)
@@ -68,21 +72,21 @@ public static class SalonAuthenticationServiceCollectionExtensions
 
                 return ValueTask.CompletedTask;
             };
-            limiter.AddPolicy(SalonAuthenticationDefaults.LoginRateLimitPolicy, httpContext =>
-            {
-                var limits = httpContext.RequestServices.GetRequiredService<IOptions<SalonAuthenticationOptions>>().Value.LoginRateLimit;
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limits.PermitLimit,
-                        Window = limits.Window,
-                        QueueLimit = 0,
-                    });
-            });
+            limiter.AddPolicy(SalonAuthenticationDefaults.LoginRateLimitPolicy, http => PerAddress(http, o => (o.LoginRateLimit.PermitLimit, o.LoginRateLimit.Window)));
+            limiter.AddPolicy(SalonAuthenticationDefaults.SignUpLinkRateLimitPolicy, http => PerAddress(http, o => (o.SignUpLinkRateLimit.PermitLimit, o.SignUpLinkRateLimit.Window)));
+            limiter.AddPolicy(SalonAuthenticationDefaults.SignUpFormRateLimitPolicy, http => PerAddress(http, o => (o.SignUpFormRateLimit.PermitLimit, o.SignUpFormRateLimit.Window)));
         });
 
         return services;
+    }
+
+    /// <summary>A fixed window per remote address; each policy counts apart.</summary>
+    private static RateLimitPartition<string> PerAddress(HttpContext httpContext, Func<SalonAuthenticationOptions, (int PermitLimit, TimeSpan Window)> pick)
+    {
+        var (permitLimit, window) = pick(httpContext.RequestServices.GetRequiredService<IOptions<SalonAuthenticationOptions>>().Value);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
     }
 
     /// <summary>

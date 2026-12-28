@@ -41,6 +41,12 @@ public sealed record VisitReceipt(
     IReadOnlyList<ReceiptPayment> Payments,
     ZonedDateTime PaidAt)
 {
+    /// <summary>What the salon gave back for the visit afterwards (ADR 0168), oldest first; the reason stays with the salon.</summary>
+    public IReadOnlyList<ReceiptRefund> Refunds { get; init; } = [];
+
+    /// <summary>What the client paid in the end: the payments less what was given back.</summary>
+    public Money Net => Price with { Amount = Paid.Amount - Refunds.Sum(r => r.Amount.Amount) };
+
     /// <summary>The visit and the products kept.</summary>
     public Money Total => Price with { Amount = Price.Amount + Products.Sum(p => p.Total.Amount) };
 
@@ -52,6 +58,10 @@ public sealed record ReceiptProduct(string Name, int Quantity, Money UnitPrice)
 {
     public Money Total => UnitPrice with { Amount = ProductSaleRules.LineTotal(Quantity, UnitPrice.Amount) };
 }
+
+/// <summary>Money given back for the visit.</summary>
+/// <param name="At">In the salon's zone.</param>
+public sealed record ReceiptRefund(ZonedDateTime At, Money Amount, PaymentMethod? Method, string? MethodName);
 
 /// <summary>One way part of the bill was paid.</summary>
 /// <param name="Method">How; null for a deposit and a gift voucher, which say what they are themselves.</param>
@@ -191,7 +201,10 @@ internal sealed class ReceiptService(
             bill.Price,
             ReceiptRules.Products(bill),
             ReceiptRules.Payments(bill),
-            payment.At.InZone(zone));
+            payment.At.InZone(zone))
+        {
+            Refunds = [.. bill.Refunds.Select(r => new ReceiptRefund(r.At.InZone(zone), r.Amount, r.Method, r.MethodName))],
+        };
     }
 
     public async Task<ReceiptEmailOutcome> EmailAsync(Guid appointmentId, CancellationToken cancellationToken = default)
@@ -241,6 +254,17 @@ internal sealed class ReceiptService(
         {
             text.Append("- ").Append(Text("Paid." + payment.Kind, PaymentMethodNames.Name(localizer, payment.Method, payment.MethodName, cultureName)))
                 .Append(" — ").Append(Amount(payment.Amount)).Append('\n');
+        }
+
+        if (receipt.Refunds.Count > 0)
+        {
+            foreach (var refund in receipt.Refunds)
+            {
+                text.Append("- ").Append(Text("GivenBack", refund.At.Date.ToDayHeading(culture), PaymentMethodNames.Name(localizer, refund.Method, refund.MethodName, cultureName)))
+                    .Append(" — −").Append(Amount(refund.Amount)).Append('\n');
+            }
+
+            text.Append(Text("NetLabel")).Append(": ").Append(Amount(receipt.Net)).Append('\n');
         }
 
         text.Append('\n').Append(Text("Covers")).Append('\n');

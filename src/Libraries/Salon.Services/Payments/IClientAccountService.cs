@@ -96,6 +96,16 @@ public interface IClientAccountService
     Task<VisitBill> PayPartAsync(Guid appointmentId, decimal amount, PaymentChoice method, Guid? byUserId, Guid? partId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records that the salon gave the client money back for a visit that was paid, all or part of it (ADR 0168): the
+    /// salon hands it back itself, nothing is sent anywhere. Any number of times, together never more than was
+    /// paid (<see cref="VisitRefundRules"/>). The bill stays paid and the visit keeps its status. The same form sent twice
+    /// (<paramref name="refundId"/>) is one refund. Throws <see cref="ClientAccountException"/> when the visit is
+    /// unknown, there is nothing to give back, the amount is out of range, the reason is missing, the method is not
+    /// one the salon takes, or the payment plugin refuses.
+    /// </summary>
+    Task<VisitBill> RefundVisitAsync(Guid appointmentId, decimal amount, PaymentChoice method, string? reason, Guid? byUserId, Guid? refundId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Puts a product on the visit's bill (ADR 0037), at the product's price of this moment. A product that already has
     /// an unpaid line on the bill gets its quantity raised instead of a second line. Nothing is paid and no stock moves
     /// until the bill is paid. Throws <see cref="ClientAccountException"/> when the visit is unknown or has not reached
@@ -146,6 +156,9 @@ public sealed record AppointmentFee(
     FeeLine? Fee,
     Money? DepositHeld = null)
 {
+    /// <summary>For a visit that did not take place: what was paid for it and can still go back on its bill (ADR 0168); null when nothing.</summary>
+    public Money? GiveBack { get; init; }
+
     /// <summary>What is left of the proposed fee once the deposit held is taken off; null when nothing is proposed or the deposit covers it.</summary>
     public Money? Chargeable
     {
@@ -183,6 +196,9 @@ public sealed record VisitDeposit(
 {
     /// <summary>What is left to pay for the visit itself after its payments, parts and gift vouchers, and the deposit held.</summary>
     public required Money Left { get; init; }
+
+    /// <summary>What was paid for this visit and can still go back on its bill (ADR 0168); null when there is nothing.</summary>
+    public Money? GiveBack { get; init; }
 
     /// <summary>The deposit to propose at the desk: what the booking asks for, but no more than is left; null when there is none.</summary>
     public Money? Suggested => Due is { } due && Left.Amount > 0m ? due with { Amount = Math.Min(due.Amount, Left.Amount) } : null;
@@ -266,6 +282,15 @@ public sealed record VisitBill(
     /// <summary>The part payments added up; null when there is none.</summary>
     public Money? PartPaid => PartPayments.Count > 0 ? Price with { Amount = PartPayments.Sum(p => p.Amount.Amount) } : null;
 
+    /// <summary>The money given back for this visit (ADR 0168), oldest first. It changes nothing about what is left to pay.</summary>
+    public IReadOnlyList<VisitRefundLine> Refunds { get; init; } = Array.Empty<VisitRefundLine>();
+
+    /// <summary>The most that can still be given back for the visit itself; null when there is nothing (ADR 0168).</summary>
+    public Money? GiveBack { get; init; }
+
+    /// <summary>True while the deposit goes back as a deposit, on its own page (ADR 0156): it is not part of <see cref="GiveBack"/>.</summary>
+    public bool DepositCanReturn { get; init; }
+
     /// <summary>What is left to pay for products: the lines nobody has paid for yet.</summary>
     public Money ProductsOutstanding => Price with { Amount = ProductSaleRules.Outstanding(Products.Select(p => (p.Quantity, p.UnitPrice.Amount, p.IsPaid))) };
 
@@ -330,6 +355,13 @@ public sealed record VisitPaymentLine(
     public bool IsPart { get; init; }
 }
 
+/// <summary>Money the salon gave back for a visit that was paid (ADR 0168).</summary>
+/// <param name="Reason">The words of whoever gave it back.</param>
+public sealed record VisitRefundLine(Guid EntryId, Money Amount, Instant At, string? ByName, PaymentMethod? Method, string Reason)
+{
+    /// <summary>The name of the salon's own method on the day it went back (ADR 0060); null for a built-in one.</summary>
+    public string? MethodName { get; init; }
+}
 
 public enum FeeStatus
 {
@@ -467,6 +499,15 @@ public enum ClientAccountRefusal
 
     /// <summary>The deposit came off a bill that is settled: it paid for the visit, so there is nothing to give back (ADR 0156).</summary>
     DepositUsedOnPaidBill = 24,
+
+    /// <summary>The visit is not paid yet, or everything that was paid for it has gone back already (ADR 0168).</summary>
+    NothingToGiveBack = 25,
+
+    /// <summary>The amount to give back is not above zero, or is more than can still go back for the visit (ADR 0168).</summary>
+    RefundOutOfRange = 26,
+
+    /// <summary>Money given back for a visit needs a reason (ADR 0168).</summary>
+    RefundReasonRequired = 27,
 }
 
 /// <summary>A request the account refuses; <see cref="Refusal"/> says why, for the message the screen shows.</summary>

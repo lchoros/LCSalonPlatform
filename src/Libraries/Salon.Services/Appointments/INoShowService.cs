@@ -65,4 +65,7 @@ public enum NoShowUndoRefusal
 
     /// <summary>The client's details were erased (ADR 0062); a visit must not come back to life for nobody.</summary>
     ClientErased = 7,
+
+    /// <summary>What was paid for the visit was given back (ADR 0168): the visit coming back would count it as paid.</summary>
+    MoneyGivenBack = 8,
 }

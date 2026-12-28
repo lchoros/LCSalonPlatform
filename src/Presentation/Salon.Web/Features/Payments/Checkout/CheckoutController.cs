@@ -130,6 +130,18 @@ public sealed record CheckoutViewModel(VisitBill Bill, string? Flash, string? Er
     /// <summary>The id this page's part payment will have, so the same form sent twice is one part (ADR 0061).</summary>
     public Guid PartId { get; } = Guid.CreateVersion7();
 
+    /// <summary>Where money given back for the visit posts (ADR 0168); the RefundVisit slice owns the route.</summary>
+    public string RefundPath => CheckoutController.BasePath + "/" + Bill.AppointmentId + "/refund";
+
+    /// <summary>The id this page's refund will have, so the same form sent twice is one refund (ADR 0168).</summary>
+    public Guid RefundId { get; } = Guid.CreateVersion7();
+
+    /// <summary>The visit's deposit, where it is returned as long as it did not pay for the visit (ADR 0156); the VisitDeposit slice owns the route.</summary>
+    public string DepositPath => "/admin/payments/deposits/" + Bill.AppointmentId;
+
+    /// <summary>What is left to pay is said for a visit that is on or took place; nobody owes the price of a cancelled one.</summary>
+    public bool ShowsOutstanding => Bill.CanPay || AppointmentStateMachine.IsActive(Bill.Status);
+
     /// <summary>Why nothing is left to pay: it was paid, a voucher covered it, or the deposit did.</summary>
     public string SettledKey => Bill.Payment is not null ? "Payments.Checkout.Settled"
         : Bill.VoucherApplied is not null ? "Payments.Checkout.CoveredByVoucher"

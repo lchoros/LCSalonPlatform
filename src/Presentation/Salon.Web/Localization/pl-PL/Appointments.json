@@ -42,6 +42,7 @@
   "Appointments.NoShow.Undo.Refused.FeePaid": "Klient zapłacił już opłatę za nieobecność, więc nie można jej cofnąć.",
   "Appointments.NoShow.Undo.Refused.TimeTaken": "W tym czasie jest już umówiony ktoś inny, więc nie można cofnąć nieobecności. Umów klienta na nowy termin.",
   "Appointments.NoShow.Undo.Refused.TimeKept": "Ten termin jest trzymany dla klienta z listy oczekujących. Najpierw go zwolnij, a potem cofnij nieobecność.",
+  "Appointments.NoShow.Undo.Refused.MoneyGivenBack": "Pieniądze zapłacone za tę wizytę zostały zwrócone, więc nie można cofnąć tej nieobecności. Umów klienta na nową wizytę.",
   "Appointments.NoShow.Undo.Refused.ClientErased": "Dane klienta zostały usunięte, więc nie można cofnąć tej nieobecności.",
   "Appointments.Book.Title": "Zarezerwuj dla klienta",
   "Appointments.Book.Back": "Wróć do wizyt",

@@ -10,6 +10,7 @@ using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Identity;
 using Salon.Services.Localization;
+using Salon.Web.Framework.Identity;
 
 namespace Salon.Web.Features.Identity.SignUp;
 
@@ -17,6 +18,8 @@ namespace Salon.Web.Features.Identity.SignUp;
 /// Writes the salon and its owner's login in the command's one transaction (ADR 0075). The slug decides the salon's
 /// address; the country decides zone, language and currency. The new tenant is put in scope before the user is
 /// created, so the login lands in the right salon; a slug taken meanwhile is the database's unique index to refuse.
+/// The same form sent twice, one after the other or at the same moment, answers with the salon the first one made: a
+/// double tap must not tell the owner that their own new address is taken (ADR 0169).
 /// </summary>
 public sealed class SignUpHandler(
     SalonDbContext db,
@@ -33,7 +36,7 @@ public sealed class SignUpHandler(
         var slug = TenantSlugRules.Normalize(request.Slug);
         if (await db.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken))
         {
-            throw Taken();
+            return await JustMadeByThemAsync(slug, request.Email, cancellationToken) ? new SignUpResult(slug) : throw Taken();
         }
 
         var england = request.Country == SignUpCountry.England;
@@ -53,8 +56,10 @@ public sealed class SignUpHandler(
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Two people chose the same address at the same moment; the second is told it is taken.
-            throw Taken();
+            // Two forms with the same address at the same moment. The salon that lost is forgotten, or the next save of
+            // this request would try to write it again.
+            db.Entry(tenant).State = EntityState.Detached;
+            return await JustMadeByThemAsync(slug, request.Email, cancellationToken) ? new SignUpResult(slug) : throw Taken();
         }
 
         // The new salon is the current one from here, so the owner's login is written into it.
@@ -64,6 +69,33 @@ public sealed class SignUpHandler(
         // Ids only (the log rule): the salon's name and address are the owner's business, not the log's.
         logger.LogInformation("Salon {TenantId} signed up; owner login {UserId}", tenant.Id, owner.Id);
         return new SignUpResult(slug);
+    }
+
+    /// <summary>
+    /// Whether the salon at this address was made with this proven email while a link could still have been open. The
+    /// login is looked for in that salon, and the scope is given back before a refused form is shown.
+    /// </summary>
+    private async Task<bool> JustMadeByThemAsync(string slug, string email, CancellationToken cancellationToken)
+    {
+        var since = clock.GetCurrentInstant() - Duration.FromTimeSpan(SignUpLinks.Lifetime);
+        var made = await db.Tenants.AsNoTracking()
+            .Where(t => t.Slug == slug && t.IsActive && t.CreatedAt > since)
+            .Select(t => (Guid?)t.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (made is null)
+        {
+            return false;
+        }
+
+        tenantContext.SetTenant(made);
+        try
+        {
+            return await users.FindByEmailAsync(email, cancellationToken) is { IsActive: true, Role: Role.Owner };
+        }
+        finally
+        {
+            tenantContext.SetTenant(null);
+        }
     }
 
     private ValidationException Taken()

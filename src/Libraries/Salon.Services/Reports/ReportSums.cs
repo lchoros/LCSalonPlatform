@@ -82,7 +82,8 @@ internal static class ReportSums
 
             // A deposit is returned in full (ADR 0023), so what is held is what came in less what went back. A gift
             // voucher used toward the visit counts the same way (ADR 0057), and so does a part paid before the rest
-            // (ADR 0061): a completed visit with a part paid owes what is left, not its whole price.
+            // (ADR 0061): a completed visit with a part paid owes what is left, not its whole price. Money given back for a
+            // visit is left out on purpose: only a settled visit is refunded and it stays paid (ADR 0168).
             var held = own.Sum(m => m.Kind == ClientAccountEntryKind.DepositReturned ? -m.Amount : m.Amount);
             var outstanding = TillRules.Outstanding(price, held);
             if (outstanding > 0m)

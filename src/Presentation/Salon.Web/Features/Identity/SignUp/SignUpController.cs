@@ -1,12 +1,12 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using Salon.Core.Cqrs;
 using Salon.Core.Tenancy;
 using Salon.Services.Notifications;
 using Salon.Services.Tenancy;
 using Salon.Web.Framework.Controllers;
-using Salon.Web.Framework.Infrastructure;
+using Salon.Web.Framework.Identity;
 using Salon.Web.Framework.Mvc;
 
 namespace Salon.Web.Features.Identity.SignUp;
@@ -16,50 +16,59 @@ namespace Salon.Web.Features.Identity.SignUp;
 public sealed record SignUpDoneViewModel(string SalonName, string SignInUrl);
 
 /// <summary>
-/// Public sign-up at <c>/signup</c> on the bare base domain (ADR 0075): a salon and its owner's login in one form,
-/// behind <c>Features:SignUp</c>. No tenant may be in scope: on a salon's own address the page does not exist. The
-/// done page hands the owner their salon's sign-in address; the sign-in itself happens there, on the salon's host,
-/// where the cookie belongs.
+/// Public sign-up on the platform's own address (ADR 0075): a salon and its owner's login in one form, opened by the
+/// link that proves the email address (ADR 0169). Opening the link uses nothing, so a mail scanner that follows it does
+/// no harm; the POST checks it again. The pages with the link in them are never cached and never send their address to
+/// another site. The done page hands the owner their salon's sign-in address; the sign-in itself happens there, on the
+/// salon's host, where the cookie belongs.
 /// </summary>
+[SignUpGate]
 [Route("signup")]
 public sealed class SignUpController(
     IDispatcher dispatcher,
-    IOptionsMonitor<FeaturesOptions> features,
-    ITenantContext tenantContext,
+    ISignUpLinks links,
     ITenantLookup tenants,
     IPublicUrlBuilder urls) : SalonControllerBase
 {
     /// <summary>Where the owner lands after signing in: the checklist of what is left to set up (ADR 0068).</summary>
     public const string FirstStopPath = "/admin/settings/getting-started";
 
-    [HttpGet("")]
-    public IActionResult New() => Gate() is { } gone ? gone : View(SignUpCommand.Empty);
-
-    [HttpPost("")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> New(SignUpCommand command, CancellationToken cancellationToken)
+    [HttpGet("salon")]
+    public IActionResult New(string? token)
     {
-        ArgumentNullException.ThrowIfNull(command);
-        if (Gate() is { } gone)
+        KeepPrivate();
+        return links.ReadEmail(token) is { } email ? View(new SignUpForm { Token = token, Email = email }) : View("LinkDead");
+    }
+
+    [HttpPost("salon")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(SalonAuthenticationDefaults.SignUpFormRateLimitPolicy)]
+    public async Task<IActionResult> New([FromForm] SignUpForm form, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        KeepPrivate();
+        if (links.ReadEmail(form.Token) is not { } email)
         {
-            return gone;
+            return View("LinkDead");
         }
+
+        form.Email = email;
 
         // A value that did not even bind is reported by MVC; the rules themselves run in the pipeline.
         if (!ModelState.IsValid)
         {
-            return View(command);
+            return View(form);
         }
 
         SignUpResult result;
         try
         {
-            result = await dispatcher.SendAsync(command, cancellationToken);
+            result = await dispatcher.SendAsync(form.ToCommand(email), cancellationToken);
         }
         catch (ValidationException ex)
         {
             ModelState.AddValidationFailures(ex.Errors);
-            return View(command);
+            return View(form);
         }
 
         // The slug is public by design (it is the salon's address); nothing personal rides in the URL.
@@ -69,17 +78,15 @@ public sealed class SignUpController(
     [HttpGet("done")]
     public async Task<IActionResult> Done(string? salon, CancellationToken cancellationToken)
     {
-        if (Gate() is { } gone)
-        {
-            return gone;
-        }
-
         var tenant = salon is { Length: > 0 } ? await tenants.FindBySlugAsync(TenantSlugRules.Normalize(salon), cancellationToken) : null;
         return tenant is null || !tenant.IsActive
             ? NotFound()
             : View(new SignUpDoneViewModel(tenant.Name, urls.SalonUrl(tenant.Slug, FirstStopPath)));
     }
 
-    /// <summary>The page exists only while the flag is on, and never on a salon's own address.</summary>
-    private NotFoundResult? Gate() => !features.CurrentValue.SignUp || tenantContext.TenantId is not null ? NotFound() : null;
+    private void KeepPrivate()
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+    }
 }

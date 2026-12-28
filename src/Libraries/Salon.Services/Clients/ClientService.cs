@@ -537,11 +537,12 @@ internal sealed class ClientService(
                 x.Appointment.Currency,
                 x.ServiceName,
                 StaffName = m.DisplayName,
+                HasPayment = db.ClientAccountEntries.Any(e => e.AppointmentId == x.Appointment.Id && (e.Kind == ClientAccountEntryKind.VisitPayment || e.Kind == ClientAccountEntryKind.PartPayment)),
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new ClientVisit(r.Id, r.Start.InZone(zone), r.DurationMinutes, r.ServiceName, r.StaffName, r.Status, r.PriceAmount, r.Currency)).ToArray();
+        return rows.Select(r => new ClientVisit(r.Id, r.Start.InZone(zone), r.DurationMinutes, r.ServiceName, r.StaffName, r.Status, r.PriceAmount, r.Currency) { HasPayment = r.HasPayment }).ToArray();
     }
 
     /// <summary>

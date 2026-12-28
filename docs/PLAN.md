@@ -51,8 +51,9 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
   until the owner switches it on): passwordless client area — phone number + SMS code (the booking
   code machinery), showing upcoming visits with their change/cancel links. "No passwords, no account to create" was
   replaced by the owner on 2026-12-28, see `docs/decisions.md`
-- [ ] Client accounts (owner 2026-12-28, Tier 2, `docs/decisions.md`): email and password, the emailed code once to
-  confirm the address (ADR 0159, being built); then "Sign in with Google"
+- [x] Client accounts (owner 2026-12-28, Tier 2, `docs/decisions.md`): email and password, the emailed code once to
+  confirm the address (ADR 0159, `Features:ClientPasswords`, off), and "Continue with Google" (ADR 0163,
+  `Features:ClientGoogle`, off). Not done: neither is on for a real salon, and Google was never tried against Google itself
 - [x] Stripe in test mode (owner 2026-11-20, Tier 2, ADR 0082, waits for the owner): `Salon.Plugin.Payments.Stripe`
   behind `Features:StripeDeposits` (off everywhere by default). After the SMS code a booking that asks for a deposit
   is sent to Stripe's hosted Checkout for exactly that deposit; paid, it is one held deposit on the client's account
@@ -169,6 +170,15 @@ Gate: the pilot salon pays; then 3 paying salons before scaling up.
 - [x] The desk books at short notice (ADR 0160, Tier 1): the salon's notice is for online booking only
 - [x] A no-show asks first and can be undone the same day (ADR 0161, Tier 2)
 - [x] One page for somebody who leaves the team (ADR 0162, Tier 2): their login and their coming visits, before they become inactive; no visit is moved or cancelled for the salon
+- [x] Invite a team member by email (ADR 0148, Tier 2): the person opens the link and chooses their own password; no starting password to hand over
+- [x] A salon's privacy notice names Google, only while signing in with Google is offered (ADR 0163)
+- [x] Request limits count the visitor behind Cloudflare, not Cloudflare (ADR 0164, Tier 2): the visitor's address is believed only from Cloudflare's own addresses
+- [x] One bill at a time, everywhere (ADR 0156, 0165, Tier 2): deposits, products on a bill, and every change of a visit's status or time take the visit's lock; a paid visit cannot become cancelled, and a deposit at the desk is at most what is left to pay
+- [x] "Send again" on every web page that asks a client for a code (ADR 0166, Tier 2): one attempt, up to three codes, five wrong tries over all of them; an earlier code works for its own ten minutes. Not built: the same in the phone app
+- [x] A client changes a visit as far ahead as they can book one, and the desk can move a visit whose service was switched off since (ADR 0167, Tier 1)
+- [ ] Giving money back for a paid visit, recorded at the desk (Tier 2)
+- [ ] Opening a salon proves the email address first (Tier 2): wanted before `Features:SignUp` is on in public (ADR 0075)
+- [ ] A client's own deposit is shown before they book, not after
 - [ ] Pilot salon onboarding, daily fix list
 
 ## v1.1 Grow

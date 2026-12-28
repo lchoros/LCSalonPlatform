@@ -62,7 +62,7 @@ public class ClientAccountEntry : BaseEntity, ITenantEntity
     /// <summary>The fee a waiver or payment settles, or the deposit a return gives back.</summary>
     public Guid? RelatedEntryId { get; set; }
 
-    /// <summary>Why a fee was waived; optional remark otherwise.</summary>
+    /// <summary>Why a fee was waived or money was given back for a visit; optional remark otherwise.</summary>
     public string? Note { get; set; }
 
     public Instant At { get; set; }
@@ -129,4 +129,10 @@ public enum ClientAccountEntryKind
 
     /// <summary>The other half of a correction (ADR 0064): this much went out by the method named here. Points at the line it corrects.</summary>
     MethodCorrectionOut = 15,
+
+    /// <summary>
+    /// The salon gave money back to a client for a visit that was paid, all or part of it (ADR 0168). The reason is in
+    /// <see cref="ClientAccountEntry.Note"/>. The bill stays paid: the client does not owe it again.
+    /// </summary>
+    VisitRefund = 16,
 }

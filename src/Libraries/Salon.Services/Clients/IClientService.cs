@@ -181,4 +181,8 @@ public sealed record ClientVisit(
     string StaffName,
     AppointmentStatus Status,
     decimal PriceAmount,
-    string Currency);
+    string Currency)
+{
+    /// <summary>Money was paid for the visit, whole or in part: its bill has something to show, also when it was cancelled (ADR 0168).</summary>
+    public bool HasPayment { get; init; }
+}
