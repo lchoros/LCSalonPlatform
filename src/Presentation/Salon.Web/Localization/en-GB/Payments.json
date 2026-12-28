@@ -82,6 +82,7 @@
   "Payments.Fee.Refused.DepositAlreadyRecorded": "This visit already has a deposit.",
   "Payments.Fee.Refused.VisitNotActive": "A deposit can only be recorded for a visit that is still on.",
   "Payments.Fee.Refused.NoDepositHeld": "There is no deposit to return for this visit.",
+  "Payments.Fee.Refused.DepositUsedOnPaidBill": "This deposit came off a bill that is already paid, so it cannot be returned.",
   "Payments.Checkout.Title": "Checkout",
   "Payments.Checkout.Deposit": "Deposit already paid",
   "Payments.Checkout.PaidWith": "Paid: {0}",

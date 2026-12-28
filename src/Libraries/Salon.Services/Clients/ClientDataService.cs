@@ -314,7 +314,9 @@ internal sealed class ClientDataService(
         var active = AppointmentStateMachine.Active.ToArray();
         var upcoming = await db.Appointments.CountAsync(a => a.ClientId == client.Id && active.Contains(a.Status) && a.End > now, cancellationToken).ConfigureAwait(false);
         var account = await accounts.GetAccountAsync(client.Id, cancellationToken).ConfigureAwait(false);
-        return ClientErasureRules.Blockers(false, false, upcoming, account.Deposits.Any(d => d.IsHeld), account.Owed is not null);
+
+        // A deposit that paid for a visit is not the client's money any more and cannot be given back (ADR 0156).
+        return ClientErasureRules.Blockers(false, false, upcoming, account.Deposits.Any(d => d.CanReturn), account.Owed is not null);
     }
 
     private async Task<(Guid TenantId, DateTimeZone Zone, string Culture)> SalonAsync(CancellationToken cancellationToken)
