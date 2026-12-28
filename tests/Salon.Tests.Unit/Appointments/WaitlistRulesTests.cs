@@ -50,6 +50,39 @@ public class WaitlistRulesTests
         WaitlistRules.BookingDay(Day(notBefore), Today).ShouldBe(Day(expected)!.Value);
     }
 
+    [Theory]
+    [InlineData("2026-11-18", "2026-11-20", "2026-11-25", "2026-11-30", "2026-11-18", "2026-11-30")]
+    [InlineData("2026-11-18", "2026-11-30", "2026-11-20", "2026-11-22", "2026-11-18", "2026-11-30")]
+    [InlineData(null, "2026-11-20", "2026-11-18", null, null, null)]
+    [InlineData(null, "2026-11-10", null, "2026-11-20", null, "2026-11-20")]
+    [InlineData("2026-11-18", "2026-11-20", null, "2026-11-10", "2026-11-18", "2026-11-20")]
+    [InlineData("2026-11-01", "2026-11-05", "2026-11-03", "2026-11-10", "2026-11-01", "2026-11-10")]
+    public void Two_wishes_together_cover_every_day_either_asked_for_and_a_passed_one_adds_none(string? before, string? after, string? otherBefore, string? otherAfter, string? expectedBefore, string? expectedAfter)
+    {
+        var wish = WaitlistRules.Combine(Wish(before, after), Wish(otherBefore, otherAfter), Today);
+
+        (wish.NotBefore, wish.NotAfter).ShouldBe((Day(expectedBefore), Day(expectedAfter)));
+    }
+
+    [Fact]
+    public void Two_wishes_together_keep_the_person_both_named_and_otherwise_take_anybody()
+    {
+        var (anna, tom) = (Guid.NewGuid(), Guid.NewGuid());
+        WaitlistRules.Combine(Wish(staff: anna), Wish(staff: anna), Today).StaffMemberId.ShouldBe(anna);
+        WaitlistRules.Combine(Wish(staff: anna), Wish(staff: tom), Today).StaffMemberId.ShouldBeNull();
+        WaitlistRules.Combine(Wish(staff: anna), Wish(), Today).StaffMemberId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Two_wishes_together_keep_both_remarks_within_the_limit()
+    {
+        WaitlistRules.Combine(Wish(note: "mornings"), Wish(note: "after work"), Today).Note.ShouldBe("mornings / after work");
+        WaitlistRules.Combine(Wish(note: "mornings"), Wish(note: "mornings"), Today).Note.ShouldBe("mornings");
+        WaitlistRules.Combine(Wish(), Wish(note: "after work"), Today).Note.ShouldBe("after work");
+        WaitlistRules.Combine(Wish(), Wish(), Today).Note.ShouldBeNull();
+        WaitlistRules.Combine(Wish(note: new string('a', 190)), Wish(note: new string('b', 190)), Today).Note.ShouldNotBeNull().Length.ShouldBe(WaitlistEntry.NoteMaxLength);
+    }
+
     [Fact]
     public void A_remark_is_stored_trimmed_or_not_at_all_and_has_a_limit()
     {
@@ -59,6 +92,9 @@ public class WaitlistRulesTests
         WaitlistRules.NoteFits(new string('a', WaitlistEntry.NoteMaxLength) + " ").ShouldBeTrue();
         WaitlistRules.NoteFits(new string('a', WaitlistEntry.NoteMaxLength + 1)).ShouldBeFalse();
     }
+
+    private static WaitlistEntry Wish(string? notBefore = null, string? notAfter = null, Guid? staff = null, string? note = null)
+        => new() { NotBefore = Day(notBefore), NotAfter = Day(notAfter), StaffMemberId = staff, Note = note };
 
     private static LocalDate? Day(string? iso) => iso is null ? null : NodaTime.Text.LocalDatePattern.Iso.Parse(iso).Value;
 }
