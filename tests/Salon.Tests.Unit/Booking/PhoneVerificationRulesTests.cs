@@ -18,6 +18,21 @@ public class PhoneVerificationRulesTests
     }
 
     [Fact]
+    public void A_right_code_stands_for_a_while_and_never_once_the_row_is_spent()
+    {
+        var row = new PhoneVerification { PhoneE164 = string.Empty, CodeSalt = "s", CodeHash = "h", FirstName = string.Empty, LastName = string.Empty };
+        var within = Duration.FromMinutes(30);
+        PhoneVerificationRules.StillProves(row, Now, within).ShouldBeFalse("no code was entered");
+
+        row.VerifiedAt = Now;
+        PhoneVerificationRules.StillProves(row, Now + Duration.FromMinutes(29), within).ShouldBeTrue();
+        PhoneVerificationRules.StillProves(row, Now + within, within).ShouldBeFalse();
+
+        row.Attempts = PhoneVerificationRules.MaxAttempts;
+        PhoneVerificationRules.StillProves(row, Now, within).ShouldBeFalse("spent");
+    }
+
+    [Fact]
     public void Codes_cover_the_whole_range_including_leading_zeros()
     {
         PhoneVerificationRules.TryNormaliseCode("000123", out var code).ShouldBeTrue();

@@ -9,9 +9,9 @@ internal sealed class PhoneVerificationConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<PhoneVerification> builder)
     {
-        // A booking or a waitlist request always names its service; only a row that proves a number for the client's
-        // own pages (purpose 3, ADR 0083) carries none.
-        builder.ToTable("phone_verifications", t => t.HasCheckConstraint("ck_phone_verifications_service_unless_client_portal", "service_id IS NOT NULL OR purpose = 3"));
+        // A booking or a waitlist request always names its service; only a row that proves a client for their own
+        // pages carries none: their number (purpose 3, ADR 0083) or their account (purpose 6, ADR 0159).
+        builder.ToTable("phone_verifications", t => t.HasCheckConstraint("ck_phone_verifications_service_unless_client_portal", "service_id IS NOT NULL OR purpose IN (3, 6)"));
         builder.HasKey(v => v.Id);
         builder.Property(v => v.PhoneE164).HasMaxLength(PhoneVerification.PhoneMaxLength).IsRequired();
         builder.Property(v => v.CodeSalt).HasMaxLength(PhoneVerification.HashMaxLength).IsRequired();

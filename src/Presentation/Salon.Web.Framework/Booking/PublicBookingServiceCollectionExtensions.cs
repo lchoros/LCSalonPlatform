@@ -52,6 +52,7 @@ public static class PublicBookingServiceCollectionExtensions
             // One policy, one count per address, whether the page or the booking API (ADR 0097) asked.
             limiter.AddPolicy(PublicBookingDefaults.SmsCodeRateLimitPolicy, new PerAddressPolicy(o => o.SmsCodeRateLimit));
             limiter.AddPolicy(PublicBookingDefaults.CodeVerifyRateLimitPolicy, new PerAddressPolicy(o => o.CodeVerifyRateLimit));
+            limiter.AddPolicy(PublicBookingDefaults.AccountFormRateLimitPolicy, new PerAddressPolicy(o => o.AccountFormRateLimit));
             limiter.AddPolicy(PublicBookingDefaults.DepositPayRateLimitPolicy, new PerAddressPolicy(o => o.DepositPayRateLimit));
         });
 

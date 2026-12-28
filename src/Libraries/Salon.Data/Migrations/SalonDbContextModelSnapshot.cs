@@ -591,7 +591,7 @@ namespace Salon.Data.Migrations
 
                     b.ToTable("phone_verifications", "salon", t =>
                         {
-                            t.HasCheckConstraint("ck_phone_verifications_service_unless_client_portal", "service_id IS NOT NULL OR purpose = 3");
+                            t.HasCheckConstraint("ck_phone_verifications_service_unless_client_portal", "service_id IS NOT NULL OR purpose IN (3, 6)");
                         });
                 });
 
@@ -1025,6 +1025,56 @@ namespace Salon.Data.Migrations
                         .HasDatabaseName("ix_client_access_links_client_created");
 
                     b.ToTable("client_access_links", "salon");
+                });
+
+            modelBuilder.Entity("Salon.Core.Clients.ClientLogin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_count");
+
+                    b.Property<Instant?>("LockedOutUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_out_until");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_logins");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_client_logins_client_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_client_logins_tenant_id");
+
+                    b.ToTable("client_logins", "salon");
                 });
 
             modelBuilder.Entity("Salon.Core.Clients.ConsultationRecord", b =>
@@ -2839,6 +2889,23 @@ namespace Salon.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_client_access_links_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Salon.Core.Clients.ClientLogin", b =>
+                {
+                    b.HasOne("Salon.Core.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_logins_clients_client_id");
+
+                    b.HasOne("Salon.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_logins_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Salon.Core.Clients.ConsultationRecord", b =>

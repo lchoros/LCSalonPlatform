@@ -387,6 +387,11 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
     /// <summary>True when that sign-in is by the emailed link (ADR 0140), not by a texted code: the offer says so.</summary>
     public bool SignInByEmail => SignInPath?.StartsWith(ClientPortalDefaults.LinkPagePath, StringComparison.Ordinal) == true;
 
+    /// <summary>The resource key of what the offer says about that sign-in: a password (ADR 0159), an emailed link or a texted code.</summary>
+    public string SignInLeadKey => SignInPath?.StartsWith(ClientPortalDefaults.PasswordPath, StringComparison.Ordinal) == true
+        ? "Booking.Public.SignIn.LeadPassword"
+        : SignInByEmail ? "Booking.Public.SignIn.LeadEmail" : "Booking.Public.SignIn.Lead";
+
     /// <summary>
     /// The address was proven before the form (ADR 0153): it is shown, not asked, and this is where another is typed.
     /// Null when the form asks for it.

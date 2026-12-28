@@ -22,9 +22,15 @@ public interface IClientSignIn
     /// <summary>True when a booking asks for the email address before anything else (ADR 0153): the flag is on and codes go by email.</summary>
     bool AsksEmailFirst { get; }
 
+    /// <summary>True when clients sign in with an email address and a password (ADR 0159): the flag is on and codes go by email.</summary>
+    bool ByPassword { get; }
+
+    /// <summary>The page a client without a session is sent to: the password, or the page that emails the link (ADR 0113).</summary>
+    string PagePath { get; }
+
     /// <summary>
-    /// Where "Sign in" leads from a step of the booking, with the way back to it: the page that emails the link (ADR 0140),
-    /// or the text-code page while that is open. Null while sign-in is not offered.
+    /// Where "Sign in" leads from a step of the booking, with the way back to it: the password page (ADR 0159) while
+    /// that is open, else the text-code page while that is, else the page that emails the link (ADR 0140). Null while sign-in is not offered.
     /// </summary>
     string? PathFrom(string returnPath);
 
@@ -49,8 +55,12 @@ public sealed class ClientSignIn(IOptionsMonitor<FeaturesOptions> features, ITen
 
     public bool AsksEmailFirst => IsOffered && features.CurrentValue is { GetStarted: true, TextCodes: false };
 
+    public bool ByPassword => IsOffered && features.CurrentValue is { ClientPasswords: true, TextCodes: false };
+
+    public string PagePath => ByPassword ? ClientPortalDefaults.PasswordPath : ClientPortalDefaults.LinkPagePath;
+
     public string? PathFrom(string returnPath)
-        => IsOffered ? ClientPortalDefaults.WithReturn(ByText ? ClientPortalDefaults.SignInPath : ClientPortalDefaults.LinkPagePath, returnPath) : null;
+        => IsOffered ? ClientPortalDefaults.WithReturn(ByText && !ByPassword ? ClientPortalDefaults.SignInPath : PagePath, returnPath) : null;
 
     public ClientPortalSession? Current(HttpRequest request)
         => IsOffered && tenantContext.TenantId is { } tenantId ? cookie.Read(request, tenantId) : null;

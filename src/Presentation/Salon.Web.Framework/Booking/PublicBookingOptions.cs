@@ -15,6 +15,12 @@ public sealed class PublicBookingOptions
     /// <summary>Code attempts per remote address.</summary>
     public FixedWindowLimit CodeVerifyRateLimit { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromHours(1) };
 
+    /// <summary>
+    /// Password-page POSTs per remote address (ADR 0159). Most send nothing and many are typing mistakes, so they do not
+    /// count as codes; one with a mobile of another card sends a text, so there is a limit.
+    /// </summary>
+    public FixedWindowLimit AccountFormRateLimit { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
+
     /// <summary>Pay-step requests per remote address (ADR 0082); each opens a session at the payment gateway.</summary>
     public FixedWindowLimit DepositPayRateLimit { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromHours(1) };
 

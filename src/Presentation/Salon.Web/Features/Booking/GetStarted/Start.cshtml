@@ -20,4 +20,11 @@
         <p class="text-sm text-stone-600">@T["Booking.Privacy.AtForm"] <a href="/privacy" class="font-medium underline underline-offset-2">@T["Booking.Privacy.Link"]</a></p>
         <button type="submit" data-testid="get-started-continue" class="btn btn-primary w-full">@T["Booking.GetStarted.Continue"]</button>
     </form>
+    @if (Model.PasswordPath is { } passwordPath)
+    {
+        <div class="space-y-3 border-t border-stone-200 pt-5">
+            <p class="text-center text-sm text-stone-600">@T["Booking.GetStarted.HavePassword"]</p>
+            <a href="@passwordPath" class="btn btn-secondary w-full" data-testid="get-started-password">@T["Booking.GetStarted.WithPassword"]</a>
+        </div>
+    }
 </section>
