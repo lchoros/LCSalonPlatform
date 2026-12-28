@@ -51,6 +51,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAvailabilityService, AvailabilityService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IVisitOutcomeService, VisitOutcomeService>();
+        services.AddScoped<INoShowService, NoShowService>();
         services.AddScoped<ISetupProgressService, SetupProgressService>();
         services.AddScoped<IWaitlistService, WaitlistService>();
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();

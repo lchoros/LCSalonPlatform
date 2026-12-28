@@ -36,6 +36,14 @@ public interface IBookingService
 
     Task<Appointment> MarkNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Takes a no-show back on the salon's day it was marked, to the status the history says the visit had before
+    /// (ADR 0161). Only the status: the fee and the deposit are <see cref="INoShowService"/>'s, which the desk goes through.
+    /// Throws <see cref="InvalidAppointmentTransitionException"/> when it is not a no-show or the day is over, and
+    /// <see cref="SlotNoLongerAvailableException"/> when the person has been booked at that time since.
+    /// </summary>
+    Task<Appointment> UndoNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default);
+
     /// <summary><paramref name="byClient"/> picks <see cref="AppointmentStatus.CancelledByClient"/> or <see cref="AppointmentStatus.CancelledBySalon"/>.</summary>
     Task<Appointment> CancelAsync(Guid appointmentId, bool byClient, string? reason, Guid? byUserId = null, CancellationToken cancellationToken = default);
 

@@ -8,6 +8,7 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Products;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
@@ -54,6 +55,9 @@ internal sealed class ClientAccountService(
     public async Task<FeeLine> ChargeFeeAsync(Guid appointmentId, decimal? amount, Guid? byUserId, CancellationToken cancellationToken = default)
     {
         var tenantId = RequireTenant();
+
+        // The no-show may be being undone on another screen (ADR 0161): wait, then read the visit as it is.
+        await LockVisitAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         var visit = await GetFeeAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
         if (visit.Fee is not null)
         {
@@ -440,13 +444,7 @@ internal sealed class ClientAccountService(
         }
     }
 
-    /// <summary>
-    /// Holds the visit's row until the transaction ends (ADR 0061), so two requests that take money toward the same
-    /// visit go one after the other and the second sees what the first wrote. A write that changes nothing: the row
-    /// lock is the point.
-    /// </summary>
-    private Task<int> LockVisitAsync(Guid appointmentId, CancellationToken cancellationToken)
-        => db.Appointments.Where(a => a.Id == appointmentId).ExecuteUpdateAsync(s => s.SetProperty(a => a.DurationMinutes, a => a.DurationMinutes), cancellationToken);
+    private Task<int> LockVisitAsync(Guid appointmentId, CancellationToken cancellationToken) => db.LockVisitAsync(appointmentId, cancellationToken);
 
     public async Task<VisitBill> AddProductAsync(Guid appointmentId, Guid productId, int quantity, Guid? byUserId, CancellationToken cancellationToken = default)
     {
