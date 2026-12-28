@@ -4,7 +4,7 @@ Status: Proposed — Tier 2 (client sign-in), the owner approves by merging
 Date: 2026-12-28
 
 The owner wants what clients know from other sites: an email address and a password, with a code sent to the address to
-confirm the account. He decided on 2026-12-28 that the code is asked **once, when the account is made, and again for a
+confirm the account. They decided on 2026-12-28 that the code is asked **once, when the account is made, and again for a
 forgotten password, never at every sign-in** (see `docs/decisions.md`). Google sign-in follows on a branch of its own.
 
 ## Decision
