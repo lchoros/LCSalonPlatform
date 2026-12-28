@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -239,6 +240,54 @@ public partial class LoginTests(SalonWebApplicationFactory factory) : IAsyncLife
 
         statuses.ShouldContain(HttpStatusCode.TooManyRequests);
         statuses.Take(10).ShouldAllBe(s => s == HttpStatusCode.OK);
+    }
+
+    /// <summary>Behind Cloudflare every visitor comes from one of its addresses; who it is stands in its header (ADR 0164).</summary>
+    [Theory]
+    [InlineData("173.245.48.7", true)]
+    [InlineData("2606:4700::1111", true)]
+    [InlineData("203.0.113.9", false)]
+    public async Task Each_visitor_behind_cloudflare_has_a_limit_of_their_own_and_nobody_else_can_claim_an_address(string connection, bool believed)
+    {
+        using var limited = factory.WithWebHostBuilder(b =>
+        {
+            b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Auth:LoginRateLimit:PermitLimit"] = "2" }));
+            b.ConfigureServices(s => s.AddSingleton<IStartupFilter>(new ComesFrom(IPAddress.Parse(connection))));
+        });
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri($"https://{Host}") });
+        var token = IdentityTestClient.AntiForgeryToken(await (await client.GetAsync(new Uri("/account/login", UriKind.Relative))).Content.ReadAsStringAsync());
+
+        var first = new List<HttpStatusCode>();
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            first.Add(await PostAsync("198.51.100.1"));
+        }
+
+        first.ShouldBe([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests]);
+        (await PostAsync("198.51.100.2")).ShouldBe(believed ? HttpStatusCode.OK : HttpStatusCode.TooManyRequests);
+
+        async Task<HttpStatusCode> PostAsync(string visitor)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/account/login", UriKind.Relative))
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["Email"] = "x@y.z", ["Password"] = "wrong", ["__RequestVerificationToken"] = token }),
+            };
+            request.Headers.Add("CF-Connecting-IP", visitor);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+    }
+
+    private sealed class ComesFrom(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, rest) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return rest(context);
+            });
+            next(app);
+        };
     }
 
     private async Task<User> UserAsync()
