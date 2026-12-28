@@ -587,6 +587,24 @@ public partial class ClientPortalTests(SalonWebApplicationFactory factory) : IAs
     }
 
     [Fact]
+    public async Task The_header_says_sign_in_until_the_client_is_signed_in()
+    {
+        await VisitAsync(_studio.Id, _olivia, _staffId, _serviceId, _now + Duration.FromDays(3));
+        using var client = factory.ClientFor(HostA);
+        (await HeaderLinkAsync(client)).ShouldBe("Sign in");
+
+        await SignInAsync(client, Phone, PhoneE164);
+        (await HeaderLinkAsync(client)).ShouldBe("My bookings");
+
+        // Another browser is nobody, whoever is signed in elsewhere.
+        using var other = factory.ClientFor(HostA);
+        (await HeaderLinkAsync(other)).ShouldBe("Sign in");
+
+        static async Task<string> HeaderLinkAsync(HttpClient browser)
+            => (await GetAsync(browser, "/book")).Split("data-testid=\"my-bookings-link\"")[1].Split('>')[1].Split('<')[0];
+    }
+
+    [Fact]
     public async Task With_the_flag_off_no_address_exists_and_no_link_shows()
     {
         using var client = factory.ClientFor(HostA);
