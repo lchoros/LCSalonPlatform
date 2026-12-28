@@ -25,6 +25,7 @@
                 <input asp-for="Email" type="email" inputmode="email" autocomplete="email" spellcheck="false" aria-describedby="email-error" class="field field-compact" />
                 <span asp-validation-for="Email" id="email-error" class="field-error"></span>
             </div>
+            @await Component.InvokeAsync("LegalLinks", new { place = "Agreement" })
             <button type="submit" class="btn btn-compact btn-primary w-full">@T["Identity.SignUp.Ask.Submit"]</button>
         </form>
     }

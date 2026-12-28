@@ -2,15 +2,20 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NodaTime;
+using NodaTime.Text;
 using Npgsql;
 using Salon.Core.Cqrs;
 using Salon.Core.Identity;
+using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Identity;
 using Salon.Services.Localization;
+using Salon.Services.Settings;
 using Salon.Web.Framework.Identity;
+using Salon.Web.Framework.Legal;
 
 namespace Salon.Web.Features.Identity.SignUp;
 
@@ -26,6 +31,8 @@ public sealed class SignUpHandler(
     IUserService users,
     IMutableTenantContext tenantContext,
     ILocalizationService localizer,
+    ISettingService settings,
+    IOptionsMonitor<OperatorOptions> platform,
     IClock clock,
     ILogger<SignUpHandler> logger) : IRequestHandler<SignUpCommand, SignUpResult>
 {
@@ -65,6 +72,7 @@ public sealed class SignUpHandler(
         // The new salon is the current one from here, so the owner's login is written into it.
         tenantContext.SetTenant(tenant.Id);
         var owner = await users.CreateAsync(request.Email, request.DisplayName.Trim(), request.Password, Role.Owner, cancellationToken);
+        await KeepTermsVersionAsync(cancellationToken);
 
         // Ids only (the log rule): the salon's name and address are the owner's business, not the log's.
         logger.LogInformation("Salon {TenantId} signed up; owner login {UserId}", tenant.Id, owner.Id);
@@ -97,6 +105,18 @@ public sealed class SignUpHandler(
             tenantContext.SetTenant(null);
         }
     }
+
+    /// <summary>Which terms the form named (ADR 0174); nothing while the platform has published none.</summary>
+    private Task KeepTermsVersionAsync(CancellationToken cancellationToken)
+        => platform.CurrentValue.IsComplete
+            ? settings.SaveAsync(
+                new SignUpTermsSettings
+                {
+                    TermsOf = LocalDatePattern.Iso.Format(LegalPageDefaults.TermsDate),
+                    DataProcessingOf = LocalDatePattern.Iso.Format(LegalPageDefaults.DataProcessingDate),
+                },
+                cancellationToken)
+            : Task.CompletedTask;
 
     private ValidationException Taken()
         => new([new ValidationFailure(nameof(SignUpCommand.Slug), localizer["Identity.SignUp.Validation.SlugTaken"])]);

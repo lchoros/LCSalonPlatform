@@ -1,0 +1,7 @@
+@using Salon.Web.Framework.Legal
+@* The platform's own legal pages, one tap away on its own address (ADR 0174). *@
+<nav aria-label="@T["Legal.Links.Label"]" class="flex flex-wrap justify-center gap-x-4 px-4 pt-1" data-testid="footer-legal">
+    <a href="@LegalPageDefaults.PrivacyPath" class="footer-link">@T["Legal.Privacy.Title"]</a>
+    <a href="@LegalPageDefaults.TermsPath" class="footer-link">@T["Legal.Terms.Title"]</a>
+    <a href="@LegalPageDefaults.DataProcessingPath" class="footer-link">@T["Legal.DataProcessing.Title"]</a>
+</nav>
