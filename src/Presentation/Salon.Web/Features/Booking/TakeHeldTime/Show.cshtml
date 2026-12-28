@@ -23,6 +23,10 @@
             <dt>@T["Booking.Public.Done.Where"]</dt>
             <dd>@Model.SalonName</dd>
         </dl>
+        @if (time.Deposit is { } deposit)
+        {
+            <p class="notice border-stone-200 bg-white text-stone-700" data-testid="held-deposit">@T.Format("Booking.Public.Deposit.Due", deposit.ToDisplayString(culture))</p>
+        }
     }
 
     @switch (Model.State)

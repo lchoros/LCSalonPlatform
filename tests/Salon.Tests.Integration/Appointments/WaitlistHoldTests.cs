@@ -443,6 +443,40 @@ public class WaitlistHoldTests(SalonWebApplicationFactory factory) : IAsyncLifet
         (await GetAsync(theirs, $"/w/{token}")).ShouldNotContain("Noah");
     }
 
+    [Theory]
+    [InlineData(100, "£20.00")]
+    [InlineData(0, null)]
+    [InlineData(null, "£5.00")]
+    public async Task The_link_says_the_deposit_the_client_will_be_asked_for_before_they_take_the_time(int? own, string? amount)
+    {
+        await SettingsAsync<BookingSettings>(s => s.DefaultDepositPercent = 25m);
+        await InScopeAsync(async s =>
+        {
+            await s.GetRequiredService<IClientService>().SetDepositPercentAsync(_noah, own);
+            return true;
+        });
+        await WaitAsync(_noah);
+        await OfferAsync(await CancelledAsync(At(11, 0)));
+        var path = $"/w/{(await OffersAsync()).ShouldHaveSingleItem().Token}";
+        using var anyone = factory.ClientFor(HostA);
+
+        var page = await GetAsync(anyone, path);
+        var booked = WebUtility.HtmlDecode(await (await PostAsync(anyone, path, page)).Content.ReadAsStringAsync());
+
+        booked.ShouldContain("Your visit is booked");
+        foreach (var said in new[] { page, booked })
+        {
+            if (amount is null)
+            {
+                said.ShouldNotContain("data-testid=\"held-deposit\"");
+            }
+            else
+            {
+                said.ShouldContain($"A deposit of {amount} secures this visit.");
+            }
+        }
+    }
+
     [Fact]
     public async Task Letting_a_kept_time_go_asks_first_on_the_waitlist_and_on_the_day_and_the_answer_lets_it_go()
     {
