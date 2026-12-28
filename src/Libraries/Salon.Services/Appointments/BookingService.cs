@@ -12,7 +12,7 @@ using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Availability;
 using Salon.Services.Catalog;
-using Salon.Services.Settings;
+using Salon.Services.Payments;
 using Salon.Services.Tenancy;
 
 namespace Salon.Services.Appointments;
@@ -23,7 +23,7 @@ internal sealed class BookingService(
     ITenantLookup tenantLookup,
     IAvailabilityService availability,
     IServiceOfferingResolver offerings,
-    ISettingService settings,
+    IDepositTermsService deposits,
     IEventPublisher publisher,
     IClock clock) : IBookingService
 {
@@ -107,12 +107,7 @@ internal sealed class BookingService(
         }
 
         // The deposit this booking asks for (ADR 0023): the client's own rule, else the service's, else the salon's.
-        var bookingRules = await settings.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
-        var clientDepositPercent = await db.Clients.AsNoTracking()
-            .Where(c => c.Id == request.ClientId)
-            .Select(c => c.DepositPercent)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
+        var depositTerms = await deposits.ForAsync(request.ClientId, cancellationToken).ConfigureAwait(false);
 
         var now = clock.GetCurrentInstant();
         Guid? visitGroupId = services.Count > 1 ? Guid.CreateVersion7() : null;
@@ -122,7 +117,6 @@ internal sealed class BookingService(
         {
             var service = services[i];
             var offering = offered[i];
-            var depositPercent = DepositRules.Percent(bookingRules.DefaultDepositPercent, service.DepositPercent, clientDepositPercent);
             // The processing gap of this visit (ADR 0135): the service's window inside the duration this booking
             // actually takes. A person's own shorter duration fails closed: the visit is one solid block.
             var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(start, offering.Duration, service.ProcessingMinutes, service.ProcessingStartsAfterMinutes);
@@ -144,7 +138,7 @@ internal sealed class BookingService(
                 Source = request.Source,
                 Notes = request.Notes,
                 PriceAmount = offering.Price,
-                DepositAmount = DepositRules.Amount(offering.Price, depositPercent),
+                DepositAmount = depositTerms.Amount(offering.Price, service.DepositPercent),
                 Currency = service.Currency,
                 DurationMinutes = (int)offering.Duration.TotalMinutes,
                 CreatedAt = now,

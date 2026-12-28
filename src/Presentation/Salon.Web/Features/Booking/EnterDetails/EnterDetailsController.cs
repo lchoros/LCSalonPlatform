@@ -40,7 +40,7 @@ public sealed class EnterDetailsController(
     IProvenEmailCookie provenEmail) : SalonControllerBase
 {
     [HttpGet("{serviceId:guid}/details")]
-    public async Task<IActionResult> Details(Guid serviceId, string? start, Guid? staff, string? also, string? with, bool forget, CancellationToken cancellationToken)
+    public async Task<IActionResult> Details(Guid serviceId, string? start, Guid? staff, string? also, string? with, bool forget, bool recheck, CancellationToken cancellationToken)
     {
         var instant = ParseStart(start);
         if (instant is null)
@@ -58,7 +58,8 @@ public sealed class EnterDetailsController(
         // The further services of a visit booked as several (ADR 0095); none while that is switched off.
         var extras = basket.Read(also, serviceId);
         var answers = basket.ReadStaff(with, extras.Count);
-        var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, staff, instant.Value, extras, People(answers)), cancellationToken);
+        var client = await SignedInAsync(cancellationToken);
+        var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, staff, instant.Value, extras, People(answers)) { ClientId = client?.ClientId }, cancellationToken);
         if (summary is null)
         {
             return NotFound();
@@ -68,9 +69,9 @@ public sealed class EnterDetailsController(
         var here = DetailsPath(form);
 
         // Signed in: no form at all.
-        if (await SignedInAsync(cancellationToken) is { } client)
+        if (client is not null)
         {
-            return View(new EnterDetailsViewModel(summary, form) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here });
+            return View(new EnterDetailsViewModel(summary, form) { Client = client, SignOutPath = ClientPortalDefaults.SignOutPath, ReturnPath = here, DepositRecheck = recheck });
         }
 
         // The email address first (ADR 0153); the client comes back signed in, or with the address proven.
@@ -190,18 +191,16 @@ public sealed class EnterDetailsController(
             return Redirect($"/book/verify/{result.VerificationId}");
         }
 
-        if (result.AppointmentId is not { } booked)
-        {
-            throw new InvalidOperationException("A booking that needs no code must have made an appointment.");
-        }
-
         if (result.ClientId is { } clientId)
         {
             signIn.Start(Response, clientId, proven?.StaySignedIn ?? false);
             provenEmail.Forget(Response);
         }
 
-        return ToConfirmation(booked);
+        // Not booked: the salon asks this client for more than the form said, so they see it first (ADR 0170).
+        return result.AppointmentId is { } booked
+            ? ToConfirmation(booked, result.Deposit)
+            : LocalRedirect($"{here}&{PublicBookingDefaults.RecheckParameter}=true");
     }
 
     /// <summary>
@@ -231,14 +230,15 @@ public sealed class EnterDetailsController(
         var form = new StartBookingCommand(serviceId, InstantPattern.ExtendedIso.Format(instant.Value), posted.StaffMemberId, null, null, null, null, posted.MarketingConsent, VisitBasket.Write(extras), VisitBasket.WriteStaff(answers));
         var here = DetailsPath(form);
 
-        var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, posted.StaffMemberId, instant.Value, extras, People(answers)), cancellationToken);
+        var session = signIn.Current(Request);
+        var client = await SignedInAsync(cancellationToken);
+        var summary = await dispatcher.SendAsync(new BookingSummaryQuery(serviceId, posted.StaffMemberId, instant.Value, extras, People(answers)) { ClientId = client?.ClientId }, cancellationToken);
         if (summary is null)
         {
             return NotFound();
         }
 
-        var session = signIn.Current(Request);
-        if (session is null || await SignedInAsync(cancellationToken) is not { } client)
+        if (session is null || client is null)
         {
             return LocalRedirect(here);
         }
@@ -270,17 +270,16 @@ public sealed class EnterDetailsController(
     }
 
     /// <summary>
-    /// Booked. This browser remembers the visit for the way back (ADR 0151). With a payment gateway on (ADR 0082) the pay
-    /// step comes first; it passes straight on when no deposit is due.
+    /// Booked. This browser remembers the visit for the way back (ADR 0151).
     /// </summary>
-    private RedirectResult ToConfirmation(Guid appointmentId)
+    private RedirectResult ToConfirmation(Guid appointmentId, DepositChange deposit = DepositChange.None)
     {
         if (tenantContext.TenantId is { } tenantId)
         {
             justBooked.Write(Response, tenantId, appointmentId);
         }
 
-        return Redirect(deposits.IsAvailable ? PublicBookingDefaults.PayDepositPath(appointmentId) : PublicBookingDefaults.DonePath(appointmentId));
+        return Redirect(PublicBookingDefaults.AfterBookingPath(appointmentId, deposits.IsAvailable, deposit));
     }
 
     /// <summary>The confirmation of this very visit when this browser booked it and it still stands (ADR 0151); else null.</summary>
@@ -310,7 +309,7 @@ public sealed class EnterDetailsController(
         }
 
         signIn.Slide(Response, session);
-        return new SignedInAs($"{client.FirstName} {client.LastName}".Trim(), PhoneNumber.Mask(client.PhoneE164), client.MarketingConsent) { MaskedEmail = client.Email is { } address ? EmailAddress.Mask(address) : null };
+        return new SignedInAs(session.ClientId, $"{client.FirstName} {client.LastName}".Trim(), PhoneNumber.Mask(client.PhoneE164), client.MarketingConsent) { MaskedEmail = client.Email is { } address ? EmailAddress.Mask(address) : null };
     }
 
     /// <summary>The address this browser proved a moment ago (ADR 0153); null while bookings do not ask for it first.</summary>
@@ -324,25 +323,7 @@ public sealed class EnterDetailsController(
 
     /// <summary>This step's own address for what was chosen: where a sign-in, a sign-out or a lapsed session comes back to.</summary>
     private static string DetailsPath(StartBookingCommand form)
-    {
-        var path = $"/book/{form.ServiceId}/details?start={Uri.EscapeDataString(form.Start ?? string.Empty)}";
-        if (form.StaffMemberId is { } person)
-        {
-            path += $"&staff={person}";
-        }
-
-        if (!string.IsNullOrEmpty(form.Also))
-        {
-            path += $"&also={Uri.EscapeDataString(form.Also)}";
-        }
-
-        if (!string.IsNullOrEmpty(form.With))
-        {
-            path += $"&with={Uri.EscapeDataString(form.With)}";
-        }
-
-        return path;
-    }
+        => PublicBookingDefaults.DetailsPath(form.ServiceId, form.Start, form.StaffMemberId, form.Also, form.With);
 
     /// <summary>The answers as people: an id is a person, anything else is "anyone" (ADR 0096).</summary>
     private static List<Guid?> People(IReadOnlyList<string?> answers) => [.. answers.Select(a => Guid.TryParse(a, out var person) ? person : (Guid?)null)];
@@ -363,8 +344,9 @@ public sealed class EnterDetailsController(
 public sealed record BookSignedInForm(string? Start, Guid? StaffMemberId, bool MarketingConsent, string? Also = null, string? With = null);
 
 /// <summary>Who the page says the booking is for (ADR 0102): the card's name and the number with its middle hidden.</summary>
+/// <param name="ClientId">The card itself, for the deposit; never put into the page.</param>
 /// <param name="HasMarketingConsent">The card already carries the consent, so the tick is not shown again.</param>
-public sealed record SignedInAs(string Name, string MaskedPhone, bool HasMarketingConsent)
+public sealed record SignedInAs(Guid ClientId, string Name, string MaskedPhone, bool HasMarketingConsent)
 {
     /// <summary>The card's address with its name hidden; the confirmation goes there (ADR 0150). Null when the card has none.</summary>
     public string? MaskedEmail { get; init; }
@@ -406,6 +388,9 @@ public sealed record EnterDetailsViewModel(BookingSummary Summary, StartBookingC
 
     /// <summary>This step's own address, for the sign-out to come back to.</summary>
     public string? ReturnPath { get; init; }
+
+    /// <summary>The client comes from the code, which showed that their deposit is higher than the page had said (ADR 0170): it is said that nothing is booked yet.</summary>
+    public bool DepositRecheck { get; init; }
 
     /// <summary>The time was refused because the client already has a visit then (ADR 0135), not because it went.</summary>
     public bool AlreadyBooked { get; init; }

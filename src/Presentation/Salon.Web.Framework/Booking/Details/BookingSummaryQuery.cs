@@ -11,12 +11,19 @@ namespace Salon.Web.Framework.Booking.Details;
 /// them all and adds up their durations, prices and deposits. Null when a service is unknown or inactive, or the person
 /// is not bookable here or does not offer one of them. A query.
 /// </summary>
-public sealed record BookingSummaryQuery(Guid ServiceId, Guid? StaffMemberId, Instant Start, IReadOnlyList<Guid>? ExtraServiceIds = null, IReadOnlyList<Guid?>? ExtraStaffIds = null) : IQuery<BookingSummary?>;
+public sealed record BookingSummaryQuery(Guid ServiceId, Guid? StaffMemberId, Instant Start, IReadOnlyList<Guid>? ExtraServiceIds = null, IReadOnlyList<Guid?>? ExtraStaffIds = null) : IQuery<BookingSummary?>
+{
+    /// <summary>
+    /// The client the booking will be made for, once they have proven who they are: the deposit is then their own (ADR 0170).
+    /// Null for anybody else. Never what somebody typed: the page would tell them how the salon treats that client.
+    /// </summary>
+    public Guid? ClientId { get; init; }
+}
 
 /// <param name="StaffName">Null for "anyone available".</param>
 /// <param name="RequireSmsVerification">Decides the wording of the submit button and the phone hint.</param>
 /// <param name="Policy">The salon's cancellation policy (ADR 0022), shown before the client commits.</param>
-/// <param name="Deposit">The deposit this service asks for at the price shown (ADR 0023); null when none. The client's own rule applies once they are known.</param>
+/// <param name="Deposit">The deposit this service asks for at the price shown (ADR 0023); null when none. By the client's own rule when the query named them (ADR 0170).</param>
 public sealed record BookingSummary(
     string ServiceName,
     Duration Duration,
