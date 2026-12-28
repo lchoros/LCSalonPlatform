@@ -63,6 +63,23 @@
         {
             <a href="@CheckoutController.ReceiptPath(bill.AppointmentId)" data-testid="receipt-link" class="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2">@T["Payments.Checkout.Receipt"]</a>
         }
+        @if (bill.Refunds.Count > 0)
+        {
+            @* Money given back for the visit (ADR 0168): it changes nothing about what is left to pay. *@
+            <ul class="space-y-2 border-t border-stone-200 pt-2" data-testid="bill-refunds">
+                @foreach (var refund in bill.Refunds)
+                {
+                    <li class="flex items-start justify-between gap-3" data-testid="bill-refund">
+                        <span class="min-w-0 flex-1">
+                            <span class="block" data-testid="bill-refund-method">@T.Format("Payments.Checkout.Refund.Line", PaymentMethodNames.Name(T, refund.Method, refund.MethodName))</span>
+                            <span class="block text-sm text-stone-600"><time datetime="@refund.At.ToIso()" class="tabular-nums">@refund.At.ToShortDateTime(zone, culture)</time> · @T.Format("Payments.Checkout.RecordedBy", refund.ByName ?? T["Payments.Fee.History.Unknown"])</span>
+                            <span class="block whitespace-pre-line break-words text-sm text-stone-600" data-testid="bill-refund-reason">@refund.Reason</span>
+                        </span>
+                        <span class="tabular-nums" data-testid="bill-refund-amount">@refund.Amount.ToDisplayString(culture)</span>
+                    </li>
+                }
+            </ul>
+        }
         @if (bill.Products.Count > 0)
         {
             @* Products rung up on this bill (ADR 0037): an unpaid line can still be taken off, a paid one says how it was paid. *@
@@ -120,10 +137,13 @@
                 }
             </ul>
         }
-        <p class="flex items-baseline justify-between gap-4 border-t border-stone-200 pt-2">
-            <span class="font-semibold">@T["Payments.Checkout.Outstanding"]</span>
-            <span class="text-xl font-bold tabular-nums" data-testid="bill-outstanding">@bill.ToPay.ToDisplayString(culture)</span>
-        </p>
+        @if (Model.ShowsOutstanding)
+        {
+            <p class="flex items-baseline justify-between gap-4 border-t border-stone-200 pt-2">
+                <span class="font-semibold">@T["Payments.Checkout.Outstanding"]</span>
+                <span class="text-xl font-bold tabular-nums" data-testid="bill-outstanding">@bill.ToPay.ToDisplayString(culture)</span>
+            </p>
+        }
         @if (bill.Payment is { } payment)
         {
             <p class="text-sm text-stone-600" data-testid="bill-payment">
@@ -260,6 +280,46 @@
             <p class="font-medium" data-testid="settled-reason">@T[Model.SettledKey]</p>
             <a href="@Model.TillPath" class="@secondaryClass" data-testid="open-cash-up">@T["Payments.Checkout.OpenCashUp"]</a>
         </section>
+    }
+
+    @if (bill.GiveBack is { } giveBack)
+    {
+        @* Money back for a visit that was paid (ADR 0168), behind a disclosure so it is never one stray tap away. The
+           RefundVisit slice owns the address. *@
+        <details class="panel" data-testid="refund-step">
+            <summary class="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-2" data-testid="refund-open">@T["Payments.Checkout.Refund.Open"]</summary>
+            <form method="post" action="@Model.RefundPath" asp-antiforgery="true" class="mt-3 space-y-3" data-testid="refund-form">
+                <input type="hidden" name="refund" value="@Model.RefundId" />
+                <p class="text-sm text-stone-600">@T["Payments.Checkout.Refund.Hint"]@(bill.CanPay ? " " + T["Payments.Checkout.Refund.StaysPaid"] : null)</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="space-y-1">
+                        <label for="refund-amount" class="field-label">@T.Format("Payments.Checkout.Refund.Amount", bill.Price.Currency)</label>
+                        <input id="refund-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="refund-most" class="@inputClass tabular-nums" data-testid="refund-amount" />
+                        <p id="refund-most" class="text-sm text-stone-600" data-testid="refund-most">@T.Format("Payments.Checkout.Refund.Most", giveBack.ToDisplayString(culture))</p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="refund-method" class="field-label">@T["Payments.Checkout.Products.Return.Method"]</label>
+                        <select id="refund-method" name="method" class="@inputClass" data-testid="refund-method">
+                            <payment-method-options />
+                        </select>
+                    </div>
+                </div>
+                @if (bill.VoucherApplied is not null)
+                {
+                    <p class="text-sm text-stone-600" data-testid="refund-voucher">@T["Payments.Checkout.Refund.Voucher"]</p>
+                }
+                @if (bill.DepositCanReturn)
+                {
+                    <p class="text-sm text-stone-600" data-testid="refund-deposit">@T["Payments.Checkout.Refund.Deposit"] <a href="@Model.DepositPath" class="font-medium underline">@T["Payments.Checkout.Refund.DepositOpen"]</a></p>
+                }
+                <div class="space-y-1">
+                    <label for="refund-reason" class="field-label">@T["Payments.Checkout.Refund.Reason"]</label>
+                    <textarea id="refund-reason" name="reason" rows="2" maxlength="@ClientAccountEntry.NoteMaxLength" required aria-describedby="refund-reason-hint" class="@inputClass" data-testid="refund-reason"></textarea>
+                    <p id="refund-reason-hint" class="text-sm text-stone-600">@T["Payments.Checkout.Refund.ReasonHint"]</p>
+                </div>
+                <button type="submit" class="btn btn-compact btn-danger w-full sm:w-auto" data-testid="refund-submit">@T["Payments.Checkout.Refund.Submit"]</button>
+            </form>
+        </details>
     }
 
     @if (Model.Rebook.Count > 0)

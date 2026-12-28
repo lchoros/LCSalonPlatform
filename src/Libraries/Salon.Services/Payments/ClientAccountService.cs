@@ -40,7 +40,7 @@ internal sealed class ClientAccountService(
             return null;
         }
 
-        var (fees, deposits, _) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
+        var (fees, deposits, visitPayments, refunds) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
         var fee = fees.Count > 0 ? fees[0] : null;
         FeeProposal? proposal = null;
         if (fee is null)
@@ -49,7 +49,11 @@ internal sealed class ClientAccountService(
             proposal = CancellationPolicy.Propose(visit.Status, visit.Start.ToInstant(), visit.CancelledAt, visit.Price, policy);
         }
 
-        return new AppointmentFee(visit.Id, visit.ClientId, visit.ClientName, visit.ServiceName, visit.StaffName, visit.Start, visit.Status, visit.Price, proposal, fee, Held(deposits)?.Amount);
+        return new AppointmentFee(visit.Id, visit.ClientId, visit.ClientName, visit.ServiceName, visit.StaffName, visit.Start, visit.Status, visit.Price, proposal, fee, Held(deposits)?.Amount)
+        {
+            // A visit that took place has its refund on its bill; here it is about one that did not. Vouchers play no part then.
+            GiveBack = visit.Status == AppointmentStatus.Completed ? null : GiveBack(visit, deposits, visitPayments, 0m, refunds),
+        };
     }
 
     public async Task<FeeLine> ChargeFeeAsync(Guid appointmentId, decimal? amount, Guid? byUserId, CancellationToken cancellationToken = default)
@@ -139,7 +143,7 @@ internal sealed class ClientAccountService(
             return null;
         }
 
-        var (_, deposits, visitPayments) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
+        var (_, deposits, visitPayments, refunds) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
         var vouchers = await VouchersAsync(appointmentId, cancellationToken).ConfigureAwait(false);
         return new VisitDeposit(
             visit.Id,
@@ -154,6 +158,7 @@ internal sealed class ClientAccountService(
             deposits.Count > 0 ? deposits[0] : null)
         {
             Left = visit.Price with { Amount = TillRules.Outstanding(visit.Price.Amount, (Held(deposits)?.Amount.Amount ?? 0m) + visitPayments.Sum(p => p.Amount.Amount) + vouchers) },
+            GiveBack = GiveBack(visit, deposits, visitPayments, vouchers, refunds),
         };
     }
 
@@ -349,7 +354,7 @@ internal sealed class ClientAccountService(
             return null;
         }
 
-        var (_, deposits, visitPayments) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
+        var (_, deposits, visitPayments, refunds) = await LinesAsync(db.ClientAccountEntries.Where(e => e.AppointmentId == appointmentId), zone, cancellationToken).ConfigureAwait(false);
         var account = await GetAccountAsync(visit.ClientId, cancellationToken).ConfigureAwait(false);
 
         var vouchers = await VouchersAsync(appointmentId, cancellationToken).ConfigureAwait(false);
@@ -398,6 +403,9 @@ internal sealed class ClientAccountService(
             VoucherApplied = vouchers > 0m ? visit.Price with { Amount = vouchers } : null,
             // The parts paid another way before the rest (ADR 0061), oldest first.
             PartPayments = [.. visitPayments.Where(p => p.IsPart).OrderBy(p => p.At).ThenBy(p => p.EntryId)],
+            Refunds = [.. refunds.OrderBy(r => r.At).ThenBy(r => r.EntryId)],
+            GiveBack = GiveBack(visit, deposits, visitPayments, vouchers, refunds),
+            DepositCanReturn = Held(deposits) is { CanReturn: true },
         };
     }
 
@@ -477,6 +485,69 @@ internal sealed class ClientAccountService(
         }
     }
 
+    public Task<VisitBill> RefundVisitAsync(Guid appointmentId, decimal amount, PaymentChoice method, string? reason, Guid? byUserId, Guid? refundId = null, CancellationToken cancellationToken = default)
+        => VisitLock.InTransactionAsync(db, () => RefundAsync(appointmentId, amount, method, reason, byUserId, refundId, cancellationToken), cancellationToken);
+
+    private async Task<VisitBill> RefundAsync(Guid appointmentId, decimal amount, PaymentChoice method, string? reason, Guid? byUserId, Guid? refundId, CancellationToken cancellationToken)
+    {
+        var paid = await RequireMethodAsync(method, cancellationToken).ConfigureAwait(false);
+        var tenantId = RequireTenant();
+        var why = reason?.Trim();
+        if (string.IsNullOrEmpty(why))
+        {
+            throw new ClientAccountException(ClientAccountRefusal.RefundReasonRequired);
+        }
+
+        // Money given back on another screen, or a deposit returned, at this very moment must be seen first (ADR 0156).
+        await VisitLock.HoldAsync(db, appointmentId, cancellationToken).ConfigureAwait(false);
+        var bill = await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false) ?? throw new ClientAccountException(ClientAccountRefusal.NotFound);
+        if (refundId is { } sent)
+        {
+            var again = await db.ClientAccountEntries.AsNoTracking().Where(e => e.Id == sent).Select(e => new { e.Kind, e.AppointmentId }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            if (again is not null)
+            {
+                // The same form again: one refund. Another line's id is not ours.
+                return again.Kind == ClientAccountEntryKind.VisitRefund && again.AppointmentId == appointmentId
+                    ? bill
+                    : throw new ClientAccountException(ClientAccountRefusal.AlreadyBeingRecorded);
+            }
+        }
+
+        var most = bill.GiveBack ?? throw new ClientAccountException(ClientAccountRefusal.NothingToGiveBack);
+        if (!VisitRefundRules.IsAmount(amount, most.Amount))
+        {
+            throw new ClientAccountException(ClientAccountRefusal.RefundOutOfRange);
+        }
+
+        var back = most with { Amount = amount };
+        var result = await RecordAsync(payments.RecordRefundAsync(new PaymentRequest(tenantId, appointmentId, back, paid.Method), cancellationToken), appointmentId).ConfigureAwait(false);
+        var entry = new ClientAccountEntry
+        {
+            TenantId = tenantId,
+            ClientId = bill.ClientId,
+            AppointmentId = appointmentId,
+            Kind = ClientAccountEntryKind.VisitRefund,
+            Amount = amount,
+            Currency = back.Currency,
+            ProviderSystemName = payments.SystemName,
+            ProviderReference = result.ProviderReference,
+            Note = why.Length <= ClientAccountEntry.NoteMaxLength ? why : why[..ClientAccountEntry.NoteMaxLength],
+            ByUserId = byUserId,
+        };
+        Stamp(entry, paid);
+        if (refundId is { } chosen)
+        {
+            // The form's id is the line's id, so the database itself refuses the same refund twice.
+            entry.Id = chosen;
+        }
+
+        await InsertAsync(entry, ClientAccountRefusal.AlreadyBeingRecorded, cancellationToken).ConfigureAwait(false);
+
+        // Ids and the amount only: the reason is the salon's own words about a client and stays on the account.
+        logger.LogInformation("Visit {AppointmentId} refunded: {Amount} {Currency} by {Method}, recorded by user {UserId} through {Provider}", appointmentId, amount, back.Currency, paid.Method, byUserId ?? Guid.Empty, payments.SystemName);
+        return await GetBillAsync(appointmentId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"The bill of appointment {appointmentId} was refunded but cannot be read back.");
+    }
 
     public async Task<VisitBill> AddProductAsync(Guid appointmentId, Guid productId, int quantity, Guid? byUserId, CancellationToken cancellationToken = default)
     {
@@ -729,7 +800,7 @@ internal sealed class ClientAccountService(
     public async Task<ClientAccount> GetAccountAsync(Guid clientId, CancellationToken cancellationToken = default)
     {
         var zone = await ZoneAsync(cancellationToken).ConfigureAwait(false);
-        var (fees, deposits, _) = await LinesAsync(db.ClientAccountEntries.Where(e => e.ClientId == clientId), zone, cancellationToken).ConfigureAwait(false);
+        var (fees, deposits, _, _) = await LinesAsync(db.ClientAccountEntries.Where(e => e.ClientId == clientId), zone, cancellationToken).ConfigureAwait(false);
         if (fees.Count == 0 && deposits.Count == 0)
         {
             return ClientAccount.Empty;
@@ -786,6 +857,21 @@ internal sealed class ClientAccountService(
             .SumAsync(e => e.Amount, cancellationToken);
 
     private static DepositLine? Held(IReadOnlyList<DepositLine> deposits) => deposits.FirstOrDefault(d => d.IsHeld);
+
+    /// <summary>What can still be given back for the visit itself (ADR 0168); null when there is nothing.</summary>
+    private static Money? GiveBack(Visit visit, IReadOnlyList<DepositLine> deposits, IReadOnlyList<VisitPaymentLine> visitPayments, decimal vouchers, IReadOnlyList<VisitRefundLine> refunds)
+    {
+        var deposit = Held(deposits);
+        var held = deposit?.Amount.Amount ?? 0m;
+        var paid = visitPayments.Sum(p => p.Amount.Amount);
+        if (!VisitRefundRules.IsOpen(visit.Status, visitPayments.Any(p => !p.IsPart), TillRules.Outstanding(visit.Price.Amount, held + paid + vouchers)))
+        {
+            return null;
+        }
+
+        var most = VisitRefundRules.Most(paid, held, deposit is { CanReturn: true }, refunds.Sum(r => r.Amount.Amount));
+        return most > 0m ? visit.Price with { Amount = most } : null;
+    }
 
     /// <summary>A line that closes another one in full: a waiver or payment of a fee, the return of a deposit.</summary>
     private static ClientAccountEntry Related(Guid tenantId, Guid? clientId, Guid appointmentId, ClientAccountEntryKind kind, Money amount, Guid relatedEntryId, Guid? byUserId)
@@ -874,15 +960,15 @@ internal sealed class ClientAccountService(
     }
 
     /// <summary>
-    /// The fees, the deposits and the visit payments among <paramref name="entries"/>, each newest first, a fee with its
-    /// settlement and a deposit with its return, all with the names of who acted.
+    /// The fees, the deposits, the visit payments and the money given back for visits among <paramref name="entries"/>, each
+    /// newest first, a fee with its settlement and a deposit with its return, all with the names of who acted.
     /// </summary>
-    private async Task<(IReadOnlyList<FeeLine> Fees, IReadOnlyList<DepositLine> Deposits, IReadOnlyList<VisitPaymentLine> VisitPayments)> LinesAsync(IQueryable<ClientAccountEntry> entries, DateTimeZone zone, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<FeeLine> Fees, IReadOnlyList<DepositLine> Deposits, IReadOnlyList<VisitPaymentLine> VisitPayments, IReadOnlyList<VisitRefundLine> Refunds)> LinesAsync(IQueryable<ClientAccountEntry> entries, DateTimeZone zone, CancellationToken cancellationToken)
     {
         var rows = await entries.AsNoTracking().OrderByDescending(e => e.At).ThenByDescending(e => e.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (rows.Count == 0)
         {
-            return ([], [], []);
+            return ([], [], [], []);
         }
 
         var appointmentIds = rows.Where(r => r.AppointmentId is not null).Select(r => r.AppointmentId!.Value).Distinct().ToArray();
@@ -926,6 +1012,7 @@ internal sealed class ClientAccountService(
         var fees = new List<FeeLine>();
         var deposits = new List<DepositLine>();
         var visitPayments = new List<VisitPaymentLine>();
+        var refunds = new List<VisitRefundLine>();
         foreach (var row in rows)
         {
             if (ClientAccountRules.IsFee(row.Kind))
@@ -972,9 +1059,13 @@ internal sealed class ClientAccountService(
                     IsPart = row.Kind == ClientAccountEntryKind.PartPayment,
                 });
             }
+            else if (ClientAccountRules.IsVisitRefund(row.Kind))
+            {
+                refunds.Add(new VisitRefundLine(row.Id, row.Money, row.At, Name(row.ByUserId), PaidBy(row)?.Method, row.Note ?? string.Empty) { MethodName = PaidBy(row)?.MethodName });
+            }
         }
 
-        return (fees, deposits, visitPayments);
+        return (fees, deposits, visitPayments, refunds);
     }
 
     private Guid RequireTenant()

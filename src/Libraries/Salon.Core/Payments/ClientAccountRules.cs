@@ -20,6 +20,12 @@ public static class ClientAccountRules
     /// </summary>
     public static bool IsVisitPayment(ClientAccountEntryKind kind) => kind is ClientAccountEntryKind.VisitPayment or ClientAccountEntryKind.PartPayment;
 
+    /// <summary>
+    /// Money given back for a visit that was paid (ADR 0168). A family of its own: a sum of what was paid toward a
+    /// visit must not take it for a payment, and must not make the client owe it again either.
+    /// </summary>
+    public static bool IsVisitRefund(ClientAccountEntryKind kind) => kind is ClientAccountEntryKind.VisitRefund;
+
     /// <summary>Money taken for products on a visit's bill, or given back for ones returned (ADR 0037, ADR 0040): retail, kept apart from what the visit itself cost.</summary>
     public static bool IsProductSale(ClientAccountEntryKind kind) => kind is ClientAccountEntryKind.ProductSale or ClientAccountEntryKind.ProductReturn;
 

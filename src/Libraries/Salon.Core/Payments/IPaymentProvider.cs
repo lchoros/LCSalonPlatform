@@ -21,7 +21,7 @@ public interface IPaymentProvider : IPlugin
 
     Task<PaymentResult> RecordNoShowFeeAsync(PaymentRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Records that money went back to a client for something they returned (ADR 0040). A gateway refunds here; Manual only records.</summary>
+    /// <summary>Records that money went back to a client for something they returned (ADR 0040) or a visit that was paid (ADR 0168). A gateway refunds here; Manual only records.</summary>
     Task<PaymentResult> RecordRefundAsync(PaymentRequest request, CancellationToken cancellationToken = default);
 }
 
