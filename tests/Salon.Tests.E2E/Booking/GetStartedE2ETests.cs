@@ -90,7 +90,7 @@ public partial class GetStartedE2ETests(GetStartedAppFixture app) : IClassFixtur
         await page.GetByTestId("book-service").First.TapAsync();
         await page.ReachAsync(url => url.Contains("/book/", StringComparison.Ordinal) && !url.EndsWith("/book", StringComparison.Ordinal));
         await page.ChooseAnyoneAsync();
-        await page.GetByTestId("slot").Nth(slot).TapAsync();
+        await page.TapSlotAsync(slot);
         await page.GetByTestId("continue").TapAsync();
     }
 

@@ -64,6 +64,25 @@ public static class PageNavigationExtensions
         await page.ReachAsync(url => url.Contains("staff=any", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Taps a free time on a phone, counted from the first; the last one when the day has fewer left. Late in the day it
+    /// may be under a closed Morning, Afternoon or Evening tab, which a client opens first.
+    /// </summary>
+    public static async Task TapSlotAsync(this IPage page, int index)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var slots = page.GetByTestId("slot");
+        await slots.First.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
+        var slot = slots.Nth(Math.Min(index, await slots.CountAsync() - 1));
+        if (!await slot.IsVisibleAsync())
+        {
+            var part = await slot.EvaluateAsync<string>("e => e.closest('[data-part]').dataset.part");
+            await page.Locator($"label[for='slot-part-{part}']").TapAsync();
+        }
+
+        await slot.TapAsync();
+    }
+
     /// <summary>Whether the address is a booking's staff step (ADR 0104), <c>/book/{service}/staff</c>, whatever its query.</summary>
     public static bool IsStaffStep(string url) => new Uri(url).AbsolutePath.EndsWith("/staff", StringComparison.Ordinal);
 
