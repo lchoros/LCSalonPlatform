@@ -35,9 +35,7 @@
         <p role="alert" data-testid="verify-message" class="notice notice-warn">@Model.Message</p>
         @if (Model.State != VerifyState.Refused)
         {
-            <a href="/book/@Model.ServiceId" data-testid="start-again" class="btn btn-primary w-full">
-                @(Model.State == VerifyState.PickAnother ? T["Booking.Public.Verify.PickAnother"] : T["Booking.Public.Verify.StartAgain"])
-            </a>
+            <a href="@Model.AgainPath" data-testid="start-again" class="btn btn-primary w-full">@T[Model.AgainKey]</a>
         }
     }
 </section>

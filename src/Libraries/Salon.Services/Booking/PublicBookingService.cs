@@ -190,8 +190,9 @@ internal sealed class PublicBookingService(
             case PhoneVerificationOutcome.Expired:
                 return new PublicBookingVerification(PublicBookingVerificationOutcome.Expired, ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.AlreadyVerified:
-                // Verified earlier but the booking failed (slot taken); the code has been spent, the client starts again.
-                return new PublicBookingVerification(PublicBookingVerificationOutcome.SlotTaken, ServiceId: row.ServiceId);
+                // Verified earlier but the booking failed (slot taken, or the service switched off); the code has been spent, the client starts again.
+                var gone = await SwitchedOffServiceAsync([PhoneVerificationRules.ServiceOf(row), .. row.ExtraServiceIds], cancellationToken).ConfigureAwait(false);
+                return new PublicBookingVerification(gone is null ? PublicBookingVerificationOutcome.SlotTaken : PublicBookingVerificationOutcome.NoLongerBookable, ServiceId: row.ServiceId);
             case PhoneVerificationOutcome.Verified:
                 break;
             default:
@@ -222,6 +223,11 @@ internal sealed class PublicBookingService(
         catch (TooManyUpcomingVisitsException)
         {
             return new PublicBookingVerification(PublicBookingVerificationOutcome.TooManyUpcoming, ServiceId: row.ServiceId);
+        }
+        catch (NoLongerBookableException ex)
+        {
+            logger.LogInformation(ex, "Verification {VerificationId} passed but the service or the person was switched off", row.Id);
+            return new PublicBookingVerification(PublicBookingVerificationOutcome.NoLongerBookable, ServiceId: row.ServiceId);
         }
         catch (SlotNoLongerAvailableException ex)
         {
@@ -504,11 +510,17 @@ internal sealed class PublicBookingService(
             throw new ArgumentException($"A visit has one to {VisitRules.MaxServices} services, each once.", nameof(serviceIds));
         }
 
-        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        if (serviceIds.Any(id => !activeIds.Contains(id)))
+        if (await SwitchedOffServiceAsync(serviceIds, cancellationToken).ConfigureAwait(false) is { } gone)
         {
-            throw new InvalidOperationException($"Service {serviceIds.First(id => !activeIds.Contains(id))} does not exist or is not active in this salon.");
+            throw new NoLongerBookableException($"Service {gone} does not exist or is not active in this salon.");
         }
+    }
+
+    /// <summary>The first of these services this salon does not offer (any more); null when all can be booked.</summary>
+    private async Task<Guid?> SwitchedOffServiceAsync(IReadOnlyList<Guid> serviceIds, CancellationToken cancellationToken)
+    {
+        var activeIds = await db.Services.Where(s => serviceIds.Contains(s.Id) && s.IsActive).Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return serviceIds.Where(id => !activeIds.Contains(id)).Select(id => (Guid?)id).FirstOrDefault();
     }
 
     /// <summary>The booking as a row; stored only when a code is sent for it.</summary>

@@ -46,6 +46,10 @@
             <dt class="text-sm text-stone-600">@T["Payments.Fee.Visit.Price"]</dt>
             <dd class="tabular-nums" data-testid="fee-price">@visit.Price.ToDisplayString(culture)</dd>
         </dl>
+        @if (visit.Status == AppointmentStatus.NoShow)
+        {
+            <a href="@VisitFeeController.CardPath(visit.AppointmentId)" class="btn-link" data-testid="fee-visit-card">@T["Payments.Fee.MarkedByMistake"]</a>
+        }
     </section>
 
     @if (fee is null && visit.Proposal is { } proposal)

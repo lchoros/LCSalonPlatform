@@ -70,6 +70,10 @@ public sealed class StartApiController(IDispatcher dispatcher, IValidator<StartB
         {
             return Taken();
         }
+        catch (NoLongerBookableException)
+        {
+            return NoLongerBookable();
+        }
 
         // Where the code went, hidden as the code page hides it; read back from the verification, not from the body.
         var pending = result.VerificationId is { } id ? await dispatcher.SendAsync(new PendingVerificationQuery(id), cancellationToken) : null;

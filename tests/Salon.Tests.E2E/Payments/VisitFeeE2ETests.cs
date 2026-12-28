@@ -57,9 +57,11 @@ public class VisitFeeE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppF
             (await page.GetByTestId("NoShowFeePercent").InputValueAsync()).ShouldBe("100");
             await CheckPageAsync(page, styled, "save-cancellation-policy", "settings-cancellation-policy-mobile-390.png");
 
-            // 2. Marking the visit as a no-show leads straight to the fee the policy allows.
+            // 2. Marking the visit as a no-show asks first (ADR 0161) and leads to the fee the policy allows.
             await page.GotoAsync($"{app.TenantUrl(Slug)}/admin/appointments/calendar/{appointmentId}");
-            await page.GetByTestId("action-no-show").GetByRole(AriaRole.Button).ClickAsync();
+            await page.GetByTestId("confirm-no-show").Locator("summary").ClickAsync();
+            (await page.GetByTestId("no-show-fee").TextContentAsync()).ShouldBe($"The next page offers a no-show fee of {fee}. Nothing is added until you say so there.");
+            await page.GetByTestId("no-show-yes").ClickAsync();
             await page.ReachAsync($"**/admin/payments/fees/{appointmentId}");
             (await page.GetByTestId("fee-client").TextContentAsync()).ShouldBe($"Fiona {lastName}");
             (await page.GetByTestId("fee-proposal-text").TextContentAsync())

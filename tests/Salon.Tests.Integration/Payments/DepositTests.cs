@@ -125,6 +125,84 @@ public class DepositTests(SalonWebApplicationFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_deposit_that_came_off_a_paid_bill_cannot_go_back()
+    {
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 5m);
+        await AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, null, PaymentMethod.Cash, null));
+        (await AccountAsync(_studio.Id, s => s.PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null))).Payment.ShouldNotBeNull().Amount.Amount.ShouldBe(15m);
+        await SetStatusAsync(visit, AppointmentStatus.Completed);
+
+        (await RefusalAsync(() => AccountAsync(_studio.Id, s => s.ReturnDepositAsync(visit, PaymentMethod.Cash, null)))).ShouldBe(ClientAccountRefusal.DepositUsedOnPaidBill);
+
+        (await EntriesAsync(_studio.Id)).Select(r => (r.Kind, r.Amount)).ShouldBe([(ClientAccountEntryKind.DepositPaid, 5m), (ClientAccountEntryKind.VisitPayment, 15m)]);
+    }
+
+    [Fact]
+    public async Task A_deposit_that_paid_the_whole_visit_goes_back_until_the_visit_is_completed()
+    {
+        var done = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 20m);
+        var arrived = await VisitAsync(Now - Duration.FromMinutes(80), AppointmentStatus.Arrived, deposit: 20m);
+        await AccountAsync(_studio.Id, s => s.RecordDepositAsync(done, null, PaymentMethod.Cash, null));
+        await AccountAsync(_studio.Id, s => s.RecordDepositAsync(arrived, null, PaymentMethod.Cash, null));
+        await SetStatusAsync(done, AppointmentStatus.Completed);
+
+        (await RefusalAsync(() => AccountAsync(_studio.Id, s => s.ReturnDepositAsync(done, PaymentMethod.Cash, null)))).ShouldBe(ClientAccountRefusal.DepositUsedOnPaidBill, "nothing was left to pay, so the deposit is the payment");
+        (await AccountAsync(_studio.Id, s => s.ReturnDepositAsync(arrived, PaymentMethod.Cash, null))).IsHeld.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_deposit_on_a_bill_with_something_left_to_pay_goes_back_and_the_bill_is_that_much_more()
+    {
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 5m);
+        await AccountAsync(_studio.Id, s => s.RecordDepositAsync(visit, null, PaymentMethod.Cash, null));
+        await AccountAsync(_studio.Id, s => s.PayPartAsync(visit, 8m, PaymentMethod.Cash, null));
+        await SetStatusAsync(visit, AppointmentStatus.Completed);
+
+        await AccountAsync(_studio.Id, s => s.ReturnDepositAsync(visit, PaymentMethod.Cash, null));
+
+        (await AccountAsync(_studio.Id, s => s.GetBillAsync(visit))).ShouldNotBeNull().Outstanding.Amount.ShouldBe(12m);
+    }
+
+    [Fact]
+    public async Task A_deposit_that_reached_a_bill_already_paid_without_it_can_go_back()
+    {
+        // The client paid the whole visit at the desk; the gateway's word about the deposit came after.
+        var visit = await VisitAsync(Now - Duration.FromMinutes(40), AppointmentStatus.Arrived, deposit: 5m);
+        await AccountAsync(_studio.Id, s => s.PayBillAsync(visit, PaymentMethod.CardAtSalonTerminal, [], null));
+        await SetStatusAsync(visit, AppointmentStatus.Completed);
+        (await AccountAsync(_studio.Id, s => s.RecordOnlineDepositAsync(new OnlineDepositPayment(_studio.Id, visit, new Money(5m, "GBP"), "Payments.Stripe", "cs_test_late")))).ShouldBe(OnlineDepositOutcome.Recorded);
+
+        (await AccountAsync(_studio.Id, s => s.ReturnDepositAsync(visit, PaymentMethod.CardAtSalonTerminal, null))).IsHeld.ShouldBeFalse("the salon was paid twice; the deposit bought nothing");
+    }
+
+    [Theory]
+    [InlineData(HostA, "This deposit came off a bill that is already paid, so it cannot be returned.")]
+    [InlineData(HostB, "Ten zadatek został zaliczony na poczet opłaconego rachunku, więc nie można go zwrócić.")]
+    public async Task The_page_says_why_a_used_deposit_stays_and_offers_no_return(string host, string message)
+    {
+        var tenantId = host == HostA ? _studio.Id : _polish.Id;
+        var (staffId, serviceId) = host == HostA ? (_staffId, _serviceId) : await VisitSeed.SalonAsync(factory, tenantId);
+        var clientId = await VisitSeed.ClientAsync(factory, tenantId, "Maja", "Nowak");
+        var visit = await VisitSeed.AppointmentAsync(factory, tenantId, clientId, staffId, serviceId, Now - Duration.FromMinutes(40), AppointmentStatus.Arrived);
+        await AccountAsync(tenantId, s => s.RecordDepositAsync(visit, 5m, PaymentMethod.Cash, null));
+        using var client = await factory.SignedInClientAsync(host, tenantId, Role.Receptionist);
+        var open = await GetAsync(client, DepositPath(visit));
+        open.ShouldContain("data-testid=\"return-deposit-form\"");
+        open.ShouldNotContain(message);
+        await AccountAsync(tenantId, s => s.PayBillAsync(visit, PaymentMethod.Cash, [], null));
+
+        // The page opened before the bill was paid still has the form: it is refused with the reason.
+        var stale = await PostAsync(client, DepositPath(visit) + "/return", new() { ["method"] = "Cash" }, open);
+
+        stale.StatusCode.ShouldBe(HttpStatusCode.OK);
+        WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync()).ShouldContain($"data-testid=\"error\" class=\"notice notice-error\">{message}");
+        var page = await GetAsync(client, DepositPath(visit));
+        page.ShouldContain(message);
+        page.ShouldNotContain("data-testid=\"return-deposit-form\"");
+        (await EntriesAsync(tenantId)).ShouldNotContain(e => e.Kind == ClientAccountEntryKind.DepositReturned);
+    }
+
+    [Fact]
     public async Task A_deposit_the_salon_holds_counts_toward_the_fee_of_a_missed_visit()
     {
         await SavePolicyAsync(_studio.Id, hours: 24, latePercent: 50m, noShowPercent: 100m);

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,12 +11,14 @@ using NodaTime.Text;
 using Salon.Api.Contracts.Booking;
 using Salon.Core.Appointments;
 using Salon.Core.Catalog;
+using Salon.Core.Cqrs;
 using Salon.Core.Settings;
 using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Settings;
 using Salon.Tests.Integration.Infrastructure;
+using Salon.Web.Framework.Booking.Details;
 using IAvailabilityService = Salon.Services.Availability.IAvailabilityService;
 using VisitPart = Salon.Services.Availability.VisitPart;
 
@@ -556,6 +559,38 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         (await AppointmentsAsync()).Count.ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Switched_off_while_the_code_was_on_its_way_sends_the_app_back_to_the_times(bool service)
+    {
+        using var client = Api();
+        var verificationId = await StartAsync(client, [new VisitPartRequest(_cutId, _annaId.ToString())], Instant(10, 0));
+        var code = factory.Sms.LastCodeFor(PhoneE164).ShouldNotBeNull();
+        await SwitchOffAsync(service);
+
+        (await VerifyAsync(client, verificationId, code)).Outcome.ShouldBe(VerifyOutcomes.SlotTaken);
+        (await AppointmentsAsync()).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Switched_off_at_the_moment_of_a_start_without_a_code_is_a_conflict_that_says_why(bool service)
+    {
+        await SaveSettingsAsync(s => s.RequireSmsVerification = false);
+        var meanwhile = new AfterSummaryBehavior { Then = () => SwitchOffAsync(service) };
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+            services.AddSingleton<IPipelineBehavior<BookingSummaryQuery, BookingSummary?>>(meanwhile)));
+        using var client = Api(host);
+
+        var refused = await client.PostAsJsonAsync(new Uri(BookingApi.Start, UriKind.Relative), Details([new VisitPartRequest(_cutId, _annaId.ToString())], Instant(10, 0)));
+
+        var problem = await ShouldBeProblemAsync(refused, HttpStatusCode.Conflict, "slotTaken");
+        problem.Message.ShouldContain("can no longer be booked online");
+        (await AppointmentsAsync()).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task A_number_that_has_had_its_codes_is_refused_more()
     {
@@ -746,6 +781,17 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
         db.StaffServiceOverrides.Add(new StaffServiceOverride { StaffMemberId = staffId, ServiceId = serviceId, Offers = offers });
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>What the salon's own switches do: the cut is retired, or Anna can no longer be booked.</summary>
+    private async Task SwitchOffAsync(bool service)
+    {
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+        var changed = service
+            ? await db.Services.Where(s => s.Id == _cutId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false))
+            : await db.StaffMembers.Where(s => s.Id == _annaId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
+        changed.ShouldBe(1);
     }
 
     private async Task SeedAsync()

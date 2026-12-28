@@ -104,6 +104,12 @@
                 <a href="/admin/clients/@card.ClientId" class="font-medium underline">@T["Appointments.Calendar.Card.OpenClient"]</a>
             </p>
         }
+        @if (card.UndoNoShow is { } undo)
+        {
+            <div class="border-t border-stone-200 pt-3">
+                <partial name="_UndoNoShow" model="undo" />
+            </div>
+        }
         @if (card.Actions.Count > 0)
         {
             <div class="space-y-2 border-t border-stone-200 pt-3">
@@ -113,12 +119,19 @@
                     {
                         @if (action.AsksFirst)
                         {
-                            @* Cancelling asks first (the owner, 2026-11-21: "too quick"): the button only opens the question. *@
+                            @* Cancelling and a no-show ask first (ADR 0092, ADR 0161): the button only opens the question. *@
                             <details class="confirm" data-testid="confirm-@action.Segment">
                                 <summary class="@actionClass">@T[action.LabelKey]</summary>
                                 <form method="post" action="@(CalendarController.DayListPath)/@card.Id/@action.Segment" asp-antiforgery="true" data-testid="action-@action.Segment" class="confirm-panel">
-                                    <p>@T["Appointments.Action.CancelSure"]</p>
-                                    <button type="submit" class="btn btn-compact btn-danger">@T["Appointments.Action.CancelYes"]</button>
+                                    @if (action.Target == AppointmentStatus.NoShow)
+                                    {
+                                        <partial name="_NoShowQuestion" model="card.NoShow" />
+                                    }
+                                    else
+                                    {
+                                        <p>@T["Appointments.Action.CancelSure"]</p>
+                                        <button type="submit" class="btn btn-compact btn-danger">@T["Appointments.Action.CancelYes"]</button>
+                                    }
                                 </form>
                             </details>
                         }

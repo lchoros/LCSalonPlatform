@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
+using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -16,6 +17,7 @@ namespace Salon.Web.Features.Appointments.DayList;
 public sealed class DayListHandler(
     SalonDbContext db,
     IBookingService booking,
+    INoShowService noShows,
     IWaitlistOfferService waitlistOffers,
     ITenantContext tenantContext,
     ITenantLookup tenantLookup,
@@ -37,19 +39,22 @@ public sealed class DayListHandler(
         var appointments = await booking.GetDayAsync(day, cancellationToken);
         var kept = await waitlistOffers.KeptBetweenAsync(
             zone.AtStartOfDay(day).ToInstant(), zone.AtStartOfDay(day.PlusDays(1)).ToInstant(), now, cancellationToken);
-        var staffWithVisits = appointments.Select(a => a.StaffMemberId).Distinct().ToArray();
+        var marked = await noShows.MarkedTodayAsync(day, cancellationToken);
+        var previews = await noShows.PreviewAsync(
+            [.. appointments.Where(a => AppointmentStateMachine.CanTransition(a.Status, AppointmentStatus.NoShow)).Select(a => a.Id)], cancellationToken);
+        var staffWithVisits = appointments.Concat(marked.Select(m => m.Visit)).Select(a => a.StaffMemberId).Distinct().ToArray();
         var staff = await db.StaffMembers.AsNoTracking()
             .Where(s => (s.IsActive && s.IsBookable) || staffWithVisits.Contains(s.Id))
             .OrderBy(s => s.SortOrder).ThenBy(s => s.DisplayName)
             .Select(s => new { s.Id, s.DisplayName, s.Colour })
             .ToListAsync(cancellationToken);
 
-        var clientIds = appointments.Select(a => a.ClientId).Concat(kept.Select(k => k.ClientId)).Distinct().ToArray();
+        var clientIds = appointments.Concat(marked.Select(m => m.Visit)).Select(a => a.ClientId).Concat(kept.Select(k => k.ClientId)).Distinct().ToArray();
         var clients = await db.Clients.AsNoTracking()
             .Where(c => clientIds.Contains(c.Id))
             .Select(c => new { c.Id, c.FirstName, c.LastName })
             .ToDictionaryAsync(c => c.Id, c => $"{c.FirstName} {c.LastName}", cancellationToken);
-        var serviceIds = appointments.Select(a => a.ServiceId).Concat(kept.Select(k => k.ServiceId)).Distinct().ToArray();
+        var serviceIds = appointments.Concat(marked.Select(m => m.Visit)).Select(a => a.ServiceId).Concat(kept.Select(k => k.ServiceId)).Distinct().ToArray();
         var services = await db.Services.AsNoTracking()
             .Where(s => serviceIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
@@ -68,6 +73,7 @@ public sealed class DayListHandler(
                         services.GetValueOrDefault(a.ServiceId, string.Empty),
                         a.Status)
                     {
+                        NoShow = previews.GetValueOrDefault(a.Id),
                         Gap = a is { GapStart: { } gapStart, GapEnd: { } gapEnd }
                             ? (gapStart.InZone(zone).TimeOfDay, gapEnd.InZone(zone).TimeOfDay)
                             : null,
@@ -82,7 +88,16 @@ public sealed class DayListHandler(
                         k.HeldUntil.InZone(zone).Date == today,
                         clients.GetValueOrDefault(k.ClientId, string.Empty),
                         services.GetValueOrDefault(k.ServiceId, string.Empty)))
-                    .ToArray()))
+                    .ToArray())
+            {
+                NoShows = [.. marked.Where(m => m.Visit.StaffMemberId == s.Id)
+                    .Select(m => new DayNoShow(
+                        m.Visit.Start.InZone(zone).TimeOfDay,
+                        m.Visit.End.InZone(zone).TimeOfDay,
+                        clients.GetValueOrDefault(m.Visit.ClientId, string.Empty),
+                        services.GetValueOrDefault(m.Visit.ServiceId, string.Empty),
+                        m.Undo))],
+            })
             .ToArray();
 
         return new DayBoard(day, columns);

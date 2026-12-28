@@ -74,7 +74,7 @@
             @T[Model.TakenKey]
             @if (!Model.TooManyUpcoming)
             {
-                <a href="/book/@Model.Form.ServiceId@(Model.Form.Also is { } takenAlso ? $"?also={takenAlso}" : null)" class="font-medium underline underline-offset-4">@T["Booking.Public.Verify.PickAnother"]</a>
+                <a href="@Model.PickAgainPath" data-testid="pick-again" class="font-medium underline underline-offset-4">@T[Model.PickAgainKey]</a>
             }
         </p>
     }

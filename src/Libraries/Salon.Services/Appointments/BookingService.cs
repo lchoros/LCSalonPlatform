@@ -55,7 +55,7 @@ internal sealed class BookingService(
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var services = request.ServiceIds
-            .Select(id => found.FirstOrDefault(s => s.Id == id) ?? throw new InvalidOperationException($"Service {id} does not exist or is not active in this salon."))
+            .Select(id => found.FirstOrDefault(s => s.Id == id) ?? throw new NoLongerBookableException($"Service {id} does not exist or is not active in this salon."))
             .ToList();
         // Who does each part (ADR 0096): one person for all of it unless the request names a person for every part.
         var staffIds = request.StaffMemberIds is { Count: > 0 } named ? named : [.. request.ServiceIds.Select(_ => request.StaffMemberId)];
@@ -72,7 +72,7 @@ internal sealed class BookingService(
             .ConfigureAwait(false);
         if (distinctStaff.FirstOrDefault(id => !bookable.Contains(id)) is { } gone && gone != Guid.Empty)
         {
-            throw new InvalidOperationException($"Staff member {gone} does not exist or is not bookable in this salon.");
+            throw new NoLongerBookableException($"Staff member {gone} does not exist or is not bookable in this salon.");
         }
 
         // This person's own duration and price, or the service's (ADR 0018); someone who does not offer it cannot be booked.
@@ -82,7 +82,7 @@ internal sealed class BookingService(
             var offering = await offerings.ResolveAsync(services[i].Id, staffIds[i], cancellationToken).ConfigureAwait(false);
             if (!offering.Offers)
             {
-                throw new InvalidOperationException($"Staff member {staffIds[i]} does not offer service {services[i].Id}.");
+                throw new NoLongerBookableException($"Staff member {staffIds[i]} does not offer service {services[i].Id}.");
             }
 
             offered.Add(offering);
@@ -233,6 +233,41 @@ internal sealed class BookingService(
 
     public Task<Appointment> MarkNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default)
         => TransitionAsync(appointmentId, AppointmentStatus.NoShow, byUserId, null, (a, at) => new AppointmentNoShow(a.Id, a.TenantId, at), cancellationToken);
+
+    public async Task<Appointment> UndoNoShowAsync(Guid appointmentId, Guid? byUserId = null, CancellationToken cancellationToken = default)
+    {
+        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId, cancellationToken).ConfigureAwait(false)
+            ?? throw new AppointmentNotFoundException(appointmentId);
+        var history = await db.AppointmentStatusChanges.AsNoTracking()
+            .Where(c => c.AppointmentId == appointmentId && c.To == AppointmentStatus.NoShow)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var marking = NoShowUndoRules.Marking(history)
+            ?? throw new InvalidAppointmentTransitionException($"The history of appointment {appointmentId} does not say what it was before the no-show.");
+        var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
+        var now = clock.GetCurrentInstant();
+        db.AppointmentStatusChanges.Add(AppointmentStateMachine.UndoNoShow(appointment, marking, now, zone, byUserId));
+        try
+        {
+            // The visit holds its time again, so the exclusion constraint decides here whether it still can.
+            await publisher.PublishAsync(new AppointmentNoShowUndone(appointment.Id, appointment.TenantId, now, appointment.Status), cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        {
+            // Put the appointment back as loaded and forget the rows we added, so the scope stays usable.
+            var entry = db.Entry(appointment);
+            entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = EntityState.Unchanged;
+            foreach (var added in db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).ToList())
+            {
+                added.State = EntityState.Detached;
+            }
+
+            throw new SlotNoLongerAvailableException("The time of the visit has been booked since.", ex);
+        }
+
+        return appointment;
+    }
 
     public Task<Appointment> CancelAsync(Guid appointmentId, bool byClient, string? reason, Guid? byUserId = null, CancellationToken cancellationToken = default)
     {

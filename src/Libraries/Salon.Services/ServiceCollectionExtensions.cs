@@ -51,12 +51,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAvailabilityService, AvailabilityService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IVisitOutcomeService, VisitOutcomeService>();
+        services.AddScoped<INoShowService, NoShowService>();
         services.AddScoped<ISetupProgressService, SetupProgressService>();
         services.AddScoped<IWaitlistService, WaitlistService>();
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
         services.AddScoped<Staff.IStaffPhotoService, Staff.StaffPhotoService>();
         // Which login belongs to which person (ADR 0125): the team forms, the landing, the menu and "My day" ask it.
         services.AddScoped<Staff.IStaffLoginService, Staff.StaffLoginService>();
+        // What somebody who leaves the team leaves behind (ADR 0162); needs IUserService (registered by the host) at resolve time.
+        services.AddScoped<Staff.IStaffLeavingService, Staff.StaffLeavingService>();
         services.AddScoped<IServicePhotoService, ServicePhotoService>();
         services.AddScoped<ISalonPhotoService, SalonPhotoService>();
         services.AddScoped<ISalonLogoService, SalonLogoService>();

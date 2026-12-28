@@ -25,6 +25,9 @@ public enum VisitHistoryKind
 
     NoShow,
 
+    /// <summary>A no-show taken back on the day it was marked (ADR 0161).</summary>
+    NoShowUndone,
+
     CancelledByClient,
 
     CancelledBySalon,
@@ -57,6 +60,12 @@ public static class VisitHistoryRules
         {
             // The other row that keeps the status: a change of the visit's processing gap (ADR 0135 step 5).
             return reason == AppointmentGapRules.ChangedReason ? VisitHistoryKind.GapChanged : VisitHistoryKind.Moved;
+        }
+
+        // The only way out of a no-show (ADR 0161); the status it leads to is the one the visit had before.
+        if (from == AppointmentStatus.NoShow)
+        {
+            return VisitHistoryKind.NoShowUndone;
         }
 
         return to switch

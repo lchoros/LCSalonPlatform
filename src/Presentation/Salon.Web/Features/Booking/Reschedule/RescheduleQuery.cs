@@ -36,6 +36,9 @@ public enum RescheduleState
     /// <summary>The free-change period of the salon's cancellation policy is over (ADR 0022).</summary>
     InsideNotice,
 
+    /// <summary>The salon no longer offers the visit's service, so there are no times to move it to; the visit itself stands.</summary>
+    NoLongerBookable,
+
     /// <summary>Unknown or malformed link.</summary>
     Invalid,
 }

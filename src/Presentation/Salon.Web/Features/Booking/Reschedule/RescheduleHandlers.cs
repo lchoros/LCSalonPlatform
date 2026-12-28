@@ -5,6 +5,7 @@ using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
+using Salon.Services.Appointments;
 using Salon.Services.Availability;
 using Salon.Services.Booking;
 using Salon.Services.Catalog;
@@ -90,9 +91,17 @@ public sealed class RescheduleOptionsHandler(
         // The time this visit holds now is free for it (the engine ignores it), but offering it back would be no change.
         // The client's own times: with the salon's setting on, start times that suit the diary (ADR 0111), and the
         // processing gap of another visit is free only with the salon's gap setting on (ADR 0135).
-        var slots = (await availability.GetSlotsAsync(appointment.ServiceId, staffId, today, last, appointment.Id, SlotRule.Client, GapAudience.Online, cancellationToken))
-            .Where(s => s.Start != appointment.Start)
-            .ToList();
+        IReadOnlyList<Slot> free;
+        try
+        {
+            free = await availability.GetSlotsAsync(appointment.ServiceId, staffId, today, last, appointment.Id, SlotRule.Client, GapAudience.Online, cancellationToken);
+        }
+        catch (NoLongerBookableException)
+        {
+            return RescheduleOptions.Without(appointment, RescheduleState.NoLongerBookable, tenant.Name, zone);
+        }
+
+        var slots = free.Where(s => s.Start != appointment.Start).ToList();
         var byDay = slots.ToLookup(s => s.Start.InZone(zone).Date);
 
         var days = Enumerable.Range(0, dayCount).Select(today.PlusDays).Select(d => new RescheduleDay(d, byDay[d].Any())).ToList();

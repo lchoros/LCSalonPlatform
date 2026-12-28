@@ -1,0 +1,14 @@
+@using Salon.Web.Components
+@model StaffLeavingNoteModel
+<div class="notice notice-warn space-y-1" data-testid="leaving-note">
+    <p class="font-semibold">@T.Format("Staff.Leaving.Title.Left", Model.Person.DisplayName)</p>
+    @if (Model.Person.VisitCount > 0)
+    {
+        <p>@T.Plural("Staff.Leaving.Visits.Left", Model.Person.VisitCount, Model.Person.DisplayName)</p>
+    }
+    @if (Model.Person.LoginIsOn)
+    {
+        <p>@T["Staff.Leaving.Note.LoginOn"]</p>
+    }
+    <a href="@Model.LeavingPath" class="inline-flex min-h-11 items-center font-medium underline underline-offset-2" data-testid="leaving-note-link">@T["Staff.Leaving.Note.Link"]</a>
+</div>

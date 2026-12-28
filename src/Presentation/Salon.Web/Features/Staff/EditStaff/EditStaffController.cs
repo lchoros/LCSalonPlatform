@@ -14,7 +14,7 @@ namespace Salon.Web.Features.Staff.EditStaff;
 /// <summary>
 /// Admin form at <c>/admin/staff/{id}/edit</c> for signed-in users with <see cref="Permissions.StaffManage"/> (ADR 0009, 0010).
 /// Plain post-redirect-get: a valid post lands on the staff list with a confirmation, an invalid one re-renders the form
-/// with the pipeline's failures next to their fields.
+/// with the pipeline's failures next to their fields. Unticking "still works here" leads to the leaving page (ADR 0162).
 /// </summary>
 [RequireTenant]
 [RequirePermission(Permissions.StaffManage)]
@@ -50,13 +50,10 @@ public sealed class EditStaffController(IDispatcher dispatcher, ILocalizationSer
             return View(command);
         }
 
+        EditStaffOutcome outcome;
         try
         {
-            var success = await dispatcher.SendAsync(command, cancellationToken);
-            if (!success)
-            {
-                return NotFound();
-            }
+            outcome = await dispatcher.SendAsync(command, cancellationToken);
         }
         catch (ValidationException ex)
         {
@@ -64,9 +61,21 @@ public sealed class EditStaffController(IDispatcher dispatcher, ILocalizationSer
             return View(command);
         }
 
-        SetFlash(localizer.Format("Staff.Edit.Saved", command.DisplayName.Trim()));
-        return Redirect(ListPath);
+        switch (outcome)
+        {
+            case EditStaffOutcome.NotFound:
+                return NotFound();
+            case EditStaffOutcome.SavedButStillHere:
+                SetFlash(localizer.Format("Staff.Leaving.NotYet", command.DisplayName.Trim()));
+                return Redirect(LeavingPath(command.Id));
+            default:
+                SetFlash(localizer.Format("Staff.Edit.Saved", command.DisplayName.Trim()));
+                return Redirect(ListPath);
+        }
     }
+
+    /// <summary>What somebody who leaves leaves behind; the LeaveTeam slice owns the route.</summary>
+    private static string LeavingPath(Guid id) => $"{ListPath}/{id}/leaving";
 
     private async Task<EditStaffCommand?> BuildCommandAsync(Guid id, CancellationToken cancellationToken)
     {
