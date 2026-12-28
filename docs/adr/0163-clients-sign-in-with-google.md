@@ -48,6 +48,9 @@ button, the mobile app) must have its signature checked and may not use this cod
 - *Another salon.* State and cookie both name the salon, and cards are read through the tenant filter.
 - *An address that is not the person's.* See "which address counts as proven". One that is on a card by the salon's typing
   mistake opens that card, as an emailed code would.
+- *An address that changes hands.* Google advises to know people by its own id (`sub`), not by the address. Here the address
+  is what names a card, by hand, by code and by Google alike, so it is matched each time and no Google id is kept. A
+  company that gives a leaver's address to somebody else gives them these bookings too, as an emailed code would.
 - *A stranger's number.* Google proves an address, never a number: ADR 0159 unchanged.
 - *A leaked secret.* It lives in the server's settings only, and is changed at Google without a release. Our log lines
   carry ids, a status and Google's error word.
@@ -63,16 +66,18 @@ emailed link; their cards stay as they are.
 
 ## What the owner does at Google
 
-At <https://console.cloud.google.com>, once for all salons:
+At <https://console.cloud.google.com>, once for all salons (checked against Google's help pages on 2026-12-28):
 
 1. Make a project, then open **Google Auth Platform**.
 2. **Branding:** app name `Bookleo`, a support email, the home page and the privacy page, and `bookleo.co.uk` as an authorised
-   domain. A logo is optional and makes Google review the app first, so leave it out to begin with.
-3. **Audience:** External. Then **Publish app**: in "Testing" only listed people can sign in.
-4. **Data access:** `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` and nothing else. None of them needs a
-   review by Google.
+   domain. Google wants the domain verified as ours. Until Google has reviewed the brand, its page may not show the name
+   "Bookleo"; a logo always needs that review. Neither the name nor the logo is needed for signing in to work.
+3. **Audience:** External. Then **Publish app**: "Testing" is for trying it out.
+4. **Data access:** `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` and nothing else. They are
+   not among the sensitive scopes that Google reviews.
 5. **Clients → Create client → Web application.** Authorised redirect URI, letter for letter:
-   `https://app.bookleo.co.uk/signin/google`. No JavaScript origins. Copy the client id and the secret at once.
+   `https://app.bookleo.co.uk/signin/google`. No JavaScript origins. Copy the secret at once: Google
+   shows it in full only this one time. A change here can take from five minutes to a few hours to work.
 6. On the server: `Google__ClientId`, `Google__ClientSecret`, `Features__ClientGoogle=true`, and
    `Google__CallbackUrl=https://app.bookleo.co.uk/signin/google` when the first of `Tenancy:BaseDomains` is another domain.
 
