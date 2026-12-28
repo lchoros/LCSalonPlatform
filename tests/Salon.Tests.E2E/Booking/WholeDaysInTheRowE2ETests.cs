@@ -191,6 +191,35 @@ public class WholeDaysInTheRowE2ETests(KestrelAppFixture app) : IClassFixture<Ke
     }
 
     [Fact]
+    public async Task A_day_has_its_full_width_at_once()
+    {
+        // While the days grew to their width, the script that brings the chosen one into view measured them too early and
+        // left it out of sight, now and then, where the page was drawn late.
+        await ArrangeAsync();
+        await using var context = await PhoneAsync(390);
+        var page = await context.NewPageAsync();
+        await OpenTimePageAsync(page);
+        if (await StyledAsync(page))
+        {
+            var widths = await page.EvaluateAsync<double[]>("""
+                async () => {
+                    const row = document.querySelector('[data-testid=date-strip]'), day = row.querySelector('[data-testid=day]');
+                    const width = () => day.getBoundingClientRect().width;
+                    const before = width();
+                    row.style.width = '300px';
+                    const atOnce = width();
+                    await new Promise(done => setTimeout(done, 400));
+                    return [before, atOnce, width()];
+                }
+                """);
+            widths[2].ShouldBeLessThan(widths[0], "the day did get narrower");
+            widths[1].ShouldBe(widths[2], 0.5, "at once, not little by little");
+        }
+
+        await app.ClearBookingDataAsync(Slug);
+    }
+
+    [Fact]
     public async Task With_large_text_fewer_days_show_still_whole_and_readable()
     {
         await ArrangeAsync();
