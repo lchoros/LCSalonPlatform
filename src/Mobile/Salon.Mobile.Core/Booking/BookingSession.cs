@@ -50,8 +50,14 @@ public sealed class BookingSession
 
     public Guid? VerificationId { get; private set; }
 
-    /// <summary>Where the code went, with most digits hidden, as the server wrote it.</summary>
+    /// <summary>Where a texted code went, with most digits hidden, as the server wrote it.</summary>
     public string? MaskedPhone { get; private set; }
+
+    /// <summary>Where an emailed code went, with the middle of the name hidden, as the server wrote it (ADR 0149).</summary>
+    public string? MaskedEmail { get; private set; }
+
+    /// <summary>How long after the code was sent another may be asked for; null where the server has no "Send again" (ADR 0172).</summary>
+    public int? CodeWaitSeconds { get; private set; }
 
     public Guid? AppointmentId { get; set; }
 
@@ -116,16 +122,22 @@ public sealed class BookingSession
         ClearVerification();
     }
 
-    public void CodeSent(Guid verificationId, string? maskedPhone)
+    /// <param name="sentBy">How it went (<see cref="CodeSentBy"/>); null from a server that only ever texted. An address is
+    /// kept only where it is known that the code went there.</param>
+    public void CodeSent(Guid verificationId, string? maskedPhone, int? waitSeconds = null, string? sentBy = null, string? maskedEmail = null)
     {
         VerificationId = verificationId;
-        MaskedPhone = maskedPhone;
+        MaskedPhone = sentBy is null or CodeSentBy.Sms ? maskedPhone : null;
+        MaskedEmail = sentBy == CodeSentBy.Email ? maskedEmail : null;
+        CodeWaitSeconds = waitSeconds;
     }
 
     public void ClearVerification()
     {
         VerificationId = null;
         MaskedPhone = null;
+        MaskedEmail = null;
+        CodeWaitSeconds = null;
     }
 
     /// <summary>Back to nothing chosen; the salon, its services and its terms stay loaded.</summary>

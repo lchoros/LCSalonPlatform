@@ -179,11 +179,23 @@ public sealed class DetailsScreen : ObservableObject
 
     public bool RequiresSmsCode => _terms?.RequiresSmsCode ?? true;
 
-    /// <summary>"Send code" where a code is texted, "Book" where the salon asks for none.</summary>
-    public string SubmitText => Text[RequiresSmsCode ? TextKeys.DetailsSendCode : TextKeys.DetailsBook];
+    /// <summary>How the code will go (ADR 0149); null for none. A server from before it only says that a code is texted.</summary>
+    private string? CodeGoesBy => _terms?.CodeSentBy ?? (RequiresSmsCode ? CodeSentBy.Sms : null);
+
+    /// <summary>The code goes to the address on the form, which is then required.</summary>
+    private bool CodeByEmail => CodeGoesBy == CodeSentBy.Email;
+
+    /// <summary>"Email" where the code goes there, "Email (optional)" otherwise.</summary>
+    public string EmailLabel => Text[CodeByEmail ? TextKeys.DetailsEmailForCode : TextKeys.DetailsEmail];
+
+    /// <summary>The line under the email field where a code will be emailed; null otherwise.</summary>
+    public string? EmailHint => CodeByEmail ? Text[TextKeys.DetailsEmailHint] : null;
+
+    /// <summary>"Send code" where a code is sent, "Book" where the salon asks for none.</summary>
+    public string SubmitText => Text[CodeGoesBy is null ? TextKeys.DetailsBook : TextKeys.DetailsSendCode];
 
     /// <summary>The line under the phone field where a code will be texted; null otherwise.</summary>
-    public string? PhoneHint => RequiresSmsCode ? Text[TextKeys.DetailsPhoneHint] : null;
+    public string? PhoneHint => _terms is not null && CodeGoesBy == CodeSentBy.Sms ? Text[TextKeys.DetailsPhoneHint] : null;
 
     /// <summary>
     /// The cancellation terms, one sentence each, under <see cref="TextKeys.DetailsTermsTitle"/>, by the web's rules
@@ -313,8 +325,8 @@ public sealed class DetailsScreen : ObservableObject
         FirstNameError = string.IsNullOrWhiteSpace(_firstName) ? Text[TextKeys.DetailsFirstNameRequired] : null;
         LastNameError = string.IsNullOrWhiteSpace(_lastName) ? Text[TextKeys.DetailsLastNameRequired] : null;
         PhoneError = string.IsNullOrWhiteSpace(_phone) ? Text[TextKeys.DetailsPhoneRequired] : null;
-        EmailError = null;
-        if (FirstNameError is not null || LastNameError is not null || PhoneError is not null)
+        EmailError = CodeByEmail && string.IsNullOrWhiteSpace(_email) ? Text[TextKeys.DetailsEmailRequired] : null;
+        if (FirstNameError is not null || LastNameError is not null || PhoneError is not null || EmailError is not null)
         {
             return;
         }
@@ -366,7 +378,7 @@ public sealed class DetailsScreen : ObservableObject
     {
         if (response.VerificationId is { } verificationId)
         {
-            _session.CodeSent(verificationId, response.MaskedPhone);
+            _session.CodeSent(verificationId, response.MaskedPhone, response.WaitSeconds, response.CodeSentBy, response.MaskedEmail);
             await _navigator.ShowCodeAsync().ConfigureAwait(true);
             return;
         }
@@ -384,7 +396,7 @@ public sealed class DetailsScreen : ObservableObject
 
     private async Task OnRefusedAsync(ApiProblem problem, int status)
     {
-        // The server could not do it just now: a 503 when the code could not be texted (it says "tooManyCodes" with
+        // The server could not do it just now: a 503 when the code could not be sent (it says "tooManyCodes" with
         // its own sentence and Retry-After), or a bare 500 or 503 from the host or something in front of it. Never
         // this number's hourly limit, so never the 429's "wait an hour": the server's sentence where it sent one, the
         // app's "try again" otherwise. Everything typed stays, and Send code can be pressed again (ADR 0122).
@@ -475,6 +487,8 @@ public sealed class DetailsScreen : ObservableObject
         OnPropertyChanged(nameof(RequiresSmsCode));
         OnPropertyChanged(nameof(SubmitText));
         OnPropertyChanged(nameof(PhoneHint));
+        OnPropertyChanged(nameof(EmailLabel));
+        OnPropertyChanged(nameof(EmailHint));
         OnPropertyChanged(nameof(TermsLines));
     }
 }

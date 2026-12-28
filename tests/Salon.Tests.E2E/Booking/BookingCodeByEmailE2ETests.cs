@@ -69,6 +69,7 @@ public partial class BookingCodeByEmailE2ETests(EmailCodesAppFixture app) : ICla
             await page.GetByTestId("submit-code").TapAsync();
             await page.ReachAsync("**/book/done/*");
             (await page.GetByTestId("done-title").TextContentAsync()).ShouldBe("Your appointment is booked");
+            (await page.GetByRole(AriaRole.Main).InnerTextAsync()).ShouldContain("We're sending you a confirmation.", customMessage: "the code and the confirmation go by email: nothing was texted");
         }
         finally
         {

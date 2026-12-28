@@ -79,11 +79,13 @@ public sealed class StartApiController(IDispatcher dispatcher, IValidator<StartB
         var pending = result.VerificationId is { } id ? await dispatcher.SendAsync(new PendingVerificationQuery(id), cancellationToken) : null;
         // The number for a texted code, the address for an emailed one (ADR 0149); older apps read MaskedPhone only.
         var byEmail = pending?.Channel == CodeChannel.Email;
+        var again = pending is null ? null : await dispatcher.SendAsync(new CodeAgainQuery(pending.Id), cancellationToken);
         return Ok(new StartBookingResponse(
             result.VerificationId,
             result.AppointmentId,
             pending is null || byEmail ? null : PhoneNumber.Mask(pending.PhoneE164),
             pending is null ? null : byEmail ? "email" : "sms",
-            byEmail ? pending!.SentTo : null));
+            byEmail ? pending!.SentTo : null,
+            again?.WaitSeconds));
     }
 }

@@ -2,7 +2,7 @@ using Salon.Api.Contracts.Booking;
 
 namespace Salon.Mobile.Core.Api;
 
-/// <summary>The six calls of /api/v1/booking (docs/mobile/BOOKING-API.md), one method each.</summary>
+/// <summary>The seven calls of /api/v1/booking (docs/mobile/BOOKING-API.md), one method each.</summary>
 public interface IBookingApi
 {
     /// <summary>GET /services: the salon and every active service.</summary>
@@ -19,6 +19,9 @@ public interface IBookingApi
 
     /// <summary>POST /verify/{id}: the code from the text.</summary>
     Task<ApiResult<VerifyResponse>> VerifyAsync(Guid verificationId, VerifyRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>POST /verify/{id}/again: one more code for the same booking.</summary>
+    Task<ApiResult<SendAgainResponse>> SendAgainAsync(Guid verificationId, CancellationToken cancellationToken = default);
 
     /// <summary>GET /visits/{id}: the confirmation of a booked visit.</summary>
     Task<ApiResult<BookedVisit>> GetVisitAsync(Guid appointmentId, CancellationToken cancellationToken = default);

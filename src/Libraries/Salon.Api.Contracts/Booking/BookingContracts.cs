@@ -20,6 +20,9 @@ public static class BookingApi
 
     public static string Verify(Guid verificationId) => $"{Root}/verify/{verificationId}";
 
+    /// <summary>One more code for the same pending booking (ADR 0172).</summary>
+    public static string Again(Guid verificationId) => $"{Verify(verificationId)}/again";
+
     public static string Visit(Guid appointmentId) => $"{Root}/visits/{appointmentId}";
 }
 
@@ -153,7 +156,11 @@ public sealed record StartBookingRequest(
 /// <param name="MaskedPhone">Where a texted code went, with most digits hidden; null when it went by email.</param>
 /// <param name="CodeSentBy"><c>sms</c> or <c>email</c> (ADR 0149); null when the visit was booked without a code.</param>
 /// <param name="MaskedEmail">Where an emailed code went, with the middle of the name hidden.</param>
-public sealed record StartBookingResponse(Guid? VerificationId, Guid? AppointmentId, string? MaskedPhone, string? CodeSentBy = null, string? MaskedEmail = null);
+/// <param name="WaitSeconds">
+/// How long before <see cref="BookingApi.Again"/> may send another code; null when no code was sent. Added by ADR 0172: a
+/// server from before it does not send it and has no such address, so the app offers "Send again" only where it is set.
+/// </param>
+public sealed record StartBookingResponse(Guid? VerificationId, Guid? AppointmentId, string? MaskedPhone, string? CodeSentBy = null, string? MaskedEmail = null, int? WaitSeconds = null);
 
 public sealed record VerifyRequest(string Code);
 
@@ -169,6 +176,36 @@ public static class VerifyOutcomes
     public const string TooManyAttempts = "tooManyAttempts";
     public const string SlotTaken = "slotTaken";
     public const string NotFound = "notFound";
+}
+
+/// <summary>
+/// POST verify/{id}/again (ADR 0172): nothing to say yet, so the body is <c>{}</c>. It is asked for all the same: a page of
+/// another site cannot post JSON here without the browser asking first.
+/// </summary>
+public sealed record SendAgainRequest;
+
+/// <param name="Outcome">One of <see cref="SendAgainOutcomes"/>.</param>
+/// <param name="WaitSeconds">How long before the next code may be asked for; null when no more can go for now.</param>
+/// <param name="ExpiresAt">When the newest code runs out, an instant in UTC; it may have passed. Null once the attempt has ended.</param>
+/// <param name="AppointmentId">Set when <see cref="SendAgainOutcomes.Booked"/>: the first appointment of the visit.</param>
+public sealed record SendAgainResponse(string Outcome, int? WaitSeconds = null, string? ExpiresAt = null, Guid? AppointmentId = null);
+
+public static class SendAgainOutcomes
+{
+    /// <summary>Another code is on its way; the earlier ones still work until they run out.</summary>
+    public const string Sent = "sent";
+
+    /// <summary>Nothing was sent: the wait is not over.</summary>
+    public const string TooSoon = "tooSoon";
+
+    /// <summary>Nothing was sent: the hour's codes are used up. Those already sent still work until they run out.</summary>
+    public const string LimitReached = "limitReached";
+
+    /// <summary>The attempt is spent (too many wrong codes, or the time went after the right one): start again from the times.</summary>
+    public const string Ended = "ended";
+
+    /// <summary>The code was right already and the visit is booked: the app missed the answer.</summary>
+    public const string Booked = "booked";
 }
 
 /// <summary>GET visits/{id}: the confirmation of a booked visit.</summary>

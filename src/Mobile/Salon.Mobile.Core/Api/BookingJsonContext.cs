@@ -17,6 +17,8 @@ namespace Salon.Mobile.Core.Api;
 [JsonSerializable(typeof(StartBookingResponse))]
 [JsonSerializable(typeof(VerifyRequest))]
 [JsonSerializable(typeof(VerifyResponse))]
+[JsonSerializable(typeof(SendAgainRequest))]
+[JsonSerializable(typeof(SendAgainResponse))]
 [JsonSerializable(typeof(BookedVisit))]
 [JsonSerializable(typeof(ApiProblem))]
 internal sealed partial class BookingJsonContext : JsonSerializerContext

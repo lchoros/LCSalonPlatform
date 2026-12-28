@@ -40,7 +40,7 @@ public partial class PublicBookingTests
 
         moved.StatusCode.ShouldBe(HttpStatusCode.OK);
         var result = WebUtility.HtmlDecode(await moved.Content.ReadAsStringAsync());
-        result.ShouldContain("Your appointment has been moved.");
+        result.ShouldContain("Your appointment has been moved. We're sending you the new time.");
         result.ShouldContain("11:00");
         var row = (await AppointmentsAsync(_studio.Id)).ShouldHaveSingleItem();
         row.Start.ShouldBe(At(11, 0));

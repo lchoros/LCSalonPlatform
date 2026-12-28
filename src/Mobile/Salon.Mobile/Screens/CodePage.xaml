@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (the phone offers the texted code
+<!-- The code, bound to the Core's CodeScreen: where it went, six digits in one field (for a texted code the phone may offer it
      above the keyboard), the button, and under the field what was wrong (not six digits, or a wrong one with the
      attempts left), with the field's edge red. A spent or expired code, or a time taken meanwhile, sends the client back
      to the time screen with a message there. The button stays right under the field, not at the bottom: the keyboard is
-     open on this screen. Grey with readable words until six digits are in (ADR 0115). -->
+     open on this screen. Grey with readable words until six digits are in (ADR 0115). Under it "Didn't get it? Send
+     again" (ADR 0172): a small button that rests, grey, while the line beside it counts down; what came of a press is said
+     under it, and read out. -->
 <ContentPage
     x:Class="Salon.Mobile.Screens.CodePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -12,14 +14,14 @@
     xmlns:p="clr-namespace:Salon.Mobile.Screens.Parts"
     xmlns:l="clr-namespace:Salon.Mobile.Localization"
     x:DataType="cc:CodeScreen"
-    Title="{l:Word Code.Title}">
+    Title="{Binding Title}">
 
     <Grid>
         <Grid RowDefinitions="Auto,*">
             <Grid Style="{StaticResource TopBar}" ColumnDefinitions="Auto,*">
                 <!-- The title may take two lines (it is long in Polish): the arrow stays level with its first line. -->
                 <p:IconButton x:Name="BackButton" VerticalOptions="Start" Icon="{StaticResource IconBack}" Color="{DynamicResource Ink}" Description="{l:AppWord Back}" />
-                <Label Grid.Column="1" Margin="4,7,0,0" Text="{l:Word Code.Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
+                <Label Grid.Column="1" Margin="4,7,0,0" Text="{Binding Title}" Style="{StaticResource Title}" VerticalOptions="Start" />
             </Grid>
 
             <ScrollView Grid.Row="1">
@@ -65,6 +67,23 @@
                         </Button>
                         <ActivityIndicator Style="{StaticResource ButtonBusy}" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{l:AppWord Loading}" />
                     </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding OffersAgain}">
+                        <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                            <Label Text="{l:Word Code.AgainAsk}" Style="{StaticResource FieldLabel}" />
+                            <Label Text="{Binding AgainNote}" Style="{StaticResource Small}" IsVisible="{Binding AgainNote, Converter={StaticResource HasValue}}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="{l:Word Code.AgainSend}" Style="{StaticResource SmallOutline}" VerticalOptions="Center" Command="{Binding SendAgainCommand}" IsEnabled="{Binding CanSendAgain}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding CanSendAgain}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource WaitingFill}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource WaitingInk}" />
+                                    <Setter Property="BorderWidth" Value="0" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                    <Label Text="{Binding AgainMessage}" Style="{StaticResource Body}" IsVisible="{Binding AgainMessage, Converter={StaticResource HasValue}}" />
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>

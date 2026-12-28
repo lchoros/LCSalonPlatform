@@ -40,7 +40,7 @@ records how its code went (`channel`, additive, default text for the rows that e
   try again, as for a text (ADR 0120).
 - A salon that moves here with regulars but no past visits in the diary has them counted as new until their first visit.
 - The app API says how a code goes (`BookingTerms.CodeSentBy`; `StartBookingResponse.CodeSentBy`, `MaskedEmail`). The app
-  has no email wording yet, and hears "slotTaken" for the new limit. Both belong to the app's own step.
+  has email wording since ADR 0172, and hears "slotTaken" for the new limit. The latter belongs to the app's own step.
 
 ## Rollback
 

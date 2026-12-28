@@ -100,16 +100,17 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="{l:Word Details.Email}" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding EmailLabel}" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource Field}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding EmailError, Converter={StaticResource HasValue}}" Value="True">
                                     <Setter Property="Stroke" Value="{DynamicResource Danger}" />
                                 </DataTrigger>
                             </Border.Triggers>
-                            <Entry Text="{Binding Email}" Keyboard="Email" SemanticProperties.Description="{l:Word Details.Email}" ReturnType="Done" />
+                            <Entry Text="{Binding Email}" Keyboard="Email" SemanticProperties.Description="{Binding EmailLabel}" SemanticProperties.Hint="{Binding EmailHint}" ReturnType="Done" />
                         </Border>
                         <Label Text="{Binding EmailError}" Style="{StaticResource FieldError}" IsVisible="{Binding EmailError, Converter={StaticResource HasValue}}" />
+                        <Label Text="{Binding EmailHint}" Style="{StaticResource Small}" IsVisible="{Binding EmailHint, Converter={StaticResource HasValue}}" />
                     </VerticalStackLayout>
 
                     <!-- The marketing tick, in the salon's own words, in a white card; a tap on the words ticks it too.
