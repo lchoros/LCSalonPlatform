@@ -41,7 +41,7 @@ public class DayRowProbeE2ETests(KestrelAppFixture app) : IClassFixture<KestrelA
         var lines = new List<string>();
         int runs = 0, bad = 0, good = 0;
         var clock = Stopwatch.StartNew();
-        while (clock.Elapsed < TimeSpan.FromSeconds(75))
+        while (clock.Elapsed < TimeSpan.FromSeconds(240))
         {
             foreach (var width in new[] { 360, 390, 412 })
             {
