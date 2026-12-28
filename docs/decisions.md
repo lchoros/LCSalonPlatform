@@ -30,6 +30,9 @@ change it. Staff logins are separate and already have passwords (ADR 0009, ADR 0
 | Decision | Date | State |
 |---|---|---|
 | Several services in one booking: built, but switched off for now. | 2026-12-08 | `Features:SeveralServices`, off |
+| The desk may book less than 60 minutes ahead. The notice a salon asks for is for online booking. | 2026-12-28 | To build |
+| "No-show" asks first, and can be undone the same day. | 2026-12-28 | To build |
+| When somebody leaves the team, one page shows both their login and their future visits. | 2026-12-28 | To build |
 
 ## Scope
 | Decision | Date |
@@ -40,8 +43,4 @@ change it. Staff logins are separate and already have passwords (ADR 0009, ADR 0
 | No connection to a salon's own Stripe or PayPal account for now. | 2026-11-18 |
 
 ## Open: waiting for the owner
-| Question | Today | Suggested |
-|---|---|---|
-| May the desk book less than 60 minutes ahead? | No | Allow it |
-| Should "no-show" ask first and allow undo? | One tap, final | Ask first; undo the same day |
-| Staff who leave: who is told about their login and future visits? | The login stays on; nobody is told | Show both on one page |
+Nothing at the moment.
