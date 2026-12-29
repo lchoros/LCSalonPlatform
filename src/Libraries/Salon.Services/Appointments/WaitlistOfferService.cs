@@ -18,6 +18,7 @@ using Salon.Services.Catalog;
 using Salon.Services.Formatting;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
+using Salon.Services.Payments;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 
@@ -57,7 +58,11 @@ public sealed record HeldTime(
     Money Price,
     ZonedDateTime HeldUntil,
     string ClientFirstName,
-    string? VisitToken);
+    string? VisitToken)
+{
+    /// <summary>The deposit this client will be asked for, or was asked for once the visit is booked (ADR 0170); null when none.</summary>
+    public Money? Deposit { get; init; }
+}
 
 /// <summary>
 /// A time kept off the diary for a waiting client right now (ADR 0069): the desk sees it where the visit was, with
@@ -132,6 +137,7 @@ internal sealed class WaitlistOfferService(
     IAvailabilityService availability,
     IServiceOfferingResolver offerings,
     IBookingService booking,
+    IDepositTermsService deposits,
     IMessageTemplateService templates,
     IPublicUrlBuilder urls,
     ISmsSender sms,
@@ -168,27 +174,33 @@ internal sealed class WaitlistOfferService(
         }
 
         var (_, zone) = await SalonAsync(cancellationToken).ConfigureAwait(false);
-        var firstName = await (
+        var client = await (
             from e in db.WaitlistEntries.AsNoTracking()
             join c in db.Clients.AsNoTracking() on e.ClientId equals c.Id
             where e.Id == offer.WaitlistEntryId
-            select c.FirstName).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? string.Empty;
-        var serviceName = await db.Services.AsNoTracking().Where(s => s.Id == offer.ServiceId).Select(s => s.Name).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? string.Empty;
+            select new { c.Id, c.FirstName, c.PhoneUnproven }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var service = await db.Services.AsNoTracking().Where(s => s.Id == offer.ServiceId).Select(s => new { s.Name, s.DepositPercent }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var staffName = await db.StaffMembers.AsNoTracking().Where(s => s.Id == offer.StaffMemberId).Select(s => s.DisplayName).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? string.Empty;
         var offering = await offerings.ResolveAsync(offer.ServiceId, offer.StaffMemberId, cancellationToken).ConfigureAwait(false);
-        var visitToken = offer.AppointmentId is { } appointmentId
-            ? await db.Appointments.AsNoTracking().Where(a => a.Id == appointmentId).Select(a => a.PublicToken).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        var visit = offer.AppointmentId is { } appointmentId
+            ? await db.Appointments.AsNoTracking().Where(a => a.Id == appointmentId).Select(a => new { a.PublicToken, a.DepositAmount }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             : null;
+        // The link went to the client's own number, so it may say their own rule; a number nobody proved may be a stranger's.
+        var terms = await deposits.ForAsync(client is { PhoneUnproven: false } ? client.Id : null, cancellationToken).ConfigureAwait(false);
+        var deposit = visit?.DepositAmount ?? terms.Amount(offering.Price, service?.DepositPercent);
         return new HeldTime(
             WaitlistHoldRules.State(offer.EndedAt, offer.Outcome, offer.HeldUntil, clock.GetCurrentInstant()),
             offer.ServiceId,
-            serviceName,
+            service?.Name ?? string.Empty,
             staffName,
             offer.Start.InZone(zone),
             new Money(offering.Price, offering.Currency),
             offer.HeldUntil.InZone(zone),
-            firstName,
-            visitToken);
+            client?.FirstName ?? string.Empty,
+            visit?.PublicToken)
+        {
+            Deposit = deposit > 0m ? new Money(deposit, offering.Currency) : null,
+        };
     }
 
     public async Task<TakeHeldTimeResult> TakeAsync(string? token, CancellationToken cancellationToken = default)

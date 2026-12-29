@@ -23,7 +23,7 @@ namespace Salon.Web.Framework.Api;
 /// <remarks>
 /// No anti-forgery token: nothing here signs anybody in or reads a cookie, everything it does the public pages let
 /// anyone do, and a POST takes <c>application/json</c> only, which a page of another site cannot send without the
-/// browser asking first. The per-address rate limits of the pages apply to <c>start</c> and <c>verify</c> all the same.
+/// browser asking first. The per-address rate limits of the pages apply to <c>start</c>, <c>verify</c> and <c>again</c> all the same.
 /// </remarks>
 [RequireTenant]
 [IgnoreAntiforgeryToken]

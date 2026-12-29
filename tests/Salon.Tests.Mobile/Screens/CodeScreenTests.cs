@@ -111,7 +111,7 @@ public class CodeScreenTests
 
         await screen.VerifyAsync();
 
-        await ShouldBeBackAtTimeAsync(app, "Too many wrong codes. Choose your time again and we will text you a new one.", timeKept: true);
+        await ShouldBeBackAtTimeAsync(app, "Too many wrong codes. Choose your time again and we will send you a new one.", timeKept: true);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class CodeScreenTests
 
         await screen.VerifyAsync();
 
-        await ShouldBeBackAtTimeAsync(app, "Too many wrong codes. Choose your time again and we will text you a new one.", timeKept: true);
+        await ShouldBeBackAtTimeAsync(app, "Too many wrong codes. Choose your time again and we will send you a new one.", timeKept: true);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class CodeScreenTests
 
         await screen.VerifyAsync();
 
-        await ShouldBeBackAtTimeAsync(app, "This code has expired. Choose your time again and we will text you a new one.", timeKept: true);
+        await ShouldBeBackAtTimeAsync(app, "This code has expired. Choose your time again and we will send you a new one.", timeKept: true);
     }
 
     [Fact]

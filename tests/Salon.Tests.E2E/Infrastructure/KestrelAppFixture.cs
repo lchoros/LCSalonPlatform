@@ -365,6 +365,27 @@ public class KestrelAppFixture : IAsyncLifetime, IAsyncDisposable
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Sets the share of the price the salon asks for as a deposit on every booking (ADR 0023).</summary>
+    public async Task AskForDepositAsync(Guid tenantId, decimal percent)
+    {
+        using var scope = HostServices.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IMutableTenantContext>().SetTenant(tenantId);
+        var settings = scope.ServiceProvider.GetRequiredService<ISettingService>();
+        var booking = await settings.LoadAsync<BookingSettings>();
+        booking.DefaultDepositPercent = percent;
+        await settings.SaveAsync(booking);
+    }
+
+    /// <summary>A client the salon knows by that number, with a deposit percentage of their own (ADR 0023).</summary>
+    public async Task AddClientWithOwnDepositAsync(Guid tenantId, string firstName, string lastName, string phoneE164, decimal percent)
+    {
+        using var scope = HostServices.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IMutableTenantContext>().SetTenant(tenantId);
+        var clients = scope.ServiceProvider.GetRequiredService<Salon.Services.Clients.IClientService>();
+        var id = await clients.CreateAsync(new Salon.Services.Clients.CreateClientRequest(firstName, lastName, phoneE164));
+        await clients.SetDepositPercentAsync(id, percent);
+    }
+
     /// <summary>
     /// Puts the salon's booking, reminder and cancellation-policy settings back to their defaults. The salon row is shared with whatever ran
     /// before on this database (an integration test may have switched SMS verification off), and a test that walks the

@@ -16,6 +16,11 @@
         <p class="text-stone-700">@T["Booking.Public.Done.Lead"]</p>
     </header>
 
+    @if (Model.DepositChanged)
+    {
+        <p role="status" class="notice @(a.Deposit is null ? "notice-ok" : "notice-warn")" data-testid="done-deposit-changed">@T.Format(Model.DepositChangedKey, a.Deposit?.ToDisplayString(culture))</p>
+    }
+
     <dl class="facts" data-testid="booking-details">
         <dt>@T["Booking.Public.Done.Service"]</dt>
         <dd data-testid="done-service">@a.ServiceName</dd>

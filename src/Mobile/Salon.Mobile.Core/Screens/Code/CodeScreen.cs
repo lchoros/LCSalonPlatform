@@ -11,9 +11,10 @@ namespace Salon.Mobile.Core.Screens.Code;
 /// <summary>
 /// The code screen (BOOKING-API step 5): six digits, then verify. A wrong code says how many attempts are left; a time
 /// taken meanwhile, an expired code, too many wrong codes or a lost verification go back to the time screen with a
-/// message, the visit kept; booked goes to done.
+/// message, the visit kept; booked goes to done. Where another code can be asked for ("Send again", ADR 0172), an expired
+/// one stays here and says so.
 /// </summary>
-public sealed class CodeScreen : ObservableObject
+public sealed partial class CodeScreen : ObservableObject
 {
     public const int CodeLength = 6;
 
@@ -27,8 +28,9 @@ public sealed class CodeScreen : ObservableObject
     private string? _codeError;
     private string? _message;
     private string _sentText = string.Empty;
+    private string _title;
 
-    public CodeScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text)
+    public CodeScreen(IBookingApi api, INavigator navigator, BookingSession session, IAppText text, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(navigator);
@@ -38,9 +40,12 @@ public sealed class CodeScreen : ObservableObject
         _navigator = navigator;
         _session = session;
         Text = text;
+        _title = text[TextKeys.CodeTitlePlain];
+        _clock = clock ?? TimeProvider.System;
 
         LoadCommand = new AsyncCommand(LoadAsync);
         VerifyCommand = new AsyncCommand(VerifyAsync);
+        SendAgainCommand = new AsyncCommand(SendAgainAsync);
         DismissMessageCommand = new RelayCommand(() => Message = null);
     }
 
@@ -50,7 +55,13 @@ public sealed class CodeScreen : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        private set => SetProperty(ref _isBusy, value);
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                OnPropertyChanged(nameof(CanSendAgain));
+            }
+        }
     }
 
     /// <summary>The code typed so far; only digits are kept, at most six.</summary>
@@ -85,7 +96,14 @@ public sealed class CodeScreen : ObservableObject
         private set => SetProperty(ref _message, value);
     }
 
-    /// <summary>"We've texted a 6-digit code to •••• ••• 789…".</summary>
+    /// <summary>"Enter the code we texted you", or emailed; "Enter your code" where the server did not say.</summary>
+    public string Title
+    {
+        get => _title;
+        private set => SetProperty(ref _title, value);
+    }
+
+    /// <summary>"We've texted a 6-digit code to •••• ••• 789…", or emailed it to "j•••@example.com" (ADR 0149).</summary>
     public string SentText
     {
         get => _sentText;
@@ -113,18 +131,41 @@ public sealed class CodeScreen : ObservableObject
             Code = string.Empty;
             CodeError = null;
             Message = null;
+            AgainMessage = null;
+            StartWait(_session.CodeWaitSeconds);
         }
 
-        SentText = Text.Format(TextKeys.CodeSent, OnOneLine(_session.MaskedPhone));
+        Tick();
+        SayWhereItWent();
+    }
+
+    /// <summary>Only what the server said; without an address to show, a sentence that is true either way.</summary>
+    private void SayWhereItWent()
+    {
+        if (!string.IsNullOrWhiteSpace(_session.MaskedEmail))
+        {
+            Title = Text[TextKeys.CodeTitleEmail];
+            SentText = Text.Format(TextKeys.CodeSentEmail, _session.MaskedEmail);
+        }
+        else if (!string.IsNullOrWhiteSpace(_session.MaskedPhone))
+        {
+            Title = Text[TextKeys.CodeTitle];
+            SentText = Text.Format(TextKeys.CodeSent, OnOneLine(_session.MaskedPhone));
+        }
+        else
+        {
+            Title = Text[TextKeys.CodeTitlePlain];
+            SentText = Text[TextKeys.CodeSentPlain];
+        }
     }
 
     /// <summary>
     /// The masked number as the server sent it, its spaces made non-breaking so it never splits across two lines at a
     /// large text size ("•••• •••" on one, "123." on the next; ADR 0127).
     /// </summary>
-    private static string OnOneLine(string? maskedPhone)
+    private static string OnOneLine(string maskedPhone)
     {
-        return (maskedPhone ?? string.Empty).Replace(' ', '\u00A0');
+        return maskedPhone.Replace(' ', '\u00A0');
     }
 
     public async Task VerifyAsync()
@@ -171,9 +212,7 @@ public sealed class CodeScreen : ObservableObject
         switch (response.Outcome)
         {
             case VerifyOutcomes.Booked when response.AppointmentId is { } appointmentId:
-                _session.ClearVerification();
-                _session.AppointmentId = appointmentId;
-                await _navigator.ShowDoneAsync().ConfigureAwait(true);
+                await ToDoneAsync(appointmentId).ConfigureAwait(true);
                 break;
             case VerifyOutcomes.WrongCode when response.AttemptsLeft > 0:
                 CodeError = response.AttemptsLeft == 1 ? Text[TextKeys.CodeWrongOne] : Text.Format(TextKeys.CodeWrongMany, response.AttemptsLeft);
@@ -181,6 +220,9 @@ public sealed class CodeScreen : ObservableObject
             case VerifyOutcomes.WrongCode:
             case VerifyOutcomes.TooManyAttempts:
                 await BackToTimeAsync(TextKeys.CodeTooManyAttempts, timeGone: false).ConfigureAwait(true);
+                break;
+            case VerifyOutcomes.Expired when OffersAgain:
+                CodeError = Text[TextKeys.CodeExpiredAgain];
                 break;
             case VerifyOutcomes.Expired:
                 await BackToTimeAsync(TextKeys.CodeExpired, timeGone: false).ConfigureAwait(true);
@@ -218,6 +260,13 @@ public sealed class CodeScreen : ObservableObject
         }
 
         Message = string.IsNullOrWhiteSpace(problem.Message) ? Text[TextKeys.Unexpected] : problem.Message;
+    }
+
+    private Task ToDoneAsync(Guid appointmentId)
+    {
+        _session.ClearVerification();
+        _session.AppointmentId = appointmentId;
+        return _navigator.ShowDoneAsync();
     }
 
     /// <summary>The visit stays as chosen; the code is spent. A time taken meanwhile goes too.</summary>

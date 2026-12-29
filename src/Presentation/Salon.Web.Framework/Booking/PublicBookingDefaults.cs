@@ -1,3 +1,5 @@
+using Salon.Core.Payments;
+
 namespace Salon.Web.Framework.Booking;
 
 /// <summary>Paths and policy names of the public booking pages (ADR 0014). Slices and the URL builder reference these instead of repeating the strings.</summary>
@@ -32,8 +34,32 @@ public static class PublicBookingDefaults
     /// </summary>
     public static string BookWithPath(Guid staffMemberId) => $"{BookPath}?{StaffParameter}={staffMemberId}";
 
+    /// <summary>The query value that brings a client back to the last step to see a deposit other than the one shown before (ADR 0170).</summary>
+    public const string RecheckParameter = "recheck";
+
+    /// <summary>The query value that has the confirmation say that the deposit is not the one shown before (ADR 0170).</summary>
+    public const string DepositChangedParameter = "depositChanged";
+
+    /// <summary>The last step for what was chosen: where a sign-in, a sign-out or a code comes back to.</summary>
+    /// <param name="start">The slot as an ISO-8601 instant.</param>
+    /// <param name="also">The further services, as <see cref="VisitBasket.Write"/> writes them.</param>
+    /// <param name="with">Who does each of those, as <see cref="VisitBasket.WriteStaff"/> writes them.</param>
+    public static string DetailsPath(Guid serviceId, string? start, Guid? staffMemberId, string? also, string? with)
+        => $"{BookPath}/{serviceId}/details?start={Uri.EscapeDataString(start ?? string.Empty)}"
+            + (staffMemberId is { } person ? $"&{StaffParameter}={person}" : string.Empty)
+            + (string.IsNullOrEmpty(also) ? string.Empty : $"&{VisitBasket.Parameter}={Uri.EscapeDataString(also)}")
+            + (string.IsNullOrEmpty(with) ? string.Empty : $"&{VisitBasket.StaffParameter}={Uri.EscapeDataString(with)}");
+
     /// <summary>The confirmation of an online booking (ADR 0014).</summary>
     public static string DonePath(Guid appointmentId) => $"{BookPath}/done/{appointmentId}";
+
+    /// <summary>
+    /// Where a client goes who has just booked. With a payment gateway on (ADR 0082) the pay step comes first; it passes
+    /// straight on when no deposit is due. A deposit other than the one shown before is read on the confirmation first.
+    /// </summary>
+    public static string AfterBookingPath(Guid appointmentId, bool paysOnline, DepositChange deposit)
+        => deposit != DepositChange.None ? $"{DonePath(appointmentId)}?{DepositChangedParameter}=true"
+            : paysOnline ? PayDepositPath(appointmentId) : DonePath(appointmentId);
 
     /// <summary>The pay step of an online booking that asks for a deposit (ADR 0082): it sends the client on to the payment gateway.</summary>
     public static string PayDepositPath(Guid appointmentId) => $"{BookPath}/pay/{appointmentId}";

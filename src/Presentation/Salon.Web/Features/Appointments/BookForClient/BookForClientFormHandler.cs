@@ -3,6 +3,7 @@ using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Cqrs;
 using Salon.Core.Domain;
+using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Availability;
@@ -41,7 +42,9 @@ public sealed class BookForClientFormHandler(
         var tenant = await tenantLookup.FindByIdAsync(tenantId, cancellationToken)
             ?? throw new InvalidOperationException($"Tenant {tenantId} is in scope but has no row.");
         var zone = DateTimeZoneProviders.Tzdb[tenant.TimeZoneId];
-        var day = request.Date ?? clock.GetCurrentInstant().InZone(zone).Date;
+        var today = clock.GetCurrentInstant().InZone(zone).Date;
+        var day = request.Date ?? today;
+        var lastDay = BookingSettings.LastDeskDay(today);
 
         var matches = request.Query is { Length: > 0 }
             ? await clients.SearchAsync(request.Query, MaxMatches, cancellationToken)
@@ -91,9 +94,8 @@ public sealed class BookForClientFormHandler(
 
         // Nothing free on the chosen day: look ahead, so the page can say when there is something (ADR 0092).
         LocalDate? nextFree = null;
-        if (serviceId is { } wanted && slots.Length == 0 && offering is not { Offered: false })
+        if (serviceId is { } wanted && slots.Length == 0 && offering is not { Offered: false } && day < lastDay)
         {
-            var today = clock.GetCurrentInstant().InZone(zone).Date;
             var from = LocalDate.Max(day.PlusDays(1), today);
             var ahead = await availability.GetSlotsAsync(wanted, staffMemberId, from, from.PlusDays(LookAheadDays - 1), GapAudience.Desk, cancellationToken);
             nextFree = ahead.Select(s => (Instant?)s.Start).Min()?.InZone(zone).Date;
@@ -101,6 +103,7 @@ public sealed class BookForClientFormHandler(
 
         return new BookForClientForm(request.Query, matches, client, services, staff, serviceId, staffMemberId, day, slots, offering)
         {
+            LastDay = lastDay,
             NextFreeDay = nextFree,
             GapOf = request.GapOf,
             Gap = gap,

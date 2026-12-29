@@ -169,9 +169,9 @@ public partial class MyDayTests(SalonWebApplicationFactory factory) : IAsyncLife
         // A day with nothing booked says so.
         (await GetOkAsync(anna, $"{MyDayPath}?date={Iso(Today.PlusDays(2))}")).ShouldContain("data-testid=\"my-day-empty\"");
 
-        // 14 days back and 60 ahead: further is the edge, and the edge has no way further.
+        // 14 days back and a year ahead, as far as the desk books (ADR 0171): further is the edge, and the edge has no way further.
         var far = await GetOkAsync(anna, $"{MyDayPath}?date={Iso(Today.PlusDays(400))}");
-        far.ShouldContain($"datetime=\"{Iso(Today.PlusDays(60))}\" data-testid=\"my-day-date\"");
+        far.ShouldContain($"datetime=\"{Iso(Today.PlusDays(365))}\" data-testid=\"my-day-date\"");
         far.ShouldNotContain("data-testid=\"my-day-next\"");
         far.ShouldContain("data-testid=\"my-day-prev\"");
         var past = await GetOkAsync(anna, $"{MyDayPath}?date={Iso(Today.PlusDays(-400))}");

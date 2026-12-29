@@ -31,7 +31,7 @@ namespace Salon.Tests.Integration.Api;
 /// same queries; the refusals are <see cref="ApiProblem"/>s.
 /// </summary>
 [Collection(SharedDatabase.Name)]
-public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsyncLifetime
+public sealed partial class BookingApiTests(SalonWebApplicationFactory factory) : IAsyncLifetime
 {
     private const string HostA = "studio-20.localhost";
     private const string HostB = "salon-pl.localhost";
@@ -557,6 +557,27 @@ public sealed class BookingApiTests(SalonWebApplicationFactory factory) : IAsync
         var taken = await ShouldBeProblemAsync(again, HttpStatusCode.Conflict, "slotTaken");
         taken.Message.ShouldBe("Sorry, that time has just been taken. Please pick another.");
         (await AppointmentsAsync()).Count.ShouldBe(1);
+    }
+
+    /// <summary>ADR 0171: the desk's year is not the app's; the salon's own days hold for a crafted request too.</summary>
+    [Fact]
+    public async Task A_day_past_the_salons_days_is_not_offered_and_a_crafted_start_is_a_conflict()
+    {
+        await SaveSettingsAsync(s =>
+        {
+            s.RequireSmsVerification = false;
+            s.MaxAdvanceDays = 30;
+        });
+        using var client = Api();
+        var last = _day.PlusDays(29);
+        var cut = new VisitPartRequest(_cutId, _annaId.ToString());
+
+        var offered = await AvailabilityAsync(client, new AvailabilityRequest([cut], Iso(last.PlusDays(1)), Iso(last.PlusDays(1))));
+        offered.Days.ShouldAllBe(d => string.CompareOrdinal(d.Date, Iso(last)) <= 0);
+
+        var tooFar = last.PlusDays(1).At(new LocalTime(10, 0)).InZoneStrictly(London).ToInstant();
+        await ShouldBeProblemAsync(await client.PostAsJsonAsync(new Uri(BookingApi.Start, UriKind.Relative), Details([cut], tooFar)), HttpStatusCode.Conflict, "slotTaken");
+        (await AppointmentsAsync()).ShouldBeEmpty();
     }
 
     [Theory]

@@ -15,6 +15,16 @@ public static class CalendarText
         return localizer.Format("Appointments.Calendar.Gap", start.ToShortTime(culture), end.ToShortTime(culture));
     }
 
+    /// <summary>Why the card's move form has no times: the day is over, too far ahead (ADR 0171), or full for this person.</summary>
+    public static string NoSlots(ILocalizationService localizer, AppointmentCard card, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        ArgumentNullException.ThrowIfNull(card);
+        return card.MoveDate > card.LastDay
+            ? DeskReachText.TooFar(localizer, card.LastDay, culture)
+            : localizer[card.MoveDate < card.Today ? "Appointments.Calendar.Move.PastDay" : "Appointments.Calendar.Move.NoSlots"];
+    }
+
     /// <summary>"1/2" or "2/2" for a visit drawn in two parts; null for a visit drawn whole.</summary>
     public static string? Part(ILocalizationService localizer, CalendarBlock block)
     {

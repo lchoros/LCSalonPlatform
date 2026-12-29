@@ -74,6 +74,9 @@ internal sealed record AppSettings(SalonAppOptions Salon, bool Demo)
     }
 
 #if DEBUG
+    /// <summary>With <c>--email-codes</c> the demo salon emails its codes instead of texting them (ADR 0149).</summary>
+    public static bool DemoEmailsCodes => HasArgument("--email-codes");
+
     private static bool AskedForDemo()
     {
         var variable = Environment.GetEnvironmentVariable(DemoVariable);

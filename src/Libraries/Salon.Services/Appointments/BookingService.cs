@@ -12,7 +12,7 @@ using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Services.Availability;
 using Salon.Services.Catalog;
-using Salon.Services.Settings;
+using Salon.Services.Payments;
 using Salon.Services.Tenancy;
 
 namespace Salon.Services.Appointments;
@@ -23,7 +23,7 @@ internal sealed class BookingService(
     ITenantLookup tenantLookup,
     IAvailabilityService availability,
     IServiceOfferingResolver offerings,
-    ISettingService settings,
+    IDepositTermsService deposits,
     IEventPublisher publisher,
     IClock clock) : IBookingService
 {
@@ -88,10 +88,12 @@ internal sealed class BookingService(
             offered.Add(offering);
         }
 
+        var day = request.Start.InZone(zone).Date;
+        RefuseTooFarAhead(day, zone, AudienceOf(request.Source));
+
         // The same rules the client saw: working hours, other bookings, notice and advance limit, as of now. For several
         // services the whole visit has to fit, one service after another, each with its own person (ADR 0095, ADR 0096).
         // A start on the grid or one a client may have been offered (ADR 0111) is accepted.
-        var day = request.Start.InZone(zone).Date;
         var plan = await availability.GetVisitPlanAsync([.. services.Select((s, i) => new VisitPart(s.Id, staffIds[i]))], day, day, SlotRule.Bookable, AudienceOf(request.Source), cancellationToken).ConfigureAwait(false);
         if (!plan.Any(s => s.Start == request.Start))
         {
@@ -107,12 +109,7 @@ internal sealed class BookingService(
         }
 
         // The deposit this booking asks for (ADR 0023): the client's own rule, else the service's, else the salon's.
-        var bookingRules = await settings.LoadAsync<BookingSettings>(cancellationToken).ConfigureAwait(false);
-        var clientDepositPercent = await db.Clients.AsNoTracking()
-            .Where(c => c.Id == request.ClientId)
-            .Select(c => c.DepositPercent)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
+        var depositTerms = await deposits.ForAsync(request.ClientId, cancellationToken).ConfigureAwait(false);
 
         var now = clock.GetCurrentInstant();
         Guid? visitGroupId = services.Count > 1 ? Guid.CreateVersion7() : null;
@@ -122,7 +119,6 @@ internal sealed class BookingService(
         {
             var service = services[i];
             var offering = offered[i];
-            var depositPercent = DepositRules.Percent(bookingRules.DefaultDepositPercent, service.DepositPercent, clientDepositPercent);
             // The processing gap of this visit (ADR 0135): the service's window inside the duration this booking
             // actually takes. A person's own shorter duration fails closed: the visit is one solid block.
             var (gapStart, gapEnd) = AppointmentGapRules.ForVisit(start, offering.Duration, service.ProcessingMinutes, service.ProcessingStartsAfterMinutes);
@@ -144,7 +140,7 @@ internal sealed class BookingService(
                 Source = request.Source,
                 Notes = request.Notes,
                 PriceAmount = offering.Price,
-                DepositAmount = DepositRules.Amount(offering.Price, depositPercent),
+                DepositAmount = depositTerms.Amount(offering.Price, service.DepositPercent),
                 Currency = service.Currency,
                 DurationMinutes = (int)offering.Duration.TotalMinutes,
                 CreatedAt = now,
@@ -215,6 +211,16 @@ internal sealed class BookingService(
     /// </summary>
     private static GapAudience AudienceOf(AppointmentSource source)
         => source == AppointmentSource.Online ? GapAudience.Online : GapAudience.Desk;
+
+    /// <summary>A day past the desk's year is refused in its own words (ADR 0171): "just been taken" would send the desk looking for another time that day.</summary>
+    private void RefuseTooFarAhead(LocalDate day, DateTimeZone zone, GapAudience audience)
+    {
+        var lastDay = BookingSettings.LastDeskDay(clock.GetCurrentInstant().InZone(zone).Date);
+        if (audience == GapAudience.Desk && day > lastDay)
+        {
+            throw new TooFarAheadException(lastDay);
+        }
+    }
 
     /// <summary>
     /// The person's commission rates of today go with the visit, so a later raise does not rewrite this month
@@ -334,6 +340,7 @@ internal sealed class BookingService(
         // The same rules as a new booking, except that the time this visit holds now is free for it.
         var zone = await TenantZone.ResolveAsync(tenantContext, tenantLookup, cancellationToken).ConfigureAwait(false);
         var day = newStart.InZone(zone).Date;
+        RefuseTooFarAhead(day, zone, audience);
         var slots = await availability.GetSlotsAsync(appointment.ServiceId, staffMemberId, day, day, appointment.Id, SlotRule.Bookable, audience, cancellationToken).ConfigureAwait(false);
         if (!slots.Any(s => s.Start == newStart))
         {

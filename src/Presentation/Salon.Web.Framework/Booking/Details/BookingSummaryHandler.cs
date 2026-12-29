@@ -10,6 +10,7 @@ using Salon.Data;
 using Salon.Services.Booking;
 using Salon.Services.Catalog;
 using Salon.Services.Localization;
+using Salon.Services.Payments;
 using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 
@@ -23,7 +24,8 @@ public sealed class BookingSummaryHandler(
     IServiceOfferingResolver offerings,
     ILocalizationService localizer,
     IOnlineDepositCheckout onlineDeposits,
-    ITextCodeAvailability textCodes) : IRequestHandler<BookingSummaryQuery, BookingSummary?>
+    ITextCodeAvailability textCodes,
+    IDepositTermsService depositTerms) : IRequestHandler<BookingSummaryQuery, BookingSummary?>
 {
     public async Task<BookingSummary?> HandleAsync(BookingSummaryQuery request, CancellationToken cancellationToken)
     {
@@ -77,8 +79,9 @@ public sealed class BookingSummaryHandler(
             priceIsFrom = span.IsRange;
         }
 
-        // What the service and the salon ask for; a client's own rule (ADR 0023) is applied when the booking is made.
-        var deposit = DepositRules.Amount(price.Amount, DepositRules.Percent(rules.DefaultDepositPercent, service.DepositPercent, null));
+        // By the same rule as the booking (ADR 0023): the client's own when we know who books, else what anybody is asked for (ADR 0170).
+        var terms = await depositTerms.ForAsync(request.ClientId, cancellationToken);
+        var deposit = terms.Amount(price.Amount, service.DepositPercent);
 
         // The further services of the visit (ADR 0095), each by the same rules, added to the first.
         var names = new List<string> { service.Name };
@@ -126,7 +129,7 @@ public sealed class BookingSummaryHandler(
             }
             duration += extraDuration;
             price = price with { Amount = price.Amount + extraPrice };
-            deposit += DepositRules.Amount(extraPrice, DepositRules.Percent(rules.DefaultDepositPercent, extra.DepositPercent, null));
+            deposit += terms.Amount(extraPrice, extra.DepositPercent);
         }
 
         return new BookingSummary(

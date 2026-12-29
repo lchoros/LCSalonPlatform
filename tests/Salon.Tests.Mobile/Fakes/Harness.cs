@@ -31,6 +31,8 @@ internal sealed class Harness
 
     public AppText Text { get; } = new();
 
+    public MovingClock Clock { get; } = new(new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero));
+
     public SampleServer Server => Api.Server;
 
     public ServicesScreen ServicesScreen()
@@ -55,7 +57,7 @@ internal sealed class Harness
 
     public CodeScreen CodeScreen()
     {
-        return new CodeScreen(Api, Navigator, Session, Text);
+        return new CodeScreen(Api, Navigator, Session, Text, Clock);
     }
 
     public DoneScreen DoneScreen()

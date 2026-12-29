@@ -71,6 +71,71 @@ public class StartTimesSettingsPageTests(SalonWebApplicationFactory factory) : I
         Tick(await GetAsync(client, Path)).ShouldNotContain("checked");
     }
 
+    /// <summary>ADR 0171: how many days ahead clients book online, sixty to begin with.</summary>
+    [Fact]
+    public async Task The_owner_changes_how_far_ahead_clients_book_online()
+    {
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        await SaveAsync(_studio.Id, s => s.SlotStepMinutes = 10);
+
+        var html = await GetAsync(client, Path);
+        html.ShouldContain("How many days ahead clients can book online");
+        html.ShouldContain("The desk can always book up to a year ahead.");
+        Days(html).ShouldContain("value=\"60\"");
+        Days(html).ShouldContain("min=\"1\" max=\"365\"");
+
+        foreach (var days in new[] { "1", "365", "90" })
+        {
+            (await PostAsync(client, tick: false, days)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            Days(await GetAsync(client, Path)).ShouldContain($"value=\"{days}\"");
+        }
+
+        var saved = await LoadAsync(_studio.Id);
+        (saved.MaxAdvanceDays, saved.SlotStepMinutes).ShouldBe((90, 10));
+        (await LoadAsync(_polish.Id)).MaxAdvanceDays.ShouldBe(60, "the other salon keeps its own setting");
+    }
+
+    [Theory]
+    [InlineData("0", "Days must be between 1 and 365.")]
+    [InlineData("366", "Days must be between 1 and 365.")]
+    [InlineData("", "Enter a number of days.")]
+    [InlineData("soon", null)]
+    public async Task A_number_of_days_that_makes_no_sense_is_refused_beside_its_field(string days, string? message)
+    {
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+
+        var response = await PostAsync(client, tick: true, days);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        var error = System.Text.RegularExpressions.Regex.Match(html, "data-testid=\"MaxAdvanceDays-error\">(?<text>[^<]*)<").Groups["text"].Value;
+        error.ShouldNotBeEmpty();
+        if (message is not null)
+        {
+            error.ShouldBe(message);
+        }
+
+        Tick(html).ShouldContain("checked", Case.Sensitive, "what was chosen is kept");
+        var saved = await LoadAsync(_studio.Id);
+        (saved.MaxAdvanceDays, saved.TidyStartTimes).ShouldBe((60, false));
+    }
+
+    [Theory]
+    [InlineData("-5", "1")]
+    [InlineData("5000", "365")]
+    public async Task A_stored_number_out_of_bounds_is_shown_as_the_one_that_applies_and_can_be_saved(string stored, string shown)
+    {
+        await using (var scope = factory.CreateTenantScope(_studio.Id))
+        {
+            await scope.ServiceProvider.GetRequiredService<ISettingService>().SetRawAsync("BookingSettings.MaxAdvanceDays", stored);
+        }
+
+        using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+
+        Days(await GetAsync(client, Path)).ShouldContain($"value=\"{shown}\"");
+        (await PostAsync(client, tick: true, shown)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    }
+
     [Fact]
     public async Task The_page_speaks_the_salon_language()
     {
@@ -80,6 +145,7 @@ public class StartTimesSettingsPageTests(SalonWebApplicationFactory factory) : I
 
         html.ShouldContain("Godziny rozpoczęcia w rezerwacji online");
         html.ShouldContain("Proponuj godziny dopasowane do grafiku");
+        html.ShouldContain("Na ile dni naprzód klienci mogą rezerwować online");
         (await PostAsync(client, tick: true)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
         (await GetAsync(client, Path)).ShouldContain("Ustawienie godzin rozpoczęcia zostało zapisane.");
         (await LoadAsync(_polish.Id)).TidyStartTimes.ShouldBeTrue();
@@ -122,16 +188,16 @@ public class StartTimesSettingsPageTests(SalonWebApplicationFactory factory) : I
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
     }
 
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, bool tick)
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, bool tick, string days = "60")
     {
         var token = IdentityTestClient.AntiForgeryToken(await GetAsync(client, Path));
-        return await client.PostAsync(new Uri(Path, UriKind.Relative), Form(tick, token));
+        return await client.PostAsync(new Uri(Path, UriKind.Relative), Form(tick, token, days));
     }
 
     /// <summary>An unticked box is not posted at all, as a browser does.</summary>
-    private static FormUrlEncodedContent Form(bool tick, string? token)
+    private static FormUrlEncodedContent Form(bool tick, string? token, string days = "60")
     {
-        var fields = new Dictionary<string, string>();
+        var fields = new Dictionary<string, string> { ["MaxAdvanceDays"] = days };
         if (tick)
         {
             fields["TidyStartTimes"] = "true";
@@ -150,6 +216,14 @@ public class StartTimesSettingsPageTests(SalonWebApplicationFactory factory) : I
     {
         var start = html.IndexOf("<input id=\"TidyStartTimes\"", StringComparison.Ordinal);
         start.ShouldBeGreaterThanOrEqualTo(0, "no tick box");
+        return html[start..(html.IndexOf('>', start) + 1)];
+    }
+
+    /// <summary>The whole number box tag.</summary>
+    private static string Days(string html)
+    {
+        var start = html.IndexOf("<input id=\"MaxAdvanceDays\"", StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(0, "no number box");
         return html[start..(html.IndexOf('>', start) + 1)];
     }
 

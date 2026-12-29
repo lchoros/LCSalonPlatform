@@ -49,6 +49,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISettingService, SettingService>();
         services.AddScoped<IServiceOfferingResolver, ServiceOfferingResolver>();
         services.AddScoped<IAvailabilityService, AvailabilityService>();
+        // Whose rule a deposit follows (ADR 0170): the booking and every page that says one ask it.
+        services.AddScoped<IDepositTermsService, DepositTermsService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IVisitOutcomeService, VisitOutcomeService>();
         services.AddScoped<INoShowService, NoShowService>();

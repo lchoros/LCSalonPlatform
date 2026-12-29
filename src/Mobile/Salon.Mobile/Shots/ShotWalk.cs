@@ -175,6 +175,23 @@ internal sealed partial class ShotWalk(Window window, string folder)
         await UntilAsync("the wrong code", () => code.CodeError is not null);
         await ShootAsync("code-wrong");
 
+        // Send again: ready once the minute is over, on its way, sent, and the hour's last code. Named after the picture
+        // before them, so the numbers of the others stay.
+        ShotApi.ShotClock.Instance.Skip(TimeSpan.FromMinutes(1));
+        await UntilAsync("Send again", () => code.CanSendAgain);
+        await ShootAsync("code-again-ready", number: "23a");
+        var again = code.SendAgainAsync();
+        await Task.Delay(InFlight);
+        await ShootAsync("code-again-sending", settle: false, number: "23b");
+        await again;
+        await UntilAsync("the new code", () => code.AgainMessage is not null);
+        await ShootAsync("code-again-sent", number: "23c");
+        ShotApi.ShotClock.Instance.Skip(TimeSpan.FromMinutes(1));
+        await UntilAsync("Send again once more", () => code.CanSendAgain);
+        await code.SendAgainAsync();
+        await UntilAsync("the last code", () => !code.OffersAgain);
+        await ShootAsync("code-again-last", number: "23d");
+
         code.Code = DemoBookingApi.RightCode;
         await code.VerifyAsync();
         await UntilAsync("the confirmation", () => Shell.Current?.CurrentPage is DonePage && done.HasVisit && !done.IsBusy);
@@ -272,7 +289,7 @@ internal sealed partial class ShotWalk(Window window, string folder)
         }
     }
 
-    private async Task ShootAsync(string name, bool settle = true)
+    private async Task ShootAsync(string name, bool settle = true, string? number = null)
     {
         if (settle)
         {
@@ -280,8 +297,12 @@ internal sealed partial class ShotWalk(Window window, string folder)
         }
 
         var picture = await CurrentPage().CaptureAsync() ?? throw new InvalidOperationException($"Nothing was captured for {name}.");
-        _count++;
-        var file = Path.Combine(_severalServicesFolder ?? folder, $"{_count:00}-{name}.png");
+        if (number is null)
+        {
+            _count++;
+        }
+
+        var file = Path.Combine(_severalServicesFolder ?? folder, $"{number ?? _count.ToString("00", System.Globalization.CultureInfo.InvariantCulture)}-{name}.png");
         await using (var png = await picture.OpenReadAsync(ScreenshotFormat.Png))
         await using (var target = File.Create(file))
         {

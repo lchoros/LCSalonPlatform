@@ -1,8 +1,10 @@
+@using Salon.Core.Settings
 @using Salon.Web.Features.Settings.StartTimes
 @model StartTimesViewModel
 @{
     ViewData["Title"] = T["Settings.StartTimes.Title"];
     const string buttonClass = "btn btn-compact btn-primary w-full sm:w-auto";
+    var dayErrors = ViewData.ModelState.ErrorsFor("MaxAdvanceDays");
 }
 <section class="mx-auto max-w-xl space-y-6">
     <partial name="_SettingsNav" model="@("start-times")" />
@@ -23,6 +25,13 @@
                 <span class="font-medium">@T["Settings.StartTimes.Tidy"]</span>
             </label>
             <p id="tidy-hint" class="text-sm text-stone-600">@T["Settings.StartTimes.TidyHint"]</p>
+        </div>
+        <div class="space-y-1">
+            <label for="MaxAdvanceDays" class="field-label">@T["Settings.StartTimes.Days"]</label>
+            <input id="MaxAdvanceDays" name="MaxAdvanceDays" type="number" inputmode="numeric" min="@BookingSettings.MinAdvanceDays" max="@BookingSettings.DeskAdvanceDays" step="1" value="@Model.Form.MaxAdvanceDays" required
+                   aria-describedby="days-hint days-error" aria-invalid="@(dayErrors.Count > 0 ? "true" : "false")" class="field field-compact tabular-nums aria-[invalid=true]:border-red-600" data-testid="MaxAdvanceDays" />
+            <p id="days-hint" class="text-sm text-stone-600">@T["Settings.StartTimes.DaysHint"]</p>
+            <p id="days-error" class="text-sm text-red-700" data-testid="MaxAdvanceDays-error">@string.Join(" ", dayErrors)</p>
         </div>
         <button type="submit" class="@buttonClass" data-testid="save-start-times">@T["Settings.StartTimes.Submit"]</button>
     </form>

@@ -242,6 +242,20 @@ public class BookingApiClientTests
     }
 
     [Fact]
+    public async Task Send_again_posts_an_empty_object_and_reads_the_wait_and_the_end()
+    {
+        var stub = new StubHandler(HttpStatusCode.OK, """{"outcome":"sent","waitSeconds":60,"expiresAt":"2026-11-26T09:10:00Z","appointmentId":null}""");
+
+        var result = await Client(stub).SendAgainAsync(Id);
+
+        stub.Method.ShouldBe(HttpMethod.Post);
+        stub.Uri!.AbsolutePath.ShouldBe($"/api/v1/booking/verify/{Id}/again");
+        (stub.ContentType, stub.Body).ShouldBe(("application/json", "{}"));
+        result.IsOk.ShouldBeTrue();
+        result.Value.ShouldBe(new SendAgainResponse(SendAgainOutcomes.Sent, 60, "2026-11-26T09:10:00Z"));
+    }
+
+    [Fact]
     public async Task The_callers_own_cancellation_is_thrown_not_offline()
     {
         var stub = new StubHandler(async token =>

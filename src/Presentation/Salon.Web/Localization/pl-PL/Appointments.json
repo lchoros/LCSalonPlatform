@@ -73,6 +73,7 @@
   "Appointments.Book.NoSlotsWith": "{0} nie ma wolnych godzin: {1}.",
   "Appointments.Book.NextFree": "Najbliższy wolny dzień: {0} →",
   "Appointments.Book.NoneSoon": "W ciągu najbliższych {0} dni też nic nie ma. Wybierz inną osobę.",
+  "Appointments.TooFarAhead": "Rezerwować można do roku naprzód, najpóźniej na dzień: {0}. Wybierz wcześniejszy dzień.",
   "Appointments.Book.SlotTaken": "Ta godzina została właśnie zajęta. Wybierz inną poniżej.",
   "Appointments.Book.Unavailable": "Tej usługi lub tego pracownika nie można już zarezerwować.",
   "Appointments.Book.Booked": "Zarezerwowano wizytę dla {0}: {1}, {2}.",

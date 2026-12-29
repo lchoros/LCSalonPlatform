@@ -34,7 +34,8 @@ public interface ICodeAttempts
 
 /// <param name="WaitSeconds">How long before the next code may go; zero for now.</param>
 /// <param name="IsLimitReached">This attempt alone had as many codes as a contact gets in an hour.</param>
-public sealed record CodeAgain(CodeChannel Channel, int WaitSeconds, bool IsLimitReached);
+/// <param name="ExpiresAt">When the newest code runs out; it may have passed.</param>
+public sealed record CodeAgain(CodeChannel Channel, int WaitSeconds, bool IsLimitReached, Instant ExpiresAt);
 
 public enum CodeAgainOutcome
 {
@@ -65,7 +66,7 @@ internal sealed class CodeAttempts(
         // has just asked for some. Pressing the button counts them all.
         var now = clock.GetCurrentInstant();
         var own = await CodesOf(row).CountAsync(v => v.CreatedAt > now - PhoneVerificationRules.CodeRateWindow, cancellationToken).ConfigureAwait(false);
-        return new CodeAgain(row.Channel, (int)Math.Ceiling(PhoneVerificationRules.WaitToSendAgain(row, now).TotalSeconds), own >= PhoneVerificationRules.MaxCodesPerPhone);
+        return new CodeAgain(row.Channel, (int)Math.Ceiling(PhoneVerificationRules.WaitToSendAgain(row, now).TotalSeconds), own >= PhoneVerificationRules.MaxCodesPerPhone, row.ExpiresAt);
     }
 
     public async Task<CodeAgainOutcome> SendAgainAsync(Guid id, PhoneVerificationPurpose purpose, bool deliver = true, CancellationToken cancellationToken = default)

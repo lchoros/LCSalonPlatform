@@ -38,7 +38,7 @@ their way, and typing the older one counted as a wrong try against the newer; fi
 - Going back and asking from the start still makes a new attempt, on which the first attempt's code is a wrong one. Joining
   the two would let anybody who types an address use up the tries of the person who holds it.
 - When the hour's codes are used up the page says so; the codes already sent still work.
-- The booking API and the app have no "Send again" yet. The rules for checking a code apply to them already.
+- The booking API and the app got "Send again" afterwards (ADR 0172).
 - Until a code is handed to the mail or text provider the row stays locked, so a slow provider delays a code typed in the
   same moment.
 

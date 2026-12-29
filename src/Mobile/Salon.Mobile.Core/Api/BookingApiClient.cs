@@ -58,6 +58,12 @@ public sealed class BookingApiClient : IBookingApi
         return SendAsync(HttpMethod.Post, BookingApi.Verify(verificationId), body, BookingJsonContext.Default.VerifyResponse, cancellationToken);
     }
 
+    public Task<ApiResult<SendAgainResponse>> SendAgainAsync(Guid verificationId, CancellationToken cancellationToken = default)
+    {
+        var body = JsonSerializer.Serialize(new SendAgainRequest(), BookingJsonContext.Default.SendAgainRequest);
+        return SendAsync(HttpMethod.Post, BookingApi.Again(verificationId), body, BookingJsonContext.Default.SendAgainResponse, cancellationToken);
+    }
+
     public Task<ApiResult<BookedVisit>> GetVisitAsync(Guid appointmentId, CancellationToken cancellationToken = default)
     {
         return SendAsync(HttpMethod.Get, BookingApi.Visit(appointmentId), null, BookingJsonContext.Default.BookedVisit, cancellationToken);

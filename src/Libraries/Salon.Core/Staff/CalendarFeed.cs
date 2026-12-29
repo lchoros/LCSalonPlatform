@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using NodaTime;
 using Salon.Core.Appointments;
+using Salon.Core.Settings;
 
 namespace Salon.Core.Staff;
 
@@ -32,8 +33,8 @@ public static class CalendarFeedRules
     /// <summary>How far back the feed reaches: a calendar app keeps what it once saw only while the feed still lists it.</summary>
     public const int PastDays = 30;
 
-    /// <summary>How far ahead: further than any salon books.</summary>
-    public const int FutureDays = 365;
+    /// <summary>How far ahead: the whole last day the desk books (ADR 0171).</summary>
+    public const int FutureDays = BookingSettings.DeskAdvanceDays + 1;
 
     /// <summary>A visit that holds its time or took place is in the diary; a cancelled or missed one is not.</summary>
     public static bool Shows(AppointmentStatus status) => ShownStatuses.Contains(status);

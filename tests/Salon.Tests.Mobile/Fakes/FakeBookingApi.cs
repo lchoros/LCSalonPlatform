@@ -14,6 +14,7 @@ internal sealed class FakeBookingApi : IBookingApi
         OnTerms = () => ApiResult.Ok(Server.Terms);
         OnStart = _ => ApiResult.Ok(new StartBookingResponse(Sample.VerificationId, null, "+44 •••• ••• 789"));
         OnVerify = (_, _) => ApiResult.Ok(new VerifyResponse(VerifyOutcomes.Booked, Sample.AppointmentId, 0));
+        OnAgain = _ => ApiResult.Ok(new SendAgainResponse(SendAgainOutcomes.Sent, 60, "2026-11-25T10:10:00Z"));
         OnVisit = _ => ApiResult.Ok(Sample.Visit());
     }
 
@@ -29,6 +30,11 @@ internal sealed class FakeBookingApi : IBookingApi
 
     public Func<Guid, VerifyRequest, ApiResult<VerifyResponse>> OnVerify { get; set; }
 
+    public Func<Guid, ApiResult<SendAgainResponse>> OnAgain { get; set; }
+
+    /// <summary>What the answer to "Send again" waits for; nothing unless a test holds it back.</summary>
+    public Task AgainGate { get; set; } = Task.CompletedTask;
+
     public Func<Guid, ApiResult<BookedVisit>> OnVisit { get; set; }
 
     public int ServicesCalls { get; private set; }
@@ -40,6 +46,8 @@ internal sealed class FakeBookingApi : IBookingApi
     public List<StartBookingRequest> StartRequests { get; } = [];
 
     public List<(Guid VerificationId, VerifyRequest Request)> VerifyRequests { get; } = [];
+
+    public List<Guid> AgainRequests { get; } = [];
 
     public List<Guid> VisitRequests { get; } = [];
 
@@ -73,6 +81,13 @@ internal sealed class FakeBookingApi : IBookingApi
     {
         VerifyRequests.Add((verificationId, request));
         return Task.FromResult(OnVerify(verificationId, request));
+    }
+
+    public async Task<ApiResult<SendAgainResponse>> SendAgainAsync(Guid verificationId, CancellationToken cancellationToken = default)
+    {
+        AgainRequests.Add(verificationId);
+        await AgainGate;
+        return OnAgain(verificationId);
     }
 
     public Task<ApiResult<BookedVisit>> GetVisitAsync(Guid appointmentId, CancellationToken cancellationToken = default)

@@ -16,6 +16,7 @@ using Salon.Services.Localization;
 using Salon.Services.Security;
 using Salon.Web.Framework.Booking;
 using Salon.Web.Framework.ClientPortal;
+using Salon.Web.Framework.Legal;
 using Salon.Web.Framework.Mvc;
 using Salon.Web.Framework.Pipeline;
 using Salon.Web.Framework.Security;
@@ -52,6 +53,7 @@ public static class SalonFrameworkServiceCollectionExtensions
             UnicodeRanges.LatinExtendedB,
             UnicodeRanges.GeneralPunctuation));
         services.AddOptions<FeaturesOptions>().BindConfiguration(FeaturesOptions.SectionName);
+        services.AddOptions<OperatorOptions>().BindConfiguration(OperatorOptions.SectionName);
         services.AddOptions<TenancyOptions>().BindConfiguration(TenancyOptions.SectionName)
             .PostConfigure(o =>
             {

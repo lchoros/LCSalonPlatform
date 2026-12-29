@@ -51,6 +51,7 @@ This is how the system behaves, not legal advice. The settings page says so to t
 - Terms of booking as a separate page; the cancellation terms are shown on the booking form (ADR 0022).
 - The platform's own privacy notice and the data processing agreement between the platform and a salon: those are
   the owner's documents, for the sign-up of M3.
+  **Drafted since ADR 0174.**
 
 ## Consequences
 - No migration: three settings (`PrivacyNoticeSettings`).

@@ -1,0 +1,47 @@
+@using Salon.Web.Features.Legal.ShowLegalPage
+@model LegalPageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Canonical"] = Model.Address;
+    const string headingClass = "text-lg font-semibold";
+}
+@* The platform's privacy notice, terms or data processing terms (ADR 0174). *@
+<article class="mx-auto max-w-2xl space-y-6" data-testid="legal-page">
+    <header class="space-y-2">
+        <h1 class="page-title">@Model.Title</h1>
+        <p class="text-stone-600">@Model.Lead</p>
+    </header>
+    @foreach (var part in Model.Parts)
+    {
+        <section class="space-y-2 panel" data-testid="legal-part" data-part="@part.Key">
+            <h2 class="@headingClass">@part.Title</h2>
+            @foreach (var line in part.Before)
+            {
+                <p>@line</p>
+            }
+            @if (part.Points.Count > 0)
+            {
+                <ul class="list-disc space-y-1 pl-5">
+                    @foreach (var point in part.Points)
+                    {
+                        <li>@point</li>
+                    }
+                </ul>
+            }
+            @foreach (var line in part.After)
+            {
+                <p>@line</p>
+            }
+        </section>
+    }
+    <section class="space-y-2 panel" data-testid="legal-contact">
+        <h2 class="@headingClass">@T["Legal.Contact.Title"]</h2>
+        <p>@Model.Operator</p>
+        @if (Model.PostalAddress is { } address)
+        {
+            <p class="whitespace-pre-line">@address</p>
+        }
+        <p><a href="mailto:@Model.Email" class="break-all underline underline-offset-2">@Model.Email</a></p>
+    </section>
+    <p class="text-sm text-stone-600" data-testid="legal-updated">@Model.Updated</p>
+</article>

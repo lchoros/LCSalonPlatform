@@ -73,6 +73,7 @@
   "Appointments.Book.NoSlotsWith": "No free times with {0} on {1}.",
   "Appointments.Book.NextFree": "Next free day: {0} →",
   "Appointments.Book.NoneSoon": "Nothing is free in the next {0} days either. Try another staff member.",
+  "Appointments.TooFarAhead": "You can book up to a year ahead, until {0}. Choose an earlier day.",
   "Appointments.Book.SlotTaken": "That time has just been taken. Pick another one below.",
   "Appointments.Book.Unavailable": "This service or staff member can no longer be booked.",
   "Appointments.Book.Booked": "Booked {0} for {1} at {2}.",

@@ -65,7 +65,7 @@ public class CalendarFeedTests
     public void The_window_is_a_month_back_and_a_year_ahead()
     {
         CalendarFeedRules.From(Now).ShouldBe(Now - Duration.FromDays(30));
-        CalendarFeedRules.Until(Now).ShouldBe(Now + Duration.FromDays(365));
+        CalendarFeedRules.Until(Now).ShouldBe(Now + Duration.FromDays(366), "a visit late on the last day the desk books is in it (ADR 0171)");
     }
 
     [Fact]

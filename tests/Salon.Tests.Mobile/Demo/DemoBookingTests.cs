@@ -153,20 +153,54 @@ public class DemoBookingTests
         app.Navigator.Last.ShouldBe(FakeNavigator.Code);
     }
 
+    [Fact]
+    public async Task The_demo_sends_a_code_again_by_the_servers_rule()
+    {
+        var app = new DemoApp();
+        await app.Services.LoadAsync();
+        await app.Services.ChooseServiceAsync(app.Services.Rows.Single(r => r.Name == DemoBookingApi.Brows.Name).OnlyOption!);
+        await app.Time.LoadAsync();
+        await app.Time.PickTimeAsync(app.Time.Times[^1]);
+        await app.Time.ContinueAsync();
+        await app.Details.LoadAsync();
+        app.Details.FirstName = "Jo";
+        app.Details.LastName = "Bloggs";
+        app.Details.Phone = "07700 900123";
+        await app.Details.SubmitAsync();
+        await app.Code.LoadAsync();
+        app.Code.CanSendAgain.ShouldBeFalse();
+
+        for (var i = 0; i < 2; i++)
+        {
+            app.Clock.Move(TimeSpan.FromMinutes(1));
+            app.Code.Tick();
+            app.Code.CanSendAgain.ShouldBeTrue();
+            await app.Code.SendAgainAsync();
+            app.Code.AgainMessage.ShouldNotBeNull().ShouldStartWith("We've sent a new code");
+        }
+
+        app.Code.OffersAgain.ShouldBeFalse("three codes in an hour, the first one included");
+        app.Code.Code = DemoBookingApi.RightCode;
+        await app.Code.VerifyAsync();
+        app.Navigator.Last.ShouldBe(FakeNavigator.Done);
+    }
+
     private sealed class DemoApp
     {
         public DemoApp()
         {
-            var api = new DemoBookingApi(new FixedClock(Now));
+            var api = new DemoBookingApi(Clock);
             var session = new BookingSession(new() { BaseAddress = new Uri("https://demo.salon.test/"), SeveralServices = true });
             var text = new AppText();
             Services = new ServicesScreen(api, Navigator, session, text);
             Staff = new StaffScreen(api, Navigator, session, text);
             Time = new TimeScreen(api, Navigator, session, text);
             Details = new DetailsScreen(api, Navigator, session, text);
-            Code = new CodeScreen(api, Navigator, session, text);
+            Code = new CodeScreen(api, Navigator, session, text, Clock);
             Done = new DoneScreen(api, Navigator, session, text);
         }
+
+        public MovingClock Clock { get; } = new(Now);
 
         public FakeNavigator Navigator { get; } = new();
 
@@ -181,13 +215,5 @@ public class DemoBookingTests
         public CodeScreen Code { get; }
 
         public DoneScreen Done { get; }
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow()
-        {
-            return now;
-        }
     }
 }

@@ -82,6 +82,9 @@ public static class TextKeys
     public const string DetailsPhone = "Details.Phone";
     public const string DetailsPhoneHint = "Details.PhoneHint";
     public const string DetailsEmail = "Details.Email";
+    public const string DetailsEmailForCode = "Details.EmailForCode";
+    public const string DetailsEmailHint = "Details.EmailHint";
+    public const string DetailsEmailRequired = "Details.EmailRequired";
     public const string DetailsPrivacy = "Details.Privacy";
     public const string DetailsSendCode = "Details.SendCode";
     public const string DetailsBook = "Details.Book";
@@ -96,7 +99,11 @@ public static class TextKeys
     public const string DetailsNoShowFee = "Details.NoShowFee";
 
     public const string CodeTitle = "Code.Title";
+    public const string CodeTitleEmail = "Code.TitleEmail";
+    public const string CodeTitlePlain = "Code.TitlePlain";
     public const string CodeSent = "Code.Sent";
+    public const string CodeSentEmail = "Code.SentEmail";
+    public const string CodeSentPlain = "Code.SentPlain";
     public const string CodeLabel = "Code.Label";
     public const string CodeSubmit = "Code.Submit";
     public const string CodeInvalid = "Code.Invalid";
@@ -105,6 +112,16 @@ public static class TextKeys
     public const string CodeExpired = "Code.Expired";
     public const string CodeTooManyAttempts = "Code.TooManyAttempts";
     public const string CodeNotFound = "Code.NotFound";
+    public const string CodeAgainAsk = "Code.AgainAsk";
+    public const string CodeAgainSend = "Code.AgainSend";
+    public const string CodeAgainWait = "Code.AgainWait";
+    public const string CodeAgainSending = "Code.AgainSending";
+    public const string CodeAgainSent = "Code.AgainSent";
+    public const string CodeAgainSentLast = "Code.AgainSentLast";
+    public const string CodeAgainTooSoon = "Code.AgainTooSoon";
+    public const string CodeAgainLimit = "Code.AgainLimit";
+    public const string CodeAgainEnded = "Code.AgainEnded";
+    public const string CodeExpiredAgain = "Code.ExpiredAgain";
 
     public const string DoneTitle = "Done.Title";
     public const string DoneLead = "Done.Lead";

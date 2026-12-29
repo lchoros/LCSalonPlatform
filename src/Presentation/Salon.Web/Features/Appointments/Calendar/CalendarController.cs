@@ -124,6 +124,10 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
         {
             return await RenderCardAgainAsync(command, localizer["Appointments.Calendar.Move.NotActive"], cancellationToken);
         }
+        catch (TooFarAheadException ex)
+        {
+            return await RenderCardAgainAsync(command, DeskReachText.TooFar(localizer, ex.LastDay, CultureInfo.CurrentCulture), cancellationToken);
+        }
         catch (SlotNoLongerAvailableException)
         {
             return await RenderCardAgainAsync(command, localizer["Appointments.Calendar.Move.SlotTaken"], cancellationToken);
@@ -175,6 +179,10 @@ public sealed class CalendarController(IDispatcher dispatcher, ILocalizationServ
         catch (AppointmentNotActiveException)
         {
             return Refused(localizer["Appointments.Calendar.Move.NotActive"]);
+        }
+        catch (TooFarAheadException ex)
+        {
+            return Refused(DeskReachText.TooFar(localizer, ex.LastDay, CultureInfo.CurrentCulture));
         }
         catch (SlotNoLongerAvailableException)
         {

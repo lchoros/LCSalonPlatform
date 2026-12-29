@@ -297,6 +297,9 @@ start in Development) and `salon_test` (tests, reset by Respawn). The demo salon
   platform's names back; the country sets zone, language and currency; the command is `IPlatformRequest`, puts the
   new tenant in scope and creates the owner through `IUserService`. The done page hands over the salon's own
   sign-in address; the auth cookie stays host-scoped (ADR 0009).
+- `Legal/ShowLegalPage` — `/privacy`, `/terms` and `/data-processing` on the platform's own address only (ADR 0174), while
+  `Operator:Name` and `Operator:Email` are set on the server. `LegalDocument` holds the order of the texts (`Legal.*`),
+  `LegalPageDefaults` their dates; the `LegalLinks` view component puts them in the footer and at both sign-up steps.
 - `Identity/TeamLogins`, `Identity/CreateLogin`, `Identity/EditLogin` — `/admin/settings/team` behind
   `Settings.Manage` (ADR 0076): the salon's logins with role, state and last sign-in; a new login takes a starting
   password handed over in person; a change rotates the security stamp (signs that person out everywhere); the last
