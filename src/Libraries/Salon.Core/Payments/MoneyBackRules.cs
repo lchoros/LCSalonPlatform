@@ -38,7 +38,7 @@ public static class MoneyBackRules
     public static IReadOnlyList<ClientAccountEntryKind> GivenBackKinds { get; } =
         [ClientAccountEntryKind.DepositReturned, ClientAccountEntryKind.VisitRefund];
 
-    /// <param name="wasLate">Whether the client was inside the notice period when they cancelled. The salon's own cancellation is never late.</param>
+    /// <param name="wasLate">Whether the client cancelled late (<see cref="CancellationPolicy.WasLate"/>). The salon's own cancellation is never late.</param>
     /// <param name="held">What was paid less what went back.</param>
     public static MoneyBackState State(AppointmentStatus status, bool wasLate, decimal held, decimal givenBack, bool asked, bool kept)
     {
@@ -52,7 +52,7 @@ public static class MoneyBackRules
             return givenBack > 0m ? MoneyBackState.GivenBack : MoneyBackState.None;
         }
 
-        if (status == AppointmentStatus.CancelledBySalon || !wasLate)
+        if (!wasLate)
         {
             return MoneyBackState.Due;
         }

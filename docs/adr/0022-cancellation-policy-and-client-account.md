@@ -17,8 +17,8 @@ question for the owner: a client could change or cancel online until the visit s
   without a notice period is refused: it could never apply. A salon that never opens the page behaves as before.
 - **The rules are pure** (`Salon.Core/Payments/CancellationPolicy`): inside the notice period or not; the fee to the
   penny, halves up, never above the price; which fee a visit may carry: the no-show fee for `NoShow`, the
-  late-cancellation fee for a visit cancelled inside the notice period. A cancellation by either side qualifies, because
-  the desk records a client's phone call as "cancelled by salon"; the person at the desk knows which it was.
+  late-cancellation fee for a visit cancelled inside the notice period. Only a client's cancellation
+  qualifies: the desk says who is cancelling (ADR 0173). A visit cancelled at the desk before that may still carry it.
 - **The policy proposes, a person decides.** Nothing is added to a client's account automatically, not even when the
   client cancels late online. Marking a no-show or a late cancellation on the day list or the calendar card leads
   straight to the fee page of that visit (`/admin/payments/fees/{appointmentId}`, `Payments.Record` + `Clients.View`):

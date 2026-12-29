@@ -19,6 +19,13 @@ salon decides; how long before the visit decides which (their example is two wee
   visit, less what went back. Not gift vouchers (never cash), products or fees.
 - **One small table, `money_back_requests`**, holds what cannot be derived: when the client asked, the reason, and the
   salon's "keep" with its note. One row a visit, which also makes a double post one request.
+- **The desk says who is cancelling.** The day list and the visit's card ask it in place of "are you sure": "The client
+  asked to cancel" or "The salon is cancelling". One tap answers and cancels, nothing is chosen beforehand, and a post
+  without an answer changes nothing. The client's phone call is judged as their own cancellation online. The salon's own
+  is never late: all of it is due, and no late fee is proposed (this changes ADR 0022).
+- **Older visits "cancelled by the salon"** may have been a client's call: nobody knows, so they are judged by the policy.
+  In time is due; late is the salon's decision, with no promise, and on the list only once the client asks.
+- **A client who phones after the visit began is late**, also at a salon without a free period.
 - **Due**: cancelled in time, or cancelled by the salon, however late. **Asked for**: late, and the client asked.
   A late cancellation nobody asked about is not on the salon's list.
 - **The salon's list "Money to give back"** leads to the pages that return a deposit (ADR 0156) or give money back
@@ -35,9 +42,7 @@ salon decides; how long before the visit decides which (their example is two wee
 
 ## Not decided here
 
-- A visit cancelled at the desk counts as cancelled by the salon (ADR 0022), also when the client phoned late. It is
-  then due in full and has no "keep".
-- A visit booked inside a long free period is late from the start and cannot be changed online.
+- A visit booked inside a long free period is late from the start and cannot be changed online; the settings page says so.
 - Asking online for money back after a finished visit: the client asks the salon, which uses ADR 0168.
 - The phone app still says the period in hours.
 

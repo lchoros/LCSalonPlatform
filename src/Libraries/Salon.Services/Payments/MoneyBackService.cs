@@ -73,7 +73,7 @@ internal sealed class MoneyBackService(SalonDbContext db, ISettingService settin
     {
         // The database leaves out what is surely done; the rules have the last word on the few that are left.
         var open = db.Appointments.Where(a =>
-            (a.Status == AppointmentStatus.CancelledBySalon || a.CancelledLate != true || db.MoneyBackRequests.Any(r => r.AppointmentId == a.Id && r.KeptAt == null))
+            (a.CancelledLate != true || db.MoneyBackRequests.Any(r => r.AppointmentId == a.Id && r.KeptAt == null))
             && db.ClientAccountEntries.Where(e => e.AppointmentId == a.Id && Paid.Contains(e.Kind)).Sum(e => e.Amount)
                 > db.ClientAccountEntries.Where(e => e.AppointmentId == a.Id && Returned.Contains(e.Kind)).Sum(e => e.Amount));
         return [.. (await ReadAsync(open, cancellationToken).ConfigureAwait(false))

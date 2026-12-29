@@ -126,8 +126,9 @@ public partial class CalendarTests
             var ask = CancelAskPattern().Match(html);
             ask.Success.ShouldBeTrue($"{path}: cancelling is a disclosure, not a one-tap form");
             ask.Groups[1].Value.ShouldContain($"action=\"/admin/appointments/{appointment.Id}/cancel\"");
-            ask.Groups[1].Value.ShouldContain("Cancel this visit?");
-            ask.Groups[1].Value.ShouldContain("class=\"btn btn-compact btn-danger\">Yes, cancel the visit</button>");
+            ask.Groups[1].Value.ShouldContain("Who is cancelling?");
+            ask.Groups[1].Value.ShouldContain("name=\"by\" value=\"client\" class=\"btn btn-compact btn-secondary\" data-testid=\"cancel-by-client\">The client asked to cancel</button>");
+            ask.Groups[1].Value.ShouldContain("name=\"by\" value=\"salon\" class=\"btn btn-compact btn-secondary\" data-testid=\"cancel-by-salon\">The salon is cancelling</button>");
             html.ShouldContain($"<form method=\"post\" action=\"/admin/appointments/{appointment.Id}/confirm\" data-testid=\"action-confirm\">", Case.Sensitive, $"{path}: confirming stays one tap");
         }
     }

@@ -112,7 +112,7 @@
   "Booking.MoneyBack.Reason": "Reason (optional)",
   "Booking.MoneyBack.ReasonHint": "Please do not write anything about your health.",
   "Booking.MoneyBack.State.Due": "The salon will give you {0} back. It does this by hand, so it is not instant.",
-  "Booking.MoneyBack.State.SalonDecides": "You cancelled late, so the salon decides whether you get {0} back.",
+  "Booking.MoneyBack.State.SalonDecides": "This visit was cancelled late, so the salon decides whether you get {0} back.",
   "Booking.MoneyBack.State.Asked": "You asked for {0} back on {1}. The salon will decide.",
   "Booking.MoneyBack.State.Kept": "The salon has decided to keep {0}.",
   "Booking.MoneyBack.State.GivenBack": "{0} was given back on {1}.",

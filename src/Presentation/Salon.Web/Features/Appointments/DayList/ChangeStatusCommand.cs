@@ -10,7 +10,16 @@ namespace Salon.Web.Features.Appointments.DayList;
 /// message; an id the salon does not own surfaces as <see cref="Salon.Services.Appointments.AppointmentNotFoundException"/>.
 /// </summary>
 /// <param name="ByUserId">The signed-in user (the <c>sub</c> claim), recorded on the history row.</param>
-public sealed record ChangeStatusCommand(Guid AppointmentId, AppointmentTransition Transition, Guid? ByUserId) : ICommand<ChangeStatusResult>;
+/// <param name="CancelledBy">Who is cancelling (ADR 0173); needed for <see cref="AppointmentTransition.Cancel"/> and ignored for every other move.</param>
+public sealed record ChangeStatusCommand(Guid AppointmentId, AppointmentTransition Transition, Guid? ByUserId, CancelledBy? CancelledBy = null) : ICommand<ChangeStatusResult>;
+
+/// <summary>Who wants the visit cancelled: it decides about the client's deposit and a late fee, so the desk always says it.</summary>
+public enum CancelledBy
+{
+    /// <summary>The client asked, by phone or in person.</summary>
+    Client,
+    Salon,
+}
 
 /// <param name="Day">The appointment's local day, so the controller can return to the right list.</param>
 /// <param name="Succeeded">False when the state machine refused the move; nothing changed then.</param>
@@ -47,14 +56,14 @@ public static class AppointmentTransitions
     /// <summary>True for a step that cannot be taken back with one tap: its button asks first (ADR 0092, ADR 0161).</summary>
     public static bool AsksFirst(AppointmentTransition transition) => transition is AppointmentTransition.Cancel or AppointmentTransition.NoShow;
 
-    /// <summary>The status the transition lands on; a cancellation from the admin is always by the salon.</summary>
-    public static AppointmentStatus Target(AppointmentTransition transition) => transition switch
+    /// <summary>The status the transition lands on. The same states can be cancelled by either side.</summary>
+    public static AppointmentStatus Target(AppointmentTransition transition, CancelledBy? cancelledBy = null) => transition switch
     {
         AppointmentTransition.Confirm => AppointmentStatus.Confirmed,
         AppointmentTransition.Arrived => AppointmentStatus.Arrived,
         AppointmentTransition.Complete => AppointmentStatus.Completed,
         AppointmentTransition.NoShow => AppointmentStatus.NoShow,
-        AppointmentTransition.Cancel => AppointmentStatus.CancelledBySalon,
+        AppointmentTransition.Cancel => cancelledBy == CancelledBy.Client ? AppointmentStatus.CancelledByClient : AppointmentStatus.CancelledBySalon,
         _ => throw new ArgumentOutOfRangeException(nameof(transition), transition, "Unknown transition."),
     };
 
@@ -63,4 +72,12 @@ public static class AppointmentTransitions
 
     public static bool TryParse(string? segment, out AppointmentTransition transition)
         => BySegment.TryGetValue(segment ?? string.Empty, out transition);
+
+    /// <summary>The value of the two buttons that answer "who is cancelling?"; null for anything else.</summary>
+    public static CancelledBy? ParseCancelledBy(string? by) => by switch
+    {
+        "client" => CancelledBy.Client,
+        "salon" => CancelledBy.Salon,
+        _ => null,
+    };
 }

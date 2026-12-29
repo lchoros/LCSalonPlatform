@@ -43,17 +43,24 @@ public sealed class DayListController(IDispatcher dispatcher, ILocalizationServi
 
     [HttpPost("{id:guid}/{transition}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangeStatus(Guid id, string transition, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeStatus(Guid id, string transition, string? by, CancellationToken cancellationToken)
     {
         if (!AppointmentTransitions.TryParse(transition, out var move))
         {
             return NotFound();
         }
 
+        var cancelledBy = AppointmentTransitions.ParseCancelledBy(by);
+        if (move == AppointmentTransition.Cancel && cancelledBy is null)
+        {
+            SetProblem(localizer["Appointments.Action.CancelWhoMissing"]);
+            return Redirect(ListPath);
+        }
+
         ChangeStatusResult result;
         try
         {
-            result = await dispatcher.SendAsync(new ChangeStatusCommand(id, move, CurrentUserId()), cancellationToken);
+            result = await dispatcher.SendAsync(new ChangeStatusCommand(id, move, CurrentUserId(), cancelledBy), cancellationToken);
         }
         catch (AppointmentNotFoundException)
         {

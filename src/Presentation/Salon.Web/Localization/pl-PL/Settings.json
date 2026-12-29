@@ -23,7 +23,7 @@
   "Settings.CancellationPolicy.FreeChangeUnit": "Godziny lub dni",
   "Settings.CancellationPolicy.FreeChangeUnit.Hours": "godziny",
   "Settings.CancellationPolicy.FreeChangeUnit.Days": "dni",
-  "Settings.CancellationPolicy.FreeChangeHint": "0 oznacza: do rozpoczęcia wizyty. Klient, który odwoła wizytę w terminie, dostaje cały zadatek z powrotem. Później klient nie zmieni już terminu online, odwołanie liczy się jako późne, a o zadatku decydujesz Ty.",
+  "Settings.CancellationPolicy.FreeChangeHint": "0 oznacza: do rozpoczęcia wizyty. Klient, który odwoła wizytę w terminie, dostaje cały zadatek z powrotem. Później klient nie zmieni już terminu online, odwołanie liczy się jako późne, a o zadatku decydujesz Ty. Wizyta umówiona z mniejszym wyprzedzeniem od początku liczy się jako późna.",
   "Settings.CancellationPolicy.LateFee": "Opłata za późne odwołanie (% ceny)",
   "Settings.CancellationPolicy.LateFeeHint": "0 oznacza brak opłaty.",
   "Settings.CancellationPolicy.NoShowFee": "Opłata za nieobecność (% ceny)",

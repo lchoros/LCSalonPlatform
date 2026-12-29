@@ -22,8 +22,8 @@ public class MoneyBackRulesTests
     [InlineData(Client, true, 0, 20, true, false, MoneyBackState.GivenBack)]
     [InlineData(Client, true, 0, 20, true, true, MoneyBackState.GivenBack)]
     [InlineData(Client, true, 0, 0, false, false, MoneyBackState.None)]
-    [InlineData(Salon, true, 20, 0, false, false, MoneyBackState.Due)]
-    [InlineData(Salon, true, 20, 0, true, true, MoneyBackState.Due)]
+    [InlineData(Salon, false, 20, 0, false, false, MoneyBackState.Due)]
+    [InlineData(Salon, true, 20, 0, false, false, MoneyBackState.SalonDecides)]
     [InlineData(AppointmentStatus.Booked, true, 20, 0, false, false, MoneyBackState.None)]
     [InlineData(AppointmentStatus.NoShow, true, 20, 0, false, false, MoneyBackState.None)]
     [InlineData(AppointmentStatus.Completed, true, 20, 0, false, false, MoneyBackState.None)]
@@ -63,5 +63,7 @@ public class MoneyBackRulesTests
         CancellationPolicy.WasLate(null, start, cancelledAt, policy).ShouldBeTrue(string.Create(CultureInfo.InvariantCulture, $"cancelled before this was kept: {policy.FreeChangeHours} hours decide"));
         CancellationPolicy.Propose(Client, start, cancelledAt, new Money(20m, "GBP"), policy, cancelledLate: false).ShouldBeNull();
         CancellationPolicy.Propose(Client, start, cancelledAt, new Money(20m, "GBP"), policy).ShouldNotBeNull();
+        CancellationPolicy.Propose(Salon, start, cancelledAt, new Money(20m, "GBP"), policy, cancelledLate: false).ShouldBeNull("the salon cancelled");
+        CancellationPolicy.Propose(Salon, start, cancelledAt, new Money(20m, "GBP"), policy).ShouldNotBeNull("cancelled at the desk before it was asked who");
     }
 }

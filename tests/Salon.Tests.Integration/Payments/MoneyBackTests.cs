@@ -5,6 +5,7 @@ using NodaTime;
 using Salon.Core.Appointments;
 using Salon.Core.Booking;
 using Salon.Core.Domain;
+using Salon.Core.Identity;
 using Salon.Core.Messaging;
 using Salon.Core.Payments;
 using Salon.Core.Settings;
@@ -103,7 +104,7 @@ public partial class MoneyBackTests(SalonWebApplicationFactory factory) : IAsync
         var visit = await VisitAsync(deposit: 8m);
         using var client = await SignedInAsync(_clientId);
         var after = await CancelAsync(client, visit);
-        after.ShouldContain("You cancelled late, so the salon decides whether you get £8.00 back.");
+        after.ShouldContain("This visit was cancelled late, so the salon decides whether you get £8.00 back.");
         after.ShouldContain("data-testid=\"ask-money-back-form\"");
         (await RequestsAsync()).ShouldBeEmpty();
 
@@ -194,6 +195,121 @@ public partial class MoneyBackTests(SalonWebApplicationFactory factory) : IAsync
 
         (await StateAsync(visit)).ShouldBe(MoneyBackState.Due);
         (await ScopedAsync<IMoneyBackService, bool>(s => s.AskAsync(visit, null))).ShouldBeFalse("nothing to ask for");
+    }
+
+    [Theory]
+    [InlineData("client", TwoWeeks, AppointmentStatus.CancelledByClient, true, MoneyBackState.SalonDecides)]
+    [InlineData("client", 48, AppointmentStatus.CancelledByClient, false, MoneyBackState.Due)]
+    [InlineData("salon", TwoWeeks, AppointmentStatus.CancelledBySalon, false, MoneyBackState.Due)]
+    [InlineData("salon", 48, AppointmentStatus.CancelledBySalon, false, MoneyBackState.Due)]
+    public async Task At_the_desk_who_is_cancelling_decides_whose_money_it_is(string by, int hours, AppointmentStatus status, bool late, MoneyBackState state)
+    {
+        await PolicyAsync(hours, latePercent: 50);
+        var visit = await VisitAsync(deposit: 8m);
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
+
+        var answer = await CancelAtTheDeskAsync(desk, visit, by);
+
+        var row = await ScopedAsync<SalonDbContext, Appointment>(db => db.Appointments.AsNoTracking().SingleAsync(a => a.Id == visit));
+        (row.Status, row.CancelledLate).ShouldBe((status, (bool?)late));
+        (await StateAsync(visit)).ShouldBe(state);
+        answer.Headers.Location!.OriginalString.StartsWith("/admin/payments/fees/", StringComparison.Ordinal).ShouldBe(late, "only a client's late cancellation may cost a fee");
+        (await AccountAsync(s => s.GetFeeAsync(visit)) is { Proposal: not null }).ShouldBe(late);
+        (await ToDoAsync()).ShouldBe(state == MoneyBackState.Due ? [visit] : []);
+
+        // One message, and it says only that the visit is off: true whoever cancelled.
+        await DispatchAsync();
+        var email = factory.Emails.Messages.ShouldHaveSingleItem();
+        email.Subject.ShouldBe("Your booking at Studio 20 has been cancelled");
+        email.TextBody!.ShouldNotContain("salon has cancelled");
+        using var client = await SignedInAsync(_clientId);
+        (await GetAsync(client, CancelPath(visit))).ShouldContain(state == MoneyBackState.Due ? "The salon will give you £8.00 back." : "so the salon decides whether you get £8.00 back.");
+        (await GetAsync(desk, $"/admin/appointments/calendar/{visit}")).ShouldContain(by == "client" ? "Cancelled by the client" : "Cancelled by the salon");
+    }
+
+    [Fact]
+    public async Task A_client_who_phoned_late_can_ask_online_and_the_salon_can_keep_it()
+    {
+        await PolicyAsync(TwoWeeks);
+        var visit = await VisitAsync(deposit: 8m);
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+        await CancelAtTheDeskAsync(desk, visit, "client");
+        using var client = await SignedInAsync(_clientId);
+
+        await PostAsync(client, CancelPath(visit) + "/money-back", await GetAsync(client, CancelPath(visit)), ("reason", "Ill child"));
+
+        (await ToDoAsync()).ShouldBe([visit]);
+        (await KeepAsync(visit, null)).ShouldBe(KeepMoneyOutcome.Kept);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("somebody")]
+    public async Task A_cancellation_that_does_not_say_who_changes_nothing(string? by)
+    {
+        var visit = await VisitAsync(deposit: 8m);
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+
+        var answer = await CancelAtTheDeskAsync(desk, visit, by);
+
+        answer.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await GetAsync(desk, answer.Headers.Location!.OriginalString)).ShouldContain("Nothing was cancelled. Say who is cancelling: the client or the salon.");
+        (await ScopedAsync<SalonDbContext, AppointmentStatus>(db => db.Appointments.Where(a => a.Id == visit).Select(a => a.Status).SingleAsync())).ShouldBe(AppointmentStatus.Booked);
+    }
+
+    [Fact]
+    public async Task A_client_who_phones_after_the_visit_began_is_late_even_without_a_free_period()
+    {
+        await PolicyAsync(0);
+        var visit = await VisitAsync(deposit: 8m, start: _now - Duration.FromMinutes(20));
+        using var desk = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Owner);
+
+        await CancelAtTheDeskAsync(desk, visit, "client");
+
+        (await StateAsync(visit)).ShouldBe(MoneyBackState.SalonDecides);
+    }
+
+    [Fact]
+    public async Task A_visit_the_salon_cancelled_before_it_was_asked_who_is_judged_by_the_policy_and_promises_nothing_when_late()
+    {
+        await PolicyAsync(TwoWeeks);
+        var late = await VisitAsync(deposit: 8m);
+        var inTime = await VisitAsync(deposit: 6m, start: _now + Duration.FromDays(20));
+        foreach (var visit in new[] { late, inTime })
+        {
+            await ScopedAsync<IBookingService, Appointment>(s => s.CancelAsync(visit, byClient: false, null));
+        }
+
+        await ScopedAsync<SalonDbContext, int>(db => db.Appointments.ExecuteUpdateAsync(s => s.SetProperty(a => a.CancelledLate, (bool?)null)));
+
+        (await ToDoAsync()).ShouldBe([inTime]);
+        using var client = await SignedInAsync(_clientId);
+        var page = await GetAsync(client, CancelPath(late));
+        page.ShouldContain("This visit was cancelled late, so the salon decides whether you get £8.00 back.");
+        await PostAsync(client, CancelPath(late) + "/money-back", page);
+        (await ToDoAsync()).ShouldBe([inTime, late]);
+    }
+
+    [Theory]
+    [InlineData(48, MoneyBackState.Due)]
+    [InlineData(TwoWeeks, MoneyBackState.SalonDecides)]
+    public async Task An_online_deposit_that_arrives_after_the_cancellation_follows_the_same_rules(int hours, MoneyBackState state)
+    {
+        await PolicyAsync(hours);
+        var visit = await VisitAsync(deposit: null);
+        await ScopedAsync<SalonDbContext, int>(db => db.Appointments.Where(a => a.Id == visit).ExecuteUpdateAsync(s => s.SetProperty(a => a.DepositAmount, 5m)));
+        using var client = await SignedInAsync(_clientId);
+        (await CancelAsync(client, visit)).ShouldNotContain("money-back");
+
+        // The policy may even change while the gateway is on its way.
+        await PolicyAsync(hours == 48 ? TwoWeeks : 48);
+        (await AccountAsync(s => s.RecordOnlineDepositAsync(new OnlineDepositPayment(_studio.Id, visit, new Money(5m, "GBP"), "Payments.Stripe", "cs_test_late")))).ShouldBe(OnlineDepositOutcome.Recorded);
+
+        (await StateAsync(visit)).ShouldBe(state);
+        (await ToDoAsync()).ShouldBe(state == MoneyBackState.Due ? [visit] : []);
+        (await GetAsync(client, CancelPath(visit))).ShouldContain(state == MoneyBackState.Due ? "The salon will give you £5.00 back." : "the salon decides whether you get £5.00 back.");
+        await AccountAsync(s => s.ReturnDepositAsync(visit, PaymentMethod.Cash, null));
+        (await StateAsync(visit)).ShouldBe(MoneyBackState.GivenBack);
     }
 
     [Fact]
@@ -334,6 +450,13 @@ public partial class MoneyBackTests(SalonWebApplicationFactory factory) : IAsync
         var browser = factory.ClientFor(HostA);
         (await browser.GetAsync(new Uri(new Uri(link).AbsolutePath, UriKind.Relative))).Headers.Location!.OriginalString.ShouldBe("/my-bookings");
         return browser;
+    }
+
+    /// <summary>The desk's form, as the day list and the calendar card post it.</summary>
+    private static async Task<HttpResponseMessage> CancelAtTheDeskAsync(HttpClient desk, Guid visit, string? by)
+    {
+        var card = await GetAsync(desk, $"/admin/appointments/calendar/{visit}");
+        return await PostAsync(desk, $"/admin/appointments/{visit}/cancel", card, by is null ? [] : [("by", by)]);
     }
 
     private async Task PolicyAsync(int hours, int latePercent = 0)

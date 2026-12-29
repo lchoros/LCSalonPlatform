@@ -119,7 +119,7 @@ public partial class PublicBookingTests
 
         // Her own list leads to the form, and then says that she asked.
         var list = await GetAsync(sophie, "/my-bookings");
-        list.ShouldContain("You cancelled late, so the salon decides whether you get £8.00 back.");
+        list.ShouldContain("This visit was cancelled late, so the salon decides whether you get £8.00 back.");
         list.ShouldContain($"<a href=\"/book/cancel/{token}\" data-testid=\"portal-money-ask\"");
         await PostAsync(sophie, ask, new() { ["reason"] = "Ill child" }, page);
         (await RequestsAsync()).ShouldBe(1);

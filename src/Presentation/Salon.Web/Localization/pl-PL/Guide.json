@@ -13,7 +13,7 @@
   "Guide.Day.Step2": "Gdy klient potwierdzi, naciśnij Potwierdź. Gdy przyjdzie, naciśnij Przybył.",
   "Guide.Day.Step3": "Po wizycie naciśnij Rozliczenie, aby przyjąć płatność; wizyta zostanie oznaczona jako zakończona.",
   "Guide.Day.Step4": "Jeśli klient nie przyjdzie, naciśnij Nie przyszedł. Zostaje to na jego karcie. Pomyłkę możesz cofnąć tego samego dnia.",
-  "Guide.Day.Step5": "Aby odwołać, naciśnij Odwołaj, a potem „Tak, odwołaj wizytę”. Klient dostaje wiadomość, a termin się zwalnia.",
+  "Guide.Day.Step5": "Aby odwołać, naciśnij Odwołaj i wskaż, kto odwołuje wizytę: klient czy salon. Klient dostaje wiadomość, a termin się zwalnia.",
 
 
   "Guide.Book.Title": "Rezerwacja dla klienta",

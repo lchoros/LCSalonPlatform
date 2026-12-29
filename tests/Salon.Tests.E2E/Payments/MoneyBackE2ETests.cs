@@ -97,14 +97,23 @@ public class MoneyBackE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
             await services.GetRequiredService<ISettingService>().SaveAsync(new CancellationPolicySettings { FreeChangeHours = 14 * 24 });
             var bookings = services.GetRequiredService<IBookingService>();
             await bookings.CancelAsync(inTime, byClient: true, null);
-            await bookings.CancelAsync(late, byClient: true, null);
-            await services.GetRequiredService<IMoneyBackService>().AskAsync(late, "My flight home was moved to the same morning");
         });
 
-        // 1. A slim line on the dashboard leads to the list.
+        // 0. The late one phones: the desk says that the client asked, on the visit's card.
         await using var context = await ContextAsync(width, height);
         var page = await context.NewPageAsync();
-        await SignInAsync(page, "/admin");
+        await SignInAsync(page, "/admin/appointments/calendar/" + late);
+        await page.GetByTestId("confirm-cancel").Locator("summary").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("cancel-by-salon")).ToBeVisibleAsync();
+        await CheckPageAsync(page, width, $"money-back-who-cancels-{size}.png");
+        await page.GetByTestId("cancel-by-client").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("flash")).ToContainTextAsync("Cancelled by client");
+        await page.GotoAsync(app.TenantUrl(Slug) + "/admin");
+        await Assertions.Expect(page.GetByTestId("money-back-notice")).ToContainTextAsync("1 cancelled visit is waiting for money back.");
+        await app.InTenantAsync(tenantId, services => services.GetRequiredService<IMoneyBackService>().AskAsync(late, "My flight home was moved to the same morning"));
+
+        // 1. A slim line on the dashboard leads to the list.
+        await page.ReloadAsync();
         await Assertions.Expect(page.GetByTestId("money-back-notice")).ToContainTextAsync("2 cancelled visits are waiting for money back.");
         await CheckPageAsync(page, width, $"money-back-dashboard-{size}.png");
         await page.GetByTestId("money-back-link").ClickAsync();
@@ -115,7 +124,10 @@ public class MoneyBackE2ETests(KestrelAppFixture app) : IClassFixture<KestrelApp
         // 2. The one that is due: one step to the deposit's own page, where it is recorded as before.
         await page.GetByTestId("money-back-visit").Filter(new LocatorFilterOptions { HasText = "Early" + digits }).GetByTestId("give-back").ClickAsync();
         await page.ReachAsync($"**/admin/payments/deposits/{inTime}");
-        await app.InTenantAsync(tenantId, services => services.GetRequiredService<IClientAccountService>().ReturnDepositAsync(inTime, PaymentMethod.Cash, null));
+        await page.GetByTestId("return-deposit-form").GetByTestId("return-method").SelectOptionAsync("Cash");
+        await page.GetByTestId("return-deposit").ClickAsync();
+        await page.GetByTestId("return-deposit-yes").ClickAsync();
+        await Assertions.Expect(page.GetByTestId("flash")).ToHaveTextAsync("The return of the deposit has been recorded.");
         await page.GotoAsync(app.TenantUrl(Slug) + "/admin/payments/money-back");
         await Assertions.Expect(page.GetByTestId("money-back-visit")).ToHaveCountAsync(1);
 

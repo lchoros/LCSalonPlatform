@@ -288,6 +288,13 @@ internal sealed class BookingService(
     /// </summary>
     private async Task KeepWhetherLateAsync(Appointment appointment, CancellationToken cancellationToken)
     {
+        if (appointment.Status == AppointmentStatus.CancelledBySalon)
+        {
+            // Only a client can be late: when the salon cancels, all of the money is theirs and there is no fee.
+            appointment.CancelledLate = false;
+            return;
+        }
+
         var start = appointment.Start;
         if (appointment.VisitGroupId is { } groupId)
         {
@@ -299,7 +306,10 @@ internal sealed class BookingService(
         }
 
         var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken).ConfigureAwait(false);
-        appointment.CancelledLate = CancellationPolicy.IsInsideNotice(start, appointment.CancelledAt ?? clock.GetCurrentInstant(), policy.FreeChangeHours);
+        var at = appointment.CancelledAt ?? clock.GetCurrentInstant();
+
+        // A client who phones after the visit began is late even when the salon sets no free period: it ends at the start.
+        appointment.CancelledLate = at > start || CancellationPolicy.IsInsideNotice(start, at, policy.FreeChangeHours);
     }
 
     public Task<Appointment> MoveAsync(Guid appointmentId, Guid staffMemberId, Instant newStart, Guid? byUserId = null, GapAudience audience = GapAudience.Online, CancellationToken cancellationToken = default)
