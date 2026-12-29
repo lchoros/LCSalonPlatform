@@ -13,6 +13,7 @@ using Salon.Data;
 using Salon.Services.Availability;
 using Salon.Services.Catalog;
 using Salon.Services.Payments;
+using Salon.Services.Settings;
 using Salon.Services.Tenancy;
 
 namespace Salon.Services.Appointments;
@@ -24,6 +25,7 @@ internal sealed class BookingService(
     IAvailabilityService availability,
     IServiceOfferingResolver offerings,
     IDepositTermsService deposits,
+    ISettingService settings,
     IEventPublisher publisher,
     IClock clock) : IBookingService
 {
