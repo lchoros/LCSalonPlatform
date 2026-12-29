@@ -30,6 +30,10 @@
 | Product sale | Sprzedaż produktów | `ClientAccountEntryKind.ProductSale` — the money taken for the products on a bill, apart from the visit's payment; "Products sold" in the till and the reports |
 | Product return | Zwrot produktu | A client brings back units of a paid bill line: `ClientAccountEntryKind.ProductReturn` gives the money back at the price paid; the unit goes on the shelf again only when it can be sold (ADR 0040) |
 | Money given back (refund) | Zwrot za wizytę | `ClientAccountEntryKind.VisitRefund` — money the salon gave back for a visit that was paid, all or part of it, with a reason; the visit stays paid (ADR 0168) |
+| Free period | Okres bezpłatnej zmiany | `CancellationPolicySettings.FreeChangeHours` — how long before a visit a client may still change or cancel it for free: up to 60 days, kept in hours (ADR 0173) |
+| Late cancellation | Późne odwołanie | `Appointment.CancelledLate` — cancelled inside the free period, by the policy of that moment |
+| Money to give back | Pieniądze do zwrotu | Cancelled visits that still hold the client's money: due (cancelled in time, or by the salon) or asked for (cancelled late) (ADR 0173) |
+| Money-back request | Prośba o zwrot | `MoneyBackRequest` — a client's request after a late cancellation, with an optional reason, and the salon's answer when it keeps the deposit |
 | Found at a sale | Znaleziono przy sprzedaży | The count line a sale adds when the record held fewer units than the client took home |
 | Placeholder | Znacznik | `{{Name}}` in a message's wording, replaced when the message is sent; each message offers its own list |
 | SMS segment | Część SMS-a | One billed text: 160 characters in the basic alphabet, 70 once a letter such as "ą" is used |

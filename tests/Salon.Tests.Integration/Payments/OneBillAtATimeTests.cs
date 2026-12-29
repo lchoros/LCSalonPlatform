@@ -291,7 +291,7 @@ public class OneBillAtATimeTests(SalonWebApplicationFactory factory) : IAsyncLif
 
         var (waited, refused) = await AtOnceAsync(
             s => CheckoutAsync(s, visit),
-            async s => answer = await s.GetRequiredService<IDispatcher>().SendAsync(new ChangeStatusCommand(visit, AppointmentTransition.Cancel, null), CancellationToken.None));
+            async s => answer = await s.GetRequiredService<IDispatcher>().SendAsync(new ChangeStatusCommand(visit, AppointmentTransition.Cancel, null, CancelledBy.Salon), CancellationToken.None));
 
         await ShouldBeAsync(visit, AppointmentStatus.Completed);
         waited.ShouldBeTrue();

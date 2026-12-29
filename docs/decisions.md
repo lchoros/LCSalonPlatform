@@ -33,7 +33,7 @@ change it. Staff logins are separate and already have passwords (ADR 0009, ADR 0
 | The desk may book less than 60 minutes ahead. The notice a salon asks for is for online booking. | 2026-12-28 | Built (ADR 0160) |
 | "No-show" asks first, and can be undone the same day. | 2026-12-28 | Built (ADR 0161) |
 | When somebody leaves the team, one page shows both their login and their future visits. | 2026-12-28 | Built (ADR 0162) |
-| A client can ask for a cancellation or their money back, and how long before the visit it is decides (the owner's example: two weeks). | 2026-12-28 | To build. Cancelling online exists; the deposit is not mentioned, and a salon can set at most 7 days. |
+| A client can ask for a cancellation or their money back, and how long before the visit it is decides (the owner's example: two weeks). | 2026-12-28 | Built, waiting for the owner to merge (ADR 0173). In time: the whole deposit goes back. Late: the salon decides. The salon sets up to 60 days. |
 
 ## Scope
 | Decision | Date |

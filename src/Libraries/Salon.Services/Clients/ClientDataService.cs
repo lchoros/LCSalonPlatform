@@ -35,6 +35,9 @@ public sealed record ClientDataCopy(
     /// <summary>Whether they chose a password for the online pages (ADR 0159). That it exists, never the hash.</summary>
     public bool HasPassword { get; init; }
 
+    /// <summary>Every time they asked for the money of a cancelled visit back (ADR 0173), oldest first.</summary>
+    public IReadOnlyList<CopyMoneyBack> MoneyBack { get; init; } = [];
+
     /// <summary>Never the content: a copy must not end up in a log line because somebody printed it.</summary>
     public override string ToString() => $"{nameof(ClientDataCopy)} {{ ClientId = {Card.Id} }}";
 }
@@ -47,6 +50,12 @@ public sealed record CopyVisit(ZonedDateTime Start, string ServiceName, string S
 /// <param name="Amount">Always above zero; the kind says whether it came in, went out or moved no money.</param>
 /// <param name="MethodName">The salon's own method by its name; null for a built-in method or a line without one.</param>
 public sealed record CopyMoneyLine(ZonedDateTime At, ClientAccountEntryKind Kind, Money Amount, PaymentMethod? Method, string? MethodName, string? Note);
+
+/// <param name="AskedAt">In the salon's zone.</param>
+/// <param name="Reason">What the client wrote.</param>
+/// <param name="KeptAt">When the salon decided to keep the money, in its zone; null when it did not.</param>
+/// <param name="KeptNote">What the salon wrote to them about it.</param>
+public sealed record CopyMoneyBack(ZonedDateTime AskedAt, string ServiceName, string? Reason, ZonedDateTime? KeptAt, string? KeptNote);
 
 /// <param name="AddedAt">In the salon's zone.</param>
 public sealed record CopyProduct(ZonedDateTime AddedAt, string Name, int Quantity, int Returned, Money UnitPrice, bool Paid);
@@ -194,6 +203,15 @@ internal sealed class ClientDataService(
             .Where(m => staffIds.Contains(m.Id))
             .ToDictionaryAsync(m => m.Id, m => m.DisplayName, cancellationToken).ConfigureAwait(false);
 
+        var askedRows = await (
+            from r in db.MoneyBackRequests.AsNoTracking()
+            join a in db.Appointments.AsNoTracking() on r.AppointmentId equals a.Id
+            join s in db.Services.AsNoTracking() on a.ServiceId equals s.Id
+            where a.ClientId == clientId
+            orderby r.AskedAt, r.Id
+            select new { r.AskedAt, Service = s.Name, r.Reason, r.KeptAt, r.KeptNote })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
         // Ids only: who made a copy of whose data. The copy holds health data, so making one leaves a trace.
         logger.LogInformation("Copy of the data of client {ClientId} made by user {UserId}", clientId, byUserId ?? Guid.Empty);
         return new ClientDataCopy(
@@ -206,6 +224,7 @@ internal sealed class ClientDataService(
             [.. waitRows.Select(w => new CopyWaitlistEntry(w.CreatedAt.InZone(zone).Date, w.Service, w.StaffMemberId is { } id ? staff.GetValueOrDefault(id) : null, w.NotBefore, w.NotAfter, w.Note, w.Outcome) { Offered = [.. offered[w.Id]] })],
             merged.Count)
         {
+            MoneyBack = [.. askedRows.Select(r => new CopyMoneyBack(r.AskedAt.InZone(zone), r.Service, r.Reason, r.KeptAt?.InZone(zone), r.KeptNote))],
             HasPassword = await db.ClientLogins.AnyAsync(l => l.ClientId == clientId, cancellationToken).ConfigureAwait(false),
         };
     }
@@ -274,6 +293,9 @@ internal sealed class ClientDataService(
             await db.PhoneVerifications
                 .Where(v => (phone != null && v.PhoneE164 == phone) || (email != null && v.Email == email) || (v.AppointmentId != null && db.Appointments.Any(a => a.Id == v.AppointmentId && a.ClientId == clientId)))
                 .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
+            // What they asked for after a cancellation and what the salon answered (ADR 0173); the money itself is on the ledger.
+            await db.MoneyBackRequests.Where(r => db.Appointments.Any(a => a.Id == r.AppointmentId && a.ClientId == clientId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // The visits stay as the record that work was done and paid for; what the desk wrote about the person,
             // and the link the client could open, go.

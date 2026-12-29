@@ -11,6 +11,7 @@ using Salon.Services.Booking;
 using Salon.Services.Clients;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
+using Salon.Services.Payments;
 using Salon.Services.Tenancy;
 
 namespace Salon.Services.ClientPortal;
@@ -27,6 +28,7 @@ internal sealed class ClientPortalService(
     IMessageTemplateService templates,
     ISmsSender sms,
     ICodeAttempts attempts,
+    IMoneyBackService moneyBack,
     IClock clock,
     ILogger<ClientPortalService> logger) : IClientPortalService
 {
@@ -225,10 +227,8 @@ internal sealed class ClientPortalService(
             return null;
         }
 
-        var tenant = tenantContext.TenantId is { } tenantId ? await tenantLookup.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false) : null;
-        var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
         var now = clock.GetCurrentInstant();
-        var from = now.InZone(zone).Date.PlusMonths(-PastMonths).AtStartOfDayInZone(zone).ToInstant();
+        var from = await PastFromAsync(now, cancellationToken).ConfigureAwait(false);
         var cards = CardsWith(phone).Select(c => c.Id);
         var rows = await db.Appointments.AsNoTracking()
             .Where(a => cards.Contains(a.ClientId) && a.Start <= now && a.Start >= from)
@@ -253,6 +253,25 @@ internal sealed class ClientPortalService(
             r.StaffName ?? string.Empty,
             r.Start,
             StateOf(r.Status)))];
+    }
+
+    public async Task<IReadOnlyList<CancelledVisitMoney>?> GetCancelledVisitMoneyAsync(Guid clientId, Instant signedInAt, CancellationToken cancellationToken = default)
+    {
+        if ((await FindClientAsync(clientId, signedInAt, cancellationToken).ConfigureAwait(false))?.PhoneE164 is not { } phone)
+        {
+            return null;
+        }
+
+        var cards = await CardsWith(phone).Select(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await moneyBack.ListForClientsAsync(cards, await PastFromAsync(clock.GetCurrentInstant(), cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Where "the last twelve months" begin, in the salon's calendar.</summary>
+    private async Task<Instant> PastFromAsync(Instant now, CancellationToken cancellationToken)
+    {
+        var tenant = tenantContext.TenantId is { } tenantId ? await tenantLookup.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false) : null;
+        var zone = (tenant is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId)) ?? DateTimeZone.Utc;
+        return now.InZone(zone).Date.PlusMonths(-PastMonths).AtStartOfDayInZone(zone).ToInstant();
     }
 
     /// <summary>How a visit ended, as its client is told: the salon's words for its own records are not theirs.</summary>

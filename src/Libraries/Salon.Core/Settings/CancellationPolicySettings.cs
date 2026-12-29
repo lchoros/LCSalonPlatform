@@ -7,8 +7,10 @@ namespace Salon.Core.Settings;
 /// </summary>
 public sealed class CancellationPolicySettings : ISettings
 {
-    /// <summary>A week; a longer notice than that is not a cancellation policy any client would accept.</summary>
-    public const int MaxFreeChangeHours = 168;
+    /// <summary>The longest free period a salon can ask for (ADR 0173).</summary>
+    public const int MaxFreeChangeDays = 60;
+
+    public const int MaxFreeChangeHours = MaxFreeChangeDays * 24;
 
     /// <summary>
     /// A client may change or cancel free of charge until this many hours before the visit. 0 means until it starts.

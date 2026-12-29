@@ -115,7 +115,7 @@ public class DayListTests(SalonWebApplicationFactory factory) : IAsyncLifetime
         (await PostActionAsync(client, second.Id, "no-show")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
         (await StatusAsync(second.Id)).ShouldBe(AppointmentStatus.NoShow);
         var third = await BookAsync(At(13, 0));
-        (await PostActionAsync(client, third.Id, "cancel")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await PostActionAsync(client, third.Id, "cancel?by=salon")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
         (await StatusAsync(third.Id)).ShouldBe(AppointmentStatus.CancelledBySalon);
 
         await using var scope = factory.CreateTenantScope(_studio.Id);

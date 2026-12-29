@@ -95,6 +95,9 @@ public class SalonDbContext : DbContext
     /// <summary>The passwords of the clients who chose one, as hashes; never read together with the card (ADR 0159).</summary>
     public DbSet<ClientLogin> ClientLogins => Set<ClientLogin>();
 
+    /// <summary>What clients asked for after a late cancellation, and what the salon answered (ADR 0173).</summary>
+    public DbSet<MoneyBackRequest> MoneyBackRequests => Set<MoneyBackRequest>();
+
     public DbSet<StaffLoginLink> StaffLoginLinks => Set<StaffLoginLink>();
 
     /// <summary>One row per reminder handled for an appointment; the unique row is what prevents a second SMS (ADR 0020).</summary>

@@ -41,6 +41,10 @@ namespace Salon.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<bool?>("CancelledLate")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancelled_late");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -1930,6 +1934,56 @@ namespace Salon.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Salon.Core.Payments.MoneyBackRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<Instant>("AskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_at");
+
+                    b.Property<Instant?>("KeptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("kept_at");
+
+                    b.Property<Guid?>("KeptByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kept_by_user_id");
+
+                    b.Property<string>("KeptNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("kept_note");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_money_back_requests");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_money_back_requests_appointment_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_money_back_requests_tenant_id");
+
+                    b.ToTable("money_back_requests", "salon");
+                });
+
             modelBuilder.Entity("Salon.Core.Payments.SalonPaymentMethod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3082,6 +3136,23 @@ namespace Salon.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_gift_vouchers_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Salon.Core.Payments.MoneyBackRequest", b =>
+                {
+                    b.HasOne("Salon.Core.Appointments.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_money_back_requests_appointments_appointment_id");
+
+                    b.HasOne("Salon.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_money_back_requests_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Salon.Core.Payments.SalonPaymentMethod", b =>

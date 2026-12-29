@@ -4,7 +4,9 @@ using NodaTime;
 using Npgsql;
 using Salon.Core.Appointments;
 using Salon.Core.Domain;
+using Salon.Core.Events;
 using Salon.Core.Payments;
+using Salon.Core.Payments.Events;
 using Salon.Core.Settings;
 using Salon.Core.Tenancy;
 using Salon.Data;
@@ -28,6 +30,7 @@ internal sealed class ClientAccountService(
     IPaymentProvider payments,
     IPaymentMethodService methods,
     IStockService stock,
+    IEventPublisher publisher,
     IClock clock,
     ILogger<ClientAccountService> logger) : IClientAccountService
 {
@@ -46,7 +49,7 @@ internal sealed class ClientAccountService(
         if (fee is null)
         {
             var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken).ConfigureAwait(false);
-            proposal = CancellationPolicy.Propose(visit.Status, visit.Start.ToInstant(), visit.CancelledAt, visit.Price, policy);
+            proposal = CancellationPolicy.Propose(visit.Status, visit.Start.ToInstant(), visit.CancelledAt, visit.Price, policy, visit.CancelledLate);
         }
 
         return new AppointmentFee(visit.Id, visit.ClientId, visit.ClientName, visit.ServiceName, visit.StaffName, visit.Start, visit.Status, visit.Price, proposal, fee, Held(deposits)?.Amount)
@@ -328,6 +331,7 @@ internal sealed class ClientAccountService(
             entry.ProviderSystemName = payments.SystemName;
             entry.ProviderReference = result.ProviderReference;
             await InsertAsync(entry, ClientAccountRefusal.NoDepositHeld, cancellationToken).ConfigureAwait(false);
+            await TellGivenBackAsync(visit.Status, entry, cancellationToken).ConfigureAwait(false);
             if (own is not null)
             {
                 await own.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -542,6 +546,7 @@ internal sealed class ClientAccountService(
         }
 
         await InsertAsync(entry, ClientAccountRefusal.AlreadyBeingRecorded, cancellationToken).ConfigureAwait(false);
+        await TellGivenBackAsync(bill.Status, entry, cancellationToken).ConfigureAwait(false);
 
         // Ids and the amount only: the reason is the salon's own words about a client and stays on the account.
         logger.LogInformation("Visit {AppointmentId} refunded: {Amount} {Currency} by {Method}, recorded by user {UserId} through {Provider}", appointmentId, amount, back.Currency, paid.Method, byUserId ?? Guid.Empty, payments.SystemName);
@@ -899,6 +904,12 @@ internal sealed class ClientAccountService(
         return result;
     }
 
+    /// <summary>The client of a cancelled visit is waiting for this money and hears of it (ADR 0173). At the desk they are handed it.</summary>
+    private Task TellGivenBackAsync(AppointmentStatus status, ClientAccountEntry entry, CancellationToken cancellationToken)
+        => AppointmentStateMachine.IsCancelled(status) && entry.AppointmentId is { } appointmentId
+            ? publisher.PublishAsync(new VisitMoneyGivenBack(appointmentId, entry.TenantId, entry.Id, entry.At), cancellationToken)
+            : Task.CompletedTask;
+
     private async Task InsertAsync(ClientAccountEntry entry, ClientAccountRefusal whenTaken, CancellationToken cancellationToken)
     {
         entry.At = clock.GetCurrentInstant();
@@ -934,7 +945,7 @@ internal sealed class ClientAccountService(
     {
         var appointment = await db.Appointments.AsNoTracking()
             .Where(a => a.Id == appointmentId)
-            .Select(a => new { a.Id, a.ClientId, a.ServiceId, a.StaffMemberId, a.Start, a.Status, a.CancelledAt, a.PriceAmount, a.Currency, a.DepositAmount })
+            .Select(a => new { a.Id, a.ClientId, a.ServiceId, a.StaffMemberId, a.Start, a.Status, a.CancelledAt, a.CancelledLate, a.PriceAmount, a.Currency, a.DepositAmount })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (appointment is null)
         {
@@ -956,7 +967,8 @@ internal sealed class ClientAccountService(
             new Money(appointment.PriceAmount, appointment.Currency),
             appointment.DepositAmount,
             appointment.ServiceId,
-            appointment.StaffMemberId);
+            appointment.StaffMemberId,
+            appointment.CancelledLate);
     }
 
     /// <summary>
@@ -1092,5 +1104,6 @@ internal sealed class ClientAccountService(
         Money Price,
         decimal DepositAmount,
         Guid ServiceId,
-        Guid StaffMemberId);
+        Guid StaffMemberId,
+        bool? CancelledLate);
 }

@@ -251,6 +251,8 @@
   "Clients.Data.None": "Brak.",
   "Clients.Data.Visits": "Wizyty ({0})",
   "Clients.Data.Money": "Opłaty, zadatki i płatności ({0})",
+  "Clients.Data.MoneyBack": "Prośby o zwrot pieniędzy ({0})",
+  "Clients.Data.MoneyBack.Kept": "Salon postanowił je zatrzymać {0}.",
   "Clients.Data.Products": "Produkty ({0})",
   "Clients.Data.Consultations": "Formularze konsultacji ({0})",
   "Clients.Data.Waitlist": "Lista oczekujących ({0})",

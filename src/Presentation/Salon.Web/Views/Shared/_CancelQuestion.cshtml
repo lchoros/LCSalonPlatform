@@ -1,0 +1,5 @@
+@* Who is cancelling (ADR 0173), under the Cancel button on the day list and the visit's card: one tap answers and cancels.
+   It decides about the client's deposit and a late fee, so nothing is chosen beforehand. The caller owns the form. *@
+<p class="w-full">@T["Appointments.Action.CancelWho"]</p>
+<button type="submit" name="by" value="client" class="btn btn-compact btn-secondary" data-testid="cancel-by-client">@T["Appointments.Action.CancelByClient"]</button>
+<button type="submit" name="by" value="salon" class="btn btn-compact btn-secondary" data-testid="cancel-by-salon">@T["Appointments.Action.CancelBySalon"]</button>

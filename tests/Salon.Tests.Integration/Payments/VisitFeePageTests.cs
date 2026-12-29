@@ -174,11 +174,14 @@ public class VisitFeePageTests(SalonWebApplicationFactory factory) : IAsyncLifet
         using var client = await factory.SignedInClientAsync(HostA, _studio.Id, Role.Receptionist);
         var board = await GetAsync(client, CardPath(soon));
 
-        var late = await PostAsync(client, $"/admin/appointments/{soon}/cancel", new(), board);
-        var inTime = await PostAsync(client, $"/admin/appointments/{far}/cancel", new(), board);
+        var late = await PostAsync(client, $"/admin/appointments/{soon}/cancel", new() { ["by"] = "client" }, board);
+        var inTime = await PostAsync(client, $"/admin/appointments/{far}/cancel", new() { ["by"] = "client" }, board);
 
         late.Headers.Location!.OriginalString.ShouldBe(FeePath(soon));
         inTime.Headers.Location!.OriginalString.ShouldStartWith("/admin/appointments?date=");
+        var ours = await VisitAsync(Now + Duration.FromHours(5), AppointmentStatus.Booked);
+        (await PostAsync(client, $"/admin/appointments/{ours}/cancel", new() { ["by"] = "salon" }, board)).Headers.Location!.OriginalString.ShouldStartWith("/admin/appointments?date=", Case.Sensitive, "the salon's own cancellation costs the client nothing");
+        (await GetAsync(client, FeePath(ours))).ShouldNotContain("data-testid=\"fee-proposal\"");
         var preview = await GetAsync(client, FeePath(soon));
         preview.ShouldContain("data-testid=\"fee-proposal\" data-kind=\"LateCancellationFee\"");
         preview.ShouldContain("Your policy sets a late cancellation fee of 50% of the price: £10.00.");

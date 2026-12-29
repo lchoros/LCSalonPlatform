@@ -45,6 +45,7 @@
   "ClientPortal.Link.NotValid.Ask": "Poproś o nowy link",
   "ClientPortal.SignIn.ByEmail": "Wolisz link e-mailem?",
   "ClientPortal.Visits.Past": "Poprzednie wizyty",
+  "ClientPortal.Visits.Money": "Pieniądze za odwołane wizyty",
   "ClientPortal.Visits.BookAgain": "Umów ponownie",
   "ClientPortal.Visits.State.Done": "Odbyta",
   "ClientPortal.Visits.State.Cancelled": "Odwołana",

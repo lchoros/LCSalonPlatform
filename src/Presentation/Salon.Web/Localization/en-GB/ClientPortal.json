@@ -45,6 +45,7 @@
   "ClientPortal.Link.NotValid.Ask": "Get a new link",
   "ClientPortal.SignIn.ByEmail": "Get a link by email instead",
   "ClientPortal.Visits.Past": "Past visits",
+  "ClientPortal.Visits.Money": "Money for cancelled visits",
   "ClientPortal.Visits.BookAgain": "Book again",
   "ClientPortal.Visits.State.Done": "Done",
   "ClientPortal.Visits.State.Cancelled": "Cancelled",

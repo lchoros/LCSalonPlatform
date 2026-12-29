@@ -2,8 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Npgsql;
+using Salon.Core.Appointments;
 using Salon.Core.Catalog;
 using Salon.Core.Clients;
+using Salon.Core.Payments;
+using Salon.Core.Staff;
 using Salon.Core.Tenancy;
 using Salon.Data;
 using Salon.Tests.Integration.Infrastructure;
@@ -28,11 +31,18 @@ public class RowLevelSecurityTests(SalonWebApplicationFactory factory) : IAsyncL
 
         await using var scope = factory.CreateTenantScope(_tenantA.Id);
         var db = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
-        db.Services.Add(new Service { Name = "Only A", Duration = Duration.FromMinutes(30), Price = 20m, Currency = "GBP" });
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var cut = new Service { Name = "Only A", Duration = Duration.FromMinutes(30), Price = 20m, Currency = "GBP" };
+        db.Services.Add(cut);
+        var anna = new StaffMember { DisplayName = "Anna", CreatedAt = now };
+        db.StaffMembers.Add(anna);
         db.ServiceCategories.Add(new ServiceCategory { Name = "Only A's category" });
         var card = new Client { FirstName = "Olivia", LastName = "Brown" };
         db.Clients.Add(card);
         db.ClientLogins.Add(new ClientLogin { ClientId = card.Id, PasswordHash = "hash" });
+        var visit = new Appointment { ClientId = card.Id, StaffMemberId = anna.Id, ServiceId = cut.Id, Start = now, End = now + Duration.FromMinutes(30), DurationMinutes = 30, Currency = "GBP", Status = AppointmentStatus.CancelledByClient };
+        db.Appointments.Add(visit);
+        db.MoneyBackRequests.Add(new MoneyBackRequest { AppointmentId = visit.Id, AskedAt = now, Reason = "Only A's words" });
         await db.SaveChangesAsync();
 
         await AppRole.EnsureAsync();
@@ -54,6 +64,14 @@ public class RowLevelSecurityTests(SalonWebApplicationFactory factory) : IAsyncL
         (await CountAsAppRoleAsync(_tenantA.Id, "salon.client_logins")).ShouldBe(1);
         (await CountAsAppRoleAsync(_tenantB.Id, "salon.client_logins")).ShouldBe(0);
         (await CountAsAppRoleAsync(null, "salon.client_logins")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task App_role_sees_only_the_money_back_requests_of_the_tenant_in_the_session_setting()
+    {
+        (await CountAsAppRoleAsync(_tenantA.Id, "salon.money_back_requests")).ShouldBe(1);
+        (await CountAsAppRoleAsync(_tenantB.Id, "salon.money_back_requests")).ShouldBe(0);
+        (await CountAsAppRoleAsync(null, "salon.money_back_requests")).ShouldBe(0);
     }
 
     [Fact]

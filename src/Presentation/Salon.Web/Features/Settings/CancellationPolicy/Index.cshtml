@@ -1,3 +1,4 @@
+@using Salon.Core.Payments
 @using Salon.Core.Settings
 @using Salon.Web.Features.Settings.CancellationPolicy
 @model CancellationPolicyViewModel
@@ -23,7 +24,7 @@
         @foreach (var (name, labelKey, hintKey, value, max) in new[]
         {
             ("DepositPercent", "Settings.CancellationPolicy.Deposit", "Settings.CancellationPolicy.DepositHint", form.DepositPercent, SaveCancellationPolicyValidator.MaxPercent),
-            ("FreeChangeHours", "Settings.CancellationPolicy.FreeChangeHours", "Settings.CancellationPolicy.FreeChangeHoursHint", form.FreeChangeHours, CancellationPolicySettings.MaxFreeChangeHours),
+            ("FreeChange", "Settings.CancellationPolicy.FreeChange", "Settings.CancellationPolicy.FreeChangeHint", form.FreeChange, CancellationPolicySettings.MaxFreeChangeHours),
             ("LateCancellationFeePercent", "Settings.CancellationPolicy.LateFee", "Settings.CancellationPolicy.LateFeeHint", form.LateCancellationFeePercent, SaveCancellationPolicyValidator.MaxPercent),
             ("NoShowFeePercent", "Settings.CancellationPolicy.NoShowFee", "Settings.CancellationPolicy.NoShowFeeHint", form.NoShowFeePercent, SaveCancellationPolicyValidator.MaxPercent),
         })
@@ -33,8 +34,19 @@
             var hintId = name + "-hint";
             <div class="space-y-1">
                 <label for="@name" class="field-label">@T[labelKey]</label>
-                <input id="@name" name="@name" type="number" inputmode="numeric" min="0" max="@max" step="1" value="@value" required
-                       aria-describedby="@hintId @errorId" aria-invalid="@(errors.Count > 0 ? "true" : "false")" class="@inputClass" data-testid="@name" />
+                <div class="flex items-center gap-2">
+                    <input id="@name" name="@name" type="number" inputmode="numeric" min="0" max="@max" step="1" value="@value" required
+                           aria-describedby="@hintId @errorId" aria-invalid="@(errors.Count > 0 ? "true" : "false")" class="@inputClass" data-testid="@name" />
+                    @if (name == "FreeChange")
+                    {
+                        <select name="FreeChangeUnit" aria-label="@T["Settings.CancellationPolicy.FreeChangeUnit"]" class="field field-compact w-auto shrink-0" data-testid="FreeChangeUnit">
+                            @foreach (var unit in Enum.GetValues<NoticeUnit>())
+                            {
+                                <option value="@unit" selected="@(unit == form.FreeChangeUnit)">@T[$"Settings.CancellationPolicy.FreeChangeUnit.{unit}"]</option>
+                            }
+                        </select>
+                    }
+                </div>
                 <p id="@hintId" class="text-sm text-stone-600">@T[hintKey]</p>
                 <p id="@errorId" class="text-sm text-red-700" data-testid="@errorId">@string.Join(" ", errors)</p>
             </div>

@@ -49,7 +49,7 @@ public class VisitFeeE2ETests(KestrelAppFixture app) : IClassFixture<KestrelAppF
             await page.GetByTestId("settings-nav-cancellation-policy").ClickAsync();
             await page.ReachAsync("**/admin/settings/cancellation-policy");
             var styled = await StylesheetLoadedAsync(page);
-            await page.GetByTestId("FreeChangeHours").FillAsync("24");
+            await page.GetByTestId("FreeChange").FillAsync("24");
             await page.GetByTestId("LateCancellationFeePercent").FillAsync("50");
             await page.GetByTestId("NoShowFeePercent").FillAsync("100");
             await page.GetByTestId("save-cancellation-policy").ClickAsync();

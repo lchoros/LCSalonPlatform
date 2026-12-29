@@ -91,6 +91,12 @@ public sealed class AppointmentNotifier(
             }
         }
 
+        // The salon wrote no note about its decision (ADR 0173): the line for it goes, as the line of a missing link does.
+        if (channel == MessageChannel.Email && tokens.TryGet(MessageTemplateCatalog.SalonNoteToken, out var note) && note.Length == 0)
+        {
+            body = MessageTemplateRenderer.WithoutLinesUsing(body, MessageTemplateCatalog.SalonNoteToken);
+        }
+
         var renderedSubject = subject is null ? null : MessageTemplateRenderer.Render(subject, tokens);
         var renderedBody = MessageTemplateRenderer.Render(body, tokens);
         var missing = (renderedSubject?.MissingTokens ?? []).Concat(renderedBody.MissingTokens).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

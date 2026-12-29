@@ -1,5 +1,6 @@
 using FluentValidation;
 using Salon.Core.Cqrs;
+using Salon.Core.Payments;
 using Salon.Core.Settings;
 using Salon.Services.Localization;
 using Salon.Services.Settings;
@@ -10,25 +11,31 @@ namespace Salon.Web.Features.Settings.CancellationPolicy;
 public sealed record GetCancellationPolicyQuery : IQuery<SaveCancellationPolicyCommand>;
 
 /// <summary>
-/// The policy form as posted: the salon's default deposit, the notice period in hours and both fees, all as whole
-/// percentages of the booked price.
+/// The policy form as posted: the salon's default deposit, the free period in hours or days (ADR 0173) and both fees,
+/// all as whole percentages of the booked price.
 /// <see cref="SaveCancellationPolicyValidator"/> holds the rules.
 /// </summary>
 public sealed record SaveCancellationPolicyCommand(
-    int? FreeChangeHours,
+    int? FreeChange,
     int? LateCancellationFeePercent,
     int? NoShowFeePercent,
-    int? DepositPercent = 0) : ICommand<bool>
+    int? DepositPercent = 0,
+    NoticeUnit FreeChangeUnit = NoticeUnit.Hours) : ICommand<bool>
 {
+    /// <summary>The free period as it is stored; null while no number is given.</summary>
+    public long? FreeChangeHours => FreeChange is { } count ? new NoticePeriod(count, FreeChangeUnit).Hours : null;
+
     public static SaveCancellationPolicyCommand From(CancellationPolicySettings settings, BookingSettings booking)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(booking);
+        var free = NoticePeriod.From(settings.FreeChangeHours);
         return new SaveCancellationPolicyCommand(
-            settings.FreeChangeHours,
+            free.Count,
             (int)decimal.Round(settings.LateCancellationFeePercent),
             (int)decimal.Round(settings.NoShowFeePercent),
-            (int)decimal.Round(booking.DefaultDepositPercent));
+            (int)decimal.Round(booking.DefaultDepositPercent),
+            free.Unit);
     }
 }
 
@@ -40,12 +47,14 @@ public sealed class SaveCancellationPolicyValidator : AbstractValidator<SaveCanc
     {
         ArgumentNullException.ThrowIfNull(localizer);
 
-        RuleFor(c => c.FreeChangeHours)
+        RuleFor(c => c.FreeChange)
             .Cascade(CascadeMode.Stop)
             .NotNull()
-            .WithMessage(_ => localizer["Settings.CancellationPolicy.Validation.HoursRequired"])
-            .InclusiveBetween(0, CancellationPolicySettings.MaxFreeChangeHours)
-            .WithMessage(_ => localizer.Format("Settings.CancellationPolicy.Validation.HoursRange", CancellationPolicySettings.MaxFreeChangeHours));
+            .WithMessage(_ => localizer["Settings.CancellationPolicy.Validation.FreeChangeRequired"])
+            .Must((c, _) => c.FreeChangeHours is >= 0 and <= CancellationPolicySettings.MaxFreeChangeHours)
+            .WithMessage(_ => localizer.Format("Settings.CancellationPolicy.Validation.FreeChangeRange", CancellationPolicySettings.MaxFreeChangeDays, CancellationPolicySettings.MaxFreeChangeHours));
+
+        RuleFor(c => c.FreeChangeUnit).IsInEnum();
 
         RuleFor(c => c.LateCancellationFeePercent)
             .Cascade(CascadeMode.Stop)
@@ -98,7 +107,7 @@ public sealed class SaveCancellationPolicyHandler(ISettingService settings) : IR
 
         // Load first: a property this form does not show must keep its value.
         var current = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
-        current.FreeChangeHours = hours;
+        current.FreeChangeHours = (int)hours;
         current.LateCancellationFeePercent = late;
         current.NoShowFeePercent = noShow;
         await settings.SaveAsync(current, cancellationToken);

@@ -1,0 +1,7 @@
+@model int
+@* How many cancelled visits still hold a client's money the salon has to act on (ADR 0173). The address belongs to the
+   "money to give back" slice; a shared view may only link to it. *@
+<p role="status" class="notice notice-warn flex flex-wrap items-center justify-between gap-x-4" data-testid="money-back-notice" data-count="@Model">
+    <span>@T.Plural("Payments.MoneyBack.Notice", Model)</span>
+    <a href="/admin/payments/money-back" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" data-testid="money-back-link">@T["Payments.MoneyBack.Notice.Review"]</a>
+</p>

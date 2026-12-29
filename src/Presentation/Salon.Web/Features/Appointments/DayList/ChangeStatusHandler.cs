@@ -27,6 +27,11 @@ public sealed class ChangeStatusHandler(
     public async Task<ChangeStatusResult> HandleAsync(ChangeStatusCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request is { Transition: AppointmentTransition.Cancel, CancelledBy: null })
+        {
+            // The controller has asked; nobody may be guessed here, because it is about the client's money.
+            throw new ArgumentException("A cancellation needs to say who is cancelling.", nameof(request));
+        }
 
         // The tenant guard has already refused tenant-less requests; this only narrows the type.
         var tenantId = tenantContext.TenantId ?? throw new TenantViolationException($"{nameof(ChangeStatusCommand)} requires a tenant in scope.");
@@ -40,7 +45,7 @@ public sealed class ChangeStatusHandler(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new AppointmentNotFoundException(request.AppointmentId);
         var day = current.Start.InZone(zone).Date;
-        var target = AppointmentTransitions.Target(request.Transition);
+        var target = AppointmentTransitions.Target(request.Transition, request.CancelledBy);
         if (!AppointmentStateMachine.CanTransition(current.Status, target))
         {
             return new ChangeStatusResult(day, false, current.Status, target);
@@ -59,7 +64,7 @@ public sealed class ChangeStatusHandler(
 
         // A missed or late-cancelled visit may carry a fee (ADR 0022): the controller then shows its preview instead of the day.
         var policy = await settings.LoadAsync<CancellationPolicySettings>(cancellationToken);
-        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy);
+        var proposal = CancellationPolicy.Propose(moved.Status, moved.Start, moved.CancelledAt, moved.Price, policy, moved.CancelledLate);
         return new ChangeStatusResult(day, true, current.Status, moved.Status, proposal is not null);
     }
 
@@ -70,7 +75,7 @@ public sealed class ChangeStatusHandler(
             AppointmentTransition.Arrived => await booking.MarkArrivedAsync(request.AppointmentId, request.ByUserId, cancellationToken),
             AppointmentTransition.Complete => await booking.CompleteAsync(request.AppointmentId, request.ByUserId, cancellationToken),
             AppointmentTransition.NoShow => await booking.MarkNoShowAsync(request.AppointmentId, request.ByUserId, cancellationToken),
-            AppointmentTransition.Cancel => await booking.CancelAsync(request.AppointmentId, byClient: false, null, request.ByUserId, cancellationToken),
+            AppointmentTransition.Cancel => await booking.CancelAsync(request.AppointmentId, byClient: request.CancelledBy == CancelledBy.Client, null, request.ByUserId, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Transition, "Unknown transition."),
         };
 }

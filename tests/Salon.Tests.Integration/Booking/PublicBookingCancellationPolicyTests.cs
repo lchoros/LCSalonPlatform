@@ -50,6 +50,22 @@ public partial class PublicBookingTests
     }
 
     [Fact]
+    public async Task A_long_notice_period_reads_in_days_to_clients_in_both_languages()
+    {
+        using var client = factory.ClientFor(HostA);
+        var (appointment, _) = await BookThroughTheFlowAsync(client, At(10, 0), _annaId);
+        await SavePolicyAsync(_studio.Id, hours: 336, latePercent: 0, noShowPercent: 0);
+
+        (await GetAsync(client, DetailsPath(At(11, 0), _annaId))).ShouldContain("data-testid=\"terms-free\">Free up to 14 days before the visit.<");
+        (await GetAsync(client, $"/book/change/{appointment.PublicToken}")).ShouldContain("It is less than 14 days before your visit, so the time can no longer be changed online.");
+
+        await using var scope = factory.CreateTenantScope(_studio.Id);
+        var texts = scope.ServiceProvider.GetRequiredService<Salon.Services.Localization.ILocalizationService>();
+        texts.Get("Booking.Public.Terms.FreeUntilDays.Many", "pl-PL").ShouldBe("Bezpłatnie do {0} dni przed wizytą.");
+        texts.Get("Booking.Public.Terms.FreeUntilDays.One", "pl-PL").ShouldBe("Bezpłatnie do 1 dnia przed wizytą.");
+    }
+
+    [Fact]
     public async Task Outside_the_notice_period_the_link_changes_and_cancels_as_before()
     {
         using var client = factory.ClientFor(HostA);

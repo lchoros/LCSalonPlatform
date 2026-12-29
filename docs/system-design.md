@@ -247,6 +247,14 @@ start in Development) and `salon_test` (tests, reset by Respawn). The demo salon
   `Clients.View` (ADR 0168): money the salon gave back for a paid visit, or for one cancelled after a part was paid.
   `IClientAccountService.RefundVisitAsync` takes the visit's lock and writes a `VisitRefund` line; the pure
   `VisitRefundRules` says when and how much. The form and the list of refunds are on the checkout.
+- `Booking/AskMoneyBack` — `POST /book/cancel/{token}/money-back`, for the visit's own client (ADR 0154, ADR 0173): asks for
+  the money of a visit they cancelled late. `IMoneyBackService` derives how the money of a cancelled visit stands from the
+  visit and the ledger; `money_back_requests` holds only the request and the salon's "keep". The cancel page and
+  "My bookings" say the same through `MoneyBackText`.
+- `Payments/MoneyToGiveBack` — `/admin/payments/money-back` and `POST .../{appointmentId}/keep`, behind `Payments.Record`
+  and `Clients.View` (ADR 0173): cancelled visits whose money is due or was asked for, each with a link to the deposit page
+  or the bill where it goes back. "Keep" answers a late request. The dashboard shows how many wait. The client is told by
+  email only (`MoneyBack.Given`, `MoneyBack.Kept`), through `VisitMoneyGivenBack` and `VisitMoneyKept`.
 - `Payments/Receipt` — `/admin/payments/receipt/{appointmentId}` and `POST .../email`, behind `Payments.Record` and
   `Clients.View` (ADR 0070): the receipt of a paid visit. `IReceiptService.GetAsync` reads the bill through
   `IClientAccountService.GetBillAsync`; the pure `ReceiptRules` lists the products kept and the payments (deposit,

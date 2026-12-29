@@ -108,6 +108,29 @@
         }
     </section>
 
+    @if (copy.MoneyBack.Count > 0)
+    {
+        <section class="space-y-3 panel" data-testid="copy-money-back">
+            <h2 class="text-lg font-semibold">@T.Format("Clients.Data.MoneyBack", copy.MoneyBack.Count)</h2>
+            <ul class="list-card">
+                @foreach (var asked in copy.MoneyBack)
+                {
+                    <li class="space-y-1 p-3" data-testid="copy-money-back-line">
+                        <p class="flex flex-wrap justify-between gap-2"><span class="font-medium">@asked.ServiceName</span><span class="tabular-nums">@asked.AskedAt.LocalDateTime.ToString("g", culture)</span></p>
+                        @if (asked.Reason is { } askedReason)
+                        {
+                            <p class="whitespace-pre-line text-sm">@askedReason</p>
+                        }
+                        @if (asked.KeptAt is { } keptAt)
+                        {
+                            <p class="text-sm text-stone-600">@T.Format("Clients.Data.MoneyBack.Kept", keptAt.Date.ToString("d", culture)) @asked.KeptNote</p>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (copy.Products.Count > 0)
     {
         <section class="space-y-3 panel" data-testid="copy-products">

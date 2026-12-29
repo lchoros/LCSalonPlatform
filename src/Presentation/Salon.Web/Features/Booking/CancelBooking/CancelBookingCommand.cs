@@ -1,5 +1,6 @@
 using Salon.Core.Cqrs;
 using Salon.Services.Booking;
+using Salon.Services.Payments;
 
 namespace Salon.Web.Features.Booking.CancelBooking;
 
@@ -11,7 +12,9 @@ public sealed record CancelBookingQuery(string Token) : IQuery<PublicAppointment
 }
 
 /// <summary>Cancels by token as <see cref="Core.Appointments.AppointmentStatus.CancelledByClient"/>. Never throws for a client mistake: the outcome says what happened.</summary>
-public sealed record CancelBookingCommand(string Token) : ICommand<PublicCancellation>
+/// <param name="AskMoneyBack">The client asks for the money they paid (ADR 0173); it counts only when the cancellation is late.</param>
+/// <param name="Reason">Why, in their own words.</param>
+public sealed record CancelBookingCommand(string Token, bool AskMoneyBack = false, string? Reason = null) : ICommand<PublicCancellation>
 {
     public override string ToString() => nameof(CancelBookingCommand);
 }
@@ -25,11 +28,17 @@ public sealed class CancelBookingQueryHandler(IPublicBookingService publicBookin
     }
 }
 
-public sealed class CancelBookingHandler(IPublicBookingService publicBooking) : IRequestHandler<CancelBookingCommand, PublicCancellation>
+public sealed class CancelBookingHandler(IPublicBookingService publicBooking, IMoneyBackService moneyBack) : IRequestHandler<CancelBookingCommand, PublicCancellation>
 {
-    public Task<PublicCancellation> HandleAsync(CancelBookingCommand request, CancellationToken cancellationToken)
+    public async Task<PublicCancellation> HandleAsync(CancelBookingCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return publicBooking.CancelByTokenAsync(request.Token, cancellationToken);
+        var result = await publicBooking.CancelByTokenAsync(request.Token, cancellationToken);
+        if (request.AskMoneyBack && result is { Outcome: PublicCancellationOutcome.Cancelled, Appointment: { } cancelled })
+        {
+            await moneyBack.AskAsync(cancelled.Id, request.Reason, cancellationToken);
+        }
+
+        return result;
     }
 }

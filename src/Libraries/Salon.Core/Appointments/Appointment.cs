@@ -87,6 +87,12 @@ public class Appointment : BaseEntity, ITenantEntity
 
     public Instant? CancelledAt { get; set; }
 
+    /// <summary>
+    /// Whether the cancellation came inside the notice period, by the salon's policy of that moment (ADR 0173): a later
+    /// change of the policy does not turn it. Null on a visit that is not cancelled, or was cancelled before this was kept.
+    /// </summary>
+    public bool? CancelledLate { get; set; }
+
     public string? CancellationReason { get; set; }
 
     /// <summary>

@@ -251,6 +251,8 @@
   "Clients.Data.None": "Nothing.",
   "Clients.Data.Visits": "Visits ({0})",
   "Clients.Data.Money": "Fees, deposits and payments ({0})",
+  "Clients.Data.MoneyBack": "Asked for money back ({0})",
+  "Clients.Data.MoneyBack.Kept": "The salon decided to keep it on {0}.",
   "Clients.Data.Products": "Products ({0})",
   "Clients.Data.Consultations": "Consultation forms ({0})",
   "Clients.Data.Waitlist": "Waitlist ({0})",

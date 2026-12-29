@@ -20,6 +20,17 @@ public static class CancellationPolicy
         => freeChangeHours > 0 && at > start - Duration.FromHours(freeChangeHours);
 
     /// <summary>
+    /// Whether a visit was cancelled late: what was written down when it was cancelled (ADR 0173), or by the policy of
+    /// today for a visit cancelled before that was kept. The salon's own cancellation is written down as not late; for
+    /// an older one nobody knows who asked, so it is judged like a client's.
+    /// </summary>
+    public static bool WasLate(bool? cancelledLate, Instant start, Instant? cancelledAt, CancellationPolicySettings policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return cancelledLate ?? (cancelledAt is { } at && IsInsideNotice(start, at, policy.FreeChangeHours));
+    }
+
+    /// <summary>
     /// <paramref name="percent"/> of <paramref name="price"/>, to the penny (halves round up), never more than the price
     /// and never below zero.
     /// </summary>
@@ -35,10 +46,11 @@ public static class CancellationPolicy
 
     /// <summary>
     /// The fee the policy allows for a visit that ended in <paramref name="status"/>: a no-show fee for a missed visit, a
-    /// late-cancellation fee for a visit cancelled (by either side: the salon records a client's phone call as its own
-    /// cancellation) inside the notice period. Null when the policy sets none or the amount comes to nothing.
+    /// late-cancellation fee for a visit its client cancelled inside the notice period (<see cref="WasLate"/>), never for
+    /// one the salon cancelled. Null when the policy sets none or the amount comes to nothing.
     /// </summary>
-    public static FeeProposal? Propose(AppointmentStatus status, Instant start, Instant? cancelledAt, Money price, CancellationPolicySettings policy)
+    /// <param name="cancelledLate">What was written down when the visit was cancelled; null for an older one.</param>
+    public static FeeProposal? Propose(AppointmentStatus status, Instant start, Instant? cancelledAt, Money price, CancellationPolicySettings policy, bool? cancelledLate = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
 
@@ -46,7 +58,7 @@ public static class CancellationPolicy
         {
             AppointmentStatus.NoShow => (ClientAccountEntryKind.NoShowFee, policy.NoShowFeePercent),
             AppointmentStatus.CancelledByClient or AppointmentStatus.CancelledBySalon
-                when cancelledAt is { } at && IsInsideNotice(start, at, policy.FreeChangeHours)
+                when WasLate(cancelledLate, start, cancelledAt, policy)
                 => (ClientAccountEntryKind.LateCancellationFee, policy.LateCancellationFeePercent),
             _ => (default(ClientAccountEntryKind), 0m),
         };

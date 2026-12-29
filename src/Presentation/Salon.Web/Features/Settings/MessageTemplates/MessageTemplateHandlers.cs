@@ -1,9 +1,11 @@
 using System.Globalization;
 using NodaTime;
 using Salon.Core.Cqrs;
+using Salon.Core.Domain;
 using Salon.Core.Messaging;
 using Salon.Core.Tenancy;
 using Salon.Services.ClientPortal;
+using Salon.Services.Formatting;
 using Salon.Services.Localization;
 using Salon.Services.Messaging;
 using Salon.Services.Notifications;
@@ -88,7 +90,9 @@ public sealed class PreviewMessageTemplateHandler(ITenantContext tenantContext, 
             new MessageSamplePeople(
                 localizer["Settings.Messages.Sample.ClientFirstName"],
                 localizer["Settings.Messages.Sample.ServiceName"],
-                localizer["Settings.Messages.Sample.StaffName"]),
+                localizer["Settings.Messages.Sample.StaffName"],
+                new Money(20m, tenant.Currency).ToDisplayString(CultureInfo.GetCultureInfo(tenant.Culture)),
+                localizer["Settings.Messages.Sample.SalonNote"]),
             clock.GetCurrentInstant(),
             DateTimeZoneProviders.Tzdb.GetZoneOrNull(tenant.TimeZoneId) ?? DateTimeZone.Utc,
             CultureInfo.GetCultureInfo(tenant.Culture),
